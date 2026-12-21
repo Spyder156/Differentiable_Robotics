@@ -22,22 +22,23 @@ ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state
 dino = Dinov2Model.from_pretrained("facebook/dinov2-base").eval().to(dev); MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
 @torch.no_grad()
 def features(img256):   # (256,256,3) uint8 dataset orientation -> (13056,) float, exactly the training features
-    x = torch.from_numpy(np.asarray(Image.fromarray(img256).resize((224, 224), Image.BICUBIC))).to(dev).permute(2, 0, 1)[None].float() / 255.0
+    x = torch.from_numpy(np.array(Image.fromarray(img256).resize((224, 224), Image.BICUBIC))).to(dev).permute(2, 0, 1)[None].float() / 255.0
     with torch.autocast("cuda", dtype=torch.bfloat16): h = dino(pixel_values=(x - MEAN) / STD).last_hidden_state.float()
     g = F.adaptive_avg_pool2d(h[:, 1:].reshape(1, 16, 16, 768).permute(0, 3, 1, 2), 4).permute(0, 2, 3, 1).reshape(16 * 768)
     return torch.cat([h[0, 0], g])
 tasks_json = {re.sub(r"[^a-z0-9 ]", "", v.lower()).strip(): int(k) for k, v in json.load(open(os.path.join(ROOT, "tasks.json"))).items()}
 def task_index(lang):
     key = re.sub(r"[^a-z0-9 ]", "", lang.lower()).strip(); assert key in tasks_json, f"task not in dataset: {lang}"; return tasks_json[key]
-sim = Sim(port=PORT, log=f"/workspace/sim/server_{PORT}.log"); results = []; t_all = time.time()
+print("models loaded; starting simulator", flush=True); sim = Sim(port=PORT, log=f"/workspace/sim/server_{PORT}.log"); print("simulator up", flush=True); results = []; t_all = time.time()
 for suite in SUITES:
     tids = range(10) if TASKS == "all" else [int(x) for x in TASKS.split(",")]
     for tid in tids:
         succ = 0; lens_all = []; steps_all = []
         for init in range(N_INIT):
-            r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]
+            r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]; t_ep = time.time()
+            if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}, max {max_steps} steps", flush=True)
             X = []; ema = None; z_hist = None; U = []; done = False; success = False; t = 0; chunk_lens = []
-            s = None; token = None; zend = None; dmin = None; slot_actions = None; slot_i = 0
+            s = None; token = None; zend = None; dmin = None; slot_actions = None; slot_i = 0; rec = dict(frames=[], states=[], actions=[]) if init == 0 else None
             with torch.no_grad():
                 while t < max_steps and not done:
                     f = features(r["img"]); ema = f if ema is None else cfg["alpha"] * f + (1 - cfg["alpha"]) * ema; X.append((ema - x_mean) / x_std)
@@ -56,9 +57,12 @@ for suite in SUITES:
                     else:
                         a = slot_actions[slot_i]; slot_i += 1; end = slot_i >= len(slot_actions)
                     act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
+                    if rec is not None: rec["states"].append(r["state"]); rec["actions"].append(act.copy()); (rec["frames"].append(r["img"][::2, ::2]) if t % 4 == 0 else None)
                     r = sim.step(act); t += 1; done = r["done"]; success = r["success"]
+                    if t % 50 == 0 and init == 0 and tid == (0 if TASKS == "all" else int(TASKS.split(",")[0])): print(f"    step {t}  {(time.time()-t_ep)/t*1000:.0f} ms/step", flush=True)
                     if end or done: chunk_lens.append(t - s); U.append((z[s], token)); s = None
             succ += int(success); lens_all += chunk_lens; steps_all.append(t)
+            if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
         json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
