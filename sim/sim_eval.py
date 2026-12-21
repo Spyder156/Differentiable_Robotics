@@ -1,0 +1,68 @@
+"""Closed-loop LIBERO evaluation of a tokenizer_train5 run. Everything online and causal:
+  frame (256, dataset orientation) -> resize 224 (bicubic, as prep_data) -> frozen DINOv2-B [cls ; 4x4 grid] (as export_frozen)
+  -> EMA(alpha) -> normalise -> causal Surface over the history -> z_t
+  token start: policy(task id, z_0, past (z_start, token)) -> token
+  dest decoder: a_t = G(z_t, z_end_hat - z_t) every frame; chunk ends on arrival (turn cuts) or after SEG_LEN frames (fixed cuts)
+  slot decoder: a_i = Head(Z_hat, phase(i)) for n_hat frames, open loop (nothing inside the chunk reads the camera)
+env: RUN, SUITES (comma: spatial,object,goal), N_INIT, TASKS (comma or all), PORT, ARRIVE (0.25), MAX_CHUNK (80), OUT_TAG."""
+import os, sys, json, time, math, re, numpy as np, torch, torch.nn.functional as F
+sys.path.insert(0, "/workspace/encoder"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image
+from transformers import Dinov2Model
+from sim_client import Sim
+ROOT = os.environ.get("AKTOK_ROOT", "/workspace/aktok"); RUN = os.environ["RUN"]; RD = os.path.join(ROOT, "tokenizer5", RUN); log = json.load(open(os.path.join(RD, "log.json"))); cfg = log["cfg"]
+for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg["decoder"]), ("DEC_LAYERS", cfg["dec_layers"]), ("ALPHA", cfg["alpha"]), ("RUN", RUN)]: os.environ[k] = str(v)
+import tokenizer_train5 as T5
+dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
+ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all")
+OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
+nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
+surf = T5.Surface().to(dev).eval(); dec = (T5.DestDecoder() if cfg["decoder"] == "dest" else T5.SlotDecoder()).to(dev).eval(); pol = T5.Policy(D if cfg["decoder"] == "dest" else D + 1).to(dev).eval()
+ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"]); dec.load_state_dict(ck["dec"]); surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"])
+dino = Dinov2Model.from_pretrained("facebook/dinov2-base").eval().to(dev); MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
+@torch.no_grad()
+def features(img256):   # (256,256,3) uint8 dataset orientation -> (13056,) float, exactly the training features
+    x = torch.from_numpy(np.asarray(Image.fromarray(img256).resize((224, 224), Image.BICUBIC))).to(dev).permute(2, 0, 1)[None].float() / 255.0
+    with torch.autocast("cuda", dtype=torch.bfloat16): h = dino(pixel_values=(x - MEAN) / STD).last_hidden_state.float()
+    g = F.adaptive_avg_pool2d(h[:, 1:].reshape(1, 16, 16, 768).permute(0, 3, 1, 2), 4).permute(0, 2, 3, 1).reshape(16 * 768)
+    return torch.cat([h[0, 0], g])
+tasks_json = {re.sub(r"[^a-z0-9 ]", "", v.lower()).strip(): int(k) for k, v in json.load(open(os.path.join(ROOT, "tasks.json"))).items()}
+def task_index(lang):
+    key = re.sub(r"[^a-z0-9 ]", "", lang.lower()).strip(); assert key in tasks_json, f"task not in dataset: {lang}"; return tasks_json[key]
+sim = Sim(port=PORT, log=f"/workspace/sim/server_{PORT}.log"); results = []; t_all = time.time()
+for suite in SUITES:
+    tids = range(10) if TASKS == "all" else [int(x) for x in TASKS.split(",")]
+    for tid in tids:
+        succ = 0; lens_all = []; steps_all = []
+        for init in range(N_INIT):
+            r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]
+            X = []; ema = None; z_hist = None; U = []; done = False; success = False; t = 0; chunk_lens = []
+            s = None; token = None; zend = None; dmin = None; slot_actions = None; slot_i = 0
+            with torch.no_grad():
+                while t < max_steps and not done:
+                    f = features(r["img"]); ema = f if ema is None else cfg["alpha"] * f + (1 - cfg["alpha"]) * ema; X.append((ema - x_mean) / x_std)
+                    Xt = torch.stack(X)[None]; z = surf(Xt, torch.ones(1, len(X), dtype=torch.bool, device=dev))[0]; zt = z[-1]
+                    if s is None:   # start a new chunk: predict its token from the task, the scene and the past tokens
+                        Uk = torch.zeros(1, len(U) + 1, 2 * D, device=dev)
+                        for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
+                        P = pol(torch.tensor([task], device=dev), z[0][None], Uk)[0, len(U)]; s = t
+                        if cfg["decoder"] == "dest": token = P[:D]; zend = zt + token; dmin = float((zend - zt).norm())
+                        else: token = P[:D]; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)); slot_actions = dec(token[None], n_hat)[0]; slot_i = 0
+                    if cfg["decoder"] == "dest":
+                        hq = z[s:][None]; a = dec(hq, zend[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
+                        d = float((zend - zt).norm()); dmin = min(dmin, d); L = t - s + 1; D0 = float(token.norm()) + 1e-6
+                        if cfg["cuts"] == "fixed": end = L >= cfg["seg_len"]
+                        else: end = (L >= 3 and d < ARRIVE * D0) or (L >= 10 and d > dmin + ARRIVE * D0) or L >= MAX_CHUNK
+                    else:
+                        a = slot_actions[slot_i]; slot_i += 1; end = slot_i >= len(slot_actions)
+                    act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
+                    r = sim.step(act); t += 1; done = r["done"]; success = r["success"]
+                    if end or done: chunk_lens.append(t - s); U.append((z[s], token)); s = None
+            succ += int(success); lens_all += chunk_lens; steps_all.append(t)
+            print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
+        results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
+        json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
+        print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
+sim.close()
+for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)
+print("DONE sim_eval", RUN, flush=True)
