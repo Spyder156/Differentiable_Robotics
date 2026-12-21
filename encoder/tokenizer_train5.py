@@ -21,7 +21,9 @@ STEPS = int(os.environ.get("STEPS", "1500")); STEPS2 = int(os.environ.get("STEPS
 EVAL_EVERY2 = int(os.environ.get("EVAL_EVERY2", "500")); FT2 = int(os.environ.get("FT2", "1")); DEC_LAYERS = int(os.environ.get("DEC_LAYERS", "2")); N_TASKS = 40
 SEED = int(os.environ.get("SEED", "0")); RUN = os.environ.get("RUN", f"tok6_{DECODER}_{CUTS}"); OUT = os.path.join(ROOT, "tokenizer5", RUN); os.makedirs(OUT, exist_ok=True)
 STAGE = os.environ.get("STAGE", "12"); BASE = os.path.join(ROOT, "tokenizer5", os.environ.get("BASE", RUN))   # STAGE=2: reuse BASE's stage-1 model
-POLICY = os.environ.get("POLICY", "plain"); LEN = int(os.environ.get("LEN", "0"))   # LEN=1: the dest policy also predicts log(chunk length) as a time budget for the move at run time   # refine: the policy also learns to predict the END of the current move from a partial observation of it (z_start, z_t - z_start), so the destination can be refined every frame at run time
+POLICY = os.environ.get("POLICY", "plain"); LEN = int(os.environ.get("LEN", "0"))
+LANG = int(os.environ.get("USE_LANG", "0")); TASK_EMB = int(os.environ.get("TASK_EMB", "1"))   # USE_LANG=1: the mixer attends to the task sentence's CLIP tokens (language-aware surface); TASK_EMB=0: no task-id crutch in the policy
+TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if LANG else None   # LEN=1: the dest policy also predicts log(chunk length) as a time budget for the move at run time   # refine: the policy also learns to predict the END of the current move from a partial observation of it (z_start, z_t - z_start), so the destination can be refined every frame at run time
 torch.manual_seed(SEED); rng = np.random.default_rng(SEED); dev = "cuda" if torch.cuda.is_available() else "cpu"; D = 256
 TAU_P = [4.0, 8.0, 16.0, 32.0, 64.0, 128.0]
 def ema(x, a):   # causal smoothing, x (T,F) -> (T,F); identical to the online filter in the controller
@@ -39,12 +41,19 @@ def load_data():
     print(f"loaded {len(eps)} episodes in {time.time()-t0:.0f}s", flush=True); return eps
 def sinus(t, periods): ang = 2 * math.pi * t[:, None] / torch.tensor(periods, device=t.device)[None]; return torch.cat([torch.sin(ang), torch.cos(ang)], 1)
 class Surface(nn.Module):
+    """B: causal mixing over the frames; with LANG the sequence is [words ; frames]: words attend to words, frame t attends to all
+    words and to frames <= t. Words come from a frozen CLIP text tower (512-d per token)."""
     def __init__(self):
-        super().__init__(); self.inp = nn.Sequential(nn.Linear(13056, D), nn.LayerNorm(D)); self.pos = nn.Linear(10, D)
+        super().__init__(); self.inp = nn.Sequential(nn.Linear(13056, D), nn.LayerNorm(D)); self.pos = nn.Linear(10, D); self.txt = nn.Sequential(nn.Linear(512, D), nn.LayerNorm(D)); self.txt_type = nn.Parameter(torch.zeros(D))
         layer = nn.TransformerEncoderLayer(D, 4, 512, dropout=0.1, batch_first=True, norm_first=True); self.mix = nn.TransformerEncoder(layer, 3); self.out = nn.LayerNorm(D)
-    def forward(self, x, mask):
-        T = x.shape[1]; t = torch.arange(T, device=x.device).float(); h = self.inp(x) + self.pos(sinus(t, [32.0, 64.0, 128.0, 256.0, 512.0]))[None]
-        causal = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), 1); return self.out(self.mix(h, mask=causal, src_key_padding_mask=~mask))
+    def forward(self, x, mask, words=None, wmask=None):   # words (B,L,512), wmask (B,L) True = real token
+        B_, T = x.shape[:2]; t = torch.arange(T, device=x.device).float(); h = self.inp(x) + self.pos(sinus(t, [32.0, 64.0, 128.0, 256.0, 512.0]))[None]
+        if words is None:
+            causal = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), 1); return self.out(self.mix(h, mask=causal, src_key_padding_mask=~mask))
+        L = words.shape[1]; w = self.txt(words) + self.txt_type; seq = torch.cat([w, h], 1); N = L + T
+        am = torch.zeros(N, N, dtype=torch.bool, device=x.device); am[:L, L:] = True                                   # words do not see frames
+        am[L:, L:] = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), 1)                                 # frames: causal among frames, all words visible
+        return self.out(self.mix(seq, mask=am, src_key_padding_mask=torch.cat([~wmask, ~mask], 1))[:, L:])
 class DestDecoder(nn.Module):
     def __init__(self):
         super().__init__(); self.q = nn.Linear(2 * D, D); self.m = nn.Linear(D, D); self.s = nn.Linear(D, D)
@@ -72,7 +81,7 @@ class Policy(nn.Module):
     def forward(self, task, scene, U, partial=None):
         """task (B,) long; scene (B,D); U (B,K,2D) = [z_start ; token]; prediction at position k-1 = token_k from [task+scene, U_<k].
         partial (B,2D) optional = [z_start ; z_t - z_start] of the move in progress: appended as a marked entry; the prediction at the last position is then the END of that move."""
-        B_, K, _ = U.shape; x = torch.cat([(self.scene(scene) + self.task(task))[:, None], self.inp(U[:, :-1])], 1)
+        B_, K, _ = U.shape; x = torch.cat([(self.scene(scene) + (self.task(task) if TASK_EMB else 0))[:, None], self.inp(U[:, :-1])], 1)
         if partial is not None: x = torch.cat([x, (self.inp(partial) + self.partial)[:, None]], 1); K = K + 1
         x = x + self.pos(torch.arange(K, device=U.device))[None]; mask = torch.triu(torch.ones(K, K, device=U.device, dtype=torch.bool), 1); return self.out(self.net(x, mask=mask))
 if __name__ == "__main__":
@@ -82,7 +91,7 @@ if __name__ == "__main__":
     A_all = np.concatenate([e["act"] for e in train]); a_mean, a_std = A_all.mean(0), A_all.std(0) + 1e-6; a_mean[6] = 0; a_std[6] = 1
     np.savez(os.path.join(OUT, "norm.npz"), x_mean=x_mean, x_std=x_std, a_mean=a_mean, a_std=a_std)
     nch = [len(e["cuts"]) - 1 for e in eps]; lens = np.concatenate([np.diff(e["cuts"]) for e in eps])
-    cfg = dict(cuts=CUTS, seg_len=SEG_LEN, prom=PROM, W=list(W), sigma=SIGMA, alpha=ALPHA, decoder=DECODER, dec_layers=DEC_LAYERS, seed=SEED, ft2=FT2, chunks_median=float(np.median(nch)), len_p10=float(np.percentile(lens, 10)), len_median=float(np.median(lens)), len_p90=float(np.percentile(lens, 90)))
+    cfg = dict(lang=LANG, task_emb=TASK_EMB, cuts=CUTS, seg_len=SEG_LEN, prom=PROM, W=list(W), sigma=SIGMA, alpha=ALPHA, decoder=DECODER, dec_layers=DEC_LAYERS, seed=SEED, ft2=FT2, chunks_median=float(np.median(nch)), len_p10=float(np.percentile(lens, 10)), len_median=float(np.median(lens)), len_p90=float(np.percentile(lens, 90)))
     print(json.dumps(cfg), flush=True)
     surf = Surface().to(dev); dec = (DestDecoder() if DECODER == "dest" else SlotDecoder()).to(dev); params = list(surf.parameters()) + list(dec.parameters())
     opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01); sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 100) * 0.5 * (1 + math.cos(math.pi * min(s, STEPS) / STEPS)))
@@ -90,6 +99,9 @@ if __name__ == "__main__":
         T = max(len(e["x"]) for e in elist); X = np.zeros((len(elist), T, 13056), np.float32); M = np.zeros((len(elist), T), bool)
         for b, e in enumerate(elist): n = len(e["x"]); X[b, :n] = (e["x"].astype(np.float32) - x_mean) / x_std; M[b, :n] = True
         return torch.from_numpy(X).to(dev), torch.from_numpy(M).to(dev)
+    def words_of(elist):
+        if not LANG: return {}
+        ids = [e["task"] for e in elist]; return dict(words=torch.from_numpy(TEXT["tokens"][ids].astype(np.float32)).to(dev), wmask=torch.from_numpy(TEXT["mask"][ids]).to(dev))
     def decode_all(hs, elist, pred_tok=None):
         """per-frame actions for every episode. pred_tok: optional list of per-episode predicted tokens (K, D[+1]) replacing the true ones."""
         hq, hend, hstart, pad, idx = pack_chunks(hs, elist); N, L = hq.shape[:2]
@@ -106,7 +118,7 @@ if __name__ == "__main__":
         for n, (b, s, e) in enumerate(idx): out[b][s:e] = A[n, :e - s]
         return out
     def run_batch(elist):
-        X, M = batch(elist); H = surf(X, M); hs = [H[b, :len(e["x"])] for b, e in enumerate(elist)]; preds = decode_all(hs, elist); losses, errs = [], []
+        X, M = batch(elist); H = surf(X, M, **words_of(elist)); hs = [H[b, :len(e["x"])] for b, e in enumerate(elist)]; preds = decode_all(hs, elist); losses, errs = [], []
         for e, p in zip(elist, preds): err = (p - torch.from_numpy((e["act"] - a_mean) / a_std).to(dev)).abs(); losses.append(err.mean()); errs.append(err.mean(1))
         return torch.stack(losses).mean(), errs
     def evaluate(elist, tag):
@@ -133,7 +145,7 @@ if __name__ == "__main__":
     print(f"stage 1 done; best val step {best[1]}", flush=True)
     with torch.no_grad():
         for i in range(0, len(eps), 8):
-            el = eps[i:i + 8]; X, M = batch(el); H = surf(X, M)
+            el = eps[i:i + 8]; X, M = batch(el); H = surf(X, M, **words_of(el))
             for b, e in enumerate(el): e["h"] = H[b, :len(e["x"])].cpu()
     # ---------------- stage 2: policy (+ decoder fine-tuning)
     out_dim = D + 1 if (DECODER != "dest" or LEN) else D; log["cfg"]["len_head"] = int(out_dim == D + 1)

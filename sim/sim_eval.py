@@ -11,13 +11,15 @@ from PIL import Image
 from transformers import Dinov2Model
 from sim_client import Sim
 ROOT = os.environ.get("AKTOK_ROOT", "/workspace/aktok"); RUN = os.environ["RUN"]; RD = os.path.join(ROOT, "tokenizer5", RUN); log = json.load(open(os.path.join(RD, "log.json"))); cfg = log["cfg"]
-for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg["decoder"]), ("DEC_LAYERS", cfg["dec_layers"]), ("ALPHA", cfg["alpha"]), ("RUN", RUN)]: os.environ[k] = str(v)
+for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg["decoder"]), ("DEC_LAYERS", cfg["dec_layers"]), ("ALPHA", cfg["alpha"]), ("RUN", RUN), ("USE_LANG", cfg.get("lang", 0)), ("TASK_EMB", cfg.get("task_emb", 1))]: os.environ[k] = str(v)
 import tokenizer_train5 as T5
 dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
 ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); STALL = int(os.environ.get("STALL", "0")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); REFINE = int(os.environ.get("REFINE", "0"))
 TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0"))   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
+TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if cfg.get("lang") else None
+def words_for(task): return {} if TEXT is None else dict(words=torch.from_numpy(TEXT["tokens"][[task]].astype(np.float32)).to(dev), wmask=torch.from_numpy(TEXT["mask"][[task]]).to(dev))
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
 surf = T5.Surface().to(dev).eval(); dec = (T5.DestDecoder() if cfg["decoder"] == "dest" else T5.SlotDecoder()).to(dev).eval(); pol = T5.Policy(D + 1 if (cfg["decoder"] != "dest" or cfg.get("len_head")) else D).to(dev).eval()
 ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"], strict=False); dec.load_state_dict(ck["dec"])   # strict=False: policies trained before POLICY=refine have no "partial" parameter (unused when REFINE=0)
@@ -45,7 +47,7 @@ for suite in SUITES:
             with torch.no_grad():
                 while t < max_steps and not done:
                     f = features(r["img"]); ema = f if ema is None else cfg["alpha"] * f + (1 - cfg["alpha"]) * ema; X.append((ema - x_mean) / x_std)
-                    Xt = torch.stack(X)[None]; z = surf(Xt, torch.ones(1, len(X), dtype=torch.bool, device=dev))[0]; zt = z[-1]
+                    Xt = torch.stack(X)[None]; z = surf(Xt, torch.ones(1, len(X), dtype=torch.bool, device=dev), **words_for(task))[0]; zt = z[-1]
                     if s is None:   # start a new chunk: predict its token from the task, the scene and the past tokens
                         Uk = torch.zeros(1, len(U) + 1, 2 * D, device=dev)
                         for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
