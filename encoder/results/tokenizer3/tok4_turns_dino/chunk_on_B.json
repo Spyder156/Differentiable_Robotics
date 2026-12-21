@@ -1,0 +1,26 @@
+{
+ "input": {
+  "chunks_median": 9.0,
+  "gripper_hit": 0.5798592788038698,
+  "gripper_hit_random": 0.24956904133685137,
+  "stop_hit": 0.687563250294121,
+  "stop_hit_random": 0.2520524982200444,
+  "input_cuts_matched": null
+ },
+ "B_raw": {
+  "chunks_median": 7.0,
+  "gripper_hit": 0.36574318381706244,
+  "gripper_hit_random": 0.19972735268249778,
+  "stop_hit": 0.3933519134046839,
+  "stop_hit_random": 0.20155325398729096,
+  "input_cuts_matched": 0.4645678224116064
+ },
+ "B_s2": {
+  "chunks_median": 7.0,
+  "gripper_hit": 0.3760773966578716,
+  "gripper_hit_random": 0.19053430079155675,
+  "stop_hit": 0.4005932868070071,
+  "stop_hit_random": 0.193485200668578,
+  "input_cuts_matched": 0.4564557644314745
+ }
+}

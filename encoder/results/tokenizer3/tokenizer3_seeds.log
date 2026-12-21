@@ -1,0 +1,769 @@
+=== seed 1 turns p015 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 78s; CUTS=turns_dino SEG_LEN=10 PROM=0.15 W=(5,): chunks/episode median 4, length p10/med/p90 14/37/69
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6496  6s
+s1 step 100 train L1 0.5473  12s
+s1 step 150 train L1 0.5033  18s
+s1 step 200 train L1 0.4696  24s
+s1 step 250 train L1 0.4507  31s
+EVAL1[val] {"l1": 0.4358, "l1_near_events": 0.5421}
+EVAL1[held-out] {"l1": 0.577, "l1_near_events": 0.4769}
+s1 step 300 train L1 0.4321  44s
+s1 step 350 train L1 0.4173  50s
+s1 step 400 train L1 0.4064  56s
+s1 step 450 train L1 0.3971  62s
+s1 step 500 train L1 0.3931  68s
+EVAL1[val] {"l1": 0.3892, "l1_near_events": 0.5089}
+EVAL1[held-out] {"l1": 0.5766, "l1_near_events": 0.4899}
+s1 step 550 train L1 0.3838  81s
+s1 step 600 train L1 0.3828  87s
+s1 step 650 train L1 0.3821  93s
+s1 step 700 train L1 0.3718  100s
+s1 step 750 train L1 0.3623  106s
+EVAL1[val] {"l1": 0.3686, "l1_near_events": 0.492}
+EVAL1[held-out] {"l1": 0.5813, "l1_near_events": 0.4882}
+s1 step 800 train L1 0.3575  119s
+s1 step 850 train L1 0.3540  125s
+s1 step 900 train L1 0.3485  131s
+s1 step 950 train L1 0.3482  138s
+s1 step 1000 train L1 0.3475  144s
+EVAL1[val] {"l1": 0.3569, "l1_near_events": 0.486}
+EVAL1[held-out] {"l1": 0.5871, "l1_near_events": 0.4944}
+s1 step 1050 train L1 0.3338  156s
+s1 step 1100 train L1 0.3415  163s
+s1 step 1150 train L1 0.3400  169s
+s1 step 1200 train L1 0.3334  175s
+s1 step 1250 train L1 0.3330  181s
+EVAL1[val] {"l1": 0.3501, "l1_near_events": 0.4808}
+EVAL1[held-out] {"l1": 0.5999, "l1_near_events": 0.5024}
+s1 step 1300 train L1 0.3290  194s
+s1 step 1350 train L1 0.3280  200s
+s1 step 1400 train L1 0.3302  206s
+s1 step 1450 train L1 0.3324  212s
+s1 step 1500 train L1 0.3353  218s
+EVAL1[val] {"l1": 0.3493, "l1_near_events": 0.4806}
+EVAL1[held-out] {"l1": 0.5992, "l1_near_events": 0.5014}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 398.364 len 5.930 act 0.6632  1s
+s2 step 100 tok 169.042 len 0.395 act 0.4940  1s
+s2 step 150 tok 105.835 len 0.268 act 0.4330  2s
+s2 step 200 tok 88.238 len 0.242 act 0.4191  3s
+s2 step 250 tok 74.074 len 0.217 act 0.4055  3s
+EVAL2[val] {"next_chunk_l1": 0.4485, "rollout_l1": 0.4892, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7584, "rollout_l1": 0.7909, "n_rollouts": 1861}
+s2 step 300 tok 69.025 len 0.202 act 0.4023  7s
+s2 step 350 tok 64.216 len 0.199 act 0.3977  8s
+s2 step 400 tok 57.137 len 0.173 act 0.3839  8s
+s2 step 450 tok 56.637 len 0.180 act 0.3931  9s
+s2 step 500 tok 51.606 len 0.167 act 0.3828  9s
+EVAL2[val] {"next_chunk_l1": 0.4285, "rollout_l1": 0.4614, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7819, "rollout_l1": 0.7935, "n_rollouts": 1861}
+s2 step 550 tok 51.192 len 0.164 act 0.3863  14s
+s2 step 600 tok 49.098 len 0.161 act 0.3810  14s
+s2 step 650 tok 45.876 len 0.152 act 0.3753  15s
+s2 step 700 tok 47.118 len 0.151 act 0.3767  15s
+s2 step 750 tok 43.664 len 0.145 act 0.3766  16s
+EVAL2[val] {"next_chunk_l1": 0.4205, "rollout_l1": 0.4452, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.8095, "rollout_l1": 0.8124, "n_rollouts": 1861}
+s2 step 800 tok 43.350 len 0.148 act 0.3727  20s
+s2 step 850 tok 41.983 len 0.146 act 0.3732  21s
+s2 step 900 tok 39.950 len 0.146 act 0.3670  21s
+s2 step 950 tok 39.510 len 0.146 act 0.3662  22s
+s2 step 1000 tok 38.413 len 0.137 act 0.3638  23s
+EVAL2[val] {"next_chunk_l1": 0.4158, "rollout_l1": 0.4384, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.8173, "rollout_l1": 0.8181, "n_rollouts": 1861}
+s2 step 1050 tok 38.002 len 0.135 act 0.3660  27s
+s2 step 1100 tok 38.846 len 0.137 act 0.3657  27s
+s2 step 1150 tok 38.354 len 0.140 act 0.3692  28s
+s2 step 1200 tok 37.092 len 0.140 act 0.3668  29s
+s2 step 1250 tok 37.086 len 0.128 act 0.3619  29s
+EVAL2[val] {"next_chunk_l1": 0.4136, "rollout_l1": 0.433, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.8293, "rollout_l1": 0.8273, "n_rollouts": 1861}
+s2 step 1300 tok 34.913 len 0.126 act 0.3577  33s
+s2 step 1350 tok 35.327 len 0.126 act 0.3592  34s
+s2 step 1400 tok 35.835 len 0.136 act 0.3656  34s
+s2 step 1450 tok 35.195 len 0.135 act 0.3620  35s
+s2 step 1500 tok 35.203 len 0.128 act 0.3604  35s
+EVAL2[val] {"next_chunk_l1": 0.4133, "rollout_l1": 0.4328, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.8308, "rollout_l1": 0.8298, "n_rollouts": 1861}
+DONE tokenizer3
+=== seed 1 fixed 37 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; CUTS=fixed SEG_LEN=37 PROM=0.1 W=(5,): chunks/episode median 4, length p10/med/p90 19/37/37
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6532  6s
+s1 step 100 train L1 0.5509  13s
+s1 step 150 train L1 0.5098  19s
+s1 step 200 train L1 0.4735  25s
+s1 step 250 train L1 0.4500  31s
+EVAL1[val] {"l1": 0.4345, "l1_near_events": 0.5301}
+EVAL1[held-out] {"l1": 0.5952, "l1_near_events": 0.4882}
+s1 step 300 train L1 0.4297  44s
+s1 step 350 train L1 0.4067  50s
+s1 step 400 train L1 0.3965  57s
+s1 step 450 train L1 0.3809  63s
+s1 step 500 train L1 0.3736  69s
+EVAL1[val] {"l1": 0.3729, "l1_near_events": 0.488}
+EVAL1[held-out] {"l1": 0.5958, "l1_near_events": 0.5005}
+s1 step 550 train L1 0.3627  82s
+s1 step 600 train L1 0.3598  89s
+s1 step 650 train L1 0.3523  95s
+s1 step 700 train L1 0.3470  101s
+s1 step 750 train L1 0.3380  107s
+EVAL1[val] {"l1": 0.3461, "l1_near_events": 0.4563}
+EVAL1[held-out] {"l1": 0.6113, "l1_near_events": 0.5115}
+s1 step 800 train L1 0.3329  120s
+s1 step 850 train L1 0.3262  127s
+s1 step 900 train L1 0.3200  133s
+s1 step 950 train L1 0.3189  139s
+s1 step 1000 train L1 0.3173  145s
+EVAL1[val] {"l1": 0.3328, "l1_near_events": 0.4449}
+EVAL1[held-out] {"l1": 0.6213, "l1_near_events": 0.5184}
+s1 step 1050 train L1 0.3062  158s
+s1 step 1100 train L1 0.3123  164s
+s1 step 1150 train L1 0.3100  171s
+s1 step 1200 train L1 0.3024  177s
+s1 step 1250 train L1 0.3038  183s
+EVAL1[val] {"l1": 0.3266, "l1_near_events": 0.4388}
+EVAL1[held-out] {"l1": 0.6255, "l1_near_events": 0.521}
+s1 step 1300 train L1 0.3009  196s
+s1 step 1350 train L1 0.3018  202s
+s1 step 1400 train L1 0.2992  209s
+s1 step 1450 train L1 0.2986  215s
+s1 step 1500 train L1 0.3027  221s
+EVAL1[val] {"l1": 0.3246, "l1_near_events": 0.4378}
+EVAL1[held-out] {"l1": 0.6265, "l1_near_events": 0.5222}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 393.530 len 6.138 act 0.6726  1s
+s2 step 100 tok 155.235 len 0.319 act 0.4904  1s
+s2 step 150 tok 93.926 len 0.201 act 0.4251  2s
+s2 step 200 tok 75.022 len 0.190 act 0.4074  2s
+s2 step 250 tok 63.291 len 0.150 act 0.3915  3s
+EVAL2[val] {"next_chunk_l1": 0.4309, "rollout_l1": 0.4262, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7206, "rollout_l1": 0.7228, "n_rollouts": 2242}
+s2 step 300 tok 57.609 len 0.164 act 0.3848  7s
+s2 step 350 tok 51.737 len 0.145 act 0.3765  8s
+s2 step 400 tok 47.489 len 0.123 act 0.3685  8s
+s2 step 450 tok 45.891 len 0.129 act 0.3740  9s
+s2 step 500 tok 41.578 len 0.112 act 0.3626  9s
+EVAL2[val] {"next_chunk_l1": 0.4099, "rollout_l1": 0.4052, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7233, "rollout_l1": 0.7315, "n_rollouts": 2242}
+s2 step 550 tok 41.684 len 0.126 act 0.3673  14s
+s2 step 600 tok 38.790 len 0.112 act 0.3641  15s
+s2 step 650 tok 37.337 len 0.115 act 0.3584  16s
+s2 step 700 tok 36.659 len 0.108 act 0.3586  17s
+s2 step 750 tok 36.095 len 0.108 act 0.3596  17s
+EVAL2[val] {"next_chunk_l1": 0.4018, "rollout_l1": 0.3935, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7388, "rollout_l1": 0.7489, "n_rollouts": 2242}
+s2 step 800 tok 34.846 len 0.105 act 0.3555  22s
+s2 step 850 tok 34.071 len 0.098 act 0.3565  23s
+s2 step 900 tok 33.181 len 0.099 act 0.3496  24s
+s2 step 950 tok 31.743 len 0.101 act 0.3500  25s
+s2 step 1000 tok 31.371 len 0.103 act 0.3486  25s
+EVAL2[val] {"next_chunk_l1": 0.3984, "rollout_l1": 0.3867, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7359, "rollout_l1": 0.7466, "n_rollouts": 2242}
+s2 step 1050 tok 30.796 len 0.097 act 0.3487  30s
+s2 step 1100 tok 31.382 len 0.093 act 0.3516  31s
+s2 step 1150 tok 31.498 len 0.096 act 0.3537  31s
+s2 step 1200 tok 29.646 len 0.096 act 0.3476  32s
+s2 step 1250 tok 29.647 len 0.101 act 0.3471  33s
+EVAL2[val] {"next_chunk_l1": 0.3942, "rollout_l1": 0.3826, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7431, "rollout_l1": 0.7543, "n_rollouts": 2242}
+s2 step 1300 tok 28.667 len 0.090 act 0.3407  38s
+s2 step 1350 tok 29.198 len 0.092 act 0.3432  38s
+s2 step 1400 tok 29.908 len 0.092 act 0.3484  39s
+s2 step 1450 tok 28.693 len 0.095 act 0.3427  39s
+s2 step 1500 tok 28.589 len 0.090 act 0.3432  40s
+EVAL2[val] {"next_chunk_l1": 0.3928, "rollout_l1": 0.3815, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7451, "rollout_l1": 0.7561, "n_rollouts": 2242}
+DONE tokenizer3
+=== seed 1 turns p01 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 78s; CUTS=turns_dino SEG_LEN=10 PROM=0.1 W=(5,): chunks/episode median 5, length p10/med/p90 13/25/52
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6514  7s
+s1 step 100 train L1 0.5325  13s
+s1 step 150 train L1 0.4911  19s
+s1 step 200 train L1 0.4563  25s
+s1 step 250 train L1 0.4381  31s
+EVAL1[val] {"l1": 0.4295, "l1_near_events": 0.5451}
+EVAL1[held-out] {"l1": 0.5774, "l1_near_events": 0.4876}
+s1 step 300 train L1 0.4221  44s
+s1 step 350 train L1 0.4034  51s
+s1 step 400 train L1 0.3938  57s
+s1 step 450 train L1 0.3828  63s
+s1 step 500 train L1 0.3748  69s
+EVAL1[val] {"l1": 0.376, "l1_near_events": 0.4981}
+EVAL1[held-out] {"l1": 0.5839, "l1_near_events": 0.493}
+s1 step 550 train L1 0.3667  82s
+s1 step 600 train L1 0.3637  88s
+s1 step 650 train L1 0.3603  94s
+s1 step 700 train L1 0.3511  100s
+s1 step 750 train L1 0.3433  106s
+EVAL1[val] {"l1": 0.3542, "l1_near_events": 0.4772}
+EVAL1[held-out] {"l1": 0.5942, "l1_near_events": 0.4959}
+s1 step 800 train L1 0.3396  119s
+s1 step 850 train L1 0.3320  126s
+s1 step 900 train L1 0.3278  132s
+s1 step 950 train L1 0.3267  138s
+s1 step 1000 train L1 0.3253  144s
+EVAL1[val] {"l1": 0.3416, "l1_near_events": 0.4653}
+EVAL1[held-out] {"l1": 0.6046, "l1_near_events": 0.5042}
+s1 step 1050 train L1 0.3151  157s
+s1 step 1100 train L1 0.3211  163s
+s1 step 1150 train L1 0.3184  169s
+s1 step 1200 train L1 0.3118  176s
+s1 step 1250 train L1 0.3119  182s
+EVAL1[val] {"l1": 0.3334, "l1_near_events": 0.4607}
+EVAL1[held-out] {"l1": 0.6149, "l1_near_events": 0.5121}
+s1 step 1300 train L1 0.3063  195s
+s1 step 1350 train L1 0.3084  201s
+s1 step 1400 train L1 0.3050  207s
+s1 step 1450 train L1 0.3075  213s
+s1 step 1500 train L1 0.3126  219s
+EVAL1[val] {"l1": 0.332, "l1_near_events": 0.4589}
+EVAL1[held-out] {"l1": 0.615, "l1_near_events": 0.513}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 415.852 len 6.251 act 0.6962  1s
+s2 step 100 tok 181.454 len 0.467 act 0.5066  1s
+s2 step 150 tok 118.814 len 0.275 act 0.4398  2s
+s2 step 200 tok 100.446 len 0.267 act 0.4232  3s
+s2 step 250 tok 86.848 len 0.238 act 0.4034  4s
+EVAL2[val] {"next_chunk_l1": 0.4397, "rollout_l1": 0.4759, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.8027, "rollout_l1": 0.8241, "n_rollouts": 2867}
+s2 step 300 tok 80.265 len 0.228 act 0.3985  9s
+s2 step 350 tok 76.962 len 0.227 act 0.3937  10s
+s2 step 400 tok 70.027 len 0.213 act 0.3803  11s
+s2 step 450 tok 67.446 len 0.213 act 0.3861  11s
+s2 step 500 tok 62.887 len 0.194 act 0.3756  12s
+EVAL2[val] {"next_chunk_l1": 0.4215, "rollout_l1": 0.4526, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.8155, "rollout_l1": 0.8271, "n_rollouts": 2867}
+s2 step 550 tok 62.346 len 0.189 act 0.3788  18s
+s2 step 600 tok 59.976 len 0.194 act 0.3758  19s
+s2 step 650 tok 57.032 len 0.183 act 0.3684  20s
+s2 step 700 tok 56.272 len 0.179 act 0.3682  20s
+s2 step 750 tok 54.318 len 0.179 act 0.3690  21s
+EVAL2[val] {"next_chunk_l1": 0.409, "rollout_l1": 0.4352, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.8029, "rollout_l1": 0.8109, "n_rollouts": 2867}
+s2 step 800 tok 53.318 len 0.183 act 0.3649  27s
+s2 step 850 tok 52.715 len 0.178 act 0.3658  28s
+s2 step 900 tok 51.431 len 0.175 act 0.3611  29s
+s2 step 950 tok 49.245 len 0.178 act 0.3581  30s
+s2 step 1000 tok 48.803 len 0.174 act 0.3575  30s
+EVAL2[val] {"next_chunk_l1": 0.4042, "rollout_l1": 0.4266, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.8422, "rollout_l1": 0.8383, "n_rollouts": 2867}
+s2 step 1050 tok 47.349 len 0.170 act 0.3573  36s
+s2 step 1100 tok 48.829 len 0.173 act 0.3596  37s
+s2 step 1150 tok 48.170 len 0.175 act 0.3597  38s
+s2 step 1200 tok 46.690 len 0.172 act 0.3569  38s
+s2 step 1250 tok 45.941 len 0.160 act 0.3550  39s
+EVAL2[val] {"next_chunk_l1": 0.4016, "rollout_l1": 0.4213, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.8511, "rollout_l1": 0.8433, "n_rollouts": 2867}
+s2 step 1300 tok 44.627 len 0.166 act 0.3496  46s
+s2 step 1350 tok 44.579 len 0.162 act 0.3500  47s
+s2 step 1400 tok 45.713 len 0.166 act 0.3574  47s
+s2 step 1450 tok 44.411 len 0.170 act 0.3513  48s
+s2 step 1500 tok 44.462 len 0.165 act 0.3500  48s
+EVAL2[val] {"next_chunk_l1": 0.4004, "rollout_l1": 0.4204, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.8454, "rollout_l1": 0.841, "n_rollouts": 2867}
+DONE tokenizer3
+=== seed 1 fixed 25 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; CUTS=fixed SEG_LEN=25 PROM=0.1 W=(5,): chunks/episode median 6, length p10/med/p90 18/25/25
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6409  7s
+s1 step 100 train L1 0.5064  13s
+s1 step 150 train L1 0.4643  19s
+s1 step 200 train L1 0.4345  25s
+s1 step 250 train L1 0.4125  32s
+EVAL1[val] {"l1": 0.3959, "l1_near_events": 0.4972}
+EVAL1[held-out] {"l1": 0.5827, "l1_near_events": 0.4812}
+s1 step 300 train L1 0.3898  45s
+s1 step 350 train L1 0.3673  51s
+s1 step 400 train L1 0.3573  58s
+s1 step 450 train L1 0.3468  64s
+s1 step 500 train L1 0.3385  70s
+EVAL1[val] {"l1": 0.3449, "l1_near_events": 0.4607}
+EVAL1[held-out] {"l1": 0.5905, "l1_near_events": 0.4918}
+s1 step 550 train L1 0.3297  83s
+s1 step 600 train L1 0.3258  90s
+s1 step 650 train L1 0.3192  96s
+s1 step 700 train L1 0.3119  103s
+s1 step 750 train L1 0.3052  109s
+EVAL1[val] {"l1": 0.3196, "l1_near_events": 0.4346}
+EVAL1[held-out] {"l1": 0.6028, "l1_near_events": 0.5014}
+s1 step 800 train L1 0.2977  122s
+s1 step 850 train L1 0.2907  129s
+s1 step 900 train L1 0.2879  135s
+s1 step 950 train L1 0.2838  142s
+s1 step 1000 train L1 0.2807  148s
+EVAL1[val] {"l1": 0.3038, "l1_near_events": 0.4227}
+EVAL1[held-out] {"l1": 0.6166, "l1_near_events": 0.5105}
+s1 step 1050 train L1 0.2722  161s
+s1 step 1100 train L1 0.2779  167s
+s1 step 1150 train L1 0.2751  174s
+s1 step 1200 train L1 0.2697  180s
+s1 step 1250 train L1 0.2699  186s
+EVAL1[val] {"l1": 0.2974, "l1_near_events": 0.4148}
+EVAL1[held-out] {"l1": 0.6185, "l1_near_events": 0.5158}
+s1 step 1300 train L1 0.2657  199s
+s1 step 1350 train L1 0.2665  206s
+s1 step 1400 train L1 0.2647  212s
+s1 step 1450 train L1 0.2638  219s
+s1 step 1500 train L1 0.2685  225s
+EVAL1[val] {"l1": 0.2957, "l1_near_events": 0.4138}
+EVAL1[held-out] {"l1": 0.6186, "l1_near_events": 0.5151}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 371.808 len 5.046 act 0.6901  1s
+s2 step 100 tok 137.701 len 0.295 act 0.4727  1s
+s2 step 150 tok 85.579 len 0.182 act 0.4054  2s
+s2 step 200 tok 68.957 len 0.146 act 0.3861  2s
+s2 step 250 tok 58.812 len 0.141 act 0.3692  3s
+EVAL2[val] {"next_chunk_l1": 0.3971, "rollout_l1": 0.4176, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7374, "rollout_l1": 0.7381, "n_rollouts": 3423}
+s2 step 300 tok 53.174 len 0.124 act 0.3624  14s
+s2 step 350 tok 48.807 len 0.112 act 0.3535  15s
+s2 step 400 tok 45.097 len 0.116 act 0.3449  15s
+s2 step 450 tok 43.296 len 0.108 act 0.3511  16s
+s2 step 500 tok 39.878 len 0.103 act 0.3388  16s
+EVAL2[val] {"next_chunk_l1": 0.3765, "rollout_l1": 0.3901, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7255, "rollout_l1": 0.7317, "n_rollouts": 3423}
+s2 step 550 tok 39.650 len 0.104 act 0.3430  28s
+s2 step 600 tok 37.402 len 0.098 act 0.3381  28s
+s2 step 650 tok 36.209 len 0.099 act 0.3334  29s
+s2 step 700 tok 35.375 len 0.101 act 0.3340  30s
+s2 step 750 tok 34.382 len 0.098 act 0.3328  30s
+EVAL2[val] {"next_chunk_l1": 0.3679, "rollout_l1": 0.3807, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7344, "rollout_l1": 0.7386, "n_rollouts": 3423}
+s2 step 800 tok 33.820 len 0.089 act 0.3306  43s
+s2 step 850 tok 32.826 len 0.093 act 0.3316  43s
+s2 step 900 tok 32.056 len 0.092 act 0.3238  44s
+s2 step 950 tok 31.109 len 0.087 act 0.3227  44s
+s2 step 1000 tok 30.523 len 0.087 act 0.3235  45s
+EVAL2[val] {"next_chunk_l1": 0.3648, "rollout_l1": 0.3761, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7368, "rollout_l1": 0.741, "n_rollouts": 3423}
+s2 step 1050 tok 29.913 len 0.087 act 0.3224  56s
+s2 step 1100 tok 30.562 len 0.089 act 0.3259  57s
+s2 step 1150 tok 30.230 len 0.085 act 0.3266  57s
+s2 step 1200 tok 29.351 len 0.082 act 0.3226  58s
+s2 step 1250 tok 29.082 len 0.090 act 0.3212  59s
+EVAL2[val] {"next_chunk_l1": 0.3626, "rollout_l1": 0.3738, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7501, "rollout_l1": 0.7526, "n_rollouts": 3423}
+s2 step 1300 tok 27.789 len 0.077 act 0.3150  71s
+s2 step 1350 tok 28.439 len 0.083 act 0.3172  71s
+s2 step 1400 tok 28.690 len 0.089 act 0.3204  72s
+s2 step 1450 tok 28.020 len 0.078 act 0.3177  73s
+s2 step 1500 tok 27.939 len 0.081 act 0.3170  73s
+EVAL2[val] {"next_chunk_l1": 0.3618, "rollout_l1": 0.3736, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7463, "rollout_l1": 0.7503, "n_rollouts": 3423}
+DONE tokenizer3
+=== seed 2 turns p015 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 78s; CUTS=turns_dino SEG_LEN=10 PROM=0.15 W=(5,): chunks/episode median 4, length p10/med/p90 14/37/69
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6530  7s
+s1 step 100 train L1 0.5489  12s
+s1 step 150 train L1 0.5010  19s
+s1 step 200 train L1 0.4691  25s
+s1 step 250 train L1 0.4504  31s
+EVAL1[val] {"l1": 0.4363, "l1_near_events": 0.5476}
+EVAL1[held-out] {"l1": 0.5683, "l1_near_events": 0.4768}
+s1 step 300 train L1 0.4376  43s
+s1 step 350 train L1 0.4217  49s
+s1 step 400 train L1 0.4095  55s
+s1 step 450 train L1 0.3950  62s
+s1 step 500 train L1 0.3969  68s
+EVAL1[val] {"l1": 0.3936, "l1_near_events": 0.5155}
+EVAL1[held-out] {"l1": 0.599, "l1_near_events": 0.5014}
+s1 step 550 train L1 0.3847  81s
+s1 step 600 train L1 0.3763  87s
+s1 step 650 train L1 0.3753  93s
+s1 step 700 train L1 0.3657  99s
+s1 step 750 train L1 0.3713  105s
+EVAL1[val] {"l1": 0.3709, "l1_near_events": 0.4961}
+EVAL1[held-out] {"l1": 0.5843, "l1_near_events": 0.4865}
+s1 step 800 train L1 0.3496  118s
+s1 step 850 train L1 0.3513  125s
+s1 step 900 train L1 0.3507  131s
+s1 step 950 train L1 0.3430  137s
+s1 step 1000 train L1 0.3427  143s
+EVAL1[val] {"l1": 0.3587, "l1_near_events": 0.4872}
+EVAL1[held-out] {"l1": 0.5976, "l1_near_events": 0.4969}
+s1 step 1050 train L1 0.3420  156s
+s1 step 1100 train L1 0.3379  162s
+s1 step 1150 train L1 0.3353  168s
+s1 step 1200 train L1 0.3302  174s
+s1 step 1250 train L1 0.3323  181s
+EVAL1[val] {"l1": 0.3521, "l1_near_events": 0.4818}
+EVAL1[held-out] {"l1": 0.5956, "l1_near_events": 0.4996}
+s1 step 1300 train L1 0.3307  193s
+s1 step 1350 train L1 0.3309  199s
+s1 step 1400 train L1 0.3263  206s
+s1 step 1450 train L1 0.3273  212s
+s1 step 1500 train L1 0.3221  218s
+EVAL1[val] {"l1": 0.3502, "l1_near_events": 0.4811}
+EVAL1[held-out] {"l1": 0.5972, "l1_near_events": 0.5017}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 400.683 len 5.567 act 0.6749  1s
+s2 step 100 tok 176.383 len 0.415 act 0.5075  1s
+s2 step 150 tok 108.340 len 0.287 act 0.4332  2s
+s2 step 200 tok 89.473 len 0.265 act 0.4248  2s
+s2 step 250 tok 72.354 len 0.217 act 0.3965  3s
+EVAL2[val] {"next_chunk_l1": 0.4399, "rollout_l1": 0.4863, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.6609, "rollout_l1": 0.699, "n_rollouts": 1861}
+s2 step 300 tok 66.109 len 0.211 act 0.3930  7s
+s2 step 350 tok 60.287 len 0.205 act 0.3909  7s
+s2 step 400 tok 58.883 len 0.185 act 0.3928  8s
+s2 step 450 tok 52.814 len 0.173 act 0.3813  8s
+s2 step 500 tok 49.463 len 0.168 act 0.3720  9s
+EVAL2[val] {"next_chunk_l1": 0.4207, "rollout_l1": 0.461, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.6572, "rollout_l1": 0.6911, "n_rollouts": 1861}
+s2 step 550 tok 50.439 len 0.174 act 0.3751  13s
+s2 step 600 tok 45.789 len 0.155 act 0.3719  14s
+s2 step 650 tok 45.724 len 0.168 act 0.3743  14s
+s2 step 700 tok 45.697 len 0.152 act 0.3756  15s
+s2 step 750 tok 41.997 len 0.151 act 0.3672  16s
+EVAL2[val] {"next_chunk_l1": 0.4166, "rollout_l1": 0.4438, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.6765, "rollout_l1": 0.7095, "n_rollouts": 1861}
+s2 step 800 tok 40.668 len 0.151 act 0.3671  20s
+s2 step 850 tok 40.753 len 0.143 act 0.3697  20s
+s2 step 900 tok 40.932 len 0.150 act 0.3677  21s
+s2 step 950 tok 40.533 len 0.145 act 0.3758  21s
+s2 step 1000 tok 39.576 len 0.148 act 0.3737  22s
+EVAL2[val] {"next_chunk_l1": 0.4146, "rollout_l1": 0.437, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7025, "rollout_l1": 0.7334, "n_rollouts": 1861}
+s2 step 1050 tok 37.678 len 0.138 act 0.3693  26s
+s2 step 1100 tok 37.096 len 0.141 act 0.3639  27s
+s2 step 1150 tok 35.561 len 0.128 act 0.3594  27s
+s2 step 1200 tok 36.621 len 0.138 act 0.3670  28s
+s2 step 1250 tok 34.314 len 0.123 act 0.3597  28s
+EVAL2[val] {"next_chunk_l1": 0.4126, "rollout_l1": 0.4314, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7157, "rollout_l1": 0.7441, "n_rollouts": 1861}
+s2 step 1300 tok 36.063 len 0.138 act 0.3714  32s
+s2 step 1350 tok 34.517 len 0.124 act 0.3634  33s
+s2 step 1400 tok 34.922 len 0.126 act 0.3587  34s
+s2 step 1450 tok 35.335 len 0.131 act 0.3669  34s
+s2 step 1500 tok 34.845 len 0.133 act 0.3605  35s
+EVAL2[val] {"next_chunk_l1": 0.4112, "rollout_l1": 0.43, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7138, "rollout_l1": 0.7424, "n_rollouts": 1861}
+DONE tokenizer3
+=== seed 2 fixed 37 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; CUTS=fixed SEG_LEN=37 PROM=0.1 W=(5,): chunks/episode median 4, length p10/med/p90 19/37/37
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6548  7s
+s1 step 100 train L1 0.5508  13s
+s1 step 150 train L1 0.5091  19s
+s1 step 200 train L1 0.4731  25s
+s1 step 250 train L1 0.4499  31s
+EVAL1[val] {"l1": 0.4349, "l1_near_events": 0.5354}
+EVAL1[held-out] {"l1": 0.5704, "l1_near_events": 0.4817}
+s1 step 300 train L1 0.4332  44s
+s1 step 350 train L1 0.4108  50s
+s1 step 400 train L1 0.3968  56s
+s1 step 450 train L1 0.3812  62s
+s1 step 500 train L1 0.3791  68s
+EVAL1[val] {"l1": 0.3755, "l1_near_events": 0.482}
+EVAL1[held-out] {"l1": 0.5915, "l1_near_events": 0.5185}
+s1 step 550 train L1 0.3666  80s
+s1 step 600 train L1 0.3552  87s
+s1 step 650 train L1 0.3540  93s
+s1 step 700 train L1 0.3402  99s
+s1 step 750 train L1 0.3446  106s
+EVAL1[val] {"l1": 0.3501, "l1_near_events": 0.4603}
+EVAL1[held-out] {"l1": 0.5999, "l1_near_events": 0.5237}
+s1 step 800 train L1 0.3264  118s
+s1 step 850 train L1 0.3251  125s
+s1 step 900 train L1 0.3257  131s
+s1 step 950 train L1 0.3163  137s
+s1 step 1000 train L1 0.3173  143s
+EVAL1[val] {"l1": 0.3346, "l1_near_events": 0.4463}
+EVAL1[held-out] {"l1": 0.6083, "l1_near_events": 0.5207}
+s1 step 1050 train L1 0.3138  156s
+s1 step 1100 train L1 0.3128  162s
+s1 step 1150 train L1 0.3058  168s
+s1 step 1200 train L1 0.3014  174s
+s1 step 1250 train L1 0.3034  180s
+EVAL1[val] {"l1": 0.3278, "l1_near_events": 0.4418}
+EVAL1[held-out] {"l1": 0.6154, "l1_near_events": 0.5243}
+s1 step 1300 train L1 0.3047  193s
+s1 step 1350 train L1 0.3046  199s
+s1 step 1400 train L1 0.2993  205s
+s1 step 1450 train L1 0.3020  212s
+s1 step 1500 train L1 0.2980  218s
+EVAL1[val] {"l1": 0.3259, "l1_near_events": 0.4397}
+EVAL1[held-out] {"l1": 0.6189, "l1_near_events": 0.5278}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 393.261 len 3.699 act 0.6906  1s
+s2 step 100 tok 154.530 len 0.318 act 0.5034  1s
+s2 step 150 tok 91.207 len 0.170 act 0.4227  2s
+s2 step 200 tok 72.848 len 0.143 act 0.4090  2s
+s2 step 250 tok 59.534 len 0.136 act 0.3857  3s
+EVAL2[val] {"next_chunk_l1": 0.4236, "rollout_l1": 0.424, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.6882, "rollout_l1": 0.7071, "n_rollouts": 2242}
+s2 step 300 tok 52.710 len 0.115 act 0.3757  9s
+s2 step 350 tok 49.475 len 0.121 act 0.3756  9s
+s2 step 400 tok 47.709 len 0.114 act 0.3754  10s
+s2 step 450 tok 43.248 len 0.126 act 0.3643  11s
+s2 step 500 tok 40.579 len 0.110 act 0.3558  11s
+EVAL2[val] {"next_chunk_l1": 0.4114, "rollout_l1": 0.4055, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.6848, "rollout_l1": 0.7079, "n_rollouts": 2242}
+s2 step 550 tok 40.146 len 0.100 act 0.3604  16s
+s2 step 600 tok 37.405 len 0.104 act 0.3565  17s
+s2 step 650 tok 37.345 len 0.089 act 0.3584  18s
+s2 step 700 tok 35.886 len 0.102 act 0.3582  18s
+s2 step 750 tok 34.218 len 0.086 act 0.3531  19s
+EVAL2[val] {"next_chunk_l1": 0.4018, "rollout_l1": 0.3933, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.6958, "rollout_l1": 0.7192, "n_rollouts": 2242}
+s2 step 800 tok 33.435 len 0.086 act 0.3528  24s
+s2 step 850 tok 31.783 len 0.087 act 0.3517  24s
+s2 step 900 tok 32.652 len 0.091 act 0.3491  25s
+s2 step 950 tok 32.188 len 0.090 act 0.3585  26s
+s2 step 1000 tok 30.742 len 0.089 act 0.3524  26s
+EVAL2[val] {"next_chunk_l1": 0.3995, "rollout_l1": 0.3913, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7046, "rollout_l1": 0.7308, "n_rollouts": 2242}
+s2 step 1050 tok 30.629 len 0.083 act 0.3528  31s
+s2 step 1100 tok 29.917 len 0.082 act 0.3483  32s
+s2 step 1150 tok 28.882 len 0.073 act 0.3432  32s
+s2 step 1200 tok 29.121 len 0.083 act 0.3497  33s
+s2 step 1250 tok 28.426 len 0.091 act 0.3424  34s
+EVAL2[val] {"next_chunk_l1": 0.3951, "rollout_l1": 0.386, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7034, "rollout_l1": 0.7329, "n_rollouts": 2242}
+s2 step 1300 tok 29.215 len 0.096 act 0.3522  39s
+s2 step 1350 tok 27.777 len 0.092 act 0.3451  39s
+s2 step 1400 tok 28.104 len 0.090 act 0.3414  40s
+s2 step 1450 tok 28.592 len 0.088 act 0.3511  40s
+s2 step 1500 tok 28.174 len 0.075 act 0.3425  41s
+EVAL2[val] {"next_chunk_l1": 0.3948, "rollout_l1": 0.3854, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7042, "rollout_l1": 0.7348, "n_rollouts": 2242}
+DONE tokenizer3
+=== seed 2 turns p01 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 77s; CUTS=turns_dino SEG_LEN=10 PROM=0.1 W=(5,): chunks/episode median 5, length p10/med/p90 13/25/52
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6513  6s
+s1 step 100 train L1 0.5323  13s
+s1 step 150 train L1 0.4878  19s
+s1 step 200 train L1 0.4594  25s
+s1 step 250 train L1 0.4419  31s
+EVAL1[val] {"l1": 0.4303, "l1_near_events": 0.5426}
+EVAL1[held-out] {"l1": 0.5666, "l1_near_events": 0.4844}
+s1 step 300 train L1 0.4258  44s
+s1 step 350 train L1 0.4090  50s
+s1 step 400 train L1 0.3957  57s
+s1 step 450 train L1 0.3813  63s
+s1 step 500 train L1 0.3805  69s
+EVAL1[val] {"l1": 0.3799, "l1_near_events": 0.5016}
+EVAL1[held-out] {"l1": 0.5906, "l1_near_events": 0.5078}
+s1 step 550 train L1 0.3693  82s
+s1 step 600 train L1 0.3583  88s
+s1 step 650 train L1 0.3592  94s
+s1 step 700 train L1 0.3475  100s
+s1 step 750 train L1 0.3509  106s
+EVAL1[val] {"l1": 0.3551, "l1_near_events": 0.4782}
+EVAL1[held-out] {"l1": 0.5919, "l1_near_events": 0.5056}
+s1 step 800 train L1 0.3324  119s
+s1 step 850 train L1 0.3331  125s
+s1 step 900 train L1 0.3320  132s
+s1 step 950 train L1 0.3209  138s
+s1 step 1000 train L1 0.3217  144s
+EVAL1[val] {"l1": 0.3408, "l1_near_events": 0.4665}
+EVAL1[held-out] {"l1": 0.6056, "l1_near_events": 0.5108}
+s1 step 1050 train L1 0.3194  157s
+s1 step 1100 train L1 0.3184  163s
+s1 step 1150 train L1 0.3119  170s
+s1 step 1200 train L1 0.3092  176s
+s1 step 1250 train L1 0.3096  182s
+EVAL1[val] {"l1": 0.3344, "l1_near_events": 0.4609}
+EVAL1[held-out] {"l1": 0.6016, "l1_near_events": 0.5072}
+s1 step 1300 train L1 0.3116  195s
+s1 step 1350 train L1 0.3098  202s
+s1 step 1400 train L1 0.3056  208s
+s1 step 1450 train L1 0.3085  214s
+s1 step 1500 train L1 0.3044  220s
+EVAL1[val] {"l1": 0.3327, "l1_near_events": 0.4606}
+EVAL1[held-out] {"l1": 0.6055, "l1_near_events": 0.5116}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 418.334 len 3.661 act 0.7027  1s
+s2 step 100 tok 186.438 len 0.491 act 0.5121  1s
+s2 step 150 tok 118.525 len 0.305 act 0.4342  2s
+s2 step 200 tok 102.622 len 0.285 act 0.4257  2s
+s2 step 250 tok 85.255 len 0.256 act 0.3997  3s
+EVAL2[val] {"next_chunk_l1": 0.4317, "rollout_l1": 0.4777, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.6709, "rollout_l1": 0.6916, "n_rollouts": 2867}
+s2 step 300 tok 78.818 len 0.244 act 0.3898  10s
+s2 step 350 tok 73.302 len 0.236 act 0.3879  10s
+s2 step 400 tok 69.239 len 0.210 act 0.3852  11s
+s2 step 450 tok 63.872 len 0.202 act 0.3728  11s
+s2 step 500 tok 61.935 len 0.205 act 0.3660  12s
+EVAL2[val] {"next_chunk_l1": 0.4135, "rollout_l1": 0.4459, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.6823, "rollout_l1": 0.7005, "n_rollouts": 2867}
+s2 step 550 tok 62.475 len 0.199 act 0.3695  19s
+s2 step 600 tok 57.728 len 0.195 act 0.3655  19s
+s2 step 650 tok 56.618 len 0.191 act 0.3645  20s
+s2 step 700 tok 55.248 len 0.175 act 0.3651  20s
+s2 step 750 tok 51.642 len 0.175 act 0.3605  21s
+EVAL2[val] {"next_chunk_l1": 0.4036, "rollout_l1": 0.4217, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.6927, "rollout_l1": 0.7113, "n_rollouts": 2867}
+s2 step 800 tok 51.636 len 0.175 act 0.3595  28s
+s2 step 850 tok 51.982 len 0.176 act 0.3623  29s
+s2 step 900 tok 50.884 len 0.176 act 0.3586  29s
+s2 step 950 tok 49.443 len 0.162 act 0.3625  30s
+s2 step 1000 tok 49.090 len 0.171 act 0.3637  30s
+EVAL2[val] {"next_chunk_l1": 0.4019, "rollout_l1": 0.4169, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7072, "rollout_l1": 0.72, "n_rollouts": 2867}
+s2 step 1050 tok 47.783 len 0.163 act 0.3584  38s
+s2 step 1100 tok 47.338 len 0.161 act 0.3543  38s
+s2 step 1150 tok 45.472 len 0.165 act 0.3490  39s
+s2 step 1200 tok 46.265 len 0.163 act 0.3581  39s
+s2 step 1250 tok 44.151 len 0.161 act 0.3502  40s
+EVAL2[val] {"next_chunk_l1": 0.3989, "rollout_l1": 0.4134, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.711, "rollout_l1": 0.7265, "n_rollouts": 2867}
+s2 step 1300 tok 46.358 len 0.162 act 0.3623  47s
+s2 step 1350 tok 44.112 len 0.155 act 0.3527  48s
+s2 step 1400 tok 44.771 len 0.151 act 0.3489  48s
+s2 step 1450 tok 45.731 len 0.156 act 0.3586  49s
+s2 step 1500 tok 44.624 len 0.154 act 0.3502  50s
+EVAL2[val] {"next_chunk_l1": 0.3981, "rollout_l1": 0.4124, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7062, "rollout_l1": 0.722, "n_rollouts": 2867}
+DONE tokenizer3
+=== seed 2 fixed 25 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 43s; CUTS=fixed SEG_LEN=25 PROM=0.1 W=(5,): chunks/episode median 6, length p10/med/p90 18/25/25
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6475  7s
+s1 step 100 train L1 0.5072  13s
+s1 step 150 train L1 0.4643  19s
+s1 step 200 train L1 0.4371  25s
+s1 step 250 train L1 0.4099  32s
+EVAL1[val] {"l1": 0.3982, "l1_near_events": 0.5039}
+EVAL1[held-out] {"l1": 0.5679, "l1_near_events": 0.4688}
+s1 step 300 train L1 0.3925  45s
+s1 step 350 train L1 0.3701  51s
+s1 step 400 train L1 0.3601  57s
+s1 step 450 train L1 0.3448  63s
+s1 step 500 train L1 0.3420  70s
+EVAL1[val] {"l1": 0.3445, "l1_near_events": 0.4637}
+EVAL1[held-out] {"l1": 0.5713, "l1_near_events": 0.4885}
+s1 step 550 train L1 0.3330  83s
+s1 step 600 train L1 0.3220  89s
+s1 step 650 train L1 0.3202  96s
+s1 step 700 train L1 0.3091  102s
+s1 step 750 train L1 0.3099  108s
+EVAL1[val] {"l1": 0.3208, "l1_near_events": 0.4376}
+EVAL1[held-out] {"l1": 0.5913, "l1_near_events": 0.5062}
+s1 step 800 train L1 0.2915  121s
+s1 step 850 train L1 0.2922  128s
+s1 step 900 train L1 0.2922  134s
+s1 step 950 train L1 0.2823  141s
+s1 step 1000 train L1 0.2831  147s
+EVAL1[val] {"l1": 0.3061, "l1_near_events": 0.4215}
+EVAL1[held-out] {"l1": 0.5966, "l1_near_events": 0.5036}
+s1 step 1050 train L1 0.2770  160s
+s1 step 1100 train L1 0.2774  167s
+s1 step 1150 train L1 0.2717  173s
+s1 step 1200 train L1 0.2664  179s
+s1 step 1250 train L1 0.2687  186s
+EVAL1[val] {"l1": 0.299, "l1_near_events": 0.4156}
+EVAL1[held-out] {"l1": 0.5961, "l1_near_events": 0.5054}
+s1 step 1300 train L1 0.2697  199s
+s1 step 1350 train L1 0.2689  205s
+s1 step 1400 train L1 0.2648  211s
+s1 step 1450 train L1 0.2669  218s
+s1 step 1500 train L1 0.2646  224s
+EVAL1[val] {"l1": 0.2975, "l1_near_events": 0.4139}
+EVAL1[held-out] {"l1": 0.5988, "l1_near_events": 0.5081}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/workspace/encoder/tokenizer_train3.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:835.)
+  opt2.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt2.step(); sched2.step(); run += [l_tok.item(), l_len.item(), float(l_act)]
+s2 step 50 tok 389.837 len 2.978 act 0.6949  1s
+s2 step 100 tok 145.987 len 0.268 act 0.4890  1s
+s2 step 150 tok 88.885 len 0.164 act 0.4091  2s
+s2 step 200 tok 72.173 len 0.135 act 0.3936  3s
+s2 step 250 tok 59.789 len 0.127 act 0.3681  3s
+EVAL2[val] {"next_chunk_l1": 0.3957, "rollout_l1": 0.4139, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.69, "rollout_l1": 0.7004, "n_rollouts": 3423}
+s2 step 300 tok 53.015 len 0.115 act 0.3568  11s
+s2 step 350 tok 49.437 len 0.111 act 0.3558  11s
+s2 step 400 tok 47.325 len 0.111 act 0.3530  12s
+s2 step 450 tok 43.002 len 0.104 act 0.3431  13s
+s2 step 500 tok 40.975 len 0.097 act 0.3345  13s
+EVAL2[val] {"next_chunk_l1": 0.3768, "rollout_l1": 0.3911, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.6932, "rollout_l1": 0.7019, "n_rollouts": 3423}
+s2 step 550 tok 40.486 len 0.098 act 0.3378  21s
+s2 step 600 tok 38.480 len 0.109 act 0.3350  21s
+s2 step 650 tok 37.236 len 0.094 act 0.3348  22s
+s2 step 700 tok 36.478 len 0.094 act 0.3336  23s
+s2 step 750 tok 34.640 len 0.098 act 0.3303  23s
+EVAL2[val] {"next_chunk_l1": 0.3706, "rollout_l1": 0.3853, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.6908, "rollout_l1": 0.7028, "n_rollouts": 3423}
+s2 step 800 tok 34.352 len 0.091 act 0.3284  31s
+s2 step 850 tok 33.057 len 0.091 act 0.3286  31s
+s2 step 900 tok 33.450 len 0.097 act 0.3250  32s
+s2 step 950 tok 33.071 len 0.090 act 0.3326  32s
+s2 step 1000 tok 31.867 len 0.087 act 0.3287  33s
+EVAL2[val] {"next_chunk_l1": 0.3677, "rollout_l1": 0.3789, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7015, "rollout_l1": 0.7096, "n_rollouts": 3423}
+s2 step 1050 tok 31.595 len 0.088 act 0.3273  40s
+s2 step 1100 tok 30.655 len 0.083 act 0.3238  41s
+s2 step 1150 tok 29.755 len 0.086 act 0.3192  41s
+s2 step 1200 tok 29.928 len 0.084 act 0.3251  42s
+s2 step 1250 tok 29.307 len 0.083 act 0.3183  42s
+EVAL2[val] {"next_chunk_l1": 0.3634, "rollout_l1": 0.3734, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7059, "rollout_l1": 0.7139, "n_rollouts": 3423}
+s2 step 1300 tok 30.016 len 0.090 act 0.3264  50s
+s2 step 1350 tok 28.875 len 0.087 act 0.3208  50s
+s2 step 1400 tok 29.087 len 0.078 act 0.3179  51s
+s2 step 1450 tok 30.022 len 0.084 act 0.3247  51s
+s2 step 1500 tok 29.057 len 0.080 act 0.3183  52s
+EVAL2[val] {"next_chunk_l1": 0.3628, "rollout_l1": 0.3732, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7024, "rollout_l1": 0.7104, "n_rollouts": 3423}
+DONE tokenizer3
+DONE seeds

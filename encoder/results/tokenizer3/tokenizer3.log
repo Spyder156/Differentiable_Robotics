@@ -1,0 +1,157 @@
+=== turns_dino ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 91s; CUTS=turns_dino SEG_LEN=10 PROM=0.1 W=(5,): chunks/episode median 5, length p10/med/p90 13/25/52
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6599  7s
+s1 step 100 train L1 0.5313  14s
+s1 step 150 train L1 0.4811  30s
+s1 step 200 train L1 0.4615  46s
+s1 step 250 train L1 0.4317  62s
+EVAL1[val] {"l1": 0.4287, "l1_near_events": 0.545}
+EVAL1[held-out] {"l1": 0.5696, "l1_near_events": 0.4847}
+s1 step 300 train L1 0.4219  94s
+s1 step 350 train L1 0.4114  110s
+s1 step 400 train L1 0.4002  127s
+s1 step 450 train L1 0.3842  142s
+s1 step 500 train L1 0.3813  159s
+EVAL1[val] {"l1": 0.3802, "l1_near_events": 0.4953}
+EVAL1[held-out] {"l1": 0.5854, "l1_near_events": 0.5031}
+s1 step 550 train L1 0.3745  192s
+s1 step 600 train L1 0.3634  208s
+s1 step 650 train L1 0.3560  223s
+s1 step 700 train L1 0.3522  230s
+s1 step 750 train L1 0.3482  237s
+EVAL1[val] {"l1": 0.3534, "l1_near_events": 0.4737}
+EVAL1[held-out] {"l1": 0.5969, "l1_near_events": 0.5155}
+s1 step 800 train L1 0.3355  260s
+s1 step 850 train L1 0.3410  276s
+s1 step 900 train L1 0.3257  292s
+s1 step 950 train L1 0.3245  308s
+s1 step 1000 train L1 0.3230  324s
+EVAL1[val] {"l1": 0.3408, "l1_near_events": 0.4633}
+EVAL1[held-out] {"l1": 0.6013, "l1_near_events": 0.5113}
+s1 step 1050 train L1 0.3175  357s
+s1 step 1100 train L1 0.3146  373s
+s1 step 1150 train L1 0.3173  389s
+s1 step 1200 train L1 0.3120  406s
+s1 step 1250 train L1 0.3089  422s
+EVAL1[val] {"l1": 0.3348, "l1_near_events": 0.4575}
+EVAL1[held-out] {"l1": 0.6036, "l1_near_events": 0.5124}
+s1 step 1300 train L1 0.3095  454s
+s1 step 1350 train L1 0.3079  460s
+s1 step 1400 train L1 0.3045  467s
+s1 step 1450 train L1 0.3092  474s
+s1 step 1500 train L1 0.3101  491s
+EVAL1[val] {"l1": 0.3331, "l1_near_events": 0.4567}
+EVAL1[held-out] {"l1": 0.6071, "l1_near_events": 0.515}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Traceback (most recent call last):
+  File "/workspace/encoder/tokenizer_train3.py", line 146, in <module>
+    el = [train[i] for i in rng.choice(len(train), BS, replace=False)]; l_tok, l_len, l_act = pol_loss(el); loss = l_tok + l_len + l_act
+                                                                                              ^^^^^^^^^^^^
+  File "/workspace/encoder/tokenizer_train3.py", line 120, in pol_loss
+    S, Z, M = pol_batch(elist); Zp, Lp = pol(S, Z); l_tok = ((Zp - Z) ** 2).sum(-1)[M].mean(); l_act, n_act, l_len = 0.0, 0, 0.0
+              ^^^^^^^^^^^^^^^^
+  File "/workspace/encoder/tokenizer_train3.py", line 116, in pol_batch
+    K = max(len(e["Z"]) for e in elist); Z = torch.zeros(len(elist), K, D); M = torch.zeros(len(elist), K, bool); S = torch.stack([e["scene"] for e in elist])
+                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: zeros(): argument 'size' failed to unpack the object at pos 3 with error "type must be tuple of ints,but got type"
+=== fixed matched L=25 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 46s; CUTS=fixed SEG_LEN=25 PROM=0.1 W=(5,): chunks/episode median 6, length p10/med/p90 18/25/25
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6534  18s
+s1 step 100 train L1 0.5042  36s
+s1 step 150 train L1 0.4577  54s
+s1 step 200 train L1 0.4402  72s
+s1 step 250 train L1 0.4077  89s
+EVAL1[val] {"l1": 0.3976, "l1_near_events": 0.5019}
+EVAL1[held-out] {"l1": 0.5688, "l1_near_events": 0.4672}
+s1 step 300 train L1 0.3904  103s
+s1 step 350 train L1 0.3784  112s
+s1 step 400 train L1 0.3666  130s
+s1 step 450 train L1 0.3494  148s
+s1 step 500 train L1 0.3466  166s
+EVAL1[val] {"l1": 0.3452, "l1_near_events": 0.4594}
+EVAL1[held-out] {"l1": 0.5992, "l1_near_events": 0.4975}
+s1 step 550 train L1 0.3370  202s
+s1 step 600 train L1 0.3218  220s
+s1 step 650 train L1 0.3191  238s
+s1 step 700 train L1 0.3092  257s
+s1 step 750 train L1 0.3076  275s
+EVAL1[val] {"l1": 0.3185, "l1_near_events": 0.4341}
+EVAL1[held-out] {"l1": 0.5978, "l1_near_events": 0.496}
+s1 step 800 train L1 0.2955  310s
+s1 step 850 train L1 0.2975  322s
+s1 step 900 train L1 0.2843  330s
+s1 step 950 train L1 0.2860  336s
+s1 step 1000 train L1 0.2840  352s
+EVAL1[val] {"l1": 0.3059, "l1_near_events": 0.4216}
+EVAL1[held-out] {"l1": 0.6144, "l1_near_events": 0.5121}
+s1 step 1050 train L1 0.2773  388s
+s1 step 1100 train L1 0.2749  406s
+s1 step 1150 train L1 0.2732  424s
+s1 step 1200 train L1 0.2699  441s
+s1 step 1250 train L1 0.2703  459s
+EVAL1[val] {"l1": 0.299, "l1_near_events": 0.4138}
+EVAL1[held-out] {"l1": 0.608, "l1_near_events": 0.5042}
+s1 step 1300 train L1 0.2677  495s
+s1 step 1350 train L1 0.2651  513s
+s1 step 1400 train L1 0.2641  531s
+s1 step 1450 train L1 0.2671  548s
+s1 step 1500 train L1 0.2673  555s
+EVAL1[val] {"l1": 0.297, "l1_near_events": 0.4121}
+EVAL1[held-out] {"l1": 0.6095, "l1_near_events": 0.5056}
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Traceback (most recent call last):
+  File "/workspace/encoder/tokenizer_train3.py", line 146, in <module>
+    t0 = time.time(); run = np.zeros(3)
+                                        
+  File "/workspace/encoder/tokenizer_train3.py", line 120, in pol_loss
+    return S.to(dev), Z.to(dev), M.to(dev)
+              ^^^^^^^^^^^^^^^^
+  File "/workspace/encoder/tokenizer_train3.py", line 116, in pol_batch
+    sched2 = torch.optim.lr_scheduler.LambdaLR(opt2, lambda s: min(1.0, (s + 1) / 100) * 0.5 * (1 + math.cos(math.pi * min(s, STEPS2) / STEPS2)))
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: zeros(): argument 'size' failed to unpack the object at pos 3 with error "type must be tuple of ints,but got type"
+=== fixed 10 ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 43s; CUTS=fixed SEG_LEN=10 PROM=0.1 W=(5,): chunks/episode median 14, length p10/med/p90 10/10/10
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6661  11s
+s1 step 100 train L1 0.4650  23s
+s1 step 150 train L1 0.3987  33s
+s1 step 200 train L1 0.3765  44s
+s1 step 250 train L1 0.3475  54s
+EVAL1[val] {"l1": 0.3406, "l1_near_events": 0.4414}
+EVAL1[held-out] {"l1": 0.559, "l1_near_events": 0.4752}
+Traceback (most recent call last):
+  File "/workspace/encoder/tokenizer_train3.py", line 96, in <module>
+    rv = evaluate(val, "val"); rh = evaluate(held, "held-out"); log["stage1"].append(dict(step=step, val=rv, held=rh)); json.dump(log, open(os.path.join(OUT, "log.json"), "w"), indent=1)
+                                                                                                                                                         ^^^
+NameError: name 'OUT' is not defined
+=== turns_v1b ===
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 58s; CUTS=turns_v1b SEG_LEN=10 PROM=0.1 W=(3, 5, 8): chunks/episode median 5, length p10/med/p90 10/22/47
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 5.5M
+s1 step 50 train L1 0.6578  11s
+s1 step 100 train L1 0.5284  22s
+s1 step 150 train L1 0.4732  31s
+s1 step 200 train L1 0.4510  40s
+s1 step 250 train L1 0.4178  47s
+EVAL1[val] {"l1": 0.417, "l1_near_events": 0.5318}
+EVAL1[held-out] {"l1": 0.5734, "l1_near_events": 0.4789}
+Traceback (most recent call last):
+  File "/workspace/encoder/tokenizer_train3.py", line 96, in <module>
+    rv = evaluate(val, "val"); rh = evaluate(held, "held-out"); log["stage1"].append(dict(step=step, val=rv, held=rh)); json.dump(log, open(os.path.join(OUT, "log.json"), "w"), indent=1)
+                                                                                                                                                         ^^^
+NameError: name 'OUT' is not defined
+DONE all tokenizer3 runs
