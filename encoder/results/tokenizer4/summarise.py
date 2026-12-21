@@ -5,6 +5,8 @@ out = {}; print(f"{'chunker':12s} seeds chunks | s1 val | s1 held | next val | n
 for name, base in groups.items():
     vals = []; ch = None
     for f in sorted(glob.glob(f"{base}_s*/log.json")):
+        import re
+        if not re.search(r"_s\d+/log\.json$", f): continue
         L = json.load(open(f)); s1 = L["stage1"]; s2 = L.get("stage2", []); ch = L["chunks_median"]
         if not s1 or not s2: continue
         bv = min(s1, key=lambda r: r["val"]["l1"]); b2 = min(s2, key=lambda r: r["val"]["next_chunk_l1"])
