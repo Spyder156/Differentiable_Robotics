@@ -1,0 +1,28 @@
+{
+ "cuts": "turns_dino",
+ "seg_len": 10,
+ "prom": 0.15,
+ "W": [
+  5
+ ],
+ "seed": 0,
+ "dec_layers": 2,
+ "chunks_median": 4.0,
+ "len_p10": 14.0,
+ "len_median": 37.0,
+ "len_p90": 69.0,
+ "stage1": [
+  {
+   "step": 250,
+   "val": {
+    "l1": 0.34615471959114075,
+    "l1_near_events": 0.45090746330492426
+   },
+   "held": {
+    "l1": 0.6467952132225037,
+    "l1_near_events": 0.5724263139967968
+   }
+  }
+ ],
+ "stage2": []
+}
