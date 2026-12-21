@@ -1,0 +1,74 @@
+[
+ {
+  "surface_bend": 9.35552978515625,
+  "l1": 0.5528292655944824,
+  "l1_near_events": 0.4659455634217259,
+  "l1_elsewhere": 0.5640753266223286,
+  "segments_median": 44.0,
+  "seg_len_median": 5.886363636363637,
+  "repeat_per_task": 0.7605877094599822,
+  "event_hit": 1.0,
+  "event_hit_random": 0.8025439753737906,
+  "step": 250
+ },
+ {
+  "surface_bend": 9.677373886108398,
+  "l1": 0.5699106454849243,
+  "l1_near_events": 0.4701757526979964,
+  "l1_elsewhere": 0.5828206742542298,
+  "segments_median": 44.0,
+  "seg_len_median": 5.886363636363637,
+  "repeat_per_task": 0.7636503573154324,
+  "event_hit": 1.0,
+  "event_hit_random": 0.8061323658751101,
+  "step": 500
+ },
+ {
+  "surface_bend": 9.844724655151367,
+  "l1": 0.5851455330848694,
+  "l1_near_events": 0.5056821006481641,
+  "l1_elsewhere": 0.595431070166407,
+  "segments_median": 44.0,
+  "seg_len_median": 5.886363636363637,
+  "repeat_per_task": 0.7647403087788567,
+  "event_hit": 1.0,
+  "event_hit_random": 0.7982409850483728,
+  "step": 750
+ },
+ {
+  "surface_bend": 9.969612121582031,
+  "l1": 0.5890012979507446,
+  "l1_near_events": 0.5092861192922865,
+  "l1_elsewhere": 0.5993198846560552,
+  "segments_median": 44.0,
+  "seg_len_median": 5.886363636363637,
+  "repeat_per_task": 0.7631407518089517,
+  "event_hit": 1.0,
+  "event_hit_random": 0.8051890941072998,
+  "step": 1000
+ },
+ {
+  "surface_bend": 10.076953887939453,
+  "l1": 0.5949357748031616,
+  "l1_near_events": 0.5149848052954897,
+  "l1_elsewhere": 0.6052848727599065,
+  "segments_median": 44.0,
+  "seg_len_median": 5.886363636363637,
+  "repeat_per_task": 0.762136077747038,
+  "event_hit": 1.0,
+  "event_hit_random": 0.8115743183817062,
+  "step": 1250
+ },
+ {
+  "surface_bend": 10.070128440856934,
+  "l1": 0.5952343940734863,
+  "l1_near_events": 0.5168513085551208,
+  "l1_elsewhere": 0.6053800941256678,
+  "segments_median": 44.0,
+  "seg_len_median": 5.886363636363637,
+  "repeat_per_task": 0.7647050271013092,
+  "event_hit": 1.0,
+  "event_hit_random": 0.8092216358839049,
+  "step": 1500
+ }
+]

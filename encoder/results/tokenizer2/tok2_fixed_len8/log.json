@@ -1,0 +1,74 @@
+[
+ {
+  "surface_bend": 9.340601921081543,
+  "l1": 0.5533300042152405,
+  "l1_near_events": 0.45550884037213,
+  "l1_elsewhere": 0.5659922327192787,
+  "segments_median": 33.0,
+  "seg_len_median": 7.848484848484849,
+  "repeat_per_task": 0.8014715657176193,
+  "event_hit": 0.9993403693931399,
+  "event_hit_random": 0.6960795954265612,
+  "step": 250
+ },
+ {
+  "surface_bend": 9.623876571655273,
+  "l1": 0.5615978240966797,
+  "l1_near_events": 0.48393912007427553,
+  "l1_elsewhere": 0.571650077568455,
+  "segments_median": 33.0,
+  "seg_len_median": 7.848484848484849,
+  "repeat_per_task": 0.8040954448770486,
+  "event_hit": 0.9993403693931399,
+  "event_hit_random": 0.7031706244503079,
+  "step": 500
+ },
+ {
+  "surface_bend": 9.872071266174316,
+  "l1": 0.5683469772338867,
+  "l1_near_events": 0.4937989246979534,
+  "l1_elsewhere": 0.57799647289626,
+  "segments_median": 33.0,
+  "seg_len_median": 7.848484848484849,
+  "repeat_per_task": 0.8051452961085623,
+  "event_hit": 0.9993403693931399,
+  "event_hit_random": 0.6981882145998242,
+  "step": 750
+ },
+ {
+  "surface_bend": 9.968822479248047,
+  "l1": 0.5770199298858643,
+  "l1_near_events": 0.4970960932797317,
+  "l1_elsewhere": 0.5873653856856634,
+  "segments_median": 33.0,
+  "seg_len_median": 7.848484848484849,
+  "repeat_per_task": 0.804645598943791,
+  "event_hit": 0.9993403693931399,
+  "event_hit_random": 0.7044744942832014,
+  "step": 1000
+ },
+ {
+  "surface_bend": 10.06399917602539,
+  "l1": 0.5781108140945435,
+  "l1_near_events": 0.4995891870539169,
+  "l1_elsewhere": 0.588275075829252,
+  "segments_median": 33.0,
+  "seg_len_median": 7.848484848484849,
+  "repeat_per_task": 0.7993998483520368,
+  "event_hit": 0.9993403693931399,
+  "event_hit_random": 0.6981750219876869,
+  "step": 1250
+ },
+ {
+  "surface_bend": 10.062471389770508,
+  "l1": 0.5787749290466309,
+  "l1_near_events": 0.49986026313526527,
+  "l1_elsewhere": 0.5889897578333705,
+  "segments_median": 33.0,
+  "seg_len_median": 7.848484848484849,
+  "repeat_per_task": 0.8042661203122332,
+  "event_hit": 0.9993403693931399,
+  "event_hit_random": 0.6925395778364116,
+  "step": 1500
+ }
+]

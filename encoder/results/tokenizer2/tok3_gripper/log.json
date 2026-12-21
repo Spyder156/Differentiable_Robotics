@@ -1,0 +1,94 @@
+[
+ {
+  "surface_bend": 9.817630767822266,
+  "l1": 0.5190795063972473,
+  "l1_near_events": 0.3778782519052584,
+  "l1_elsewhere": 0.5373566896705254,
+  "segments_median": 5.0,
+  "seg_len_median": 51.8,
+  "repeat_per_task": 2.0511383061383066,
+  "event_hit": 1.0,
+  "event_hit_random": 0.11234168865435357,
+  "step": 250,
+  "val": {
+   "surface_bend": 8.909585952758789,
+   "l1": 0.38390740752220154,
+   "l1_near_events": 0.40369118430397727,
+   "l1_elsewhere": 0.3806350912981187,
+   "segments_median": 3.0,
+   "seg_len_median": 43.666666666666664,
+   "repeat_per_task": 0.9938271604938292,
+   "event_hit": 1.0,
+   "event_hit_random": 0.14700520833333333
+  }
+ },
+ {
+  "surface_bend": 9.938884735107422,
+  "l1": 0.5272629857063293,
+  "l1_near_events": 0.38155868914728264,
+  "l1_elsewhere": 0.5461229686108637,
+  "segments_median": 5.0,
+  "seg_len_median": 51.8,
+  "repeat_per_task": 2.0284110334110332,
+  "event_hit": 1.0,
+  "event_hit_random": 0.1120778364116095,
+  "step": 500,
+  "val": {
+   "surface_bend": 9.084412574768066,
+   "l1": 0.34628406167030334,
+   "l1_near_events": 0.37639009726167927,
+   "l1_elsewhere": 0.34130428624983294,
+   "segments_median": 3.0,
+   "seg_len_median": 43.666666666666664,
+   "repeat_per_task": 0.9,
+   "event_hit": 1.0,
+   "event_hit_random": 0.16126302083333333
+  }
+ },
+ {
+  "surface_bend": 9.956893920898438,
+  "l1": 0.5424506664276123,
+  "l1_near_events": 0.39414634379837044,
+  "l1_elsewhere": 0.5616473991957925,
+  "segments_median": 5.0,
+  "seg_len_median": 51.8,
+  "repeat_per_task": 2.0511383061383066,
+  "event_hit": 1.0,
+  "event_hit_random": 0.10857959542656113,
+  "step": 750,
+  "val": {
+   "surface_bend": 9.163558959960938,
+   "l1": 0.33111801743507385,
+   "l1_near_events": 0.3646840475063131,
+   "l1_elsewhere": 0.32556598594240793,
+   "segments_median": 3.0,
+   "seg_len_median": 43.666666666666664,
+   "repeat_per_task": 1.0,
+   "event_hit": 1.0,
+   "event_hit_random": 0.15768229166666667
+  }
+ },
+ {
+  "surface_bend": 9.945145606994629,
+  "l1": 0.5475542545318604,
+  "l1_near_events": 0.39850111218451717,
+  "l1_elsewhere": 0.5668478336487088,
+  "segments_median": 5.0,
+  "seg_len_median": 51.8,
+  "repeat_per_task": 2.012905982905983,
+  "event_hit": 1.0,
+  "event_hit_random": 0.10763852242744064,
+  "step": 1000,
+  "val": {
+   "surface_bend": 9.227670669555664,
+   "l1": 0.327061265707016,
+   "l1_near_events": 0.36245361328125,
+   "l1_elsewhere": 0.32120708946651744,
+   "segments_median": 3.0,
+   "seg_len_median": 43.666666666666664,
+   "repeat_per_task": 0.9,
+   "event_hit": 1.0,
+   "event_hit_random": 0.14908854166666669
+  }
+ }
+]

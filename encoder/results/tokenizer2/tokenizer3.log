@@ -1,0 +1,268 @@
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=learned SEG_LEN=10 RHO=3.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6550  segs/ep 4.1  20s
+step 100 train L1 0.5167  segs/ep 4.2  41s
+step 150 train L1 0.4673  segs/ep 4.9  61s
+step 200 train L1 0.4526  segs/ep 4.7  82s
+step 250 train L1 0.4194  segs/ep 5.6  103s
+EVAL[val] {"surface_bend": 8.5687, "l1": 0.4686, "l1_near_events": 0.5215, "l1_elsewhere": 0.4599, "segments_median": 12.0, "seg_len_median": 10.9167, "repeat_per_task": 0.6872, "event_hit": 0.8145, "event_hit_random": 0.587}
+EVAL[held-out] {"surface_bend": 9.5789, "l1": 0.5796, "l1_near_events": 0.4537, "l1_elsewhere": 0.5958, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9421, "event_hit": 0.8668, "event_hit_random": 0.6056}
+step 300 train L1 0.4152  segs/ep 4.6  166s
+step 350 train L1 0.3991  segs/ep 5.2  186s
+step 400 train L1 0.3815  segs/ep 4.9  207s
+step 450 train L1 0.3629  segs/ep 5.4  227s
+step 500 train L1 0.3485  segs/ep 5.1  248s
+EVAL[val] {"surface_bend": 8.8286, "l1": 0.4139, "l1_near_events": 0.4848, "l1_elsewhere": 0.4021, "segments_median": 12.0, "seg_len_median": 10.9167, "repeat_per_task": 0.6982, "event_hit": 0.8333, "event_hit_random": 0.5777}
+EVAL[held-out] {"surface_bend": 9.7683, "l1": 0.6117, "l1_near_events": 0.4787, "l1_elsewhere": 0.629, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.904, "event_hit": 0.8678, "event_hit_random": 0.605}
+step 550 train L1 0.3354  segs/ep 5.2  311s
+step 600 train L1 0.3273  segs/ep 5.2  331s
+step 650 train L1 0.3244  segs/ep 5.4  352s
+step 700 train L1 0.3153  segs/ep 5.6  372s
+step 750 train L1 0.3178  segs/ep 5.4  393s
+EVAL[val] {"surface_bend": 8.964, "l1": 0.3846, "l1_near_events": 0.4645, "l1_elsewhere": 0.3714, "segments_median": 12.0, "seg_len_median": 10.9167, "repeat_per_task": 0.6878, "event_hit": 0.8105, "event_hit_random": 0.5824}
+EVAL[held-out] {"surface_bend": 9.9248, "l1": 0.6225, "l1_near_events": 0.4826, "l1_elsewhere": 0.6406, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9256, "event_hit": 0.8802, "event_hit_random": 0.6107}
+step 800 train L1 0.3111  segs/ep 5.4  456s
+step 850 train L1 0.3034  segs/ep 5.4  476s
+step 900 train L1 0.3057  segs/ep 6.0  497s
+step 950 train L1 0.3070  segs/ep 5.5  517s
+step 1000 train L1 0.3038  segs/ep 6.1  538s
+EVAL[val] {"surface_bend": 9.0073, "l1": 0.3784, "l1_near_events": 0.4603, "l1_elsewhere": 0.3649, "segments_median": 12.0, "seg_len_median": 10.9167, "repeat_per_task": 0.6936, "event_hit": 0.832, "event_hit_random": 0.5875}
+EVAL[held-out] {"surface_bend": 9.9484, "l1": 0.6171, "l1_near_events": 0.4783, "l1_elsewhere": 0.6351, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9135, "event_hit": 0.8762, "event_hit_random": 0.6091}
+DONE tokenizer
+rho 3 -> median segment length 10
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=fixed SEG_LEN=10 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6648  segs/ep 12.9  7s
+step 100 train L1 0.4678  segs/ep 13.4  14s
+step 150 train L1 0.3978  segs/ep 14.4  21s
+step 200 train L1 0.3790  segs/ep 13.5  28s
+step 250 train L1 0.3471  segs/ep 14.9  35s
+EVAL[val] {"surface_bend": 8.0977, "l1": 0.3396, "l1_near_events": 0.4385, "l1_elsewhere": 0.3233, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.6525, "event_hit": 0.8861, "event_hit_random": 0.6139}
+EVAL[held-out] {"surface_bend": 9.4643, "l1": 0.5558, "l1_near_events": 0.4576, "l1_elsewhere": 0.5686, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.923, "event_hit": 0.8952, "event_hit_random": 0.6114}
+step 300 train L1 0.3379  segs/ep 13.0  56s
+step 350 train L1 0.3168  segs/ep 13.4  62s
+step 400 train L1 0.3002  segs/ep 14.3  69s
+step 450 train L1 0.2978  segs/ep 13.8  76s
+step 500 train L1 0.2877  segs/ep 13.4  83s
+EVAL[val] {"surface_bend": 8.5707, "l1": 0.2914, "l1_near_events": 0.3965, "l1_elsewhere": 0.2741, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.6564, "event_hit": 0.8861, "event_hit_random": 0.5871}
+EVAL[held-out] {"surface_bend": 9.643, "l1": 0.5744, "l1_near_events": 0.4797, "l1_elsewhere": 0.5866, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9187, "event_hit": 0.8952, "event_hit_random": 0.6095}
+step 550 train L1 0.2767  segs/ep 15.1  103s
+step 600 train L1 0.2715  segs/ep 13.4  110s
+step 650 train L1 0.2648  segs/ep 13.7  117s
+step 700 train L1 0.2580  segs/ep 12.4  124s
+step 750 train L1 0.2560  segs/ep 12.7  131s
+EVAL[val] {"surface_bend": 8.9663, "l1": 0.2706, "l1_near_events": 0.3808, "l1_elsewhere": 0.2523, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.672, "event_hit": 0.8861, "event_hit_random": 0.6143}
+EVAL[held-out] {"surface_bend": 9.8005, "l1": 0.5797, "l1_near_events": 0.4887, "l1_elsewhere": 0.5915, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9194, "event_hit": 0.8952, "event_hit_random": 0.613}
+step 800 train L1 0.2517  segs/ep 15.0  151s
+step 850 train L1 0.2515  segs/ep 13.4  158s
+step 900 train L1 0.2488  segs/ep 14.0  165s
+step 950 train L1 0.2497  segs/ep 13.4  172s
+step 1000 train L1 0.2482  segs/ep 13.9  179s
+EVAL[val] {"surface_bend": 9.0471, "l1": 0.2656, "l1_near_events": 0.3764, "l1_elsewhere": 0.2473, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.6688, "event_hit": 0.8861, "event_hit_random": 0.6127}
+EVAL[held-out] {"surface_bend": 9.8303, "l1": 0.5802, "l1_near_events": 0.4884, "l1_elsewhere": 0.592, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9286, "event_hit": 0.8952, "event_hit_random": 0.6092}
+DONE tokenizer
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=learned SEG_LEN=10 RHO=10.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6753  segs/ep 1.9  20s
+step 100 train L1 0.5781  segs/ep 2.1  40s
+step 150 train L1 0.5025  segs/ep 2.0  60s
+step 200 train L1 0.4697  segs/ep 1.9  80s
+step 250 train L1 0.4328  segs/ep 2.3  101s
+EVAL[val] {"surface_bend": 9.3514, "l1": 0.6309, "l1_near_events": 0.6128, "l1_elsewhere": 0.6339, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7491, "event_hit": 0.6061, "event_hit_random": 0.5064}
+EVAL[held-out] {"surface_bend": 9.9272, "l1": 0.6457, "l1_near_events": 0.4901, "l1_elsewhere": 0.6659, "segments_median": 20.0, "seg_len_median": 12.95, "repeat_per_task": 0.9515, "event_hit": 0.6558, "event_hit_random": 0.5052}
+step 300 train L1 0.4388  segs/ep 2.1  163s
+step 350 train L1 0.4539  segs/ep 2.4  183s
+step 400 train L1 0.4412  segs/ep 2.9  203s
+step 450 train L1 0.4241  segs/ep 3.3  224s
+step 500 train L1 0.4028  segs/ep 2.8  243s
+EVAL[val] {"surface_bend": 8.8227, "l1": 0.5385, "l1_near_events": 0.5813, "l1_elsewhere": 0.5315, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.724, "event_hit": 0.5085, "event_hit_random": 0.4919}
+EVAL[held-out] {"surface_bend": 9.4435, "l1": 0.6185, "l1_near_events": 0.481, "l1_elsewhere": 0.6363, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.8879, "event_hit": 0.6605, "event_hit_random": 0.4952}
+step 550 train L1 0.3997  segs/ep 3.4  306s
+step 600 train L1 0.4017  segs/ep 3.2  327s
+step 650 train L1 0.3759  segs/ep 3.1  347s
+step 700 train L1 0.3736  segs/ep 3.6  368s
+step 750 train L1 0.3719  segs/ep 3.6  389s
+EVAL[val] {"surface_bend": 8.8544, "l1": 0.5145, "l1_near_events": 0.5661, "l1_elsewhere": 0.506, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7488, "event_hit": 0.5664, "event_hit_random": 0.4829}
+EVAL[held-out] {"surface_bend": 9.5358, "l1": 0.6183, "l1_near_events": 0.4844, "l1_elsewhere": 0.6356, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.8704, "event_hit": 0.6631, "event_hit_random": 0.4865}
+step 800 train L1 0.3669  segs/ep 3.4  453s
+step 850 train L1 0.3717  segs/ep 3.1  474s
+step 900 train L1 0.3717  segs/ep 3.4  495s
+step 950 train L1 0.3655  segs/ep 3.3  516s
+step 1000 train L1 0.3654  segs/ep 3.8  536s
+EVAL[val] {"surface_bend": 8.8251, "l1": 0.5089, "l1_near_events": 0.5681, "l1_elsewhere": 0.4991, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7191, "event_hit": 0.5566, "event_hit_random": 0.4575}
+EVAL[held-out] {"surface_bend": 9.5258, "l1": 0.6193, "l1_near_events": 0.4844, "l1_elsewhere": 0.6367, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.8638, "event_hit": 0.6773, "event_hit_random": 0.4985}
+DONE tokenizer
+rho 10 -> median segment length 14
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=fixed SEG_LEN=14 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6562  segs/ep 9.3  7s
+step 100 train L1 0.4751  segs/ep 9.8  13s
+step 150 train L1 0.4114  segs/ep 10.5  20s
+step 200 train L1 0.3944  segs/ep 9.9  27s
+step 250 train L1 0.3592  segs/ep 10.8  33s
+EVAL[val] {"surface_bend": 8.1244, "l1": 0.3517, "l1_near_events": 0.4535, "l1_elsewhere": 0.3349, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7683, "event_hit": 0.6608, "event_hit_random": 0.4695}
+EVAL[held-out] {"surface_bend": 9.4671, "l1": 0.5514, "l1_near_events": 0.4615, "l1_elsewhere": 0.563, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.9682, "event_hit": 0.6331, "event_hit_random": 0.4845}
+step 300 train L1 0.3458  segs/ep 8.9  54s
+step 350 train L1 0.3320  segs/ep 8.2  60s
+step 400 train L1 0.3162  segs/ep 9.6  67s
+step 450 train L1 0.3046  segs/ep 9.3  74s
+step 500 train L1 0.2974  segs/ep 9.0  80s
+EVAL[val] {"surface_bend": 8.6663, "l1": 0.3045, "l1_near_events": 0.4184, "l1_elsewhere": 0.2857, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7903, "event_hit": 0.6608, "event_hit_random": 0.4909}
+EVAL[held-out] {"surface_bend": 9.7103, "l1": 0.553, "l1_near_events": 0.4693, "l1_elsewhere": 0.5638, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.9687, "event_hit": 0.6331, "event_hit_random": 0.4765}
+step 550 train L1 0.2918  segs/ep 9.6  100s
+step 600 train L1 0.2823  segs/ep 10.8  107s
+step 650 train L1 0.2783  segs/ep 10.9  114s
+step 700 train L1 0.2790  segs/ep 9.9  120s
+step 750 train L1 0.2658  segs/ep 9.4  127s
+EVAL[val] {"surface_bend": 8.9657, "l1": 0.2834, "l1_near_events": 0.4017, "l1_elsewhere": 0.2638, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7667, "event_hit": 0.6608, "event_hit_random": 0.4831}
+EVAL[held-out] {"surface_bend": 9.8334, "l1": 0.552, "l1_near_events": 0.4703, "l1_elsewhere": 0.5626, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.9741, "event_hit": 0.6331, "event_hit_random": 0.4908}
+step 800 train L1 0.2640  segs/ep 10.4  147s
+step 850 train L1 0.2582  segs/ep 9.6  153s
+step 900 train L1 0.2609  segs/ep 9.9  160s
+step 950 train L1 0.2595  segs/ep 9.0  167s
+step 1000 train L1 0.2622  segs/ep 9.5  174s
+EVAL[val] {"surface_bend": 9.031, "l1": 0.2789, "l1_near_events": 0.3978, "l1_elsewhere": 0.2593, "segments_median": 10.0, "seg_len_median": 13.1, "repeat_per_task": 0.7879, "event_hit": 0.6608, "event_hit_random": 0.4786}
+EVAL[held-out] {"surface_bend": 9.8806, "l1": 0.555, "l1_near_events": 0.4729, "l1_elsewhere": 0.5656, "segments_median": 19.0, "seg_len_median": 13.6316, "repeat_per_task": 0.9524, "event_hit": 0.6331, "event_hit_random": 0.4834}
+DONE tokenizer
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=learned SEG_LEN=10 RHO=30.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.7001  segs/ep 1.0  20s
+step 100 train L1 0.6168  segs/ep 1.0  40s
+step 150 train L1 0.5380  segs/ep 1.0  60s
+step 200 train L1 0.5229  segs/ep 1.0  81s
+step 250 train L1 0.4851  segs/ep 1.1  101s
+EVAL[val] {"surface_bend": 9.6168, "l1": 0.7417, "l1_near_events": 0.6764, "l1_elsewhere": 0.7525, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.8107, "event_hit": 0.4635, "event_hit_random": 0.3802}
+EVAL[held-out] {"surface_bend": 10.0012, "l1": 0.7189, "l1_near_events": 0.5627, "l1_elsewhere": 0.7391, "segments_median": 16.0, "seg_len_median": 16.1875, "repeat_per_task": 1.1741, "event_hit": 0.555, "event_hit_random": 0.416}
+step 300 train L1 0.4792  segs/ep 1.0  163s
+step 350 train L1 0.4720  segs/ep 1.0  184s
+step 400 train L1 0.4541  segs/ep 1.0  203s
+step 450 train L1 0.4546  segs/ep 1.1  223s
+step 500 train L1 0.4560  segs/ep 1.4  244s
+EVAL[val] {"surface_bend": 9.3438, "l1": 0.7113, "l1_near_events": 0.667, "l1_elsewhere": 0.7186, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.7829, "event_hit": 0.4362, "event_hit_random": 0.395}
+EVAL[held-out] {"surface_bend": 9.8352, "l1": 0.7003, "l1_near_events": 0.543, "l1_elsewhere": 0.7207, "segments_median": 15.0, "seg_len_median": 17.2667, "repeat_per_task": 1.1398, "event_hit": 0.5295, "event_hit_random": 0.4077}
+step 550 train L1 0.5077  segs/ep 1.6  307s
+step 600 train L1 0.4784  segs/ep 1.7  328s
+step 650 train L1 0.4617  segs/ep 1.6  347s
+step 700 train L1 0.4479  segs/ep 1.8  368s
+step 750 train L1 0.4398  segs/ep 1.9  388s
+EVAL[val] {"surface_bend": 8.8051, "l1": 0.6444, "l1_near_events": 0.6402, "l1_elsewhere": 0.6451, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.6955, "event_hit": 0.3672, "event_hit_random": 0.3938}
+EVAL[held-out] {"surface_bend": 9.5385, "l1": 0.6589, "l1_near_events": 0.515, "l1_elsewhere": 0.6775, "segments_median": 15.0, "seg_len_median": 17.2667, "repeat_per_task": 1.068, "event_hit": 0.4836, "event_hit_random": 0.3972}
+step 800 train L1 0.4276  segs/ep 1.9  451s
+step 850 train L1 0.4272  segs/ep 1.9  471s
+step 900 train L1 0.4173  segs/ep 1.9  491s
+step 950 train L1 0.4262  segs/ep 1.9  511s
+step 1000 train L1 0.4279  segs/ep 1.9  532s
+EVAL[val] {"surface_bend": 8.9147, "l1": 0.6428, "l1_near_events": 0.6393, "l1_elsewhere": 0.6434, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.7252, "event_hit": 0.3418, "event_hit_random": 0.3908}
+EVAL[held-out] {"surface_bend": 9.5553, "l1": 0.657, "l1_near_events": 0.513, "l1_elsewhere": 0.6757, "segments_median": 15.0, "seg_len_median": 17.2667, "repeat_per_task": 1.0635, "event_hit": 0.4895, "event_hit_random": 0.4063}
+DONE tokenizer
+rho 30 -> median segment length 17
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=fixed SEG_LEN=17 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6518  segs/ep 7.8  7s
+step 100 train L1 0.4758  segs/ep 8.1  14s
+step 150 train L1 0.4206  segs/ep 8.6  20s
+step 200 train L1 0.4019  segs/ep 8.2  27s
+step 250 train L1 0.3670  segs/ep 9.0  34s
+EVAL[val] {"surface_bend": 8.2793, "l1": 0.3616, "l1_near_events": 0.4732, "l1_elsewhere": 0.3432, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.7673, "event_hit": 0.5742, "event_hit_random": 0.3984}
+EVAL[held-out] {"surface_bend": 9.5555, "l1": 0.5517, "l1_near_events": 0.4564, "l1_elsewhere": 0.564, "segments_median": 16.0, "seg_len_median": 16.1875, "repeat_per_task": 1.2601, "event_hit": 0.5038, "event_hit_random": 0.4121}
+step 300 train L1 0.3459  segs/ep 8.0  54s
+step 350 train L1 0.3371  segs/ep 8.0  61s
+step 400 train L1 0.3278  segs/ep 8.2  67s
+step 450 train L1 0.3131  segs/ep 7.7  74s
+step 500 train L1 0.3073  segs/ep 8.0  81s
+EVAL[val] {"surface_bend": 8.7492, "l1": 0.3118, "l1_near_events": 0.432, "l1_elsewhere": 0.2919, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.7524, "event_hit": 0.5742, "event_hit_random": 0.4045}
+EVAL[held-out] {"surface_bend": 9.807, "l1": 0.5607, "l1_near_events": 0.4683, "l1_elsewhere": 0.5726, "segments_median": 16.0, "seg_len_median": 16.1875, "repeat_per_task": 1.2378, "event_hit": 0.5038, "event_hit_random": 0.4217}
+step 550 train L1 0.2961  segs/ep 8.4  101s
+step 600 train L1 0.2948  segs/ep 7.9  109s
+step 650 train L1 0.2846  segs/ep 8.9  115s
+step 700 train L1 0.2768  segs/ep 7.4  122s
+step 750 train L1 0.2762  segs/ep 8.4  129s
+EVAL[val] {"surface_bend": 9.0265, "l1": 0.2937, "l1_near_events": 0.415, "l1_elsewhere": 0.2736, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.7587, "event_hit": 0.5742, "event_hit_random": 0.4072}
+EVAL[held-out] {"surface_bend": 9.9531, "l1": 0.5564, "l1_near_events": 0.4697, "l1_elsewhere": 0.5676, "segments_median": 16.0, "seg_len_median": 16.1875, "repeat_per_task": 1.2466, "event_hit": 0.5038, "event_hit_random": 0.4139}
+step 800 train L1 0.2675  segs/ep 8.2  149s
+step 850 train L1 0.2688  segs/ep 8.0  156s
+step 900 train L1 0.2682  segs/ep 7.9  163s
+step 950 train L1 0.2661  segs/ep 8.0  170s
+step 1000 train L1 0.2671  segs/ep 8.5  176s
+EVAL[val] {"surface_bend": 9.1001, "l1": 0.289, "l1_near_events": 0.4106, "l1_elsewhere": 0.2689, "segments_median": 8.0, "seg_len_median": 16.375, "repeat_per_task": 0.774, "event_hit": 0.5742, "event_hit_random": 0.4217}
+EVAL[held-out] {"surface_bend": 9.9872, "l1": 0.558, "l1_near_events": 0.4713, "l1_elsewhere": 0.5692, "segments_median": 16.0, "seg_len_median": 16.1875, "repeat_per_task": 1.2511, "event_hit": 0.5038, "event_hit_random": 0.4098}
+DONE tokenizer
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 42s; MODE=gripper SEG_LEN=10 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6365  segs/ep 3.1  6s
+step 100 train L1 0.5171  segs/ep 3.1  13s
+step 150 train L1 0.4477  segs/ep 2.8  19s
+step 200 train L1 0.4246  segs/ep 2.9  25s
+step 250 train L1 0.3896  segs/ep 3.2  31s
+EVAL[val] {"surface_bend": 8.9096, "l1": 0.3839, "l1_near_events": 0.4037, "l1_elsewhere": 0.3806, "segments_median": 3.0, "seg_len_median": 43.6667, "repeat_per_task": 0.9938, "event_hit": 1.0, "event_hit_random": 0.147}
+EVAL[held-out] {"surface_bend": 9.8176, "l1": 0.5191, "l1_near_events": 0.3779, "l1_elsewhere": 0.5374, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0511, "event_hit": 1.0, "event_hit_random": 0.1123}
+step 300 train L1 0.3878  segs/ep 2.9  51s
+step 350 train L1 0.3748  segs/ep 3.0  57s
+step 400 train L1 0.3732  segs/ep 2.9  63s
+step 450 train L1 0.3571  segs/ep 2.9  69s
+step 500 train L1 0.3452  segs/ep 2.9  75s
+EVAL[val] {"surface_bend": 9.0844, "l1": 0.3463, "l1_near_events": 0.3764, "l1_elsewhere": 0.3413, "segments_median": 3.0, "seg_len_median": 43.6667, "repeat_per_task": 0.9, "event_hit": 1.0, "event_hit_random": 0.1613}
+EVAL[held-out] {"surface_bend": 9.9389, "l1": 0.5273, "l1_near_events": 0.3816, "l1_elsewhere": 0.5461, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0284, "event_hit": 1.0, "event_hit_random": 0.1121}
+step 550 train L1 0.3435  segs/ep 3.0  94s
+step 600 train L1 0.3427  segs/ep 3.1  101s
+step 650 train L1 0.3336  segs/ep 2.9  107s
+step 700 train L1 0.3409  segs/ep 2.8  113s
+step 750 train L1 0.3287  segs/ep 2.9  119s
+EVAL[val] {"surface_bend": 9.1636, "l1": 0.3311, "l1_near_events": 0.3647, "l1_elsewhere": 0.3256, "segments_median": 3.0, "seg_len_median": 43.6667, "repeat_per_task": 1.0, "event_hit": 1.0, "event_hit_random": 0.1577}
+EVAL[held-out] {"surface_bend": 9.9569, "l1": 0.5425, "l1_near_events": 0.3941, "l1_elsewhere": 0.5616, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0511, "event_hit": 1.0, "event_hit_random": 0.1086}
+step 800 train L1 0.3215  segs/ep 3.0  138s
+step 850 train L1 0.3137  segs/ep 3.2  144s
+step 900 train L1 0.3206  segs/ep 2.7  150s
+step 950 train L1 0.3242  segs/ep 3.1  157s
+step 1000 train L1 0.3223  segs/ep 3.0  163s
+EVAL[val] {"surface_bend": 9.2277, "l1": 0.3271, "l1_near_events": 0.3625, "l1_elsewhere": 0.3212, "segments_median": 3.0, "seg_len_median": 43.6667, "repeat_per_task": 0.9, "event_hit": 1.0, "event_hit_random": 0.1491}
+EVAL[held-out] {"surface_bend": 9.9451, "l1": 0.5476, "l1_near_events": 0.3985, "l1_elsewhere": 0.5668, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0129, "event_hit": 1.0, "event_hit_random": 0.1076}
+DONE tokenizer
+loaded 1693 episodes (1183 train, 131 val, 379 held-out) in 43s; MODE=fixed SEG_LEN=10 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.5M
+step 50 train L1 0.6648  segs/ep 12.9  7s
+step 100 train L1 0.4678  segs/ep 13.4  14s
+step 150 train L1 0.3978  segs/ep 14.4  21s
+step 200 train L1 0.3790  segs/ep 13.5  28s
+step 250 train L1 0.3471  segs/ep 14.9  35s
+EVAL[val] {"surface_bend": 8.0977, "l1": 0.3396, "l1_near_events": 0.4385, "l1_elsewhere": 0.3233, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.6525, "event_hit": 0.8861, "event_hit_random": 0.6139}
+EVAL[held-out] {"surface_bend": 9.4643, "l1": 0.5558, "l1_near_events": 0.4576, "l1_elsewhere": 0.5686, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.923, "event_hit": 0.8952, "event_hit_random": 0.6114}
+step 300 train L1 0.3379  segs/ep 13.0  55s
+step 350 train L1 0.3168  segs/ep 13.4  62s
+step 400 train L1 0.3002  segs/ep 14.3  69s
+step 450 train L1 0.2978  segs/ep 13.8  76s
+step 500 train L1 0.2877  segs/ep 13.4  83s
+EVAL[val] {"surface_bend": 8.5707, "l1": 0.2914, "l1_near_events": 0.3965, "l1_elsewhere": 0.2741, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.6564, "event_hit": 0.8861, "event_hit_random": 0.5871}
+EVAL[held-out] {"surface_bend": 9.643, "l1": 0.5744, "l1_near_events": 0.4797, "l1_elsewhere": 0.5866, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9187, "event_hit": 0.8952, "event_hit_random": 0.6095}
+step 550 train L1 0.2767  segs/ep 15.1  103s
+step 600 train L1 0.2715  segs/ep 13.4  110s
+step 650 train L1 0.2648  segs/ep 13.7  117s
+step 700 train L1 0.2580  segs/ep 12.4  124s
+step 750 train L1 0.2560  segs/ep 12.7  131s
+EVAL[val] {"surface_bend": 8.9663, "l1": 0.2706, "l1_near_events": 0.3808, "l1_elsewhere": 0.2523, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.672, "event_hit": 0.8861, "event_hit_random": 0.6143}
+EVAL[held-out] {"surface_bend": 9.8005, "l1": 0.5797, "l1_near_events": 0.4887, "l1_elsewhere": 0.5915, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9194, "event_hit": 0.8952, "event_hit_random": 0.613}
+step 800 train L1 0.2517  segs/ep 15.0  151s
+step 850 train L1 0.2515  segs/ep 13.4  158s
+step 900 train L1 0.2488  segs/ep 14.0  165s
+step 950 train L1 0.2497  segs/ep 13.4  172s
+step 1000 train L1 0.2482  segs/ep 13.9  179s
+EVAL[val] {"surface_bend": 9.0471, "l1": 0.2656, "l1_near_events": 0.3764, "l1_elsewhere": 0.2473, "segments_median": 14.0, "seg_len_median": 9.3571, "repeat_per_task": 0.6688, "event_hit": 0.8861, "event_hit_random": 0.6127}
+EVAL[held-out] {"surface_bend": 9.8303, "l1": 0.5802, "l1_near_events": 0.4884, "l1_elsewhere": 0.592, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9286, "event_hit": 0.8952, "event_hit_random": 0.6092}
+DONE tokenizer
+DONE sweep3
