@@ -233,14 +233,26 @@ run a chunk). Benchmark: LIBERO Spatial, Object, Goal, 10 tasks × 10 init state
 | motion tokens: turn cuts, destination decoder, arrival rule (first rule) | 0.54 | 0.48 | 0.59 | 0.537 | 186 | 29.4 |
 | fixed 10, time-slot decoder, open loop (ACT / pi0.5 style) | 0.28 | 0.56 | 0.56 | 0.467 | 194 | 7.8 |
 
+Termination rules and refinement for the motion-token controller (same 300 episodes each; `sim/results/closed_loop/`):
+
+| motion-token controller variant | success | run-time chunk p10/50/90 |
+|---|---|---|
+| time budget per move (policy predicts the move's duration; end on arrival or at 1.3× the budget) | **0.580** | 8/12/36 |
+| time budget + destination refined every 5 frames from the partial move | 0.563 | 8/11/45 |
+| first arrival rule (distance < 0.25 of the move, or moving away, cap 80) | 0.537 | 10/17/65 |
+| stall rules (end when the distance or progress stops improving), 4 variants | 0.00 to 0.38 | 6–12 |
+| fixed 25 + destination refinement (for comparison) | 0.520 | 25 |
+
 Reading:
 - **The destination decoder is a real win over how chunks are executed today**: with the same 10-frame chunks, re-reading
   the camera every frame through (z_t, z_end − z_t) lifts success from 0.47 to 0.75.
-- **The motion-token chunking is not**: 0.54 vs 0.69 for fixed 25 at a similar token count. Run-time chunk lengths
-  (p10/50/90 = 10/17/65 frames, 3.5% hitting the 80-frame cap) show the first arrival rule both switching early and
-  stalling: the decoder slows down as it approaches a predicted destination that is slightly off, and a stalled move
-  never "arrives". Three stall-aware rules are being evaluated, and a policy that refines the destination of the move in
-  progress from the partial move (`POLICY=refine`) is being trained.
+- **The motion-token chunking is not, yet**: best 0.58 vs 0.69 (fixed 25) and 0.75 (fixed 10) with the same decoder.
+  Shorter re-prediction intervals win across the board, which points at finer motions (prominence 0.05 / 0.07, in
+  training now) rather than at the termination rule.
+- Stall detection on the manifold distance is a dead end: per-frame noise triggers it every 6–12 frames, the token history
+  stops resembling training and the policy collapses. Destination refinement does not help and hurts fixed chunks.
+- Bookkeeping: four stall-rule runs were first evaluated with un-loaded surface weights (an edit had commented the load
+  out); re-run with the weights loaded, still 0. Fixed in `sim/sim_eval.py`.
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
