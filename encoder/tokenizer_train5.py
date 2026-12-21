@@ -20,6 +20,8 @@ PROM = float(os.environ.get("PROM", "0.1")); W = tuple(int(x) for x in os.enviro
 STEPS = int(os.environ.get("STEPS", "1500")); STEPS2 = int(os.environ.get("STEPS2", "1500")); BS = int(os.environ.get("BS", "16")); LR = float(os.environ.get("LR", "3e-4")); EVAL_EVERY = int(os.environ.get("EVAL_EVERY", "250"))
 EVAL_EVERY2 = int(os.environ.get("EVAL_EVERY2", "500")); FT2 = int(os.environ.get("FT2", "1")); DEC_LAYERS = int(os.environ.get("DEC_LAYERS", "2")); N_TASKS = 40
 SEED = int(os.environ.get("SEED", "0")); RUN = os.environ.get("RUN", f"tok6_{DECODER}_{CUTS}"); OUT = os.path.join(ROOT, "tokenizer5", RUN); os.makedirs(OUT, exist_ok=True)
+STAGE = os.environ.get("STAGE", "12"); BASE = os.path.join(ROOT, "tokenizer5", os.environ.get("BASE", RUN))   # STAGE=2: reuse BASE's stage-1 model
+POLICY = os.environ.get("POLICY", "plain")   # refine: the policy also learns to predict the END of the current move from a partial observation of it (z_start, z_t - z_start), so the destination can be refined every frame at run time
 torch.manual_seed(SEED); rng = np.random.default_rng(SEED); dev = "cuda" if torch.cuda.is_available() else "cpu"; D = 256
 TAU_P = [4.0, 8.0, 16.0, 32.0, 64.0, 128.0]
 def ema(x, a):   # causal smoothing, x (T,F) -> (T,F); identical to the online filter in the controller
@@ -65,11 +67,14 @@ def pack_chunks(hs, elist):
     return hq, hend, hstart, pad, idx
 class Policy(nn.Module):
     def __init__(self, out_dim):
-        super().__init__(); self.pos = nn.Embedding(128, D); self.scene = nn.Linear(D, D); self.task = nn.Embedding(N_TASKS, D); self.inp = nn.Linear(2 * D, D)
+        super().__init__(); self.pos = nn.Embedding(128, D); self.scene = nn.Linear(D, D); self.task = nn.Embedding(N_TASKS, D); self.inp = nn.Linear(2 * D, D); self.partial = nn.Parameter(torch.zeros(D))
         layer = nn.TransformerEncoderLayer(D, 4, 512, dropout=0.1, batch_first=True, norm_first=True); self.net = nn.TransformerEncoder(layer, 3); self.out = nn.Linear(D, out_dim)
-    def forward(self, task, scene, U):   # task (B,) long; scene (B,D); U (B,K,2D) = [z_start ; token]; prediction at position k-1 = token_k from [task+scene, U_<k]
-        B_, K, _ = U.shape; x = torch.cat([(self.scene(scene) + self.task(task))[:, None], self.inp(U[:, :-1])], 1) + self.pos(torch.arange(K, device=U.device))[None]
-        mask = torch.triu(torch.ones(K, K, device=U.device, dtype=torch.bool), 1); return self.out(self.net(x, mask=mask))
+    def forward(self, task, scene, U, partial=None):
+        """task (B,) long; scene (B,D); U (B,K,2D) = [z_start ; token]; prediction at position k-1 = token_k from [task+scene, U_<k].
+        partial (B,2D) optional = [z_start ; z_t - z_start] of the move in progress: appended as a marked entry; the prediction at the last position is then the END of that move."""
+        B_, K, _ = U.shape; x = torch.cat([(self.scene(scene) + self.task(task))[:, None], self.inp(U[:, :-1])], 1)
+        if partial is not None: x = torch.cat([x, (self.inp(partial) + self.partial)[:, None]], 1); K = K + 1
+        x = x + self.pos(torch.arange(K, device=U.device))[None]; mask = torch.triu(torch.ones(K, K, device=U.device, dtype=torch.bool), 1); return self.out(self.net(x, mask=mask))
 if __name__ == "__main__":
     eps = load_data(); pool = [e for e in eps if e["task"] >= 10]; held = [e for e in eps if e["task"] < 10]
     _perm = np.random.default_rng(1).permutation(len(pool)); n_val = int(0.1 * len(pool)); val = [pool[i] for i in _perm[:n_val]]; train = [pool[i] for i in _perm[n_val:]]
@@ -111,7 +116,11 @@ if __name__ == "__main__":
                 _, errs = run_batch(elist[i:i + 8]); tot += sum(float(pf.sum()) for pf in errs); n += sum(len(pf) for pf in errs)
         surf.train(); dec.train(); r = dict(l1=float(tot / n)); print(f"EVAL1[{tag}] {json.dumps(r)}", flush=True); return r
     log = dict(cfg=cfg, stage1=[], stage2=[]); best = (9e9, None); t0 = time.time(); run = 0.0
-    for step in range(1, STEPS + 1):
+    if STAGE == "2":
+        import shutil; log = json.load(open(os.path.join(BASE, "log.json"))); log["stage2"] = []; log["base"] = os.path.basename(BASE); log["cfg"]["policy"] = POLICY
+        if BASE != OUT: shutil.copy(os.path.join(BASE, "model.pt"), os.path.join(OUT, "model.pt"))
+        print("stage 1 skipped: loading", BASE, flush=True)
+    for step in (range(1, STEPS + 1) if STAGE != "2" else []):
         el = [train[i] for i in rng.choice(len(train), BS, replace=False)]; loss, _ = run_batch(el)
         opt.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step(); sched.step(); run += loss.item()
         if step % 50 == 0: print(f"s1 step {step} train L1 {run/50:.4f}  {time.time()-t0:.0f}s", flush=True); run = 0.0
@@ -143,8 +152,24 @@ if __name__ == "__main__":
         S = torch.stack([e["h"][0] for e in elist]); TK = torch.tensor([e["task"] for e in elist])
         for b, e in enumerate(elist): u, tg = true_tokens(e); U[b, :len(u)] = u; M[b, :len(u)] = True; TG[b, :len(u)] = tg
         return TK.to(dev), S.to(dev), U.to(dev), M.to(dev), TG.to(dev)
+    def refine_loss(elist):
+        """pick one chunk k and one frame t inside it per episode; predict the full move Delta_k from [past tokens, partial (z_start, z_t - z_start)]"""
+        TK, S, U, M, TG = pol_batch(elist); parts, tgts, Us = [], [], []
+        for b, e in enumerate(elist):
+            c = e["cuts"]; K = len(c) - 1; k = int(rng.integers(0, K)); t = int(rng.integers(c[k], c[k + 1])); h = e["h"]
+            parts.append(torch.cat([h[c[k]], h[t] - h[c[k]]])); tgts.append(TG[b, k]); Uk = torch.zeros(K, 2 * D, device=dev); Uk[:k] = U[b, :k]; Us.append((Uk, k))
+        Kmax = max(k for _, k in Us) + 2; Ub = torch.zeros(len(elist), Kmax, 2 * D, device=dev)
+        for b, (Uk, k) in enumerate(Us): Ub[b, :k] = Uk[:k]
+        # each episode's partial entry must sit right after its k past tokens: run per distinct k (small batch, fine)
+        loss = 0.0; n = 0
+        for kk in sorted(set(k for _, k in Us)):
+            ids = [b for b, (_, k) in enumerate(Us) if k == kk]   # Policy drops the last row of U, so pass kk past tokens plus one dummy row
+            Pp = pol(TK[ids], S[ids], Ub[ids, :kk + 1] if kk > 0 else torch.zeros(len(ids), 1, 2 * D, device=dev), torch.stack([parts[b] for b in ids]).to(dev))[:, -1]
+            loss = loss + ((Pp[:, :D] - torch.stack([tgts[b] for b in ids])[:, :D]) ** 2).sum(-1).sum(); n += len(ids)
+        return loss / n
     def pol_loss(elist):
         TK, S, U, M, TG = pol_batch(elist); P = pol(TK, S, U); l_tok = ((P - TG) ** 2).sum(-1)[M].mean(); hs = [e["h"].to(dev) for e in elist]
+        if POLICY == "refine": l_tok = l_tok + refine_loss(elist)
         preds = decode_all(hs, elist, [P[b] for b in range(len(elist))]); A = [torch.from_numpy((e["act"] - a_mean) / a_std).to(dev) for e in elist]
         l_act = torch.stack([(p - a).abs().mean() for p, a in zip(preds, A)]).mean()
         if FT2: preds_t = decode_all(hs, elist); l_act = l_act + torch.stack([(p - a).abs().mean() for p, a in zip(preds_t, A)]).mean()
