@@ -257,5 +257,27 @@ Reading:
 - Bookkeeping: four stall-rule runs were first evaluated with un-loaded surface weights (an edit had commented the load
   out); re-run with the weights loaded, still 0. Fixed in `sim/sim_eval.py`.
 
+## 9. Night 2 (22 Dec): language-aware mixing and the leader
+**Language in the mixer.** Stage B now attends to the task sentence (CLIP text tokens; words see words, frame t sees all
+words and frames ≤ t), the task-id crutch is removed, and the policy is conditioned only through the surface. Closed loop,
+seed 0, 300 episodes each:
+
+| controller (language-conditioned, no task id) | Spatial | Object | Goal | overall |
+|---|---|---|---|---|
+| fixed 10 + destination decoder | 0.68 | 0.59 | 0.56 | 0.610 |
+| motion tokens, prominence 0.05, time budget | 0.42 | 0.80 | 0.56 | **0.593** |
+| fixed 25 + destination decoder | 0.51 | 0.69 | 0.47 | 0.557 |
+
+First setting where motion tokens beat the matched fixed baseline (0.593 vs 0.557) and sit within 1.7 points of fixed 10 at
+half the tokens. Seeds 1 and 2 are running. (Dataset frame rate note: the parquet metadata says 10 fps, but demo actions
+replay 1:1 at the simulator's 20 Hz control step, so one frame = one 20 Hz step; "frames" above are 20 Hz steps.)
+
+**pi0.5 on the same episodes.** LeRobot's PyTorch port of the openpi LIBERO checkpoint runs on an H100 pod. Its own LIBERO
+environment aborts in the renderer after ~50 steps, so pi0.5 is driven through our simulator harness (both cameras,
+rotated as in the dataset, 8-d state, language), with the same tasks and init states as every controller above.
+Planned comparison: (a) pi0.5 as released (predict 50, execute 10); (b) pi0.5's backbone as the planner (its prefix
+features at each move start → our destination head), our executor every frame; (c) our full stack. Status at the time of
+writing: pi0.5 evaluation running; planner head training queued after the dataset download.
+
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
