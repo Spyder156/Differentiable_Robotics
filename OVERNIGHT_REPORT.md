@@ -167,7 +167,41 @@ What changed:
 - Variants queued: decoder fine-tuned jointly with the policy on predicted destinations (FT2, ACT-style joint training);
   destination jitter during stage 1 (DEST_NOISE 0.2) so the decoder tolerates imperfect predictions.
 
-Results: (filled in when the chain finishes)
+Results (`encoder/results/tokenizer4/summary_seeds.json`; 1500 steps per stage, best-val step; L1 on normalised actions):
+
+| chunker | seeds | stage 1 val | stage 1 held-out | next move val | next move held-out | rollout val | rollout held-out |
+|---|---|---|---|---|---|---|---|
+| turns 0.10 (5 tokens) | 3 | 0.264 ± 0.001 | 0.626 ± 0.011 | 0.439 ± 0.004 | 0.914 ± 0.006 | 0.427 ± 0.002 | 0.931 ± 0.008 |
+| fixed 25 (6 tokens) | 3 | 0.255 ± 0.001 | 0.609 ± 0.011 | 0.420 ± 0.002 | 0.879 ± 0.025 | 0.409 ± 0.002 | 0.882 ± 0.017 |
+| turns 0.15 (4 tokens) | 3 | 0.266 ± 0.001 | 0.634 ± 0.010 | 0.424 ± 0.002 | 0.905 ± 0.059 | 0.408 ± 0.004 | 0.965 ± 0.052 |
+| fixed 37 (4 tokens) | 3 | 0.257 ± 0.001 | 0.617 ± 0.004 | 0.423 ± 0.005 | 0.893 ± 0.020 | 0.393 ± 0.004 | 0.913 ± 0.019 |
+| fixed 10 (14 tokens, 1 seed) | 1 | 0.244 ± 0.000 | 0.610 ± 0.000 | 0.360 ± 0.000 | 0.842 ± 0.000 | 0.384 ± 0.000 | 0.912 ± 0.000 |
+
+Decoder variants (stage 2 re-run on the same stage-1 models):
+
+| run (seed 0) | next move val | next move held-out | rollout val | rollout held-out |
+|---|---|---|---|---|
+| turns 0.10, decoder frozen | 0.441 | 0.912 | 0.426 | 0.921 |
+| turns 0.10, decoder fine-tuned with the policy | 0.330 | 0.807 | 0.339 | 0.842 |
+| turns 0.10, destination jitter in stage 1 | 0.416 | 0.888 | 0.409 | 0.916 |
+| fixed 25, decoder frozen | 0.421 | 0.903 | 0.410 | 0.896 |
+| fixed 25, decoder fine-tuned with the policy | 0.327 | 0.784 | 0.325 | 0.795 |
+| fixed 25, destination jitter in stage 1 | 0.403 | 0.880 | 0.394 | 0.877 |
+
+Reading:
+- **Stage 1 (decoding a motion from its token) is fixed.** v3 gap at matched count 0.036 → v4 gap 0.010, and both chunkers
+  improved by 0.04 to 0.07. The destination decoder is the right decoder for variable-length motions.
+- **Next move with a frozen decoder is worse than v3 for everyone** (val 0.41 vs 0.36–0.40, held-out 0.86–0.91 vs 0.70):
+  the decoder now depends on the exact destination, so a predicted-destination error hits every frame. Fine-tuning the
+  decoder together with the policy (ACT-style joint training) repairs it fully: next move val 0.441 → 0.330 (turns) and
+  0.421 → 0.327 (fixed); rollout 0.339 vs 0.325. This is the best in-distribution number of the whole project at 5–6 tokens.
+- **Motion tokens and clock tokens are at parity with joint training** in-distribution (0.330 vs 0.327, seed 0); with the
+  frozen decoder clock tokens keep a small, consistent lead (0.439 ± 0.004 vs 0.420 ± 0.002 over 3 seeds) and stay ahead
+  on unseen tasks (0.91 vs 0.88), where the next destination of an unseen task cannot be known without language.
+  Joint-training seeds for all four matched runs are queued (`pod_tokenizer4_ft2.sh`).
+- Still no improvement over fixed chunks in these offline metrics. What the offline test cannot measure is what
+  section 2.6 of the method note claims: reactivity inside a chunk and re-planning at motion ends. That needs the
+  closed loop.
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
