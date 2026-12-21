@@ -1,0 +1,46 @@
+{
+ "task": 0,
+ "task_name": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+ "n_demos": 38,
+ "events": {
+  "grasp_cmd": 81,
+  "release_cmd": 80,
+  "contact": 81,
+  "eef_pause": 294
+ },
+ "stats": {
+  "cls": {
+   "bend_near_events": 108.2118200600775,
+   "bend_elsewhere": 106.48883282940565,
+   "ratio": 1.016179980425103,
+   "z_mean": 0.972971544470432,
+   "frac_z_gt2": 0.13157894736842105,
+   "peak_hit": 0.2690058479532164,
+   "peak_hit_random": 0.20001754385964907,
+   "mean_speed": 7.403146271498347,
+   "n_demos": 38
+  },
+  "centres": {
+   "bend_near_events": 107.71472856646655,
+   "bend_elsewhere": 98.12951013382995,
+   "ratio": 1.0976792650810565,
+   "z_mean": 1.582185190936422,
+   "frac_z_gt2": 0.21052631578947367,
+   "peak_hit": 0.3701754385964912,
+   "peak_hit_random": 0.20476023391812861,
+   "mean_speed": 0.037158270003608135,
+   "n_demos": 38
+  },
+  "combined": {
+   "bend_near_events": 107.86487649267048,
+   "bend_elsewhere": 102.65725212080507,
+   "ratio": 1.0507282657998402,
+   "z_mean": 1.6160265079278038,
+   "frac_z_gt2": 0.23684210526315788,
+   "peak_hit": 0.3780701754385965,
+   "peak_hit_random": 0.21128070175438596,
+   "mean_speed": 1.4414192160905068,
+   "n_demos": 38
+  }
+ }
+}

@@ -1,0 +1,65 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+task 0: 'put the white mug on the left plate and put the yellow and white mug on the right plate': 38 demos
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 15468.43it/s]
+[1/38] ep 0 T=214  3s
+[2/38] ep 18 T=276  6s
+[3/38] ep 22 T=263  9s
+[4/38] ep 33 T=259  12s
+[5/38] ep 58 T=253  15s
+[6/38] ep 85 T=292  18s
+[7/38] ep 88 T=269  21s
+[8/38] ep 105 T=237  24s
+[9/38] ep 107 T=237  26s
+[10/38] ep 114 T=266  29s
+[11/38] ep 121 T=292  32s
+[12/38] ep 125 T=242  35s
+[13/38] ep 129 T=250  38s
+[14/38] ep 157 T=224  40s
+[15/38] ep 167 T=248  43s
+[16/38] ep 170 T=277  46s
+[17/38] ep 190 T=233  49s
+[18/38] ep 207 T=240  51s
+[19/38] ep 211 T=277  54s
+[20/38] ep 231 T=266  57s
+[21/38] ep 233 T=265  60s
+[22/38] ep 235 T=247  63s
+[23/38] ep 236 T=279  66s
+[24/38] ep 247 T=250  69s
+[25/38] ep 249 T=233  71s
+[26/38] ep 257 T=298  74s
+[27/38] ep 264 T=286  78s
+[28/38] ep 267 T=232  80s
+[29/38] ep 295 T=271  83s
+[30/38] ep 301 T=236  86s
+[31/38] ep 307 T=330  89s
+[32/38] ep 309 T=264  92s
+[33/38] ep 315 T=233  95s
+[34/38] ep 323 T=266  98s
+[35/38] ep 343 T=242  101s
+[36/38] ep 346 T=275  103s
+[37/38] ep 362 T=260  106s
+[38/38] ep 367 T=225  109s
+soft centres done, tau 663.51
+PCA-20 var explained: cls 0.81  pixels 0.80
+cls           g= 1  bend median  106.9  p10  94.7  p90  119.0  <30deg 0.00  >90deg 0.96  repeat(time) 0.76  repeat(arc) 1.06  event hit 0.32/0.25
+cls           g= 3  bend median  101.2  p10  88.3  p90  114.3  <30deg 0.00  >90deg 0.86  repeat(time) 1.24  repeat(arc) 1.59  event hit 0.56/0.25
+cls           g= 5  bend median   99.6  p10  87.3  p90  113.4  <30deg 0.00  >90deg 0.84  repeat(time) 1.50  repeat(arc) 1.50  event hit 0.53/0.25
+cls           g=10  bend median  101.8  p10  89.2  p90  117.2  <30deg 0.00  >90deg 0.88  repeat(time) 1.24  repeat(arc) 1.65  event hit 0.46/0.24
+cls_pca20     g= 1  bend median  103.3  p10  79.0  p90  125.9  <30deg 0.00  >90deg 0.76  repeat(time) 1.12  repeat(arc) 1.24  event hit 0.38/0.25
+cls_pca20     g= 3  bend median   90.6  p10  66.9  p90  116.5  <30deg 0.00  >90deg 0.51  repeat(time) 1.25  repeat(arc) 1.69  event hit 0.54/0.26
+cls_pca20     g= 5  bend median   87.7  p10  65.7  p90  114.2  <30deg 0.00  >90deg 0.45  repeat(time) 1.35  repeat(arc) 1.65  event hit 0.55/0.25
+cls_pca20     g=10  bend median   93.2  p10  72.4  p90  118.8  <30deg 0.00  >90deg 0.57  repeat(time) 1.29  repeat(arc) 1.65  event hit 0.50/0.25
+centres       g= 1  bend median   82.6  p10  45.9  p90  126.2  <30deg 0.01  >90deg 0.42  repeat(time) 1.12  repeat(arc) 1.18  event hit 0.46/0.26
+centres       g= 3  bend median   62.9  p10  29.8  p90  111.5  <30deg 0.10  >90deg 0.23  repeat(time) 1.24  repeat(arc) 1.47  event hit 0.51/0.25
+centres       g= 5  bend median   61.0  p10  28.5  p90  113.1  <30deg 0.12  >90deg 0.22  repeat(time) 1.18  repeat(arc) 1.41  event hit 0.51/0.25
+centres       g=10  bend median   73.3  p10  33.7  p90  129.3  <30deg 0.05  >90deg 0.36  repeat(time) 1.24  repeat(arc) 1.47  event hit 0.45/0.24
+pixels        g= 1  bend median   41.2  p10  27.9  p90   60.3  <30deg 0.15  >90deg 0.02  repeat(time) 1.71  repeat(arc) 3.82  event hit 0.54/0.26
+pixels        g= 3  bend median   75.1  p10  46.6  p90   91.9  <30deg 0.01  >90deg 0.13  repeat(time) 1.00  repeat(arc) 2.35  event hit 0.37/0.25
+pixels        g= 5  bend median   90.7  p10  65.1  p90  103.7  <30deg 0.00  >90deg 0.52  repeat(time) 0.94  repeat(arc) 2.53  event hit 0.35/0.25
+pixels        g=10  bend median  104.5  p10  87.6  p90  116.6  <30deg 0.00  >90deg 0.86  repeat(time) 1.29  repeat(arc) 1.47  event hit 0.38/0.25
+pixels_pca20  g= 1  bend median   18.2  p10  10.3  p90   38.3  <30deg 0.84  >90deg 0.02  repeat(time) 1.29  repeat(arc) 4.06  event hit 0.58/0.24
+pixels_pca20  g= 3  bend median   42.6  p10  21.6  p90   69.8  <30deg 0.24  >90deg 0.04  repeat(time) 1.29  repeat(arc) 3.35  event hit 0.49/0.25
+pixels_pca20  g= 5  bend median   64.9  p10  33.7  p90   96.3  <30deg 0.07  >90deg 0.15  repeat(time) 1.18  repeat(arc) 2.94  event hit 0.46/0.25
+pixels_pca20  g=10  bend median   97.0  p10  57.7  p90  122.4  <30deg 0.01  >90deg 0.63  repeat(time) 1.29  repeat(arc) 2.00  event hit 0.43/0.25
+rerun saved /workspace/aktok/surface2/task00/surface2_task00.rrd 22.7 MB
+DONE
