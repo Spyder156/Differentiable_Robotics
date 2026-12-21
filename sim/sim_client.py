@@ -1,0 +1,22 @@
+"""Client side (main Python with torch): launches the simulator server in the py3.8 venv and talks to it."""
+import socket, pickle, struct, subprocess, time, os, numpy as np
+class Sim:
+    def __init__(self, port=5555, venv="/workspace/sim/venv/bin/python", server="/workspace/sim/sim_server.py", log="/workspace/sim/server.log"):
+        self.proc = subprocess.Popen([venv, server], env=dict(os.environ, SIM_PORT=str(port)), stdout=open(log, "a"), stderr=subprocess.STDOUT)
+        for _ in range(600):
+            try: self.s = socket.create_connection(("127.0.0.1", port)); break
+            except OSError: time.sleep(0.5)
+        else: raise RuntimeError("sim server did not start; see " + log)
+    def _send(self, obj): b = pickle.dumps(obj, protocol=4); self.s.sendall(struct.pack("!I", len(b)) + b)
+    def _recv(self):
+        hdr = b""
+        while len(hdr) < 4: hdr += self.s.recv(4 - len(hdr))
+        n = struct.unpack("!I", hdr)[0]; buf = b""
+        while len(buf) < n: buf += self.s.recv(min(1 << 20, n - len(buf)))
+        return pickle.loads(buf)
+    def reset(self, suite, task_id, init_id): self._send(dict(cmd="reset", suite=suite, task_id=task_id, init_id=init_id)); return self._recv()
+    def step(self, action): self._send(dict(cmd="step", action=np.asarray(action, np.float64))); return self._recv()
+    def close(self):
+        try: self._send(dict(cmd="close"))
+        except Exception: pass
+        self.proc.wait(timeout=30)
