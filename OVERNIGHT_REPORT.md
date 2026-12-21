@@ -214,5 +214,33 @@ Reading:
   section 2.6 of the method note claims: reactivity inside a chunk and re-planning at motion ends. That needs the
   closed loop.
 
+## 8. Day 2, evening: closed loop in the LIBERO simulator
+Built: LIBERO (robosuite 1.4.1, MuJoCo EGL) in a Python 3.8 venv on the pod, driven over a socket by the policy process
+(`sim/sim_server.py`, `sim/sim_client.py`). Plumbing checks: rendered frames match the dataset frames after the 180°
+rotation (mean difference 4–8 grey levels vs 50–100 unrotated, `sim/check_frames.py`); online DINO features reproduce the
+stored ones (relative error 0.008, `sim/check_features.py`); replaying a demo's recorded actions from its init state
+reproduces the demo (0.5 cm) and succeeds (`sim/check_replay.py`).
+Stack v5 (`encoder/tokenizer_train5.py`): causal EMA input (α 0.25), causal B, task-id embedding as the stand-in for
+language, destination decoder, policy and decoder trained jointly. Baselines on the same stack: fixed 25 and fixed 10
+with the destination decoder (closed loop), and fixed 10 with the time-slot decoder executed open loop (how ACT / pi0.5
+run a chunk). Benchmark: LIBERO Spatial, Object, Goal, 10 tasks × 10 init states each, 300 episodes per method
+(`sim/sim_eval.py`, results `sim/results/closed_loop/`).
+
+| controller | Spatial | Object | Goal | overall | mean steps | chunk length at run time |
+|---|---|---|---|---|---|---|
+| fixed 10, destination decoder, closed loop | 0.71 | 0.85 | 0.70 | **0.753** | 151 | 9.7 |
+| fixed 25, destination decoder, closed loop | 0.55 | 0.85 | 0.66 | 0.687 | 159 | 23.6 |
+| motion tokens: turn cuts, destination decoder, arrival rule (first rule) | 0.54 | 0.48 | 0.59 | 0.537 | 186 | 29.4 |
+| fixed 10, time-slot decoder, open loop (ACT / pi0.5 style) | 0.28 | 0.56 | 0.56 | 0.467 | 194 | 7.8 |
+
+Reading:
+- **The destination decoder is a real win over how chunks are executed today**: with the same 10-frame chunks, re-reading
+  the camera every frame through (z_t, z_end − z_t) lifts success from 0.47 to 0.75.
+- **The motion-token chunking is not**: 0.54 vs 0.69 for fixed 25 at a similar token count. Run-time chunk lengths
+  (p10/50/90 = 10/17/65 frames, 3.5% hitting the 80-frame cap) show the first arrival rule both switching early and
+  stalling: the decoder slows down as it approaches a predicted destination that is slightly off, and a stalled move
+  never "arrives". Three stall-aware rules are being evaluated, and a policy that refines the destination of the move in
+  progress from the partial move (`POLICY=refine`) is being trained.
+
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
