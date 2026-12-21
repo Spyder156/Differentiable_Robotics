@@ -1,0 +1,306 @@
+<title>Motion Tokens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+<style>
+/* Layout: one paper column, figures inline with numbered captions, equations as indented monospace blocks. */
+:root{ --bg:#ffffff; --panel:#ffffff; --fg:#111111; --muted:#555555; --line:#cccccc; --soft:#f3f3f3; --ours:#1a4fb4; --theirs:#8a8a8a; --c1:#1a4fb4; --c2:#c9372c; --c3:#1e8a5e; --c4:#c98a12; --c5:#6f4bb3;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif; --mono:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#121212; --panel:#121212; --fg:#e6e6e6; --muted:#a0a0a0; --line:#3a3a3a; --soft:#1e1e1e; --ours:#7aa2ff; --theirs:#8a8a8a; --c1:#7aa2ff; --c2:#ff7b6e; --c3:#4ccb95; --c4:#f0b84a; --c5:#b394ff; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#121212; --panel:#121212; --fg:#e6e6e6; --muted:#a0a0a0; --line:#3a3a3a; --soft:#1e1e1e; --ours:#7aa2ff; --theirs:#8a8a8a; --c1:#7aa2ff; --c2:#ff7b6e; --c3:#4ccb95; --c4:#f0b84a; --c5:#b394ff; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:17.5px;line-height:1.55;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding-inline:20px;padding-block:40px 80px}
+h1{font-size:30px;font-weight:700;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+.authors{font-size:15.5px;color:var(--muted);margin:0 0 26px}
+h2{font-size:21px;font-weight:700;margin:38px 0 10px}
+h3{font-size:17.5px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 12px}
+.abstract{margin:0 0 10px;padding:0 26px}
+.abstract .t{font-weight:700;font-size:15px;margin-bottom:4px}
+.abstract p{font-size:15.5px;line-height:1.5}
+.eq{font-family:var(--mono);font-size:13px;line-height:1.55;background:var(--soft);padding:10px 14px;margin:8px 0 14px;overflow-x:auto;white-space:pre}
+.fig{margin:22px 0 24px}
+.fig canvas{display:block;width:100%;height:auto;max-width:100%;border:1px solid var(--line)}
+.fig .cap{font-size:14.5px;line-height:1.45;color:var(--fg);margin-top:8px}
+.fig .cap b{font-weight:700}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 24px}
+@media (max-width:560px){.sub{grid-template-columns:1fr}}
+.sub .fig{margin:0}
+.sub .cap{font-size:13.5px}
+ul{padding-left:22px;margin:0 0 12px}
+li{margin:0 0 6px}
+a{color:var(--ours)}
+:focus-visible{outline:2px solid var(--ours);outline-offset:2px}
+.note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:40px}
+</style>
+<div class="wrap">
+  <h1>Motion tokens from a time-differentiable image embedding</h1>
+  <p class="authors">Raghav Suryan · method note, December 2026 · Action Tokenisation project</p>
+
+  <div class="abstract">
+    <div class="t">Abstract</div>
+    <p>Current robot policies (pi0.5, ACT, OpenVLA) encode each camera frame with an image encoder whose output is not differentiable in time, and predict actions in blocks of a fixed length H. Let x_t be the frame at step t and f_t = E(x_t) its embedding under a frozen encoder. On LIBERO the step d_t = f_{t+1} − f_t turns by a median of 101° between consecutive frames, and a one-pixel shift of the image moves f_t by 1.4 times a real frame step: the embedding path carries no usable velocity, so temporal structure has to be recovered on the action side, with fixed-length chunks cut by a clock. We (1) train the frame encoder for temporal smoothness (Inertia: 101° → 40° per frame, pause floor 0.47 → 0.22 on held-out tasks), (2) mix it causally over the episode, (3) cut the resulting path at prominent peaks of a velocity-change profile r(t), so that each piece is one motion, (4) define the token of a piece as its displacement Δ_k on the manifold, (5) decode the action from the current embedding and the remaining displacement, a_t = G(z_t, z_end − z_t), and (6) predict the next displacement with a causal policy, re-encoding every frame at run time. Section 2 lists what is new; section 5 lists what has been measured so far.</p>
+  </div>
+
+  <div class="fig"><canvas id="hero" width="760" height="420"></canvas><div class="cap"><b>Figure 0.</b> One episode as a path z_t on the learned manifold (3 of 256 dimensions shown). The colour changes at the detected motion boundaries; the dashed chord of each piece is its token Δ_k = z_end − z_start. Animated from the equations of section 2 on a synthetic episode.</div></div>
+
+  <h2>1. What current policies do, and where it breaks</h2>
+  <p>A VLA policy computes f_t = E(x_t) for the current frame, concatenates it with language and proprioception, and predicts an action chunk a_{t:t+H} with H fixed (pi0.5: H = 10 on LIBERO at 10 Hz; ACT: H = 100 at 50 Hz). The chunk is executed open loop, or overlapping chunks are averaged.</p>
+  <h3>1.1 The embedding is not differentiable in time</h3>
+  <p>Define d_t = f_{t+1} − f_t and the turning angle θ_t = ∠(d_t, d_{t+1}). For a smooth video the path f_t should be smooth, so θ_t should be small. Measured on 379 held-out LIBERO episodes:</p>
+  <div class="eq">frozen DINOv2-B [cls ; 4×4 grid]:   median θ_t = 101°,   p10–p90 = 91°–112°,   frames with θ_t &lt; 30°: 0%
+|E(shift₁px x_t) − E(x_t)| / |d_t| = 1.38        pause floor = |d_t| at a hand stop / p90 |d_t| = 0.47</div>
+  <p>Every encoder we loaded behaves the same way (DINOv2, DINOv3, CLIP, SigLIP, ResNet). The consequence: d_t is noise, df/dt does not exist in any useful sense, and no downstream module can define motion, speed or change of motion on the features. Policies work anyway because chunk prediction never needs the feature velocity. That is also why they cannot know where a motion begins or ends.</p>
+  <div class="fig"><canvas id="f1" width="760" height="300"></canvas><div class="cap"><b>Figure 1.</b> Left: the hand in the world. Middle: the path of a frozen image encoder for the same frames, drawn step by step; the grey and blue arrows are d_{t−1} and d_t and the angle between them is θ_t. Right: the same frames through the Inertia encoder of section 2.1.</div></div>
+  <h3>1.2 Fixed-length chunks are cut by a clock</h3>
+  <p>Boundaries sit at t = kH in every episode, independent of what the hand does. A reach of 23 frames is split at frames 10 and 20; a 6-frame grasp shares a chunk with the lift that follows it. Consequences: (a) the k-th chunk of two demonstrations of the same task contains different motions, so the chunk has no stable meaning; (b) the policy commits to H steps open loop, so a disturbance inside a chunk is corrected only at the next boundary; (c) H is a hyper-parameter traded between smoothness and reactivity (Mixture of Horizons, AnyH and RTC are patches on this choice).</p>
+  <div class="fig"><canvas id="f2" width="760" height="300"></canvas><div class="cap"><b>Figure 2.</b> A reach, grasp, lift and place; the ribbon is hand speed, the bar under it the gripper state. Top row: chunks at t = 10k. Bottom row: chunks from the profile of section 2.3, which fall on the motion boundaries, including the grasp (red dashed line).</div></div>
+
+  <h2>2. What is new</h2>
+  <h3>2.1 Inertia: an encoder trained for temporal differentiability</h3>
+  <p>h_t = E_θ(x_t) ∈ ℝ^2304 ([cls → 256 ; 4×4 pooled patch grid → 16×128]), DINOv2-B fully fine-tuned. Training samples are triplets (x_t, x_{t+a}, x_{t+2a}) with a ∈ {1,…,4}; d₁ = h_{t+a} − h_t, d₂ = h_{t+2a} − h_{t+a}. Four scale-free losses:</p>
+  <div class="eq">L_straight = log(1 + (|d₂ − d₁| / (δ (|d₁| + |d₂|)))²)          δ = 0.3   (Cauchy: a real change of motion is allowed, jitter is not)
+L_still    = ( |E_θ(shift₁px x_t) − h_t| / median|d₁| )²                         (a pixel shift is not motion)
+L_pace     = ( log|d₁| − log|d₂| − (log m₁ − log m₂) )²                          (step length follows how much happened; m = image change)
+L_anchor   = 1 − cos( W h_t − mean,  f_t − mean )  + VICReg variance/covariance     (keeps DINO's content, prevents collapse)</div>
+  <p>Nothing about the robot enters: m is the mean change of the 32×32 grey frame. Result on held-out tasks: median θ_t 101° → 40°, pause floor 0.47 → 0.22, shift ratio 1.38 → 0.93, with linear probes for end-effector position (R² 0.94) and task (0.99) intact. The embedding path is now a curve whose velocity and change of velocity mean something.</p>
+  <div class="fig"><canvas id="f3" width="760" height="300"></canvas><div class="cap"><b>Figure 3.</b> Section 2.1 during training. Left: the embedding path of one episode as the losses act (the jitter amplitude falls; bend per frame and pause floor are the measured end points). Right: one triplet; the red arrow is d₂ − d₁, which L_straight drives to zero relative to |d₁| + |d₂|.</div></div>
+
+  <h3>2.2 Causal mixing over the episode</h3>
+  <p>z_t = Mix(h_{≤t}): a 3-layer transformer with causal attention, so z_t is available at run time. The time embedding is a set of slow sinusoids (periods 32 to 512 frames), not a learned vector per frame: a learned per-frame embedding adds an independent vector at every step and turns the output path into noise again (measured: 120° per frame). z_t keeps the geometry of h_t and adds task and history context.</p>
+  <div class="fig"><canvas id="f4" width="760" height="300"></canvas><div class="cap"><b>Figure 4.</b> Section 2.2. Top: h_t with the causal attention of the current frame to earlier frames (arcs). Bottom: z_t. The path stays smooth, which section 2.3 requires.</div></div>
+
+  <h3>2.3 Boundaries from the change of velocity, not from a clock</h3>
+  <p>With a smooth path, the boundary between two motions is where the velocity changes fastest relative to its magnitude. For a window of w frames:</p>
+  <div class="eq">D⁻(t) = z_t − z_{t−w}        D⁺(t) = z_{t+w} − z_t
+r_w(t) = |D⁺ − D⁻| / (|D⁺| + |D⁻| + ε)       r = 0: same direction and speed;  0.71: 90° turn at equal speed;  1: stop, start or reversal
+r(t)   = mean over w ∈ W of r_w(t),   W = {3, 5, 8}
+cuts   = local maxima of r with prominence ≥ p (p = 0.10), at least 5 frames apart</div>
+  <p>r is invariant to the units of z and to the overall speed; it is computed over w frames so per-frame jitter averages out; a uniformly curving arc has a flat profile and produces no cut; a stop produces r = 1. Prominence, not an absolute threshold, is the essential choice: a smoothed path curves gently everywhere, and any "is this piece straight enough" criterion (penalised straight-line fits, coherence thresholds) tiles it into equal pieces. We tested those and they fail. The profile-peak rule passes synthetic known-answer tests (three motions with gradual bends at per-step noise above the signal, a uniform arc, stop-and-go) and on held-out LIBERO puts a cut within 4 frames of 58% of gripper events and 69% of hand stops, against 25% for the same number of random cuts.</p>
+  <div class="fig"><canvas id="f5" width="760" height="380"></canvas><div class="cap"><b>Figure 5.</b> Section 2.3 computed live. Left: the window at frame t with D⁻ (grey) and D⁺ (blue). Right: r(t) as the window advances; the vertical lines are the prominent peaks, which become the boundaries and recolour the path on the left.</div></div>
+
+  <h3>2.4 A token is a displacement on the manifold</h3>
+  <p>Chunk k covers frames s_k, …, e_k − 1. Its token is Δ_k = z_{e_k−1} − z_{s_k}: a direction and a length in ℝ^256. No learned codebook, no length field, no mean pooling. An episode of about 150 frames becomes 5 to 9 tokens with lengths from 12 to 70 frames.</p>
+  <div class="fig"><canvas id="f6" width="760" height="300"></canvas><div class="cap"><b>Figure 6.</b> Section 2.4. Top right: the tokens Δ_k of the episode drawn as arrows (direction and length). Bottom right: what fixed H = 10 produces for the same episode: equal arrows whose ends fall inside motions.</div></div>
+
+  <h3>2.5 Decoding from the current state and the remaining displacement</h3>
+  <p>ACT decodes a chunk with H learned query vectors, one per time slot, cross-attending to the observation. That is what cannot work for variable-length motions. We replace the time-slot query by the manifold state:</p>
+  <div class="eq">q_t   = W_q [ z_t ; z_end − z_t ]                             (where I am, what remains of the move)
+mem_k = { W_m Δ_k , W_s z_start }
+a_t   = W_a · TransformerDecoder( q_{s_k..t} | mem_k ,  causal self-attention over the chunk's frames so far )
+loss  = L1( a_t , a_t^demo )   over every frame of every chunk</div>
+  <p>No clock enters. Speed follows from the distance to z_end, the chunk ends when z_t reaches z_end, and the same decoder serves a 12-frame grasp and a 70-frame carry. In the ablation where the decoder was a time-slot MLP (token + phase), fixed chunks beat motion chunks by 0.036 L1; with this decoder the gap is 0.009 (section 5).</p>
+
+  <h3>2.6 Policy and closed loop</h3>
+  <div class="eq">Δ̂_{k+1} = π( z_0 , (z_{s_1}, Δ_1), … , (z_{s_k}, Δ_k) )        causal transformer;  loss = |Δ̂ − Δ|² + L1 on the actions decoded from ẑ_end = z_{s_{k+1}} + Δ̂
+run time:  ẑ_end ← z_t + Δ̂ ;  repeat { a_t = G(z_t, ẑ_end − z_t) ;  execute ;  z_{t+1} = Mix(E_θ(x_{t+1})) }  until |ẑ_end − z_t| small ;  next token</div>
+  <p>The policy predicts motions, not time windows; the decoder re-reads the camera at every step; re-planning happens at motion ends because that is where a token ends. Nothing in the loop has a horizon.</p>
+  <div class="fig"><canvas id="f7" width="760" height="360"></canvas><div class="cap"><b>Figure 7.</b> Section 2.6. Both controllers are pushed off course at the same moment. Left: an H-step chunk is executed to its end, then re-planned. Right: a_t = G(z_t, ẑ_end − z_t) re-reads the state every frame and steers to the same destination; the dashed arrow is the remaining displacement.</div></div>
+
+  <h2>3. Expected effects</h2>
+  <ul>
+    <li><b>Fewer tokens with a stable meaning.</b> 5 to 9 tokens per LIBERO episode instead of 14 to 26, and token k is the same motion across demonstrations of a task. The policy's target is a motion, not a window.</li>
+    <li><b>Boundaries at the decision points.</b> Grasp and release are where tasks fail. The cuts fall there (58% of gripper events within 4 frames; 25% for random cuts) from images alone.</li>
+    <li><b>Reactivity without a horizon.</b> The decoder reads z_t every step, so a disturbance is corrected immediately while the token still ends at the motion end. No H to tune, no temporal ensembling.</li>
+    <li><b>Reusable motions.</b> A reach is the same Δ direction in different scenes. Displacement tokens can be shared across tasks; time windows cannot.</li>
+  </ul>
+  <div class="sub">
+    <div class="fig"><canvas id="e1" width="360" height="220"></canvas><div class="cap"><b>(a)</b> Tokens per episode, H = 10 versus motions.</div></div>
+    <div class="fig"><canvas id="e2" width="360" height="220"></canvas><div class="cap"><b>(b)</b> Cuts (blue) against grasp and release (red); clock cuts in grey.</div></div>
+    <div class="fig"><canvas id="e3" width="360" height="220"></canvas><div class="cap"><b>(c)</b> Re-planning points: the ends of the detected motions.</div></div>
+    <div class="fig"><canvas id="e4" width="360" height="220"></canvas><div class="cap"><b>(d)</b> The same displacement token in three scenes.</div></div>
+  </div>
+
+  <h2>4. Evaluation protocol</h2>
+  <p>Train on LIBERO Spatial, Object and Goal (1183 episodes); validate on 10% of those (in-distribution, the benchmark setting); hold out LIBERO-10 (379 episodes, unseen tasks). Every chunker gets the same encoder, mixer, decoder and policy; boundaries are computed before training and never move, so no stage can adapt to favour one chunker. Baselines: fixed H = 10, and fixed H matched to the median motion length (25 and 37 frames). Metrics: per-frame action L1 from the token (stage 1); next-token action L1 given the true past tokens and a 30-frame rollout with predicted tokens fed back (stage 2); for the chunker itself, hit rates against gripper events and hand stops versus random cuts, and cut repeatability across demonstrations. Three seeds.</p>
+
+  <h2>5. Measured so far</h2>
+  <ul>
+    <li><b>Encoder (2.1), held-out tasks.</b> Bend per frame 101° → 40°; pause floor 0.47 → 0.22; 1-px shift ratio 1.38 → 0.93; probes kept (end-effector R² 0.94, task 0.99). Open issue: the embedding partly collapses towards arm pose (retrace distance 0.14 of a random pair, frozen 0.44); this is caused by the smoothness objectives themselves, not by the pace target.</li>
+    <li><b>Chunker (2.3), held-out tasks.</b> 9 chunks per episode, lengths p10/median/p90 = 12/24/51 frames; gripper-event hit 0.58 (random 0.25); hand-stop hit 0.69 (random 0.25). Straightness-threshold chunkers: equal tiles, hits at random level.</li>
+    <li><b>Decoder (2.5), in-distribution, matched token count.</b> Time-slot decoder: motion 0.333 vs fixed 0.297 L1. Destination decoder: motion 0.265 vs fixed 0.256. Next-move stage (2.6): motion 0.441 vs fixed 0.421 (seed 0); three seeds and a jointly fine-tuned decoder are running. Mixing trained only through the action loss blurs the boundaries (46% of cuts survive on z_t), so cuts are currently taken on h_t.</li>
+    <li><b>Not yet.</b> Closed-loop LIBERO success rate; integration into pi0.5's action expert.</li>
+  </ul>
+  <div class="note">Figures 0 to 7 and (a) to (d) are live animations of the mechanism, drawn from the equations above on a synthetic episode; they are not recorded runs. All numbers are from held-out LIBERO-10 episodes unless stated as in-distribution.</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = {};
+function tokens(){ const cs = getComputedStyle(document.documentElement); for (const k of ["fg","muted","line","soft","ours","ours-soft","theirs","c1","c2","c3","c4","c5","panel"]) T[k] = cs.getPropertyValue("--"+k).trim(); }
+tokens();
+const MONO = '12px ui-monospace, Menlo, Consolas, monospace', MONOB = '600 12px ui-monospace, Menlo, Consolas, monospace', SANS = '14px system-ui, sans-serif', DISP = '600 14px system-ui, "Helvetica Neue", Arial, sans-serif';
+const PAL = () => [T.c1, T.c2, T.c3, T.c4, T.c5];
+const ease = x => x<0?0:x>1?1:x*x*(3-2*x);
+function rnd(i){ const x = Math.sin(i*127.1+311.7)*43758.5453; return x - Math.floor(x); }
+// catmull-rom through points -> dense polyline
+function spline(pts, n){ const out=[]; const P=pts; for(let i=0;i<P.length-1;i++){ const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)]; const seg=Math.max(2,Math.round(n/(P.length-1))); for(let s=0;s<seg;s++){ const t=s/seg,t2=t*t,t3=t2*t; out.push(p1.map((_,k)=>0.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3))); } } out.push(P[P.length-1].slice()); return out; }
+function arrow(ctx,x0,y0,x1,y1,col,w,head){ head=head||7; ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w||2; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); const a=Math.atan2(y1-y0,x1-x0); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1-head*Math.cos(a-0.45),y1-head*Math.sin(a-0.45)); ctx.lineTo(x1-head*Math.cos(a+0.45),y1-head*Math.sin(a+0.45)); ctx.closePath(); ctx.fill(); }
+function poly(ctx,pts,col,w,from,to){ from=from||0; to=to==null?pts.length:to; if(to-from<2)return; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(pts[from][0],pts[from][1]); for(let i=from+1;i<to;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.stroke(); }
+function dot(ctx,x,y,r,col){ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,r,0,6.2832); ctx.fill(); }
+function label(ctx,s,x,y,col,font,align){ ctx.fillStyle=col||T.muted; ctx.font=font||MONO; ctx.textAlign=align||"left"; ctx.textBaseline="middle"; ctx.fillText(s,x,y); }
+function hand(ctx,x,y,open,col,s){ s=s||1; ctx.strokeStyle=col; ctx.lineWidth=2.2*s; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x,y-14*s); ctx.lineTo(x,y-4*s); ctx.stroke(); const g=4*s+open*7*s; ctx.beginPath(); ctx.moveTo(x-g,y-4*s); ctx.lineTo(x+g,y-4*s); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-g,y-4*s); ctx.lineTo(x-g,y+8*s); ctx.moveTo(x+g,y-4*s); ctx.lineTo(x+g,y+8*s); ctx.stroke(); }
+function mug(ctx,x,y,col){ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.strokeRect(x-9,y-10,18,20); ctx.beginPath(); ctx.arc(x+12,y,5,-1.2,1.2); ctx.stroke(); }
+
+// ------------------------------------------------------------ the motion used everywhere: reach, grasp (pause), lift+carry, place
+// world path (2D) with speed profile; frames at 10 fps; returns {pts: dense per-frame, segs:[[s,e,name]], open: gripper per frame}
+function episode(){
+  const way=[[40,230],[120,150],[210,120],[300,135],[330,150]], reach=spline(way,60);     // 60 frames reach, slowing in
+  const grasp=[]; for(let i=0;i<12;i++) grasp.push([330+rnd(i)*0.6,150+rnd(i+9)*0.6]);  // 12 frames pause: fingers close
+  const lift=spline([[330,150],[340,100],[420,60],[520,70],[600,120],[640,160]],70);
+  const place=[]; for(let i=0;i<10;i++) place.push([640+rnd(i+30)*0.6,160+rnd(i+40)*0.6]);
+  // ease the speed inside each move (slow-fast-slow), as real reaches do
+  function paced(p){ const n=p.length,out=[]; for(let i=0;i<n;i++){ const u=i/(n-1), v=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2; const j=v*(n-1), a=Math.floor(j), b=Math.min(n-1,a+1), f=j-a; out.push([p[a][0]*(1-f)+p[b][0]*f, p[a][1]*(1-f)+p[b][1]*f]); } return out; }
+  const pts=[].concat(paced(reach),grasp,paced(lift),place); const segs=[[0,60,"reach"],[60,72,"grasp"],[72,142,"lift + carry"],[142,152,"place"]];
+  const open=pts.map((_,i)=> i<60?1: i<72? 1-(i-60)/11 : i<142?0 : (i-142)/9);
+  return {pts,segs,open};
+}
+const EP = episode();
+// feature-space version of a path: add per-frame jitter of amplitude amp (in px) with direction flipping ~every frame
+function jittered(pts, amp, seed){ return pts.map((p,i)=>[p[0]+amp*(rnd(i*3+seed)-0.5)*2, p[1]+amp*(rnd(i*3+1+seed)-0.5)*2]); }
+function fit(pts, x, y, w, h, pad){ pad=pad||18; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);} const s=Math.min((w-2*pad)/(x1-x0+1e-9),(h-2*pad)/(y1-y0+1e-9)); const cx=(x0+x1)/2, cy=(y0+y1)/2; return pts.map(p=>[x+w/2+(p[0]-cx)*s, y+h/2+(p[1]-cy)*s]); }
+function angle(a,b){ const d=(a[0]*b[0]+a[1]*b[1])/((Math.hypot(a[0],a[1])*Math.hypot(b[0],b[1]))+1e-9); return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI; }
+function profile(pts, w){ const r=new Array(pts.length).fill(0); for(let t=w;t<pts.length-w;t++){ const dm=[pts[t][0]-pts[t-w][0],pts[t][1]-pts[t-w][1]], dp=[pts[t+w][0]-pts[t][0],pts[t+w][1]-pts[t][1]]; r[t]=Math.hypot(dp[0]-dm[0],dp[1]-dm[1])/(Math.hypot(dp[0],dp[1])+Math.hypot(dm[0],dm[1])+2); } for(let t=0;t<w;t++) r[t]=r[w]; for(let t=pts.length-w;t<pts.length;t++) r[t]=r[pts.length-w-1]; return r; }
+function peaks(r, prom, dist){ const out=[]; for(let t=1;t<r.length-1;t++){ if(r[t]>=r[t-1]&&r[t]>r[t+1]){ let l=r[t],rr=r[t]; for(let i=t;i>=0&&r[i]<=r[t];i--) l=Math.min(l,r[i]); for(let i=t;i<r.length&&r[i]<=r[t];i++) rr=Math.min(rr,r[i]); if(r[t]-Math.max(l,rr)>=prom && (!out.length||t-out[out.length-1]>=dist)) out.push(t); } } return out; }
+
+// ------------------------------------------------------------ figures
+const FIG = {};
+FIG.hero = function(ctx,w,h,t){
+  // 3D-ish: the episode path lifted into a slow turntable; chunk colours and chords (tokens)
+  const P=EP.pts, n=P.length, segs=EP.segs, pal=PAL(); const period=11, u=(t%period)/period; const fi=Math.min(n-1,Math.floor(u*n*1.15));
+  const ang=t*0.25; const ca=Math.cos(ang), sa=Math.sin(ang);
+  const proj=P.map((p,i)=>{ const x=(p[0]-340)/1.0, z=(p[1]-140)*0.9, y=-Math.sin(i/n*6.28)*40+(i>72&&i<142?-50*Math.sin((i-72)/70*3.14):0); const X=x*ca-z*sa, Z=x*sa+z*ca; const d=1/(1+Z/900); return [w/2+X*d*0.9, h/2+ (y*0.9+ Z*0.35)*d, d]; });
+  // shadow floor ellipse
+  ctx.strokeStyle=T.line; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(w/2,h/2+120,250,70,0,0,6.283); ctx.stroke();
+  poly(ctx,proj,T.line,2);
+  for(let k=0;k<segs.length;k++){ const [s,e]=segs[k]; const to=Math.min(e,fi+1); if(to>s+1) poly(ctx,proj,pal[k%5],4,s,to); if(fi>=e-1){ const a=proj[s],b=proj[e-1]; ctx.setLineDash([5,5]); arrow(ctx,a[0],a[1],b[0],b[1],pal[k%5],1.5,8); ctx.setLineDash([]); } }
+  for(const [s,e] of segs){ if(fi>=e-1) dot(ctx,proj[e-1][0],proj[e-1][1],5,T.fg); }
+  const c=proj[fi]; dot(ctx,c[0],c[1],8,T.panel); dot(ctx,c[0],c[1],6,pal[segs.findIndex(([s,e])=>fi>=s&&fi<e)%5]);
+  const seg=segs.find(([s,e])=>fi>=s&&fi<e); label(ctx,seg?seg[2]:"", 18, h-22, T.fg, DISP); label(ctx,"frame "+fi+" / "+(n-1), w-18, h-22, T.muted, MONO, "right");
+  label(ctx,"learned manifold (3 of 256 dims)", 18, 20, T.muted, MONO);
+};
+FIG.f1 = function(ctx,w,h,t){
+  const cw=w/3, period=9, u=(t%period)/period, n=EP.pts.length, fi=Math.min(n-1,Math.floor(u*n));
+  const titles=["the world","frozen image encoder","Inertia (ours)"]; const paths=[fit(EP.pts,0,40,cw,h-60), fit(jittered(EP.pts,16,1),cw,40,cw,h-60), fit(jittered(EP.pts,1.2,7),2*cw,40,cw,h-60)];
+  for(let c=0;c<3;c++){ label(ctx,titles[c],c*cw+16,22,T.fg,DISP); if(c>0){ ctx.strokeStyle=T.line; ctx.beginPath(); ctx.moveTo(c*cw,10); ctx.lineTo(c*cw,h-10); ctx.stroke(); } }
+  // world: hand + mug
+  const Pw=paths[0]; poly(ctx,Pw,T.line,2); poly(ctx,Pw,T.ours,3,0,fi+1); mug(ctx,Pw[66][0]+ (fi<72?0:(Pw[fi][0]-Pw[66][0])),Pw[66][1]+(fi<72?0:(Pw[fi][1]-Pw[66][1])),T.theirs); hand(ctx,Pw[fi][0],Pw[fi][1]-10,EP.open[fi],T.fg,1.1);
+  // feature paths with step vectors and the angle
+  for(let c=1;c<3;c++){ const P=paths[c]; const col=c===1?T.theirs:T.ours; poly(ctx,P,T.line,1.5); poly(ctx,P,col,c===1?1.5:3,0,fi+1); const i=Math.max(2,fi); const a=[P[i-1][0]-P[i-2][0],P[i-1][1]-P[i-2][1]], b=[P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]]; const sc=c===1?2.2:4; arrow(ctx,P[i-1][0],P[i-1][1],P[i-1][0]+a[0]*sc,P[i-1][1]+a[1]*sc,T.muted,2,6); arrow(ctx,P[i-1][0],P[i-1][1],P[i-1][0]+b[0]*sc,P[i-1][1]+b[1]*sc,col,2.5,7); dot(ctx,P[i][0],P[i][1],5,col);
+    const ang=angle(a,b); label(ctx,"turn per frame  "+(c===1?"≈ 100°":"≈ 10°"), c*cw+16, h-22, T.fg, MONOB); label(ctx,"now "+ang.toFixed(0)+"°", c*cw+cw-16, h-22, T.muted, MONO, "right"); }
+  label(ctx,"frame "+fi, 16, h-22, T.muted, MONO);
+};
+FIG.f2 = function(ctx,w,h,t){
+  const n=EP.pts.length, period=10, u=(t%period)/period, fi=Math.min(n-1,Math.floor(u*n)); const x0=70, x1=w-30, sx=(x1-x0)/(n-1), pal=PAL();
+  const sp=EP.pts.map((p,i)=> i? Math.hypot(p[0]-EP.pts[i-1][0],p[1]-EP.pts[i-1][1]):0); const smax=Math.max(...sp);
+  // speed ribbon
+  const yr=h/2+10, hr=50; ctx.fillStyle=T.soft; ctx.beginPath(); ctx.moveTo(x0,yr); for(let i=0;i<n;i++) ctx.lineTo(x0+i*sx, yr-sp[i]/smax*hr); ctx.lineTo(x1,yr); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=T.ours; ctx.beginPath(); ctx.moveTo(x0,yr); for(let i=0;i<=fi;i++) ctx.lineTo(x0+i*sx, yr-sp[i]/smax*hr); ctx.lineTo(x0+fi*sx,yr); ctx.closePath(); ctx.fill();
+  for(const [s,e,name] of EP.segs) label(ctx,name,x0+(s+e)/2*sx,yr+16,T.muted,MONO,"center");
+  // gripper state bar
+  for(let i=0;i<n;i++){ ctx.fillStyle=EP.open[i]<0.5?T.fg:T.line; ctx.fillRect(x0+i*sx,yr+28,sx+0.5,5); } label(ctx,"gripper",x0-8,yr+30,T.muted,MONO,"right");
+  // rows of chunks
+  function row(y,cuts,title){ label(ctx,title,x0-8,y+9,T.fg,MONOB,"right"); for(let k=0;k<cuts.length-1;k++){ const s=cuts[k],e=cuts[k+1]; const to=Math.min(e,fi+1); ctx.fillStyle=pal[k%5]; ctx.globalAlpha=0.25; ctx.fillRect(x0+s*sx,y,(e-s)*sx-1,18); ctx.globalAlpha=1; if(to>s) ctx.fillRect(x0+s*sx,y,(to-s)*sx-1,18); } }
+  const fixed=[]; for(let i=0;i<n;i+=10) fixed.push(i); fixed.push(n); row(40,fixed,"clock, every 10");
+  const r=profile(EP.pts,5); const pk=peaks(r,0.12,5); row(h-70,[0].concat(pk,[n]),"motion turns");
+  // highlight the grasp moment
+  const gx=x0+66*sx; ctx.strokeStyle=T.c2; ctx.setLineDash([3,4]); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(gx,30); ctx.lineTo(gx,h-40); ctx.stroke(); ctx.setLineDash([]); label(ctx,"fingers close",gx+6,h-36,T.c2,MONO);
+  // cursor
+  const cx=x0+fi*sx; ctx.strokeStyle=T.fg; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(cx,34); ctx.lineTo(cx,h-44); ctx.stroke(); hand(ctx,cx,yr-sp[fi]/smax*hr-16,EP.open[fi],T.fg,0.9);
+};
+FIG.f3 = function(ctx,w,h,t){
+  const period=9, u=(t%period)/period; const train=ease(Math.min(1,u*1.4)); const amp=16*(1-train)+1.2*train;
+  const left=fit(jittered(EP.pts,amp,3),0,36,w*0.62,h-56); poly(ctx,left,T.line,1.5); poly(ctx,left,train>0.98?T.ours:T.theirs,2.2);
+  label(ctx,"training "+(train*100).toFixed(0)+"%", 16, 20, T.fg, DISP); label(ctx,"bend per frame "+(100-90*train).toFixed(0)+"°   pause floor "+(0.47-0.25*train).toFixed(2), w*0.62-16, 20, T.muted, MONO, "right");
+  // progress bar
+  ctx.fillStyle=T.soft; ctx.fillRect(16,h-18,w*0.62-32,4); ctx.fillStyle=T.ours; ctx.fillRect(16,h-18,(w*0.62-32)*train,4);
+  // right: the triplet and the second difference
+  const bx=w*0.64, bw=w*0.36; ctx.strokeStyle=T.line; ctx.beginPath(); ctx.moveTo(bx,10); ctx.lineTo(bx,h-10); ctx.stroke(); label(ctx,"one triplet of frames",bx+16,20,T.fg,DISP);
+  const i=84; const P=left; const p1=P[i],p2=P[i+1],p3=P[i+2]; const cx=bx+bw/2, cy=h/2+10, s=3.2;
+  const q=[p1,p2,p3].map(p=>[cx+(p[0]-p2[0])*s, cy+(p[1]-p2[1])*s]);
+  arrow(ctx,q[0][0],q[0][1],q[1][0],q[1][1],T.muted,2.5,8); arrow(ctx,q[1][0],q[1][1],q[2][0],q[2][1],T.ours,2.5,8);
+  const d1=[q[1][0]-q[0][0],q[1][1]-q[0][1]], d2=[q[2][0]-q[1][0],q[2][1]-q[1][1]]; const sd=[d2[0]-d1[0],d2[1]-d1[1]]; arrow(ctx,q[2][0],q[2][1],q[2][0]+sd[0],q[2][1]+sd[1],T.c2,2,7);
+  label(ctx,"d₁",q[0][0]+(d1[0])/2-12,q[0][1]+d1[1]/2-10,T.muted,MONOB); label(ctx,"d₂",q[1][0]+d2[0]/2+10,q[1][1]+d2[1]/2-10,T.ours,MONOB); label(ctx,"d₂ − d₁ → 0",q[2][0]+sd[0]+10,q[2][1]+sd[1],T.c2,MONOB);
+  for(const p of q) dot(ctx,p[0],p[1],4,T.fg);
+  label(ctx,"frames t, t+a, t+2a  (a ≤ 4)",bx+16,h-22,T.muted,MONO);
+};
+FIG.f4 = function(ctx,w,h,t){
+  const period=8, u=(t%period)/period, n=EP.pts.length, fi=Math.min(n-1,Math.floor(u*n));
+  const A=fit(jittered(EP.pts,1.2,7),0,30,w,h/2-10), B=fit(EP.pts.map((p,i)=>[p[0]+ 18*Math.sin(i/n*6.3), p[1]+10*Math.cos(i/n*9)]),0,h/2+8,w,h/2-30);
+  label(ctx,"A  frame embeddings",16,18,T.fg,DISP); label(ctx,"B  enriched: every point knows the task",16,h/2+22,T.fg,DISP);
+  poly(ctx,A,T.line,1.5); poly(ctx,A,T.ours,2.5,0,fi+1); poly(ctx,B,T.line,1.5); poly(ctx,B,T.c5,3,0,fi+1);
+  // causal attention arcs from the current point to a few past points
+  const c=A[fi]; for(let k=1;k<=6;k++){ const j=fi-Math.round(k*k*2.2); if(j<0)break; const p=A[j]; ctx.strokeStyle=T.ours; ctx.globalAlpha=0.55/k+0.08; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.quadraticCurveTo((c[0]+p[0])/2,Math.min(c[1],p[1])-40-k*4,p[0],p[1]); ctx.stroke(); ctx.globalAlpha=1; }
+  dot(ctx,c[0],c[1],6,T.ours); const b=B[fi]; dot(ctx,b[0],b[1],6,T.c5);
+  ctx.strokeStyle=T.muted; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); ctx.setLineDash([]);
+  // task tag
+  ctx.fillStyle=T.soft; ctx.fillRect(w-250,h/2+34,234,26); label(ctx,'task: "put the mug on the shelf"',w-133,h/2+47,T.fg,MONOB,"center");
+  label(ctx,"attention to the past only",c[0]+12,c[1]-14,T.muted,MONO);
+};
+FIG.f5 = function(ctx,w,h,t){
+  const period=12, u=(t%period)/period, P0=jittered(EP.pts,1.2,7), n=P0.length, W=5; const fi=W+Math.min(n-1-2*W,Math.floor(u*(n-2*W)*1.08));
+  const P=fit(P0,0,30,w*0.58,h-70); const r=profile(P0,W); const pk=peaks(r,0.12,5); const pal=PAL();
+  // path, coloured by the cuts found so far
+  const cuts=[0].concat(pk.filter(p=>p<=fi),[fi+1]); poly(ctx,P,T.line,1.5);
+  for(let k=0;k<cuts.length-1;k++) poly(ctx,P,pal[k%5],3,cuts[k],Math.min(cuts[k+1]+1,n));
+  for(const p of pk) if(p<=fi) dot(ctx,P[p][0],P[p][1],5,T.fg);
+  // window arrows
+  const a=P[fi-W], c=P[fi], b=P[fi+W]; arrow(ctx,a[0],a[1],c[0],c[1],T.muted,3,8); arrow(ctx,c[0],c[1],b[0],b[1],T.ours,3,8); dot(ctx,c[0],c[1],5,T.fg);
+  label(ctx,"D⁻",a[0]-10,a[1]-12,T.muted,MONOB); label(ctx,"D⁺",b[0]+8,b[1]-12,T.ours,MONOB);
+  label(ctx,"manifold, window of "+W+" frames each side",16,18,T.fg,DISP);
+  // profile panel
+  const px=w*0.62, pw=w*0.38-16, py=60, ph=h-130; ctx.strokeStyle=T.line; ctx.beginPath(); ctx.moveTo(w*0.6,10); ctx.lineTo(w*0.6,h-10); ctx.stroke();
+  label(ctx,"velocity change  r(t) = |D⁺ − D⁻| / (|D⁺| + |D⁻|)",px,18,T.fg,DISP);
+  ctx.fillStyle=T.soft; ctx.fillRect(px,py,pw,ph); const rmax=1;
+  ctx.strokeStyle=T.ours; ctx.lineWidth=2; ctx.beginPath(); for(let i=W;i<=fi;i++){ const x=px+(i/(n-1))*pw, y=py+ph-(r[i]/rmax)*ph*0.9; if(i===W) ctx.moveTo(x,y); else ctx.lineTo(x,y); } ctx.stroke();
+  for(const p of pk) if(p<=fi){ const x=px+(p/(n-1))*pw; ctx.strokeStyle=T.fg; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x,py); ctx.lineTo(x,py+ph); ctx.stroke(); }
+  label(ctx,"0",px-4,py+ph,T.muted,MONO,"right"); label(ctx,"1 = stop / reversal",px-4,py,T.muted,MONO,"right"); label(ctx,"0.71 = right-angle turn",px-4,py+ph*0.36,T.muted,MONO,"right");
+  label(ctx,"cuts so far: "+pk.filter(p=>p<=fi).length+"   (prominence ≥ 0.12, no threshold on r itself)",px,h-22,T.muted,MONO);
+  label(ctx,"frame "+fi,16,h-22,T.muted,MONO);
+};
+FIG.f6 = function(ctx,w,h,t){
+  const period=9, u=(t%period)/period, P0=jittered(EP.pts,1.2,7), n=P0.length, pal=PAL(); const r=profile(P0,5); const pk=peaks(r,0.12,5); const cuts=[0].concat(pk,[n]);
+  const P=fit(P0,0,30,w*0.55,h-70); poly(ctx,P,T.line,1.5); for(let k=0;k<cuts.length-1;k++) poly(ctx,P,pal[k%5],3,cuts[k],Math.min(cuts[k+1]+1,n));
+  const lift=ease((u-0.15)/0.5);
+  // chords lift out to the right as a sentence of moves
+  const rx=w*0.6, ry=h*0.36; let cx=rx; const L=cuts.length-1;
+  for(let k=0;k<L;k++){ const a=P[cuts[k]], b=P[Math.min(n-1,cuts[k+1])]; const dx=b[0]-a[0], dy=b[1]-a[1]; const len=Math.hypot(dx,dy); const tx=cx, ty=ry; const x0=a[0]*(1-lift)+tx*lift, y0=a[1]*(1-lift)+ty*lift, x1=b[0]*(1-lift)+(tx+Math.max(16,len*0.55))*lift, y1=b[1]*(1-lift)+ty*lift; ctx.setLineDash(lift<1?[5,5]:[]); arrow(ctx,x0,y0,x1,y1,pal[k%5],2.5,9); ctx.setLineDash([]); cx+=Math.max(16,len*0.55)+14; }
+  label(ctx,"motion tokens: a move each  (direction + length)",rx,ry-30,T.fg,DISP);
+  // clock row
+  const ry2=h*0.72; label(ctx,"clock tokens: 10 frames each",rx,ry2-30,T.fg,DISP); cx=rx; for(let i=0;i<n;i+=10){ const a=P[i], b=P[Math.min(n-1,i+9)]; const len=Math.hypot(b[0]-a[0],b[1]-a[1]); const col=T.theirs; const x0=cx, x1=cx+Math.max(6,len*0.55); if(x1<w-10) arrow(ctx,x0,ry2,x1,ry2,col,2,7); cx=x1+8; }
+  label(ctx,"A: "+L+" tokens",rx,ry+28,T.muted,MONO); label(ctx,"clock: "+Math.ceil(n/10)+" tokens",rx,ry2+28,T.muted,MONO);
+  label(ctx,"the episode",16,18,T.fg,DISP);
+};
+FIG.f7 = function(ctx,w,h,t){
+  const period=8, u=(t%period)/period; const cw=w/2; const titles=["clock chunk, executed open loop","motion token, re-encoded every frame"];
+  for(let c=0;c<2;c++){ label(ctx,titles[c],c*cw+16,22,T.fg,DISP); if(c){ ctx.strokeStyle=T.line; ctx.beginPath(); ctx.moveTo(cw,10); ctx.lineTo(cw,h-10); ctx.stroke(); } }
+  const start=[70,h-70], goal=[cw-90,110]; const push=[0,70]; const tpush=0.33;
+  function sim(closed){ const pts=[]; let p=start.slice(); let plan=null; const N=90; for(let i=0;i<=N;i++){ const s=i/N; if(Math.abs(s-tpush)<0.006){ p=[p[0]+push[0],p[1]+push[1]]; }
+      if(closed){ const d=[goal[0]-p[0],goal[1]-p[1]]; const L=Math.hypot(d[0],d[1]); const step=Math.min(L,4.2*Math.min(1,L/60+0.25)); p=[p[0]+d[0]/(L+1e-9)*step, p[1]+d[1]/(L+1e-9)*step]; }
+      else { if(i%18===0){ const d=[goal[0]-p[0],goal[1]-p[1]]; const L=Math.hypot(d[0],d[1]); plan=[d[0]/(L+1e-9)*4.2, d[1]/(L+1e-9)*4.2]; if(L<76) plan=[d[0]/18,d[1]/18]; } p=[p[0]+plan[0],p[1]+plan[1]]; }
+      pts.push(p.slice()); } return pts; }
+  const open=sim(false), closed=sim(true); const fi=Math.min(90,Math.floor(u*90*1.15));
+  for(let c=0;c<2;c++){ const P=c?closed:open; const ox=c*cw; const Q=P.map(p=>[p[0]+ox,p[1]]); mug(ctx,goal[0]+ox,goal[1],T.theirs); label(ctx,"destination",goal[0]+ox+20,goal[1],T.muted,MONO);
+    poly(ctx,Q,c?T.ours:T.theirs,3,0,fi+1); const p=Q[fi]; hand(ctx,p[0],p[1],1,T.fg,1.1);
+    if(!c){ for(let i=0;i<=fi;i+=18) dot(ctx,Q[i][0],Q[i][1],4,T.fg); }
+    if(c){ const d=[goal[0]+ox-p[0],goal[1]-p[1]]; if(Math.hypot(d[0],d[1])>6){ ctx.setLineDash([4,4]); arrow(ctx,p[0],p[1],goal[0]+ox,goal[1],T.ours,1.5,7); ctx.setLineDash([]); label(ctx,"h_end − h_t",p[0]+14,p[1]-14,T.ours,MONOB); } }
+    if(u>tpush-0.02&&u<tpush+0.12){ const q=Q[Math.floor(tpush*90)]; arrow(ctx,q[0],q[1]-60,q[0],q[1]-14,T.c2,3,9); label(ctx,"push",q[0]+8,q[1]-50,T.c2,MONOB); }
+    const err=Math.hypot(Q[Math.min(fi,90)][0]-goal[0]-ox,Q[Math.min(fi,90)][1]-goal[1]); label(ctx,(c?"re-encode → act, every frame":"plan 18 frames → execute blind")+"   distance to goal "+err.toFixed(0),ox+16,h-22,T.muted,MONO); }
+};
+FIG.e1 = function(ctx,w,h,t){ const u=(t%6)/6; const k=Math.floor(ease(u*1.3)*14); label(ctx,"clock",14,18,T.fg,MONOB); label(ctx,"motion",14,h/2+8,T.fg,MONOB); for(let i=0;i<14;i++) dot(ctx,20+i*17,46,i<k?5.5:3,i<k?T.theirs:T.line); for(let i=0;i<9;i++) dot(ctx,20+i*26,h/2+36,i<Math.min(9,Math.round(k*9/14))?6.5:3,i<Math.round(k*9/14)?T.ours:T.line); label(ctx,Math.min(14,k)+" tokens",w-14,46,T.muted,MONO,"right"); label(ctx,Math.min(9,Math.round(k*9/14))+" tokens",w-14,h/2+36,T.muted,MONO,"right"); };
+FIG.e2 = function(ctx,w,h,t){ const u=(t%7)/7; const n=152, x0=16, sx=(w-32)/n; const r=profile(EP.pts,5), pk=peaks(r,0.12,5); const fi=Math.floor(u*n*1.1); label(ctx,"grasp / release",14,18,T.fg,MONOB); for(const g of [66,146]){ ctx.fillStyle=T.c2; ctx.fillRect(x0+g*sx-1,34,2,h-70); } label(ctx,"our cuts",14,h-24,T.muted,MONO); for(const p of pk) if(p<=fi){ ctx.fillStyle=T.ours; ctx.fillRect(x0+p*sx-1,h/2-8,2,40); } let i=0; for(;i<n;i+=10) if(i<=fi){ ctx.fillStyle=T.theirs; ctx.fillRect(x0+i*sx-0.5,40,1,24); } label(ctx,"clock cuts",w-14,h-24,T.muted,MONO,"right"); };
+FIG.e3 = function(ctx,w,h,t){ const u=(t%6)/6; const P=fit(EP.pts,0,24,w,h-48); const n=P.length, fi=Math.min(n-1,Math.floor(u*n)); const r=profile(EP.pts,5), pk=peaks(r,0.12,5); poly(ctx,P,T.line,1.5); poly(ctx,P,T.ours,2.5,0,fi+1); for(const p of pk) if(p<=fi){ ctx.strokeStyle=T.ours; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(P[p][0],P[p][1],7+4*Math.sin(t*6),0,6.283); ctx.stroke(); } label(ctx,"look again here",14,18,T.fg,MONOB); };
+FIG.e4 = function(ctx,w,h,t){ const u=(t%6)/6; const k=Math.floor(u*3); label(ctx,"the same 'reach' move",14,18,T.fg,MONOB); const scenes=[[40,120,"kitchen"],[125,120,"desk"],[210,120,"shelf"]]; scenes.forEach(([x,y,name],i)=>{ ctx.strokeStyle=T.line; ctx.strokeRect(x-32,y-42,66,66); label(ctx,name,x+1,y+38,T.muted,MONO,"center"); mug(ctx,x+14,y-14,T.theirs); const on=i<=k; ctx.setLineDash(on?[]:[3,3]); arrow(ctx,x-22,y+14,x+6,y-6,on?T.ours:T.line,on?3:1.5,8); ctx.setLineDash([]); }); };
+
+// ------------------------------------------------------------ loop
+const items=[]; for(const id in FIG){ const c=document.getElementById(id); if(c) items.push({id,c,ctx:c.getContext("2d"),visible:true}); }
+function size(it){ const r=it.c.getBoundingClientRect(); const dpr=Math.min(2,window.devicePixelRatio||1); const W=Math.max(1,Math.round(r.width)); const aspect=it.c.getAttribute("height")/it.c.getAttribute("width"); const H=Math.max(1,Math.round(W*aspect)); if(it.c.width!==Math.round(W*dpr)||it.c.height!==Math.round(H*dpr)){ it.c.width=Math.round(W*dpr); it.c.height=Math.round(H*dpr); it.c.style.height=H+"px"; } it.w=W; it.h=H; it.dpr=dpr; }
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es=>{ for(const e of es){ const it=items.find(i=>i.c===e.target); if(it) it.visible=e.isIntersecting; } }, {rootMargin:"120px"}) : null;
+for(const it of items){ size(it); if(io) io.observe(it.c); }
+let last=0; const t0=performance.now();
+function frame(now){ const t=(now-t0)/1000; if(now-last>1000/30){ last=now; tokens(); for(const it of items){ if(!it.visible && !reduced) continue; size(it); const ctx=it.ctx; ctx.setTransform(it.dpr,0,0,it.dpr,0,0); ctx.clearRect(0,0,it.w,it.h); try{ FIG[it.id](ctx,it.w,it.h,reduced?3.3:t); }catch(err){ label(ctx,"figure error: "+err.message,10,14,T.c2,MONO); } } }
+  if(!reduced) requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.addEventListener("resize",()=>{ for(const it of items) size(it); if(reduced) frame(performance.now()); });
+})();
+</script>
