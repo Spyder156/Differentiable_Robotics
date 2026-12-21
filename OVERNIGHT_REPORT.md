@@ -1,10 +1,10 @@
 # Overnight report, 2026-12-21 (night of 20 → 21 Dec)
 
-**TL;DR.** Chunking is fixed: the new turn-peak chunker finds motion boundaries on both surfaces (gripper-flip hit 0.58 vs
-0.25 random, variable lengths, all known-answer tests pass). The downstream claim is not supported yet: with a fair
-decoder and fixed boundaries, fixed-length chunks decode and predict actions at least as well as motion chunks (3 seeds),
-and mixing trained only on actions blurs the boundaries. Inertia v1c (image-only pace) keeps v1b's geometry but not the
-retrace. Pod `irm18g4r43vnmm` is still up (idle, 0.89 $/h, 77 GB of prepared data on it): say "kill pod" to stop it.
+**TL;DR (updated 22 Dec).** Chunker: finds motion boundaries from images (gripper-flip hit 0.58 vs 0.25 random). Decoder:
+treating a chunk as a destination on the manifold and decoding it every frame beats executing the chunk open loop by 28
+points in closed-loop LIBERO (0.75 vs 0.47, same chunking, same model). Chunking at motion boundaries does not beat fixed
+chunks at matched token count, offline (3 seeds) or closed loop (best 0.63 vs 0.69 / 0.75). Pod `irm18g4r43vnmm` is
+still up (0.89 $/h, simulator and all data on it).
 
 Mandate: "First, fix the chunking ... run many changes and experiments and make sure you make this idea work."
 
@@ -237,7 +237,9 @@ Termination rules and refinement for the motion-token controller (same 300 episo
 
 | motion-token controller variant | success | run-time chunk p10/50/90 |
 |---|---|---|
-| time budget per move (policy predicts the move's duration; end on arrival or at 1.3× the budget) | **0.580** | 8/12/36 |
+| finer motions, prominence 0.05, time budget | **0.633** | 10/17/28 |
+| finer motions, prominence 0.07, time budget | 0.623 | 10/17/32 |
+| prominence 0.10, time budget per move (policy predicts the move's duration; end on arrival or at 1.3× the budget) | 0.580 | 8/12/36 |
 | time budget + destination refined every 5 frames from the partial move | 0.563 | 8/11/45 |
 | first arrival rule (distance < 0.25 of the move, or moving away, cap 80) | 0.537 | 10/17/65 |
 | stall rules (end when the distance or progress stops improving), 4 variants | 0.00 to 0.38 | 6–12 |
@@ -246,9 +248,10 @@ Termination rules and refinement for the motion-token controller (same 300 episo
 Reading:
 - **The destination decoder is a real win over how chunks are executed today**: with the same 10-frame chunks, re-reading
   the camera every frame through (z_t, z_end − z_t) lifts success from 0.47 to 0.75.
-- **The motion-token chunking is not, yet**: best 0.58 vs 0.69 (fixed 25) and 0.75 (fixed 10) with the same decoder.
-  Shorter re-prediction intervals win across the board, which points at finer motions (prominence 0.05 / 0.07, in
-  training now) rather than at the termination rule.
+- **The motion-token chunking is not**: finer motions help (prominence 0.10 → 0.07 → 0.05: 0.580 → 0.623 → 0.633, with
+  7 chunks per episode of median 18 frames) but fixed chunks stay ahead at every matched count (fixed 25: 0.687 at 6
+  chunks; fixed 10: 0.753 at 14). Shorter re-prediction intervals win for both families; where the boundaries fall does
+  not change the outcome on these tasks.
 - Stall detection on the manifold distance is a dead end: per-frame noise triggers it every 6–12 frames, the token history
   stops resembling training and the policy collapses. Destination refinement does not help and hurts fixed chunks.
 - Bookkeeping: four stall-rule runs were first evaluated with un-loaded surface weights (an edit had commented the load
