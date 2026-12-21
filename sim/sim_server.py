@@ -19,8 +19,9 @@ def quat2axisangle(quat):
     return (quat[:3] * 2.0 * math.acos(quat[3])) / den
 def obs_pack(obs):
     img = np.ascontiguousarray(obs["agentview_image"][::-1, ::-1])      # rotate 180: dataset orientation
+    wrist = np.ascontiguousarray(obs["robot0_eye_in_hand_image"][::-1, ::-1])   # wrist camera, same rotation (openpi does both)
     state = np.concatenate([obs["robot0_eef_pos"], quat2axisangle(obs["robot0_eef_quat"]), obs["robot0_gripper_qpos"]]).astype(np.float32)
-    return img, state
+    return img, state, wrist
 def send(conn, obj): b = pickle.dumps(obj, protocol=4); conn.sendall(struct.pack("!I", len(b)) + b)
 def recv(conn):
     hdr = b""
@@ -46,8 +47,8 @@ while True:
             env = OffScreenRenderEnv(bddl_file_name=os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file), camera_heights=RES, camera_widths=RES); cur = key
         env.seed(0); env.reset(); init = ts.get_task_init_states(m["task_id"]); obs = env.set_init_state(init[m["init_id"] % len(init)])
         for _ in range(10): obs, _, _, _ = env.step([0.0] * 6 + [-1.0])      # settle, as in openpi's eval (10 no-op steps)
-        img, state = obs_pack(obs); send(conn, dict(img=img, state=state, task=task.language, max_steps=MAX_STEPS[name], n_init=len(init)))
+        img, state, wrist = obs_pack(obs); send(conn, dict(img=img, wrist=wrist, state=state, task=task.language, max_steps=MAX_STEPS[name], n_init=len(init)))
     elif m["cmd"] == "step":
-        obs, rew, done, info = env.step(np.asarray(m["action"], dtype=np.float64).tolist()); img, state = obs_pack(obs)
-        send(conn, dict(img=img, state=state, done=bool(done), success=bool(done)))
+        obs, rew, done, info = env.step(np.asarray(m["action"], dtype=np.float64).tolist()); img, state, wrist = obs_pack(obs)
+        send(conn, dict(img=img, wrist=wrist, state=state, done=bool(done), success=bool(done)))
 conn.close(); srv.close(); print("sim server closed", flush=True)
