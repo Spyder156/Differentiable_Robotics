@@ -1,0 +1,5 @@
+repos/
+__pycache__/
+*.pyc
+.github/
+*.pt
