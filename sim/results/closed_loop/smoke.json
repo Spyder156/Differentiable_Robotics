@@ -1,0 +1,60 @@
+{
+ "run": "tok6_dest_turns_p01",
+ "cfg": {
+  "cuts": "turns_dino",
+  "seg_len": 10,
+  "prom": 0.1,
+  "W": [
+   5
+  ],
+  "sigma": 4.0,
+  "alpha": 0.25,
+  "decoder": "dest",
+  "dec_layers": 2,
+  "seed": 0,
+  "ft2": 1,
+  "chunks_median": 5.0,
+  "len_p10": 13.0,
+  "len_median": 25.0,
+  "len_p90": 52.0
+ },
+ "arrive": 0.25,
+ "max_chunk": 80,
+ "results": [
+  {
+   "suite": "object",
+   "task": 0,
+   "task_index": 24,
+   "n": 2,
+   "success": 0.0,
+   "mean_steps": 280.0,
+   "mean_chunk_len": 21.875,
+   "chunk_lens": [
+    80,
+    12,
+    41,
+    11,
+    27,
+    12,
+    16,
+    13,
+    18,
+    13,
+    17,
+    20,
+    80,
+    12,
+    12,
+    12,
+    19,
+    10,
+    13,
+    18,
+    17,
+    16,
+    15,
+    21
+   ]
+  }
+ ]
+}

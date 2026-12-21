@@ -1,0 +1,16 @@
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 17289.23it/s]
+models loaded; starting simulator
+simulator up
+[object task 0] 'pick up the alphabet soup and place it in the basket' -> dataset task 24, max 280 steps
+    step 50  23 ms/step
+    step 100  19 ms/step
+    step 150  18 ms/step
+    step 200  18 ms/step
+    step 250  18 ms/step
+[object task 0 init 0] fail steps 280 chunks 12 mean len 23.3  (7s)
+[object task 0 init 1] fail steps 280 chunks 12 mean len 20.4  (12s)
+== object task 0: success 0/2
+SUITE object: success 0.000 over 1 tasks x 2
+DONE sim_eval tok6_dest_turns_p01

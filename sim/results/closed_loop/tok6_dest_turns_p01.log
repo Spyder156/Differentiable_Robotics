@@ -1,0 +1,377 @@
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 15281.67it/s]
+models loaded; starting simulator
+simulator up
+[spatial task 0] 'pick up the black bowl between the plate and the ramekin and place it on the plate' -> dataset task 34, max 220 steps
+    step 50  31 ms/step
+[spatial task 0 init 0] SUCCESS steps 89 chunks 3 mean len 29.7  (6s)
+[spatial task 0 init 1] fail steps 220 chunks 11 mean len 19.2  (14s)
+[spatial task 0 init 2] SUCCESS steps 86 chunks 3 mean len 28.7  (17s)
+[spatial task 0 init 3] SUCCESS steps 85 chunks 3 mean len 28.3  (21s)
+[spatial task 0 init 4] fail steps 220 chunks 9 mean len 23.3  (28s)
+[spatial task 0 init 5] fail steps 220 chunks 5 mean len 42.2  (35s)
+[spatial task 0 init 6] SUCCESS steps 81 chunks 3 mean len 27.0  (39s)
+[spatial task 0 init 7] SUCCESS steps 84 chunks 3 mean len 28.0  (42s)
+[spatial task 0 init 8] SUCCESS steps 87 chunks 3 mean len 29.0  (46s)
+[spatial task 0 init 9] SUCCESS steps 75 chunks 3 mean len 25.0  (49s)
+== spatial task 0: success 7/10
+[spatial task 1] 'pick up the black bowl next to the ramekin and place it on the plate' -> dataset task 37, max 220 steps
+[spatial task 1 init 0] fail steps 220 chunks 7 mean len 30.7  (57s)
+[spatial task 1 init 1] SUCCESS steps 101 chunks 3 mean len 33.7  (61s)
+[spatial task 1 init 2] fail steps 220 chunks 7 mean len 31.0  (69s)
+[spatial task 1 init 3] fail steps 220 chunks 9 mean len 23.7  (76s)
+[spatial task 1 init 4] fail steps 220 chunks 7 mean len 30.1  (83s)
+[spatial task 1 init 5] fail steps 220 chunks 7 mean len 30.6  (90s)
+[spatial task 1 init 6] SUCCESS steps 176 chunks 5 mean len 35.2  (96s)
+[spatial task 1 init 7] SUCCESS steps 140 chunks 5 mean len 28.0  (101s)
+[spatial task 1 init 8] fail steps 220 chunks 7 mean len 31.3  (109s)
+[spatial task 1 init 9] SUCCESS steps 106 chunks 4 mean len 26.5  (113s)
+== spatial task 1: success 4/10
+[spatial task 2] 'pick up the black bowl from table center and place it on the plate' -> dataset task 38, max 220 steps
+[spatial task 2 init 0] SUCCESS steps 100 chunks 2 mean len 50.0  (118s)
+[spatial task 2 init 1] SUCCESS steps 103 chunks 2 mean len 51.5  (121s)
+[spatial task 2 init 2] SUCCESS steps 96 chunks 2 mean len 48.0  (125s)
+[spatial task 2 init 3] SUCCESS steps 93 chunks 2 mean len 46.5  (129s)
+[spatial task 2 init 4] SUCCESS steps 102 chunks 2 mean len 51.0  (133s)
+[spatial task 2 init 5] SUCCESS steps 101 chunks 2 mean len 50.5  (137s)
+[spatial task 2 init 6] SUCCESS steps 100 chunks 2 mean len 50.0  (140s)
+[spatial task 2 init 7] SUCCESS steps 100 chunks 2 mean len 50.0  (144s)
+[spatial task 2 init 8] fail steps 220 chunks 6 mean len 34.5  (151s)
+[spatial task 2 init 9] SUCCESS steps 99 chunks 2 mean len 49.5  (155s)
+== spatial task 2: success 9/10
+[spatial task 3] 'pick up the black bowl on the cookie box and place it on the plate' -> dataset task 35, max 220 steps
+[spatial task 3 init 0] SUCCESS steps 98 chunks 2 mean len 49.0  (160s)
+[spatial task 3 init 1] fail steps 220 chunks 7 mean len 30.0  (168s)
+[spatial task 3 init 2] SUCCESS steps 95 chunks 2 mean len 47.5  (172s)
+[spatial task 3 init 3] SUCCESS steps 99 chunks 2 mean len 49.5  (176s)
+[spatial task 3 init 4] SUCCESS steps 95 chunks 2 mean len 47.5  (180s)
+[spatial task 3 init 5] SUCCESS steps 100 chunks 2 mean len 50.0  (183s)
+[spatial task 3 init 6] SUCCESS steps 102 chunks 3 mean len 34.0  (187s)
+[spatial task 3 init 7] fail steps 220 chunks 9 mean len 23.8  (194s)
+[spatial task 3 init 8] SUCCESS steps 92 chunks 2 mean len 46.0  (198s)
+[spatial task 3 init 9] SUCCESS steps 91 chunks 2 mean len 45.5  (202s)
+== spatial task 3: success 8/10
+[spatial task 4] 'pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate' -> dataset task 31, max 220 steps
+[spatial task 4 init 0] fail steps 220 chunks 7 mean len 30.6  (210s)
+[spatial task 4 init 1] SUCCESS steps 139 chunks 3 mean len 46.3  (215s)
+[spatial task 4 init 2] fail steps 220 chunks 9 mean len 23.8  (223s)
+[spatial task 4 init 3] fail steps 220 chunks 7 mean len 30.4  (231s)
+[spatial task 4 init 4] fail steps 220 chunks 7 mean len 30.7  (239s)
+[spatial task 4 init 5] fail steps 220 chunks 7 mean len 30.9  (246s)
+[spatial task 4 init 6] fail steps 220 chunks 7 mean len 30.1  (253s)
+[spatial task 4 init 7] SUCCESS steps 139 chunks 3 mean len 46.3  (259s)
+[spatial task 4 init 8] fail steps 220 chunks 7 mean len 30.6  (266s)
+[spatial task 4 init 9] fail steps 220 chunks 7 mean len 30.6  (273s)
+== spatial task 4: success 2/10
+[spatial task 5] 'pick up the black bowl on the ramekin and place it on the plate' -> dataset task 32, max 220 steps
+[spatial task 5 init 0] fail steps 220 chunks 6 mean len 35.0  (282s)
+[spatial task 5 init 1] SUCCESS steps 106 chunks 3 mean len 35.3  (286s)
+[spatial task 5 init 2] SUCCESS steps 104 chunks 4 mean len 26.0  (290s)
+[spatial task 5 init 3] SUCCESS steps 100 chunks 3 mean len 33.3  (294s)
+[spatial task 5 init 4] SUCCESS steps 103 chunks 4 mean len 25.8  (298s)
+[spatial task 5 init 5] fail steps 220 chunks 9 mean len 23.6  (305s)
+[spatial task 5 init 6] SUCCESS steps 143 chunks 3 mean len 47.7  (311s)
+[spatial task 5 init 7] SUCCESS steps 166 chunks 8 mean len 20.8  (317s)
+[spatial task 5 init 8] fail steps 220 chunks 11 mean len 19.6  (324s)
+[spatial task 5 init 9] SUCCESS steps 137 chunks 7 mean len 19.6  (329s)
+== spatial task 5: success 7/10
+[spatial task 6] 'pick up the black bowl next to the cookie box and place it on the plate' -> dataset task 30, max 220 steps
+[spatial task 6 init 0] fail steps 220 chunks 12 mean len 17.8  (337s)
+[spatial task 6 init 1] fail steps 220 chunks 7 mean len 29.7  (345s)
+[spatial task 6 init 2] fail steps 220 chunks 11 mean len 19.4  (352s)
+[spatial task 6 init 3] SUCCESS steps 113 chunks 5 mean len 22.6  (356s)
+[spatial task 6 init 4] SUCCESS steps 111 chunks 5 mean len 22.2  (361s)
+[spatial task 6 init 5] SUCCESS steps 110 chunks 5 mean len 22.0  (365s)
+[spatial task 6 init 6] fail steps 220 chunks 6 mean len 34.8  (372s)
+[spatial task 6 init 7] SUCCESS steps 115 chunks 5 mean len 23.0  (376s)
+[spatial task 6 init 8] fail steps 220 chunks 10 mean len 20.8  (384s)
+[spatial task 6 init 9] SUCCESS steps 112 chunks 5 mean len 22.4  (388s)
+== spatial task 6: success 5/10
+[spatial task 7] 'pick up the black bowl on the stove and place it on the plate' -> dataset task 33, max 220 steps
+[spatial task 7 init 0] fail steps 220 chunks 7 mean len 29.6  (397s)
+[spatial task 7 init 1] fail steps 220 chunks 7 mean len 30.3  (404s)
+[spatial task 7 init 2] SUCCESS steps 144 chunks 3 mean len 48.0  (409s)
+[spatial task 7 init 3] SUCCESS steps 145 chunks 3 mean len 48.3  (415s)
+[spatial task 7 init 4] fail steps 220 chunks 7 mean len 30.7  (422s)
+[spatial task 7 init 5] fail steps 220 chunks 5 mean len 42.4  (430s)
+[spatial task 7 init 6] SUCCESS steps 136 chunks 3 mean len 45.3  (435s)
+[spatial task 7 init 7] fail steps 220 chunks 7 mean len 30.3  (442s)
+[spatial task 7 init 8] fail steps 220 chunks 7 mean len 30.3  (450s)
+[spatial task 7 init 9] SUCCESS steps 143 chunks 3 mean len 47.7  (456s)
+== spatial task 7: success 4/10
+[spatial task 8] 'pick up the black bowl next to the plate and place it on the plate' -> dataset task 36, max 220 steps
+[spatial task 8 init 0] SUCCESS steps 164 chunks 3 mean len 54.7  (463s)
+[spatial task 8 init 1] fail steps 220 chunks 8 mean len 26.4  (470s)
+[spatial task 8 init 2] SUCCESS steps 152 chunks 4 mean len 38.0  (475s)
+[spatial task 8 init 3] fail steps 220 chunks 7 mean len 30.3  (482s)
+[spatial task 8 init 4] fail steps 220 chunks 11 mean len 19.5  (490s)
+[spatial task 8 init 5] fail steps 220 chunks 7 mean len 30.6  (497s)
+[spatial task 8 init 6] SUCCESS steps 188 chunks 6 mean len 31.3  (503s)
+[spatial task 8 init 7] SUCCESS steps 85 chunks 2 mean len 42.5  (507s)
+[spatial task 8 init 8] SUCCESS steps 176 chunks 4 mean len 44.0  (513s)
+[spatial task 8 init 9] fail steps 220 chunks 7 mean len 30.6  (521s)
+== spatial task 8: success 5/10
+[spatial task 9] 'pick up the black bowl on the wooden cabinet and place it on the plate' -> dataset task 39, max 220 steps
+[spatial task 9 init 0] SUCCESS steps 134 chunks 4 mean len 33.5  (527s)
+[spatial task 9 init 1] fail steps 220 chunks 7 mean len 30.1  (534s)
+[spatial task 9 init 2] fail steps 220 chunks 8 mean len 27.0  (541s)
+[spatial task 9 init 3] fail steps 220 chunks 8 mean len 26.8  (548s)
+[spatial task 9 init 4] SUCCESS steps 132 chunks 4 mean len 33.0  (553s)
+[spatial task 9 init 5] fail steps 220 chunks 8 mean len 27.2  (560s)
+[spatial task 9 init 6] fail steps 220 chunks 4 mean len 51.8  (568s)
+[spatial task 9 init 7] fail steps 220 chunks 6 mean len 36.5  (575s)
+[spatial task 9 init 8] SUCCESS steps 149 chunks 4 mean len 37.2  (579s)
+[spatial task 9 init 9] fail steps 220 chunks 4 mean len 38.2  (586s)
+== spatial task 9: success 3/10
+[object task 0] 'pick up the alphabet soup and place it in the basket' -> dataset task 24, max 280 steps
+    step 50  26 ms/step
+    step 100  25 ms/step
+    step 150  26 ms/step
+    step 200  26 ms/step
+    step 250  26 ms/step
+[object task 0 init 0] fail steps 280 chunks 12 mean len 23.3  (596s)
+[object task 0 init 1] fail steps 280 chunks 12 mean len 20.4  (604s)
+[object task 0 init 2] fail steps 280 chunks 12 mean len 19.9  (612s)
+[object task 0 init 3] fail steps 280 chunks 11 mean len 23.4  (620s)
+[object task 0 init 4] fail steps 280 chunks 13 mean len 20.5  (628s)
+[object task 0 init 5] fail steps 280 chunks 11 mean len 23.9  (636s)
+[object task 0 init 6] fail steps 280 chunks 12 mean len 22.5  (645s)
+[object task 0 init 7] fail steps 280 chunks 14 mean len 19.1  (653s)
+[object task 0 init 8] fail steps 280 chunks 11 mean len 25.3  (661s)
+[object task 0 init 9] fail steps 280 chunks 11 mean len 21.2  (669s)
+== object task 0: success 0/10
+[object task 1] 'pick up the cream cheese and place it in the basket' -> dataset task 22, max 280 steps
+[object task 1 init 0] SUCCESS steps 157 chunks 4 mean len 39.2  (675s)
+[object task 1 init 1] fail steps 280 chunks 10 mean len 27.8  (683s)
+[object task 1 init 2] fail steps 280 chunks 9 mean len 30.9  (691s)
+[object task 1 init 3] fail steps 280 chunks 4 mean len 55.2  (699s)
+[object task 1 init 4] fail steps 280 chunks 11 mean len 23.6  (707s)
+[object task 1 init 5] fail steps 280 chunks 9 mean len 31.1  (715s)
+[object task 1 init 6] fail steps 280 chunks 9 mean len 31.1  (723s)
+[object task 1 init 7] SUCCESS steps 151 chunks 4 mean len 37.8  (728s)
+[object task 1 init 8] SUCCESS steps 157 chunks 3 mean len 52.3  (733s)
+[object task 1 init 9] fail steps 280 chunks 10 mean len 26.4  (741s)
+== object task 1: success 3/10
+[object task 2] 'pick up the salad dressing and place it in the basket' -> dataset task 26, max 280 steps
+[object task 2 init 0] fail steps 280 chunks 11 mean len 24.3  (750s)
+[object task 2 init 1] SUCCESS steps 110 chunks 4 mean len 27.5  (754s)
+[object task 2 init 2] fail steps 280 chunks 7 mean len 38.0  (762s)
+[object task 2 init 3] fail steps 280 chunks 11 mean len 24.2  (770s)
+[object task 2 init 4] SUCCESS steps 110 chunks 4 mean len 27.5  (774s)
+[object task 2 init 5] SUCCESS steps 111 chunks 4 mean len 27.8  (778s)
+[object task 2 init 6] SUCCESS steps 111 chunks 4 mean len 27.8  (781s)
+[object task 2 init 7] SUCCESS steps 114 chunks 4 mean len 28.5  (785s)
+[object task 2 init 8] SUCCESS steps 143 chunks 5 mean len 28.6  (790s)
+[object task 2 init 9] SUCCESS steps 111 chunks 4 mean len 27.8  (793s)
+== object task 2: success 7/10
+[object task 3] 'pick up the bbq sauce and place it in the basket' -> dataset task 23, max 280 steps
+[object task 3 init 0] SUCCESS steps 119 chunks 3 mean len 39.7  (799s)
+[object task 3 init 1] fail steps 280 chunks 10 mean len 28.0  (807s)
+[object task 3 init 2] SUCCESS steps 119 chunks 3 mean len 39.7  (811s)
+[object task 3 init 3] SUCCESS steps 125 chunks 3 mean len 41.7  (815s)
+[object task 3 init 4] SUCCESS steps 121 chunks 3 mean len 40.3  (819s)
+[object task 3 init 5] SUCCESS steps 119 chunks 3 mean len 39.7  (823s)
+[object task 3 init 6] SUCCESS steps 119 chunks 3 mean len 39.7  (827s)
+[object task 3 init 7] fail steps 280 chunks 8 mean len 34.9  (835s)
+[object task 3 init 8] SUCCESS steps 118 chunks 3 mean len 39.3  (839s)
+[object task 3 init 9] SUCCESS steps 128 chunks 3 mean len 42.7  (843s)
+== object task 3: success 8/10
+[object task 4] 'pick up the ketchup and place it in the basket' -> dataset task 21, max 280 steps
+[object task 4 init 0] fail steps 280 chunks 11 mean len 23.5  (852s)
+[object task 4 init 1] fail steps 280 chunks 12 mean len 21.8  (860s)
+[object task 4 init 2] fail steps 280 chunks 12 mean len 21.8  (868s)
+[object task 4 init 3] fail steps 280 chunks 12 mean len 21.7  (876s)
+[object task 4 init 4] fail steps 280 chunks 12 mean len 21.8  (884s)
+[object task 4 init 5] fail steps 280 chunks 11 mean len 25.2  (892s)
+[object task 4 init 6] SUCCESS steps 174 chunks 4 mean len 43.5  (898s)
+[object task 4 init 7] fail steps 280 chunks 9 mean len 26.7  (906s)
+[object task 4 init 8] fail steps 280 chunks 12 mean len 22.0  (914s)
+[object task 4 init 9] fail steps 280 chunks 13 mean len 20.8  (922s)
+== object task 4: success 1/10
+[object task 5] 'pick up the tomato sauce and place it in the basket' -> dataset task 28, max 280 steps
+[object task 5 init 0] fail steps 280 chunks 12 mean len 22.5  (931s)
+[object task 5 init 1] fail steps 280 chunks 12 mean len 21.1  (939s)
+[object task 5 init 2] fail steps 280 chunks 11 mean len 23.2  (947s)
+[object task 5 init 3] fail steps 280 chunks 12 mean len 20.0  (955s)
+[object task 5 init 4] fail steps 280 chunks 13 mean len 20.3  (964s)
+[object task 5 init 5] fail steps 280 chunks 14 mean len 20.0  (972s)
+[object task 5 init 6] fail steps 280 chunks 12 mean len 21.3  (980s)
+[object task 5 init 7] fail steps 280 chunks 11 mean len 22.8  (988s)
+[object task 5 init 8] fail steps 280 chunks 12 mean len 21.8  (996s)
+[object task 5 init 9] fail steps 280 chunks 10 mean len 27.6  (1005s)
+== object task 5: success 0/10
+[object task 6] 'pick up the butter and place it in the basket' -> dataset task 27, max 280 steps
+[object task 6 init 0] fail steps 280 chunks 11 mean len 25.4  (1014s)
+[object task 6 init 1] SUCCESS steps 144 chunks 3 mean len 48.0  (1018s)
+[object task 6 init 2] SUCCESS steps 139 chunks 3 mean len 46.3  (1023s)
+[object task 6 init 3] SUCCESS steps 170 chunks 5 mean len 34.0  (1028s)
+[object task 6 init 4] fail steps 280 chunks 11 mean len 25.4  (1037s)
+[object task 6 init 5] fail steps 280 chunks 11 mean len 25.3  (1045s)
+[object task 6 init 6] SUCCESS steps 159 chunks 5 mean len 31.8  (1050s)
+[object task 6 init 7] fail steps 280 chunks 11 mean len 25.4  (1057s)
+[object task 6 init 8] SUCCESS steps 141 chunks 3 mean len 47.0  (1062s)
+[object task 6 init 9] SUCCESS steps 142 chunks 3 mean len 47.3  (1067s)
+== object task 6: success 6/10
+[object task 7] 'pick up the milk and place it in the basket' -> dataset task 25, max 280 steps
+[object task 7 init 0] fail steps 280 chunks 11 mean len 22.6  (1075s)
+[object task 7 init 1] SUCCESS steps 138 chunks 5 mean len 27.6  (1079s)
+[object task 7 init 2] SUCCESS steps 193 chunks 5 mean len 38.6  (1085s)
+[object task 7 init 3] SUCCESS steps 128 chunks 4 mean len 32.0  (1089s)
+[object task 7 init 4] fail steps 280 chunks 10 mean len 27.6  (1098s)
+[object task 7 init 5] SUCCESS steps 171 chunks 6 mean len 28.5  (1103s)
+[object task 7 init 6] fail steps 280 chunks 12 mean len 19.7  (1111s)
+[object task 7 init 7] SUCCESS steps 141 chunks 5 mean len 28.2  (1115s)
+[object task 7 init 8] SUCCESS steps 153 chunks 5 mean len 30.6  (1120s)
+[object task 7 init 9] SUCCESS steps 131 chunks 5 mean len 26.2  (1124s)
+== object task 7: success 7/10
+[object task 8] 'pick up the chocolate pudding and place it in the basket' -> dataset task 29, max 280 steps
+[object task 8 init 0] SUCCESS steps 153 chunks 4 mean len 38.2  (1130s)
+[object task 8 init 1] fail steps 280 chunks 7 mean len 37.7  (1138s)
+[object task 8 init 2] fail steps 280 chunks 9 mean len 29.4  (1146s)
+[object task 8 init 3] SUCCESS steps 155 chunks 4 mean len 38.8  (1151s)
+[object task 8 init 4] fail steps 280 chunks 4 mean len 53.8  (1159s)
+[object task 8 init 5] SUCCESS steps 171 chunks 4 mean len 42.8  (1164s)
+[object task 8 init 6] SUCCESS steps 155 chunks 4 mean len 38.8  (1169s)
+[object task 8 init 7] SUCCESS steps 164 chunks 4 mean len 41.0  (1174s)
+[object task 8 init 8] fail steps 280 chunks 9 mean len 30.7  (1182s)
+[object task 8 init 9] SUCCESS steps 167 chunks 4 mean len 41.8  (1187s)
+== object task 8: success 6/10
+[object task 9] 'pick up the orange juice and place it in the basket' -> dataset task 20, max 280 steps
+[object task 9 init 0] SUCCESS steps 116 chunks 3 mean len 38.7  (1192s)
+[object task 9 init 1] SUCCESS steps 121 chunks 3 mean len 40.3  (1196s)
+[object task 9 init 2] SUCCESS steps 120 chunks 3 mean len 40.0  (1200s)
+[object task 9 init 3] SUCCESS steps 120 chunks 3 mean len 40.0  (1204s)
+[object task 9 init 4] SUCCESS steps 133 chunks 3 mean len 44.3  (1208s)
+[object task 9 init 5] SUCCESS steps 115 chunks 3 mean len 38.3  (1212s)
+[object task 9 init 6] SUCCESS steps 121 chunks 3 mean len 40.3  (1216s)
+[object task 9 init 7] SUCCESS steps 129 chunks 3 mean len 43.0  (1220s)
+[object task 9 init 8] SUCCESS steps 121 chunks 3 mean len 40.3  (1224s)
+[object task 9 init 9] SUCCESS steps 129 chunks 3 mean len 43.0  (1228s)
+== object task 9: success 10/10
+[goal task 0] 'open the middle drawer of the cabinet' -> dataset task 19, max 300 steps
+    step 50  24 ms/step
+    step 100  24 ms/step
+[goal task 0 init 0] SUCCESS steps 130 chunks 4 mean len 32.5  (1233s)
+[goal task 0 init 1] fail steps 300 chunks 14 mean len 19.1  (1242s)
+[goal task 0 init 2] fail steps 300 chunks 15 mean len 19.6  (1251s)
+[goal task 0 init 3] SUCCESS steps 133 chunks 4 mean len 33.2  (1255s)
+[goal task 0 init 4] fail steps 300 chunks 12 mean len 19.7  (1264s)
+[goal task 0 init 5] SUCCESS steps 126 chunks 4 mean len 31.5  (1268s)
+[goal task 0 init 6] fail steps 300 chunks 15 mean len 18.7  (1278s)
+[goal task 0 init 7] SUCCESS steps 153 chunks 8 mean len 19.1  (1283s)
+[goal task 0 init 8] fail steps 300 chunks 14 mean len 18.7  (1292s)
+[goal task 0 init 9] fail steps 300 chunks 14 mean len 20.4  (1300s)
+== goal task 0: success 4/10
+[goal task 1] 'put the bowl on the stove' -> dataset task 17, max 300 steps
+[goal task 1 init 0] SUCCESS steps 87 chunks 2 mean len 43.5  (1304s)
+[goal task 1 init 1] SUCCESS steps 95 chunks 2 mean len 47.5  (1307s)
+[goal task 1 init 2] fail steps 300 chunks 12 mean len 22.0  (1316s)
+[goal task 1 init 3] SUCCESS steps 92 chunks 2 mean len 46.0  (1319s)
+[goal task 1 init 4] SUCCESS steps 90 chunks 2 mean len 45.0  (1323s)
+[goal task 1 init 5] SUCCESS steps 85 chunks 2 mean len 42.5  (1326s)
+[goal task 1 init 6] SUCCESS steps 87 chunks 2 mean len 43.5  (1329s)
+[goal task 1 init 7] SUCCESS steps 81 chunks 2 mean len 40.5  (1332s)
+[goal task 1 init 8] SUCCESS steps 87 chunks 2 mean len 43.5  (1335s)
+[goal task 1 init 9] SUCCESS steps 84 chunks 2 mean len 42.0  (1338s)
+== goal task 1: success 9/10
+[goal task 2] 'put the wine bottle on top of the cabinet' -> dataset task 14, max 300 steps
+[goal task 2 init 0] SUCCESS steps 95 chunks 3 mean len 31.7  (1343s)
+[goal task 2 init 1] SUCCESS steps 92 chunks 3 mean len 30.7  (1346s)
+[goal task 2 init 2] SUCCESS steps 97 chunks 3 mean len 32.3  (1349s)
+[goal task 2 init 3] SUCCESS steps 98 chunks 3 mean len 32.7  (1353s)
+[goal task 2 init 4] SUCCESS steps 93 chunks 3 mean len 31.0  (1356s)
+[goal task 2 init 5] SUCCESS steps 88 chunks 3 mean len 29.3  (1360s)
+[goal task 2 init 6] SUCCESS steps 116 chunks 3 mean len 38.7  (1364s)
+[goal task 2 init 7] SUCCESS steps 91 chunks 3 mean len 30.3  (1367s)
+[goal task 2 init 8] SUCCESS steps 94 chunks 3 mean len 31.3  (1370s)
+[goal task 2 init 9] SUCCESS steps 93 chunks 3 mean len 31.0  (1373s)
+== goal task 2: success 10/10
+[goal task 3] 'open the top drawer and put the bowl inside' -> dataset task 12, max 300 steps
+[goal task 3 init 0] fail steps 300 chunks 9 mean len 30.9  (1383s)
+[goal task 3 init 1] fail steps 300 chunks 11 mean len 25.5  (1392s)
+[goal task 3 init 2] fail steps 300 chunks 9 mean len 31.1  (1401s)
+[goal task 3 init 3] fail steps 300 chunks 10 mean len 29.1  (1410s)
+[goal task 3 init 4] fail steps 300 chunks 11 mean len 26.9  (1419s)
+[goal task 3 init 5] fail steps 300 chunks 9 mean len 31.0  (1428s)
+[goal task 3 init 6] fail steps 300 chunks 9 mean len 31.1  (1437s)
+[goal task 3 init 7] fail steps 300 chunks 11 mean len 27.1  (1446s)
+[goal task 3 init 8] fail steps 300 chunks 11 mean len 25.6  (1455s)
+[goal task 3 init 9] fail steps 300 chunks 11 mean len 25.0  (1463s)
+== goal task 3: success 0/10
+[goal task 4] 'put the bowl on top of the cabinet' -> dataset task 18, max 300 steps
+[goal task 4 init 0] fail steps 300 chunks 13 mean len 23.1  (1473s)
+[goal task 4 init 1] fail steps 300 chunks 11 mean len 23.3  (1482s)
+[goal task 4 init 2] SUCCESS steps 89 chunks 2 mean len 44.5  (1485s)
+[goal task 4 init 3] SUCCESS steps 89 chunks 2 mean len 44.5  (1489s)
+[goal task 4 init 4] SUCCESS steps 77 chunks 2 mean len 38.5  (1492s)
+[goal task 4 init 5] SUCCESS steps 101 chunks 2 mean len 50.5  (1495s)
+[goal task 4 init 6] fail steps 300 chunks 14 mean len 19.9  (1504s)
+[goal task 4 init 7] SUCCESS steps 102 chunks 2 mean len 51.0  (1508s)
+[goal task 4 init 8] SUCCESS steps 92 chunks 2 mean len 46.0  (1511s)
+[goal task 4 init 9] SUCCESS steps 92 chunks 2 mean len 46.0  (1515s)
+== goal task 4: success 7/10
+[goal task 5] 'push the plate to the front of the stove' -> dataset task 15, max 300 steps
+[goal task 5 init 0] fail steps 300 chunks 13 mean len 22.5  (1524s)
+[goal task 5 init 1] SUCCESS steps 104 chunks 4 mean len 26.0  (1528s)
+[goal task 5 init 2] SUCCESS steps 117 chunks 5 mean len 23.4  (1532s)
+[goal task 5 init 3] fail steps 300 chunks 12 mean len 20.8  (1540s)
+[goal task 5 init 4] SUCCESS steps 110 chunks 4 mean len 27.5  (1544s)
+[goal task 5 init 5] SUCCESS steps 98 chunks 3 mean len 32.7  (1547s)
+[goal task 5 init 6] fail steps 300 chunks 14 mean len 18.6  (1555s)
+[goal task 5 init 7] fail steps 300 chunks 12 mean len 21.4  (1562s)
+[goal task 5 init 8] fail steps 300 chunks 13 mean len 22.5  (1570s)
+[goal task 5 init 9] SUCCESS steps 123 chunks 4 mean len 30.8  (1573s)
+== goal task 5: success 5/10
+[goal task 6] 'put the cream cheese in the bowl' -> dataset task 13, max 300 steps
+[goal task 6 init 0] fail steps 300 chunks 13 mean len 21.5  (1582s)
+[goal task 6 init 1] fail steps 300 chunks 15 mean len 19.3  (1589s)
+[goal task 6 init 2] fail steps 300 chunks 12 mean len 23.4  (1595s)
+[goal task 6 init 3] SUCCESS steps 88 chunks 3 mean len 29.3  (1598s)
+[goal task 6 init 4] fail steps 300 chunks 14 mean len 20.1  (1604s)
+[goal task 6 init 5] fail steps 300 chunks 16 mean len 18.8  (1611s)
+[goal task 6 init 6] fail steps 300 chunks 15 mean len 19.5  (1617s)
+[goal task 6 init 7] SUCCESS steps 221 chunks 13 mean len 17.0  (1623s)
+[goal task 6 init 8] fail steps 300 chunks 12 mean len 23.3  (1629s)
+[goal task 6 init 9] SUCCESS steps 99 chunks 3 mean len 33.0  (1632s)
+== goal task 6: success 3/10
+[goal task 7] 'turn on the stove' -> dataset task 16, max 300 steps
+[goal task 7 init 0] SUCCESS steps 81 chunks 3 mean len 27.0  (1635s)
+[goal task 7 init 1] SUCCESS steps 82 chunks 3 mean len 27.3  (1637s)
+[goal task 7 init 2] SUCCESS steps 78 chunks 3 mean len 26.0  (1639s)
+[goal task 7 init 3] SUCCESS steps 76 chunks 3 mean len 25.3  (1641s)
+[goal task 7 init 4] SUCCESS steps 97 chunks 3 mean len 32.3  (1644s)
+[goal task 7 init 5] SUCCESS steps 86 chunks 3 mean len 28.7  (1646s)
+[goal task 7 init 6] SUCCESS steps 92 chunks 3 mean len 30.7  (1649s)
+[goal task 7 init 7] SUCCESS steps 82 chunks 3 mean len 27.3  (1651s)
+[goal task 7 init 8] SUCCESS steps 80 chunks 3 mean len 26.7  (1653s)
+[goal task 7 init 9] SUCCESS steps 78 chunks 3 mean len 26.0  (1656s)
+== goal task 7: success 10/10
+[goal task 8] 'put the bowl on the plate' -> dataset task 10, max 300 steps
+[goal task 8 init 0] SUCCESS steps 93 chunks 3 mean len 31.0  (1659s)
+[goal task 8 init 1] SUCCESS steps 86 chunks 3 mean len 28.7  (1661s)
+[goal task 8 init 2] SUCCESS steps 102 chunks 3 mean len 34.0  (1664s)
+[goal task 8 init 3] fail steps 300 chunks 14 mean len 20.1  (1671s)
+[goal task 8 init 4] SUCCESS steps 89 chunks 3 mean len 29.7  (1673s)
+[goal task 8 init 5] SUCCESS steps 209 chunks 5 mean len 41.8  (1678s)
+[goal task 8 init 6] fail steps 300 chunks 15 mean len 19.2  (1685s)
+[goal task 8 init 7] fail steps 300 chunks 15 mean len 19.7  (1692s)
+[goal task 8 init 8] SUCCESS steps 84 chunks 3 mean len 28.0  (1694s)
+[goal task 8 init 9] SUCCESS steps 83 chunks 3 mean len 27.7  (1697s)
+== goal task 8: success 7/10
+[goal task 9] 'put the wine bottle on the rack' -> dataset task 11, max 300 steps
+[goal task 9 init 0] SUCCESS steps 128 chunks 3 mean len 42.7  (1701s)
+[goal task 9 init 1] SUCCESS steps 130 chunks 3 mean len 43.3  (1704s)
+[goal task 9 init 2] fail steps 300 chunks 12 mean len 22.1  (1711s)
+[goal task 9 init 3] fail steps 300 chunks 14 mean len 20.4  (1717s)
+[goal task 9 init 4] fail steps 300 chunks 11 mean len 26.1  (1723s)
+[goal task 9 init 5] fail steps 300 chunks 9 mean len 28.4  (1729s)
+[goal task 9 init 6] fail steps 300 chunks 11 mean len 21.1  (1735s)
+[goal task 9 init 7] SUCCESS steps 140 chunks 3 mean len 46.7  (1738s)
+[goal task 9 init 8] SUCCESS steps 132 chunks 4 mean len 33.0  (1741s)
+[goal task 9 init 9] fail steps 300 chunks 11 mean len 26.5  (1747s)
+== goal task 9: success 4/10
+SUITE spatial: success 0.540 over 10 tasks x 10
+SUITE object: success 0.480 over 10 tasks x 10
+SUITE goal: success 0.590 over 10 tasks x 10
+DONE sim_eval tok6_dest_turns_p01
