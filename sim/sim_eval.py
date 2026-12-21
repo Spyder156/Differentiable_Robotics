@@ -14,11 +14,13 @@ ROOT = os.environ.get("AKTOK_ROOT", "/workspace/aktok"); RUN = os.environ["RUN"]
 for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg["decoder"]), ("DEC_LAYERS", cfg["dec_layers"]), ("ALPHA", cfg["alpha"]), ("RUN", RUN)]: os.environ[k] = str(v)
 import tokenizer_train5 as T5
 dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
-ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); STALL = int(os.environ.get("STALL", "0")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); REFINE = int(os.environ.get("REFINE", "0"))   # REFINE=k>0: re-predict the end of the move in progress every k frames from the partial move (policy trained with POLICY=refine)   # STALL>0: end the move when the distance to the destination has not improved for STALL frames TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all")
+ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); STALL = int(os.environ.get("STALL", "0")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); REFINE = int(os.environ.get("REFINE", "0"))
+TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0"))   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
+# STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
 surf = T5.Surface().to(dev).eval(); dec = (T5.DestDecoder() if cfg["decoder"] == "dest" else T5.SlotDecoder()).to(dev).eval(); pol = T5.Policy(D if cfg["decoder"] == "dest" else D + 1).to(dev).eval()
-ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"]); dec.load_state_dict(ck["dec"]); surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"])
+ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"], strict=False); dec.load_state_dict(ck["dec"])   # strict=False: policies trained before POLICY=refine have no "partial" parameter (unused when REFINE=0); surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"])
 dino = Dinov2Model.from_pretrained("facebook/dinov2-base").eval().to(dev); MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
 @torch.no_grad()
 def features(img256):   # (256,256,3) uint8 dataset orientation -> (13056,) float, exactly the training features
@@ -47,17 +49,22 @@ for suite in SUITES:
                         Uk = torch.zeros(1, len(U) + 1, 2 * D, device=dev)
                         for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
                         P = pol(torch.tensor([task], device=dev), z[0][None], Uk)[0, len(U)]; s = t
-                        if cfg["decoder"] == "dest": token = P[:D]; zend = zt + token; dmin = float((zend - zt).norm()); since_best = 0
+                        if cfg["decoder"] == "dest": token = P[:D]; zend = zt + token; dmin = float((zend - zt).norm()); since_best = 0; pbest = 0.0; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)) if cfg.get("len_head") else MAX_CHUNK
                         else: token = P[:D]; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)); slot_actions = dec(token[None], n_hat)[0]; slot_i = 0
                     if cfg["decoder"] == "dest":
                         if REFINE > 0 and t > s and (t - s) % REFINE == 0:   # refine the destination of the current move from the partial move
                             Uk = torch.zeros(1, len(U) + 1, 2 * D, device=dev)
                             for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
                             Pr = pol(torch.tensor([task], device=dev), z[0][None], Uk, torch.cat([z[s], zt - z[s]])[None])[0, -1]; token = Pr[:D]; zend = z[s] + token
+                            if cfg.get("len_head"): n_hat = int(np.clip(round(math.exp(float(Pr[D]))), 1, MAX_CHUNK))
                         hq = z[s:][None]; a = dec(hq, zend[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
-                        d = float((zend - zt).norm()); since_best = 0 if d < dmin - 1e-6 else since_best + 1; dmin = min(dmin, d); L = t - s + 1; D0 = float(token.norm()) + 1e-6
+                        d = float((zend - zt).norm()); L = t - s + 1; D0 = float(token.norm()) + 1e-6
+                        if PROG > 0: prog = float(torch.dot(zt - z[s], token)) / (D0 * D0); since_best = 0 if prog > pbest + 0.02 else since_best + 1; pbest = max(pbest, prog)
+                        else: since_best = 0 if d < dmin - 1e-6 else since_best + 1
+                        dmin = min(dmin, d)
                         if cfg["cuts"] == "fixed": end = L >= cfg["seg_len"]
-                        else: end = (L >= MIN_CHUNK and d < ARRIVE * D0) or (L >= 10 and d > dmin + ARRIVE * D0) or (STALL > 0 and L >= MIN_CHUNK and since_best >= STALL) or L >= MAX_CHUNK
+                        elif PROG > 0: end = (L >= MIN_CHUNK and prog >= PROG) or (STALL > 0 and L >= MIN_CHUNK and since_best >= STALL) or L >= MAX_CHUNK
+                        else: end = (L >= MIN_CHUNK and d < ARRIVE * D0) or (L >= 10 and d > dmin + ARRIVE * D0) or (STALL > 0 and L >= MIN_CHUNK and since_best >= STALL) or (TIME_FACTOR > 0 and L >= TIME_FACTOR * n_hat) or L >= MAX_CHUNK
                     else:
                         a = slot_actions[slot_i]; slot_i += 1; end = slot_i >= len(slot_actions)
                     act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
@@ -69,7 +76,7 @@ for suite in SUITES:
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
+        json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
         print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)

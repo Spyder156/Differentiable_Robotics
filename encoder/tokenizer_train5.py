@@ -21,7 +21,7 @@ STEPS = int(os.environ.get("STEPS", "1500")); STEPS2 = int(os.environ.get("STEPS
 EVAL_EVERY2 = int(os.environ.get("EVAL_EVERY2", "500")); FT2 = int(os.environ.get("FT2", "1")); DEC_LAYERS = int(os.environ.get("DEC_LAYERS", "2")); N_TASKS = 40
 SEED = int(os.environ.get("SEED", "0")); RUN = os.environ.get("RUN", f"tok6_{DECODER}_{CUTS}"); OUT = os.path.join(ROOT, "tokenizer5", RUN); os.makedirs(OUT, exist_ok=True)
 STAGE = os.environ.get("STAGE", "12"); BASE = os.path.join(ROOT, "tokenizer5", os.environ.get("BASE", RUN))   # STAGE=2: reuse BASE's stage-1 model
-POLICY = os.environ.get("POLICY", "plain")   # refine: the policy also learns to predict the END of the current move from a partial observation of it (z_start, z_t - z_start), so the destination can be refined every frame at run time
+POLICY = os.environ.get("POLICY", "plain"); LEN = int(os.environ.get("LEN", "0"))   # LEN=1: the dest policy also predicts log(chunk length) as a time budget for the move at run time   # refine: the policy also learns to predict the END of the current move from a partial observation of it (z_start, z_t - z_start), so the destination can be refined every frame at run time
 torch.manual_seed(SEED); rng = np.random.default_rng(SEED); dev = "cuda" if torch.cuda.is_available() else "cpu"; D = 256
 TAU_P = [4.0, 8.0, 16.0, 32.0, 64.0, 128.0]
 def ema(x, a):   # causal smoothing, x (T,F) -> (T,F); identical to the online filter in the controller
@@ -136,12 +136,12 @@ if __name__ == "__main__":
             el = eps[i:i + 8]; X, M = batch(el); H = surf(X, M)
             for b, e in enumerate(el): e["h"] = H[b, :len(e["x"])].cpu()
     # ---------------- stage 2: policy (+ decoder fine-tuning)
-    out_dim = D if DECODER == "dest" else D + 1
+    out_dim = D + 1 if (DECODER != "dest" or LEN) else D; log["cfg"]["len_head"] = int(out_dim == D + 1)
     pol = Policy(out_dim).to(dev); groups2 = [dict(params=list(pol.parameters()), lr=LR)] + ([dict(params=list(dec.parameters()), lr=0.3 * LR)] if FT2 else [])
     opt2 = torch.optim.AdamW(groups2, weight_decay=0.01); sched2 = torch.optim.lr_scheduler.LambdaLR(opt2, lambda s: min(1.0, (s + 1) / 100) * 0.5 * (1 + math.cos(math.pi * min(s, STEPS2) / STEPS2)))
     def true_tokens(e):   # (K, 2D) = [z_start ; token], target (K, out_dim)
         h = e["h"]; c = e["cuts"]; hs_ = torch.stack([h[s] for s in c[:-1]]); he_ = torch.stack([h[t - 1] for t in c[1:]])
-        if DECODER == "dest": tok = he_ - hs_; tgt = tok
+        if DECODER == "dest": tok = he_ - hs_; tgt = torch.cat([tok, torch.log(torch.tensor(np.diff(c), dtype=torch.float32))[:, None]], 1) if LEN else tok
         else:
             with torch.no_grad():
                 hq, hend, hstart, pad, _ = pack_chunks([h.to(dev)], [e]); tok = dec.token(hq, pad).cpu()
@@ -165,7 +165,7 @@ if __name__ == "__main__":
         for kk in sorted(set(k for _, k in Us)):
             ids = [b for b, (_, k) in enumerate(Us) if k == kk]   # Policy drops the last row of U, so pass kk past tokens plus one dummy row
             Pp = pol(TK[ids], S[ids], Ub[ids, :kk + 1] if kk > 0 else torch.zeros(len(ids), 1, 2 * D, device=dev), torch.stack([parts[b] for b in ids]).to(dev))[:, -1]
-            loss = loss + ((Pp[:, :D] - torch.stack([tgts[b] for b in ids])[:, :D]) ** 2).sum(-1).sum(); n += len(ids)
+            tg = torch.stack([tgts[b] for b in ids]); loss = loss + ((Pp[:, :tg.shape[1]] - tg) ** 2).sum(-1).sum(); n += len(ids)
         return loss / n
     def pol_loss(elist):
         TK, S, U, M, TG = pol_batch(elist); P = pol(TK, S, U); l_tok = ((P - TG) ** 2).sum(-1)[M].mean(); hs = [e["h"].to(dev) for e in elist]
