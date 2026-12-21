@@ -1,0 +1,286 @@
+loaded 1693 episodes (1314 train, 379 held-out) in 42s; MODE=learned SEG_LEN=10 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.7M
+step 50 train L1 0.6887  segs/ep 1.9  20s
+step 100 train L1 0.5899  segs/ep 2.0  40s
+step 150 train L1 0.5151  segs/ep 2.0  60s
+step 200 train L1 0.4643  segs/ep 2.0  81s
+step 250 train L1 0.4440  segs/ep 2.0  101s
+step 300 train L1 0.4488  segs/ep 2.0  122s
+step 350 train L1 0.4269  segs/ep 2.1  142s
+step 400 train L1 0.4259  segs/ep 2.0  162s
+step 450 train L1 0.4158  segs/ep 2.1  183s
+step 500 train L1 0.4175  segs/ep 2.1  202s
+EVAL[held-out] {"l1": 0.6258, "l1_near_events": 0.5161, "l1_elsewhere": 0.64, "segments_median": 3.0, "seg_len_median": 86.3333, "repeat_per_task": 2.6727, "event_hit": 0.0569, "event_hit_random": 0.0672}
+step 550 train L1 0.4059  segs/ep 2.1  254s
+step 600 train L1 0.4364  segs/ep 2.9  275s
+step 650 train L1 0.4217  segs/ep 2.8  296s
+step 700 train L1 0.4124  segs/ep 2.5  316s
+step 750 train L1 0.4039  segs/ep 2.9  337s
+step 800 train L1 0.3850  segs/ep 3.4  357s
+step 850 train L1 0.3793  segs/ep 3.0  378s
+step 900 train L1 0.3765  segs/ep 3.5  399s
+step 950 train L1 0.3677  segs/ep 3.2  419s
+step 1000 train L1 0.3662  segs/ep 3.4  440s
+EVAL[held-out] {"l1": 0.6727, "l1_near_events": 0.5634, "l1_elsewhere": 0.6868, "segments_median": 3.0, "seg_len_median": 86.3333, "repeat_per_task": 2.1422, "event_hit": 0.0642, "event_hit_random": 0.0648}
+step 1050 train L1 0.3615  segs/ep 3.0  491s
+step 1100 train L1 0.3580  segs/ep 3.8  511s
+step 1150 train L1 0.3496  segs/ep 3.2  531s
+step 1200 train L1 0.3517  segs/ep 3.1  551s
+step 1250 train L1 0.3377  segs/ep 3.8  571s
+step 1300 train L1 0.3314  segs/ep 3.1  591s
+step 1350 train L1 0.3312  segs/ep 3.8  611s
+step 1400 train L1 0.3265  segs/ep 3.2  631s
+step 1450 train L1 0.3243  segs/ep 3.5  652s
+step 1500 train L1 0.3163  segs/ep 4.2  671s
+EVAL[held-out] {"l1": 0.6923, "l1_near_events": 0.5746, "l1_elsewhere": 0.7075, "segments_median": 3.0, "seg_len_median": 86.3333, "repeat_per_task": 2.1473, "event_hit": 0.0551, "event_hit_random": 0.062}
+step 1550 train L1 0.3133  segs/ep 4.1  721s
+step 1600 train L1 0.3100  segs/ep 3.6  741s
+step 1650 train L1 0.3084  segs/ep 3.7  760s
+step 1700 train L1 0.3032  segs/ep 3.7  779s
+step 1750 train L1 0.2995  segs/ep 3.7  799s
+step 1800 train L1 0.3001  segs/ep 4.0  818s
+step 1850 train L1 0.2940  segs/ep 3.6  837s
+step 1900 train L1 0.2961  segs/ep 3.8  857s
+step 1950 train L1 0.2907  segs/ep 4.2  877s
+step 2000 train L1 0.2917  segs/ep 3.7  896s
+EVAL[held-out] {"l1": 0.7012, "l1_near_events": 0.581, "l1_elsewhere": 0.7168, "segments_median": 3.0, "seg_len_median": 86.3333, "repeat_per_task": 2.1681, "event_hit": 0.0477, "event_hit_random": 0.0531}
+step 2050 train L1 0.2859  segs/ep 4.1  947s
+step 2100 train L1 0.2876  segs/ep 4.3  968s
+step 2150 train L1 0.2870  segs/ep 3.9  988s
+step 2200 train L1 0.2862  segs/ep 4.3  1007s
+step 2250 train L1 0.2851  segs/ep 3.8  1027s
+step 2300 train L1 0.2798  segs/ep 4.1  1048s
+step 2350 train L1 0.2824  segs/ep 4.4  1068s
+step 2400 train L1 0.2809  segs/ep 3.8  1088s
+step 2450 train L1 0.2791  segs/ep 4.2  1108s
+step 2500 train L1 0.2748  segs/ep 3.9  1128s
+EVAL[held-out] {"l1": 0.701, "l1_near_events": 0.583, "l1_elsewhere": 0.7162, "segments_median": 3.0, "seg_len_median": 86.3333, "repeat_per_task": 2.2138, "event_hit": 0.0488, "event_hit_random": 0.0524}
+step 2550 train L1 0.2762  segs/ep 3.9  1180s
+step 2600 train L1 0.2796  segs/ep 3.8  1200s
+step 2650 train L1 0.2758  segs/ep 4.3  1221s
+step 2700 train L1 0.2703  segs/ep 3.9  1242s
+step 2750 train L1 0.2673  segs/ep 3.8  1262s
+step 2800 train L1 0.2709  segs/ep 3.9  1282s
+step 2850 train L1 0.2759  segs/ep 4.2  1303s
+step 2900 train L1 0.2767  segs/ep 3.4  1323s
+step 2950 train L1 0.2695  segs/ep 4.2  1344s
+step 3000 train L1 0.2790  segs/ep 4.1  1365s
+EVAL[held-out] {"l1": 0.7001, "l1_near_events": 0.5834, "l1_elsewhere": 0.7152, "segments_median": 3.0, "seg_len_median": 86.3333, "repeat_per_task": 2.3263, "event_hit": 0.0486, "event_hit_random": 0.052}
+DONE tokenizer
+learned median segment length: 86
+loaded 1693 episodes (1314 train, 379 held-out) in 108s; MODE=fixed SEG_LEN=86 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.7M
+step 50 train L1 0.6929  segs/ep 2.1  6s
+step 100 train L1 0.6309  segs/ep 2.1  12s
+step 150 train L1 0.5651  segs/ep 2.1  19s
+step 200 train L1 0.5193  segs/ep 2.1  25s
+step 250 train L1 0.4854  segs/ep 2.0  31s
+step 300 train L1 0.4742  segs/ep 2.1  37s
+step 350 train L1 0.4431  segs/ep 2.1  43s
+step 400 train L1 0.4342  segs/ep 1.9  49s
+step 450 train L1 0.4196  segs/ep 2.0  55s
+step 500 train L1 0.4196  segs/ep 2.1  61s
+EVAL[held-out] {"l1": 0.637, "l1_near_events": 0.5206, "l1_elsewhere": 0.652, "segments_median": 4.0, "seg_len_median": 64.75, "repeat_per_task": 1.4745, "event_hit": 0.0889, "event_hit_random": 0.0853}
+step 550 train L1 0.4032  segs/ep 2.1  73s
+step 600 train L1 0.3993  segs/ep 2.1  79s
+step 650 train L1 0.3894  segs/ep 2.2  85s
+step 700 train L1 0.3848  segs/ep 2.1  91s
+step 750 train L1 0.3727  segs/ep 2.0  97s
+step 800 train L1 0.3771  segs/ep 2.1  104s
+step 850 train L1 0.3637  segs/ep 2.0  110s
+step 900 train L1 0.3655  segs/ep 2.1  116s
+step 950 train L1 0.3561  segs/ep 2.0  122s
+step 1000 train L1 0.3559  segs/ep 1.9  128s
+EVAL[held-out] {"l1": 0.6395, "l1_near_events": 0.5327, "l1_elsewhere": 0.6534, "segments_median": 4.0, "seg_len_median": 64.75, "repeat_per_task": 1.5134, "event_hit": 0.0889, "event_hit_random": 0.0809}
+step 1050 train L1 0.3500  segs/ep 2.1  140s
+step 1100 train L1 0.3497  segs/ep 2.1  146s
+step 1150 train L1 0.3380  segs/ep 1.9  153s
+step 1200 train L1 0.3390  segs/ep 2.2  159s
+step 1250 train L1 0.3319  segs/ep 2.1  165s
+step 1300 train L1 0.3260  segs/ep 1.9  171s
+step 1350 train L1 0.3345  segs/ep 1.9  177s
+step 1400 train L1 0.3203  segs/ep 2.1  183s
+step 1450 train L1 0.3250  segs/ep 2.1  189s
+step 1500 train L1 0.3186  segs/ep 2.2  195s
+EVAL[held-out] {"l1": 0.6451, "l1_near_events": 0.536, "l1_elsewhere": 0.6592, "segments_median": 4.0, "seg_len_median": 64.75, "repeat_per_task": 1.5143, "event_hit": 0.0889, "event_hit_random": 0.0804}
+step 1550 train L1 0.3171  segs/ep 2.0  207s
+step 1600 train L1 0.3119  segs/ep 2.1  213s
+step 1650 train L1 0.3084  segs/ep 2.1  219s
+step 1700 train L1 0.3074  segs/ep 2.1  225s
+step 1750 train L1 0.3059  segs/ep 2.1  232s
+step 1800 train L1 0.3008  segs/ep 2.1  238s
+step 1850 train L1 0.2993  segs/ep 2.0  244s
+step 1900 train L1 0.2952  segs/ep 1.9  250s
+step 1950 train L1 0.2906  segs/ep 2.0  256s
+step 2000 train L1 0.2956  segs/ep 1.9  262s
+EVAL[held-out] {"l1": 0.6582, "l1_near_events": 0.5478, "l1_elsewhere": 0.6724, "segments_median": 4.0, "seg_len_median": 64.75, "repeat_per_task": 1.5143, "event_hit": 0.0889, "event_hit_random": 0.0858}
+step 2050 train L1 0.2911  segs/ep 2.1  274s
+step 2100 train L1 0.2915  segs/ep 1.9  281s
+step 2150 train L1 0.2917  segs/ep 2.2  287s
+step 2200 train L1 0.2821  segs/ep 2.1  293s
+step 2250 train L1 0.2811  segs/ep 1.9  299s
+step 2300 train L1 0.2842  segs/ep 2.1  305s
+step 2350 train L1 0.2879  segs/ep 2.1  311s
+step 2400 train L1 0.2831  segs/ep 2.1  317s
+step 2450 train L1 0.2803  segs/ep 2.1  323s
+step 2500 train L1 0.2763  segs/ep 1.9  329s
+EVAL[held-out] {"l1": 0.6635, "l1_near_events": 0.5503, "l1_elsewhere": 0.6781, "segments_median": 4.0, "seg_len_median": 64.75, "repeat_per_task": 1.5136, "event_hit": 0.0889, "event_hit_random": 0.0811}
+step 2550 train L1 0.2788  segs/ep 2.1  341s
+step 2600 train L1 0.2788  segs/ep 2.1  347s
+step 2650 train L1 0.2801  segs/ep 2.2  354s
+step 2700 train L1 0.2814  segs/ep 1.9  360s
+step 2750 train L1 0.2812  segs/ep 2.2  366s
+step 2800 train L1 0.2766  segs/ep 2.1  372s
+step 2850 train L1 0.2847  segs/ep 2.0  378s
+step 2900 train L1 0.2819  segs/ep 2.1  385s
+step 2950 train L1 0.2812  segs/ep 1.9  391s
+step 3000 train L1 0.2712  segs/ep 2.1  397s
+EVAL[held-out] {"l1": 0.6639, "l1_near_events": 0.5514, "l1_elsewhere": 0.6785, "segments_median": 4.0, "seg_len_median": 64.75, "repeat_per_task": 1.4707, "event_hit": 0.0889, "event_hit_random": 0.0801}
+DONE tokenizer
+loaded 1693 episodes (1314 train, 379 held-out) in 118s; MODE=fixed SEG_LEN=10 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.7M
+step 50 train L1 0.6538  segs/ep 13.4  7s
+step 100 train L1 0.4717  segs/ep 12.2  14s
+step 150 train L1 0.4084  segs/ep 14.1  21s
+step 200 train L1 0.3717  segs/ep 13.8  28s
+step 250 train L1 0.3501  segs/ep 13.6  35s
+step 300 train L1 0.3430  segs/ep 13.8  42s
+step 350 train L1 0.3221  segs/ep 13.9  50s
+step 400 train L1 0.3126  segs/ep 12.3  56s
+step 450 train L1 0.3003  segs/ep 13.5  63s
+step 500 train L1 0.2989  segs/ep 12.8  70s
+EVAL[held-out] {"l1": 0.5918, "l1_near_events": 0.4792, "l1_elsewhere": 0.6064, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9266, "event_hit": 0.8952, "event_hit_random": 0.619}
+step 550 train L1 0.2844  segs/ep 13.9  83s
+step 600 train L1 0.2784  segs/ep 12.9  90s
+step 650 train L1 0.2744  segs/ep 14.5  97s
+step 700 train L1 0.2685  segs/ep 13.4  104s
+step 750 train L1 0.2625  segs/ep 13.2  110s
+step 800 train L1 0.2607  segs/ep 13.5  117s
+step 850 train L1 0.2538  segs/ep 13.8  124s
+step 900 train L1 0.2512  segs/ep 13.8  131s
+step 950 train L1 0.2448  segs/ep 14.1  138s
+step 1000 train L1 0.2430  segs/ep 12.8  146s
+EVAL[held-out] {"l1": 0.6103, "l1_near_events": 0.5036, "l1_elsewhere": 0.6241, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.9243, "event_hit": 0.8952, "event_hit_random": 0.6182}
+step 1050 train L1 0.2373  segs/ep 13.8  159s
+step 1100 train L1 0.2339  segs/ep 14.1  166s
+step 1150 train L1 0.2327  segs/ep 12.1  173s
+step 1200 train L1 0.2276  segs/ep 13.7  180s
+step 1250 train L1 0.2262  segs/ep 15.2  187s
+step 1300 train L1 0.2189  segs/ep 14.0  194s
+step 1350 train L1 0.2171  segs/ep 13.1  201s
+step 1400 train L1 0.2133  segs/ep 13.9  208s
+step 1450 train L1 0.2116  segs/ep 12.8  215s
+step 1500 train L1 0.2050  segs/ep 13.6  222s
+EVAL[held-out] {"l1": 0.6097, "l1_near_events": 0.5092, "l1_elsewhere": 0.6228, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.926, "event_hit": 0.8952, "event_hit_random": 0.6138}
+step 1550 train L1 0.2114  segs/ep 13.2  235s
+step 1600 train L1 0.2050  segs/ep 12.4  242s
+step 1650 train L1 0.2051  segs/ep 14.3  249s
+step 1700 train L1 0.1976  segs/ep 12.9  256s
+step 1750 train L1 0.1956  segs/ep 12.7  263s
+step 1800 train L1 0.1936  segs/ep 13.6  270s
+step 1850 train L1 0.1946  segs/ep 14.2  277s
+step 1900 train L1 0.1940  segs/ep 14.7  284s
+step 1950 train L1 0.1916  segs/ep 13.2  291s
+step 2000 train L1 0.1868  segs/ep 12.1  298s
+EVAL[held-out] {"l1": 0.6107, "l1_near_events": 0.5166, "l1_elsewhere": 0.6228, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.925, "event_hit": 0.8952, "event_hit_random": 0.6053}
+step 2050 train L1 0.1887  segs/ep 12.4  311s
+step 2100 train L1 0.1836  segs/ep 13.3  318s
+step 2150 train L1 0.1814  segs/ep 12.6  325s
+step 2200 train L1 0.1847  segs/ep 14.5  332s
+step 2250 train L1 0.1828  segs/ep 11.8  339s
+step 2300 train L1 0.1811  segs/ep 14.6  346s
+step 2350 train L1 0.1820  segs/ep 12.4  353s
+step 2400 train L1 0.1786  segs/ep 12.6  360s
+step 2450 train L1 0.1780  segs/ep 13.9  367s
+step 2500 train L1 0.1758  segs/ep 13.0  374s
+EVAL[held-out] {"l1": 0.6124, "l1_near_events": 0.5208, "l1_elsewhere": 0.6243, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.926, "event_hit": 0.8952, "event_hit_random": 0.606}
+step 2550 train L1 0.1763  segs/ep 13.4  387s
+step 2600 train L1 0.1758  segs/ep 14.4  394s
+step 2650 train L1 0.1753  segs/ep 13.6  401s
+step 2700 train L1 0.1762  segs/ep 13.9  408s
+step 2750 train L1 0.1738  segs/ep 13.8  415s
+step 2800 train L1 0.1768  segs/ep 13.8  422s
+step 2850 train L1 0.1732  segs/ep 13.1  429s
+step 2900 train L1 0.1697  segs/ep 14.6  436s
+step 2950 train L1 0.1749  segs/ep 14.8  443s
+step 3000 train L1 0.1730  segs/ep 12.5  450s
+EVAL[held-out] {"l1": 0.613, "l1_near_events": 0.521, "l1_elsewhere": 0.6249, "segments_median": 26.0, "seg_len_median": 9.9615, "repeat_per_task": 0.921, "event_hit": 0.8952, "event_hit_random": 0.6041}
+DONE tokenizer
+loaded 1693 episodes (1314 train, 379 held-out) in 84s; MODE=gripper SEG_LEN=10 RHO=1.0 SIGMA=4.0
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 5.7M
+step 50 train L1 0.6410  segs/ep 2.8  6s
+step 100 train L1 0.5305  segs/ep 2.9  12s
+step 150 train L1 0.4598  segs/ep 3.5  19s
+step 200 train L1 0.4186  segs/ep 3.0  24s
+step 250 train L1 0.3949  segs/ep 2.8  31s
+step 300 train L1 0.4004  segs/ep 3.1  37s
+step 350 train L1 0.3747  segs/ep 3.1  43s
+step 400 train L1 0.3713  segs/ep 2.8  49s
+step 450 train L1 0.3564  segs/ep 2.8  55s
+step 500 train L1 0.3603  segs/ep 3.1  61s
+EVAL[held-out] {"l1": 0.5587, "l1_near_events": 0.4027, "l1_elsewhere": 0.5788, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0511, "event_hit": 1.0, "event_hit_random": 0.1156}
+step 550 train L1 0.3475  segs/ep 3.0  73s
+step 600 train L1 0.3383  segs/ep 2.8  79s
+step 650 train L1 0.3300  segs/ep 2.8  85s
+step 700 train L1 0.3334  segs/ep 2.8  92s
+step 750 train L1 0.3250  segs/ep 2.9  98s
+step 800 train L1 0.3213  segs/ep 2.9  104s
+step 850 train L1 0.3122  segs/ep 3.1  110s
+step 900 train L1 0.3120  segs/ep 3.0  116s
+step 950 train L1 0.3043  segs/ep 3.2  122s
+step 1000 train L1 0.3022  segs/ep 3.0  128s
+EVAL[held-out] {"l1": 0.5758, "l1_near_events": 0.4303, "l1_elsewhere": 0.5947, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.027, "event_hit": 1.0, "event_hit_random": 0.1117}
+step 1050 train L1 0.3001  segs/ep 3.3  140s
+step 1100 train L1 0.2990  segs/ep 3.1  146s
+step 1150 train L1 0.2845  segs/ep 3.1  152s
+step 1200 train L1 0.2852  segs/ep 2.9  158s
+step 1250 train L1 0.2841  segs/ep 3.2  164s
+step 1300 train L1 0.2811  segs/ep 2.8  170s
+step 1350 train L1 0.2761  segs/ep 3.1  176s
+step 1400 train L1 0.2708  segs/ep 2.9  182s
+step 1450 train L1 0.2759  segs/ep 3.1  188s
+step 1500 train L1 0.2736  segs/ep 2.9  195s
+EVAL[held-out] {"l1": 0.5815, "l1_near_events": 0.4263, "l1_elsewhere": 0.6016, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0511, "event_hit": 1.0, "event_hit_random": 0.1122}
+step 1550 train L1 0.2735  segs/ep 3.3  206s
+step 1600 train L1 0.2611  segs/ep 2.9  212s
+step 1650 train L1 0.2646  segs/ep 2.9  218s
+step 1700 train L1 0.2603  segs/ep 3.0  225s
+step 1750 train L1 0.2588  segs/ep 2.8  231s
+step 1800 train L1 0.2554  segs/ep 2.9  237s
+step 1850 train L1 0.2509  segs/ep 2.9  243s
+step 1900 train L1 0.2535  segs/ep 3.5  249s
+step 1950 train L1 0.2499  segs/ep 3.1  255s
+step 2000 train L1 0.2497  segs/ep 3.2  261s
+EVAL[held-out] {"l1": 0.5876, "l1_near_events": 0.43, "l1_elsewhere": 0.608, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0357, "event_hit": 1.0, "event_hit_random": 0.1103}
+step 2050 train L1 0.2490  segs/ep 2.9  273s
+step 2100 train L1 0.2514  segs/ep 3.0  279s
+step 2150 train L1 0.2422  segs/ep 3.2  285s
+step 2200 train L1 0.2452  segs/ep 2.8  291s
+step 2250 train L1 0.2412  segs/ep 3.2  297s
+step 2300 train L1 0.2456  segs/ep 3.0  303s
+step 2350 train L1 0.2363  segs/ep 3.1  310s
+step 2400 train L1 0.2374  segs/ep 3.2  316s
+step 2450 train L1 0.2376  segs/ep 3.2  322s
+step 2500 train L1 0.2385  segs/ep 3.1  328s
+EVAL[held-out] {"l1": 0.5917, "l1_near_events": 0.4306, "l1_elsewhere": 0.6125, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0549, "event_hit": 1.0, "event_hit_random": 0.1051}
+step 2550 train L1 0.2334  segs/ep 2.9  340s
+step 2600 train L1 0.2352  segs/ep 3.2  346s
+step 2650 train L1 0.2353  segs/ep 2.9  352s
+step 2700 train L1 0.2336  segs/ep 3.0  358s
+step 2750 train L1 0.2393  segs/ep 3.1  364s
+step 2800 train L1 0.2339  segs/ep 3.0  370s
+step 2850 train L1 0.2363  segs/ep 2.9  376s
+step 2900 train L1 0.2419  segs/ep 3.0  382s
+step 2950 train L1 0.2342  segs/ep 3.2  388s
+step 3000 train L1 0.2322  segs/ep 2.9  394s
+EVAL[held-out] {"l1": 0.5929, "l1_near_events": 0.431, "l1_elsewhere": 0.6139, "segments_median": 5.0, "seg_len_median": 51.8, "repeat_per_task": 2.0367, "event_hit": 1.0, "event_hit_random": 0.113}
+DONE tokenizer
+DONE all tokenizer runs
