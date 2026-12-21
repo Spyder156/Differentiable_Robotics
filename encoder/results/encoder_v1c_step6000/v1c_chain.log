@@ -1,0 +1,199 @@
+=== export v1b all ===
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10278.91it/s]
+/workspace/encoder/export_trained.py:25: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:203.)
+  x = to_input(torch.from_numpy(np.ascontiguousarray(img[i:min(i + bs, e["start"] + e["T"])])))
+exported 100
+exported 200
+exported 300
+exported 400
+exported 500
+exported 600
+exported 700
+exported 800
+exported 900
+exported 1000
+exported 1100
+exported 1200
+exported 1300
+exported 1400
+exported 1500
+exported 1600
+DONE export_all encoder_v1b 6000 1693
+=== train v1c ===
+train episodes 1314 (171996 frames), held-out 379
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 16657.11it/s]
+/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 15852.78it/s]
+mode full anchor ccos: trainable params backbone 86.6M (lr 2e-05) heads 30.7M (lr 1e-04)
+/workspace/encoder/train_encoder.py:111: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:203.)
+  x = to_input(torch.from_numpy(np.ascontiguousarray(img[i:min(i + bs, e["start"] + e["T"])])))
+frozen DINO (cls+grid) on held-out: {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+encoder at init: {'bend': 101.09249114990234, 'floor': 0.43479999899864197, 'shift_ratio': 1.4318146705627441}
+step 50  loss 4.723  anc 0.856  str 1.833  still 1.099  pace 0.042  vc 0.915  lr 5.1e-06  10s
+step 100  loss 2.797  anc 0.371  str 1.210  still 0.292  pace 0.060  vc 0.894  lr 1.0e-05  20s
+step 150  loss 2.180  anc 0.216  str 0.938  still 0.113  pace 0.070  vc 0.879  lr 1.5e-05  30s
+step 200  loss 2.032  anc 0.185  str 0.859  still 0.091  pace 0.070  vc 0.863  lr 2.0e-05  40s
+step 250  loss 2.007  anc 0.167  str 0.853  still 0.096  pace 0.068  vc 0.857  lr 2.0e-05  49s
+step 300  loss 1.966  anc 0.164  str 0.840  still 0.070  pace 0.072  vc 0.856  lr 2.0e-05  59s
+step 350  loss 1.904  anc 0.160  str 0.793  still 0.065  pace 0.073  vc 0.851  lr 2.0e-05  69s
+step 400  loss 1.872  anc 0.159  str 0.763  still 0.063  pace 0.068  vc 0.853  lr 2.0e-05  79s
+step 450  loss 1.840  anc 0.158  str 0.747  still 0.049  pace 0.077  vc 0.848  lr 2.0e-05  89s
+step 500  loss 1.846  anc 0.158  str 0.739  still 0.057  pace 0.075  vc 0.854  lr 2.0e-05  98s
+step 550  loss 1.790  anc 0.154  str 0.706  still 0.051  pace 0.057  vc 0.850  lr 2.0e-05  108s
+step 600  loss 1.773  anc 0.151  str 0.699  still 0.042  pace 0.060  vc 0.851  lr 2.0e-05  118s
+step 650  loss 1.774  anc 0.156  str 0.706  still 0.036  pace 0.062  vc 0.845  lr 1.9e-05  127s
+step 700  loss 1.732  anc 0.154  str 0.665  still 0.037  pace 0.061  vc 0.847  lr 1.9e-05  137s
+step 750  loss 1.697  anc 0.147  str 0.639  still 0.035  pace 0.061  vc 0.846  lr 1.9e-05  147s
+step 800  loss 1.714  anc 0.146  str 0.651  still 0.041  pace 0.061  vc 0.846  lr 1.9e-05  157s
+step 850  loss 1.708  anc 0.144  str 0.647  still 0.039  pace 0.069  vc 0.843  lr 1.9e-05  167s
+step 900  loss 1.689  anc 0.146  str 0.634  still 0.032  pace 0.064  vc 0.845  lr 1.9e-05  176s
+step 950  loss 1.701  anc 0.140  str 0.653  still 0.033  pace 0.069  vc 0.841  lr 1.9e-05  186s
+step 1000  loss 1.691  anc 0.146  str 0.635  still 0.036  pace 0.063  vc 0.842  lr 1.9e-05  196s
+EVAL step 1000: encoder {'bend': 42.213890075683594, 'floor': 0.1738092303276062, 'shift_ratio': 0.9759654700756073}   frozen {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+step 1050  loss 1.716  anc 0.140  str 0.672  still 0.034  pace 0.065  vc 0.838  lr 1.9e-05  224s
+step 1100  loss 1.700  anc 0.141  str 0.658  still 0.034  pace 0.050  vc 0.843  lr 1.8e-05  234s
+step 1150  loss 1.705  anc 0.143  str 0.658  still 0.037  pace 0.062  vc 0.837  lr 1.8e-05  245s
+step 1200  loss 1.678  anc 0.142  str 0.631  still 0.035  pace 0.063  vc 0.839  lr 1.8e-05  255s
+step 1250  loss 1.642  anc 0.136  str 0.608  still 0.030  pace 0.067  vc 0.835  lr 1.8e-05  266s
+step 1300  loss 1.668  anc 0.147  str 0.621  still 0.034  pace 0.056  vc 0.838  lr 1.8e-05  276s
+step 1350  loss 1.642  anc 0.137  str 0.607  still 0.032  pace 0.059  vc 0.836  lr 1.8e-05  287s
+step 1400  loss 1.656  anc 0.147  str 0.604  still 0.032  pace 0.066  vc 0.839  lr 1.7e-05  297s
+step 1450  loss 1.673  anc 0.139  str 0.632  still 0.033  pace 0.064  vc 0.836  lr 1.7e-05  308s
+step 1500  loss 1.627  anc 0.131  str 0.602  still 0.030  pace 0.061  vc 0.834  lr 1.7e-05  318s
+step 1550  loss 1.653  anc 0.136  str 0.613  still 0.030  pace 0.072  vc 0.839  lr 1.7e-05  329s
+step 1600  loss 1.602  anc 0.135  str 0.576  still 0.021  pace 0.058  vc 0.840  lr 1.7e-05  339s
+step 1650  loss 1.576  anc 0.136  str 0.558  still 0.022  pace 0.062  vc 0.830  lr 1.6e-05  350s
+step 1700  loss 1.572  anc 0.131  str 0.552  still 0.024  pace 0.067  vc 0.831  lr 1.6e-05  361s
+step 1750  loss 1.604  anc 0.134  str 0.581  still 0.027  pace 0.059  vc 0.833  lr 1.6e-05  371s
+step 1800  loss 1.599  anc 0.132  str 0.584  still 0.023  pace 0.061  vc 0.829  lr 1.6e-05  381s
+step 1850  loss 1.573  anc 0.133  str 0.555  still 0.023  pace 0.059  vc 0.832  lr 1.6e-05  392s
+step 1900  loss 1.580  anc 0.132  str 0.560  still 0.029  pace 0.055  vc 0.832  lr 1.5e-05  402s
+step 1950  loss 1.584  anc 0.126  str 0.572  still 0.025  pace 0.063  vc 0.830  lr 1.5e-05  413s
+step 2000  loss 1.623  anc 0.135  str 0.606  still 0.024  pace 0.060  vc 0.829  lr 1.5e-05  423s
+EVAL step 2000: encoder {'bend': 43.6632194519043, 'floor': 0.18330907821655273, 'shift_ratio': 0.8828269243240356}   frozen {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+step 2050  loss 1.522  anc 0.130  str 0.515  still 0.021  pace 0.054  vc 0.829  lr 1.5e-05  454s
+step 2100  loss 1.557  anc 0.124  str 0.550  still 0.024  pace 0.061  vc 0.828  lr 1.5e-05  464s
+step 2150  loss 1.557  anc 0.132  str 0.541  still 0.029  pace 0.055  vc 0.826  lr 1.4e-05  475s
+step 2200  loss 1.541  anc 0.131  str 0.526  still 0.027  pace 0.054  vc 0.830  lr 1.4e-05  485s
+step 2250  loss 1.584  anc 0.127  str 0.569  still 0.028  pace 0.065  vc 0.828  lr 1.4e-05  496s
+step 2300  loss 1.538  anc 0.128  str 0.532  still 0.023  pace 0.055  vc 0.828  lr 1.4e-05  506s
+step 2350  loss 1.530  anc 0.137  str 0.525  still 0.018  pace 0.045  vc 0.827  lr 1.3e-05  517s
+step 2400  loss 1.539  anc 0.126  str 0.540  still 0.023  pace 0.053  vc 0.824  lr 1.3e-05  528s
+step 2450  loss 1.555  anc 0.129  str 0.550  still 0.023  pace 0.056  vc 0.826  lr 1.3e-05  538s
+step 2500  loss 1.519  anc 0.130  str 0.519  still 0.017  pace 0.046  vc 0.829  lr 1.3e-05  548s
+step 2550  loss 1.535  anc 0.132  str 0.531  still 0.020  pace 0.052  vc 0.826  lr 1.2e-05  559s
+step 2600  loss 1.506  anc 0.130  str 0.510  still 0.016  pace 0.046  vc 0.826  lr 1.2e-05  569s
+step 2650  loss 1.550  anc 0.129  str 0.553  still 0.017  pace 0.052  vc 0.825  lr 1.2e-05  580s
+step 2700  loss 1.479  anc 0.128  str 0.484  still 0.017  pace 0.046  vc 0.827  lr 1.2e-05  591s
+step 2750  loss 1.544  anc 0.125  str 0.550  still 0.019  pace 0.056  vc 0.822  lr 1.1e-05  601s
+step 2800  loss 1.526  anc 0.127  str 0.533  still 0.018  pace 0.053  vc 0.821  lr 1.1e-05  612s
+step 2850  loss 1.501  anc 0.128  str 0.505  still 0.016  pace 0.054  vc 0.825  lr 1.1e-05  622s
+step 2900  loss 1.480  anc 0.125  str 0.495  still 0.014  pace 0.045  vc 0.823  lr 1.1e-05  632s
+step 2950  loss 1.491  anc 0.130  str 0.500  still 0.016  pace 0.049  vc 0.820  lr 1.0e-05  643s
+step 3000  loss 1.479  anc 0.124  str 0.491  still 0.018  pace 0.049  vc 0.821  lr 1.0e-05  653s
+EVAL step 3000: encoder {'bend': 44.200660705566406, 'floor': 0.1966227889060974, 'shift_ratio': 0.8512352406978607}   frozen {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+step 3050  loss 1.483  anc 0.125  str 0.498  still 0.015  pace 0.049  vc 0.820  lr 9.7e-06  684s
+step 3100  loss 1.486  anc 0.122  str 0.501  still 0.017  pace 0.049  vc 0.821  lr 9.5e-06  694s
+step 3150  loss 1.457  anc 0.122  str 0.475  still 0.015  pace 0.053  vc 0.819  lr 9.2e-06  705s
+step 3200  loss 1.464  anc 0.125  str 0.476  still 0.018  pace 0.050  vc 0.819  lr 9.0e-06  715s
+step 3250  loss 1.483  anc 0.122  str 0.499  still 0.016  pace 0.048  vc 0.822  lr 8.7e-06  725s
+step 3300  loss 1.504  anc 0.123  str 0.513  still 0.018  pace 0.065  vc 0.817  lr 8.4e-06  735s
+step 3350  loss 1.487  anc 0.116  str 0.508  still 0.016  pace 0.056  vc 0.820  lr 8.2e-06  745s
+step 3400  loss 1.447  anc 0.124  str 0.456  still 0.015  pace 0.064  vc 0.821  lr 7.9e-06  755s
+step 3450  loss 1.457  anc 0.124  str 0.475  still 0.016  pace 0.044  vc 0.820  lr 7.7e-06  765s
+step 3500  loss 1.428  anc 0.117  str 0.455  still 0.012  pace 0.050  vc 0.818  lr 7.4e-06  774s
+step 3550  loss 1.433  anc 0.120  str 0.457  still 0.013  pace 0.048  vc 0.819  lr 7.2e-06  784s
+step 3600  loss 1.451  anc 0.121  str 0.480  still 0.011  pace 0.042  vc 0.818  lr 6.9e-06  794s
+step 3650  loss 1.437  anc 0.116  str 0.468  still 0.011  pace 0.052  vc 0.817  lr 6.7e-06  804s
+step 3700  loss 1.455  anc 0.119  str 0.481  still 0.013  pace 0.046  vc 0.818  lr 6.4e-06  815s
+step 3750  loss 1.452  anc 0.115  str 0.477  still 0.011  pace 0.059  vc 0.819  lr 6.2e-06  826s
+step 3800  loss 1.447  anc 0.115  str 0.476  still 0.014  pace 0.048  vc 0.818  lr 5.9e-06  836s
+step 3850  loss 1.405  anc 0.118  str 0.434  still 0.012  pace 0.044  vc 0.818  lr 5.7e-06  847s
+step 3900  loss 1.458  anc 0.117  str 0.485  still 0.012  pace 0.059  vc 0.815  lr 5.5e-06  857s
+step 3950  loss 1.455  anc 0.117  str 0.486  still 0.014  pace 0.048  vc 0.814  lr 5.2e-06  868s
+step 4000  loss 1.403  anc 0.115  str 0.430  still 0.012  pace 0.052  vc 0.819  lr 5.0e-06  878s
+EVAL step 4000: encoder {'bend': 37.22780227661133, 'floor': 0.18352773785591125, 'shift_ratio': 1.0146009624004364}   frozen {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+step 4050  loss 1.421  anc 0.119  str 0.453  still 0.010  pace 0.041  vc 0.819  lr 4.8e-06  909s
+step 4100  loss 1.408  anc 0.112  str 0.441  still 0.012  pace 0.052  vc 0.816  lr 4.6e-06  919s
+step 4150  loss 1.438  anc 0.115  str 0.468  still 0.010  pace 0.050  vc 0.820  lr 4.3e-06  930s
+step 4200  loss 1.432  anc 0.117  str 0.461  still 0.013  pace 0.055  vc 0.814  lr 4.1e-06  940s
+step 4250  loss 1.385  anc 0.116  str 0.423  still 0.011  pace 0.042  vc 0.816  lr 3.9e-06  951s
+step 4300  loss 1.427  anc 0.115  str 0.455  still 0.012  pace 0.057  vc 0.817  lr 3.7e-06  961s
+step 4350  loss 1.409  anc 0.114  str 0.444  still 0.012  pace 0.046  vc 0.815  lr 3.5e-06  972s
+step 4400  loss 1.415  anc 0.116  str 0.444  still 0.011  pace 0.053  vc 0.818  lr 3.3e-06  982s
+step 4450  loss 1.398  anc 0.113  str 0.437  still 0.009  pace 0.041  vc 0.819  lr 3.1e-06  993s
+step 4500  loss 1.426  anc 0.114  str 0.457  still 0.012  pace 0.049  vc 0.818  lr 2.9e-06  1003s
+step 4550  loss 1.415  anc 0.109  str 0.460  still 0.009  pace 0.045  vc 0.813  lr 2.7e-06  1014s
+step 4600  loss 1.383  anc 0.115  str 0.420  still 0.009  pace 0.039  vc 0.820  lr 2.6e-06  1024s
+step 4650  loss 1.403  anc 0.111  str 0.443  still 0.011  pace 0.046  vc 0.815  lr 2.4e-06  1035s
+step 4700  loss 1.368  anc 0.112  str 0.402  still 0.011  pace 0.051  vc 0.817  lr 2.2e-06  1046s
+step 4750  loss 1.397  anc 0.110  str 0.438  still 0.012  pace 0.042  vc 0.817  lr 2.1e-06  1056s
+step 4800  loss 1.373  anc 0.109  str 0.419  still 0.009  pace 0.039  vc 0.815  lr 1.9e-06  1067s
+step 4850  loss 1.386  anc 0.113  str 0.422  still 0.009  pace 0.047  vc 0.818  lr 1.8e-06  1077s
+step 4900  loss 1.404  anc 0.115  str 0.444  still 0.009  pace 0.043  vc 0.814  lr 1.6e-06  1088s
+step 4950  loss 1.359  anc 0.112  str 0.402  still 0.009  pace 0.044  vc 0.814  lr 1.5e-06  1098s
+step 5000  loss 1.390  anc 0.111  str 0.435  still 0.009  pace 0.043  vc 0.813  lr 1.3e-06  1109s
+EVAL step 5000: encoder {'bend': 36.3779411315918, 'floor': 0.18541529774665833, 'shift_ratio': 1.0376531481742859}   frozen {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+step 5050  loss 1.425  anc 0.113  str 0.465  still 0.008  pace 0.046  vc 0.815  lr 1.2e-06  1137s
+step 5100  loss 1.381  anc 0.112  str 0.423  still 0.009  pace 0.049  vc 0.812  lr 1.1e-06  1148s
+step 5150  loss 1.411  anc 0.112  str 0.450  still 0.011  pace 0.050  vc 0.814  lr 9.7e-07  1158s
+step 5200  loss 1.371  anc 0.110  str 0.412  still 0.010  pace 0.046  vc 0.816  lr 8.6e-07  1169s
+step 5250  loss 1.388  anc 0.116  str 0.421  still 0.010  pace 0.047  vc 0.817  lr 7.6e-07  1179s
+step 5300  loss 1.424  anc 0.116  str 0.458  still 0.009  pace 0.061  vc 0.811  lr 6.6e-07  1190s
+step 5350  loss 1.362  anc 0.113  str 0.403  still 0.008  pace 0.048  vc 0.814  lr 5.7e-07  1200s
+step 5400  loss 1.380  anc 0.111  str 0.423  still 0.008  pace 0.046  vc 0.815  lr 4.9e-07  1211s
+step 5450  loss 1.398  anc 0.112  str 0.435  still 0.008  pace 0.047  vc 0.818  lr 4.1e-07  1221s
+step 5500  loss 1.366  anc 0.109  str 0.413  still 0.009  pace 0.039  vc 0.815  lr 3.4e-07  1232s
+step 5550  loss 1.398  anc 0.113  str 0.438  still 0.009  pace 0.044  vc 0.816  lr 2.8e-07  1243s
+step 5600  loss 1.351  anc 0.111  str 0.395  still 0.009  pace 0.043  vc 0.815  lr 2.2e-07  1253s
+step 5650  loss 1.366  anc 0.107  str 0.417  still 0.008  pace 0.039  vc 0.815  lr 1.7e-07  1263s
+step 5700  loss 1.358  anc 0.111  str 0.402  still 0.008  pace 0.042  vc 0.816  lr 1.2e-07  1274s
+step 5750  loss 1.368  anc 0.109  str 0.419  still 0.009  pace 0.039  vc 0.811  lr 8.6e-08  1284s
+step 5800  loss 1.368  anc 0.112  str 0.409  still 0.008  pace 0.045  vc 0.816  lr 5.5e-08  1295s
+step 5850  loss 1.357  anc 0.108  str 0.407  still 0.007  pace 0.041  vc 0.814  lr 3.1e-08  1306s
+step 5900  loss 1.407  anc 0.113  str 0.442  still 0.009  pace 0.051  vc 0.818  lr 1.4e-08  1316s
+step 5950  loss 1.384  anc 0.111  str 0.426  still 0.009  pace 0.043  vc 0.817  lr 3.4e-09  1327s
+step 6000  loss 1.367  anc 0.111  str 0.407  still 0.008  pace 0.050  vc 0.816  lr 0.0e+00  1337s
+EVAL step 6000: encoder {'bend': 36.244972229003906, 'floor': 0.1885787844657898, 'shift_ratio': 1.0506520867347717}   frozen {'bend': 101.25279998779297, 'floor': 0.44058507680892944, 'shift_ratio': 1.3371549844741821}
+DONE training
+=== eval v1c ===
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 17465.50it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 17951.90it/s]
+/workspace/encoder/eval_encoder.py:46: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:203.)
+  x = to_input(torch.from_numpy(np.ascontiguousarray(img[i:min(i + bs, e["start"] + e["T"])])))
+[1/379] ep 0 T=214  0s
+[51/379] ep 50 T=290  21s
+[101/379] ep 100 T=392  43s
+[151/379] ep 150 T=298  64s
+[201/379] ep 200 T=343  85s
+[251/379] ep 250 T=261  105s
+[301/379] ep 300 T=237  125s
+[351/379] ep 350 T=278  146s
+embedded 379 held-out demos
+frozen {"shift_ratio_A_same_frame": 1.381, "shift_ratio_B_episode_median": 1.42, "floor": 0.467, "g1": {"median_bend": 101.343, "p10": 91.337, "p90": 112.369, "frac_below_30": 0.0, "repeat_all": 2.339, "repeat_per_task": 1.643, "event_hit": 0.538, "event_hit_random": 0.248}, "g3": {"median_bend": 100.515, "p10": 90.923, "p90": 110.565, "frac_below_30": 0.0, "repeat_all": 1.279, "repeat_per_task": 1.291, "event_hit": 0.481, "event_hit_random": 0.253}, "g5": {"median_bend": 99.177, "p10": 89.602, "p90": 109.823, "frac_below_30": 0.0, "repeat_all": 1.689, "repeat_per_task": 1.534, "event_hit": 0.57, "event_hit_random": 0.256}, "g10": {"median_bend": 100.203, "p10": 90.978, "p90": 112.667, "frac_below_30": 0.0, "repeat_all": 1.779, "repeat_per_task": 1.636, "event_hit": 0.603, "event_hit_random": 0.266}}
+trained {"shift_ratio_A_same_frame": 0.928, "shift_ratio_B_episode_median": 0.987, "floor": 0.219, "g1": {"median_bend": 40.469, "p10": 20.982, "p90": 89.025, "frac_below_30": 0.296, "repeat_all": 3.913, "repeat_per_task": 2.91, "event_hit": 0.579, "event_hit_random": 0.255}, "g3": {"median_bend": 28.928, "p10": 15.921, "p90": 74.753, "frac_below_30": 0.522, "repeat_all": 3.214, "repeat_per_task": 2.205, "event_hit": 0.651, "event_hit_random": 0.254}, "g5": {"median_bend": 33.642, "p10": 18.041, "p90": 83.072, "frac_below_30": 0.42, "repeat_all": 2.456, "repeat_per_task": 1.813, "event_hit": 0.654, "event_hit_random": 0.252}, "g10": {"median_bend": 50.371, "p10": 26.204, "p90": 114.944, "frac_below_30": 0.163, "repeat_all": 1.65, "repeat_per_task": 1.833, "event_hit": 0.691, "event_hit_random": 0.261}}
+rerun saved /workspace/aktok/encoder_v1c/eval_step6000/encoder_v1c_step6000.rrd 8.3 MB
+DONE eval
+=== export v1c all ===
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 19946.47it/s]
+/workspace/encoder/export_trained.py:25: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:203.)
+  x = to_input(torch.from_numpy(np.ascontiguousarray(img[i:min(i + bs, e["start"] + e["T"])])))
+exported 100
+exported 200
+exported 300
+exported 400
+exported 500
+exported 600
+exported 700
+exported 800
+exported 900
+exported 1000
+exported 1100
+exported 1200
+exported 1300
+exported 1400
+exported 1500
+exported 1600
+DONE export_all encoder_v1c 6000 1693
+DONE v1c chain
