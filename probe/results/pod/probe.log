@@ -1,0 +1,254 @@
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+  [PASS] corner angles = 90 deg [90. 90.]
+  [PASS] straight angles ~ 0 (< 0.1 deg) max 0.057 deg (= atan eps_theta)
+  [PASS] clock plateaus c[17]=0.005 c[20]=0.499 c[30]=0.995
+  [PASS] slot 1 owns reach, slot 2 grasp, slot 3 lift [0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2
+ 2 2 2 2 2 2 2 2 2 2]
+  [PASS] sum ell = T-1 47.000000 vs 47
+  [PASS] sum z = h_T - h_1 
+  [PASS] P1: offset leaves B unchanged max|dB| = 0.0e+00
+  [PASS] P1: offset shifts anchors by the offset 
+  [PASS] P2: grasp speed x2.5 leaves B unchanged (tol 1e-3) max|dB| = 2.7e-08
+  [PASS] P3: turning across a bend = 90 deg for bend 0..8 [90.11 90.12 90.12 90.12 90.12]
+  [PASS] P6: collapsed P gives uniform clock max|c-uniform| = 4.4e-16
+  [PASS] P6: durations equal [15.83 15.33 15.83]
+  [PASS] pause steps read ~90 deg [90.  90.  90.  90.   0.1]
+  [PASS] noise: identity metric sees large spurious turning mean reach-turning 66.5 deg
+  [PASS] noise: ideal P removes it mean reach-turning 0.06 deg
+  [PASS] clock non-decreasing 
+  [PASS] B columns sum to 1 
+  [PASS] argmax non-decreasing 
+ALL PASS
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+meta /workspace/aktok/data/libero_subset/meta/info.json
+meta /workspace/aktok/data/libero_subset/meta/tasks.jsonl
+meta /workspace/aktok/data/libero_subset/meta/episodes.jsonl
+meta /workspace/aktok/data/libero_subset/meta/stats.json
+episodes 1693 tasks 40
+selected 100 episodes, total frames 18547
+[1/100] data/chunk-000/episode_000000.parquet task 0 len 214  2s
+[2/100] data/chunk-000/episode_000157.parquet task 0 len 224  3s
+[3/100] data/chunk-000/episode_000257.parquet task 0 len 298  5s
+[4/100] data/chunk-000/episode_000367.parquet task 0 len 225  6s
+[5/100] data/chunk-000/episode_000001.parquet task 1 len 284  8s
+[6/100] data/chunk-000/episode_000113.parquet task 1 len 247  10s
+[7/100] data/chunk-000/episode_000216.parquet task 1 len 232  11s
+[8/100] data/chunk-000/episode_000369.parquet task 1 len 207  13s
+[9/100] data/chunk-000/episode_000002.parquet task 2 len 345  14s
+[10/100] data/chunk-000/episode_000139.parquet task 2 len 286  16s
+[11/100] data/chunk-000/episode_000230.parquet task 2 len 278  17s
+[12/100] data/chunk-000/episode_000365.parquet task 2 len 267  19s
+[13/100] data/chunk-000/episode_000006.parquet task 3 len 279  20s
+[14/100] data/chunk-000/episode_000153.parquet task 3 len 255  22s
+[15/100] data/chunk-000/episode_000259.parquet task 3 len 228  24s
+[16/100] data/chunk-000/episode_000361.parquet task 3 len 301  25s
+[17/100] data/chunk-000/episode_000007.parquet task 4 len 272  27s
+[18/100] data/chunk-000/episode_000148.parquet task 4 len 289  28s
+[19/100] data/chunk-000/episode_000237.parquet task 4 len 264  30s
+[20/100] data/chunk-000/episode_000373.parquet task 4 len 312  32s
+[21/100] data/chunk-000/episode_000008.parquet task 5 len 259  34s
+[22/100] data/chunk-000/episode_000118.parquet task 5 len 268  35s
+[23/100] data/chunk-000/episode_000241.parquet task 5 len 274  37s
+[24/100] data/chunk-000/episode_000363.parquet task 5 len 275  38s
+[25/100] data/chunk-000/episode_000010.parquet task 6 len 383  40s
+[26/100] data/chunk-000/episode_000086.parquet task 6 len 421  42s
+[27/100] data/chunk-000/episode_000204.parquet task 6 len 398  43s
+[28/100] data/chunk-000/episode_000376.parquet task 6 len 458  45s
+[29/100] data/chunk-000/episode_000012.parquet task 7 len 279  46s
+[30/100] data/chunk-000/episode_000122.parquet task 7 len 276  48s
+[31/100] data/chunk-000/episode_000294.parquet task 7 len 241  49s
+[32/100] data/chunk-000/episode_000378.parquet task 7 len 252  51s
+[33/100] data/chunk-000/episode_000014.parquet task 8 len 257  52s
+[34/100] data/chunk-000/episode_000144.parquet task 8 len 284  54s
+[35/100] data/chunk-000/episode_000268.parquet task 8 len 229  55s
+[36/100] data/chunk-000/episode_000377.parquet task 8 len 229  57s
+[37/100] data/chunk-000/episode_000027.parquet task 9 len 234  59s
+[38/100] data/chunk-000/episode_000141.parquet task 9 len 173  60s
+[39/100] data/chunk-000/episode_000261.parquet task 9 len 197  62s
+[40/100] data/chunk-000/episode_000374.parquet task 9 len 173  63s
+[41/100] data/chunk-000/episode_000379.parquet task 10 len 112  65s
+[42/100] data/chunk-000/episode_000806.parquet task 10 len 92  66s
+[43/100] data/chunk-000/episode_000380.parquet task 11 len 155  68s
+[44/100] data/chunk-000/episode_000798.parquet task 11 len 173  69s
+[45/100] data/chunk-000/episode_000382.parquet task 12 len 177  71s
+[46/100] data/chunk-000/episode_000790.parquet task 12 len 187  72s
+[47/100] data/chunk-000/episode_000384.parquet task 13 len 112  74s
+[48/100] data/chunk-000/episode_000797.parquet task 13 len 109  75s
+[49/100] data/chunk-000/episode_000385.parquet task 14 len 90  77s
+[50/100] data/chunk-000/episode_000795.parquet task 14 len 114  78s
+[51/100] data/chunk-000/episode_000386.parquet task 15 len 123  80s
+[52/100] data/chunk-000/episode_000781.parquet task 15 len 125  81s
+[53/100] data/chunk-000/episode_000388.parquet task 16 len 90  83s
+[54/100] data/chunk-000/episode_000800.parquet task 16 len 79  84s
+[55/100] data/chunk-000/episode_000392.parquet task 17 len 103  86s
+[56/100] data/chunk-000/episode_000805.parquet task 17 len 95  87s
+[57/100] data/chunk-000/episode_000398.parquet task 18 len 100  89s
+[58/100] data/chunk-000/episode_000794.parquet task 18 len 108  90s
+[59/100] data/chunk-000/episode_000399.parquet task 19 len 136  92s
+[60/100] data/chunk-000/episode_000802.parquet task 19 len 160  93s
+[61/100] data/chunk-000/episode_000807.parquet task 20 len 143  95s
+[62/100] data/chunk-001/episode_001227.parquet task 20 len 126  96s
+[63/100] data/chunk-000/episode_000808.parquet task 21 len 148  98s
+[64/100] data/chunk-001/episode_001260.parquet task 21 len 152  99s
+[65/100] data/chunk-000/episode_000810.parquet task 22 len 130  101s
+[66/100] data/chunk-001/episode_001256.parquet task 22 len 128  102s
+[67/100] data/chunk-000/episode_000811.parquet task 23 len 132  104s
+[68/100] data/chunk-001/episode_001258.parquet task 23 len 148  106s
+[69/100] data/chunk-000/episode_000813.parquet task 24 len 155  107s
+[70/100] data/chunk-001/episode_001245.parquet task 24 len 157  109s
+[71/100] data/chunk-000/episode_000814.parquet task 25 len 175  110s
+[72/100] data/chunk-001/episode_001248.parquet task 25 len 135  112s
+[73/100] data/chunk-000/episode_000816.parquet task 26 len 124  113s
+[74/100] data/chunk-001/episode_001252.parquet task 26 len 125  115s
+[75/100] data/chunk-000/episode_000819.parquet task 27 len 152  116s
+[76/100] data/chunk-001/episode_001238.parquet task 27 len 164  118s
+[77/100] data/chunk-000/episode_000821.parquet task 28 len 132  119s
+[78/100] data/chunk-001/episode_001257.parquet task 28 len 132  121s
+[79/100] data/chunk-000/episode_000823.parquet task 29 len 162  122s
+[80/100] data/chunk-001/episode_001259.parquet task 29 len 153  124s
+[81/100] data/chunk-001/episode_001261.parquet task 30 len 110  125s
+[82/100] data/chunk-001/episode_001666.parquet task 30 len 130  127s
+[83/100] data/chunk-001/episode_001262.parquet task 31 len 138  128s
+[84/100] data/chunk-001/episode_001687.parquet task 31 len 143  130s
+[85/100] data/chunk-001/episode_001264.parquet task 32 len 100  131s
+[86/100] data/chunk-001/episode_001692.parquet task 32 len 109  133s
+[87/100] data/chunk-001/episode_001267.parquet task 33 len 124  134s
+[88/100] data/chunk-001/episode_001691.parquet task 33 len 140  136s
+[89/100] data/chunk-001/episode_001272.parquet task 34 len 84  137s
+[90/100] data/chunk-001/episode_001679.parquet task 34 len 88  139s
+[91/100] data/chunk-001/episode_001278.parquet task 35 len 101  140s
+[92/100] data/chunk-001/episode_001670.parquet task 35 len 90  142s
+[93/100] data/chunk-001/episode_001280.parquet task 36 len 107  143s
+[94/100] data/chunk-001/episode_001678.parquet task 36 len 97  144s
+[95/100] data/chunk-001/episode_001281.parquet task 37 len 112  146s
+[96/100] data/chunk-001/episode_001688.parquet task 37 len 145  147s
+[97/100] data/chunk-001/episode_001283.parquet task 38 len 135  149s
+[98/100] data/chunk-001/episode_001686.parquet task 38 len 117  150s
+[99/100] data/chunk-001/episode_001290.parquet task 39 len 164  152s
+[100/100] data/chunk-001/episode_001690.parquet task 39 len 133  153s
+DONE
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 20349.62it/s]
+[1/100] episode 0 T=214 cls (214, 768) patch (214, 16, 768)  2s
+[2/100] episode 157 T=224 cls (224, 768) patch (224, 16, 768)  3s
+[3/100] episode 257 T=298 cls (298, 768) patch (298, 16, 768)  4s
+[4/100] episode 367 T=225 cls (225, 768) patch (225, 16, 768)  6s
+[5/100] episode 1 T=284 cls (284, 768) patch (284, 16, 768)  7s
+[6/100] episode 113 T=247 cls (247, 768) patch (247, 16, 768)  8s
+[7/100] episode 216 T=232 cls (232, 768) patch (232, 16, 768)  10s
+[8/100] episode 369 T=207 cls (207, 768) patch (207, 16, 768)  11s
+[9/100] episode 2 T=345 cls (345, 768) patch (345, 16, 768)  13s
+[10/100] episode 139 T=286 cls (286, 768) patch (286, 16, 768)  14s
+[11/100] episode 230 T=278 cls (278, 768) patch (278, 16, 768)  15s
+[12/100] episode 365 T=267 cls (267, 768) patch (267, 16, 768)  17s
+[13/100] episode 6 T=279 cls (279, 768) patch (279, 16, 768)  18s
+[14/100] episode 153 T=255 cls (255, 768) patch (255, 16, 768)  19s
+[15/100] episode 259 T=228 cls (228, 768) patch (228, 16, 768)  21s
+[16/100] episode 361 T=301 cls (301, 768) patch (301, 16, 768)  22s
+[17/100] episode 7 T=272 cls (272, 768) patch (272, 16, 768)  23s
+[18/100] episode 148 T=289 cls (289, 768) patch (289, 16, 768)  25s
+[19/100] episode 237 T=264 cls (264, 768) patch (264, 16, 768)  26s
+[20/100] episode 373 T=312 cls (312, 768) patch (312, 16, 768)  28s
+[21/100] episode 8 T=259 cls (259, 768) patch (259, 16, 768)  30s
+[22/100] episode 118 T=268 cls (268, 768) patch (268, 16, 768)  31s
+[23/100] episode 241 T=274 cls (274, 768) patch (274, 16, 768)  33s
+[24/100] episode 363 T=275 cls (275, 768) patch (275, 16, 768)  34s
+[25/100] episode 10 T=383 cls (383, 768) patch (383, 16, 768)  36s
+[26/100] episode 86 T=421 cls (421, 768) patch (421, 16, 768)  38s
+[27/100] episode 204 T=398 cls (398, 768) patch (398, 16, 768)  40s
+[28/100] episode 376 T=458 cls (458, 768) patch (458, 16, 768)  42s
+[29/100] episode 12 T=279 cls (279, 768) patch (279, 16, 768)  44s
+[30/100] episode 122 T=276 cls (276, 768) patch (276, 16, 768)  45s
+[31/100] episode 294 T=241 cls (241, 768) patch (241, 16, 768)  47s
+[32/100] episode 378 T=252 cls (252, 768) patch (252, 16, 768)  48s
+[33/100] episode 14 T=257 cls (257, 768) patch (257, 16, 768)  49s
+[34/100] episode 144 T=284 cls (284, 768) patch (284, 16, 768)  51s
+[35/100] episode 268 T=229 cls (229, 768) patch (229, 16, 768)  52s
+[36/100] episode 377 T=229 cls (229, 768) patch (229, 16, 768)  53s
+[37/100] episode 27 T=234 cls (234, 768) patch (234, 16, 768)  54s
+[38/100] episode 141 T=173 cls (173, 768) patch (173, 16, 768)  55s
+[39/100] episode 261 T=197 cls (197, 768) patch (197, 16, 768)  56s
+[40/100] episode 374 T=173 cls (173, 768) patch (173, 16, 768)  57s
+[41/100] episode 379 T=112 cls (112, 768) patch (112, 16, 768)  58s
+[42/100] episode 806 T=92 cls (92, 768) patch (92, 16, 768)  58s
+[43/100] episode 380 T=155 cls (155, 768) patch (155, 16, 768)  59s
+[44/100] episode 798 T=173 cls (173, 768) patch (173, 16, 768)  60s
+[45/100] episode 382 T=177 cls (177, 768) patch (177, 16, 768)  61s
+[46/100] episode 790 T=187 cls (187, 768) patch (187, 16, 768)  62s
+[47/100] episode 384 T=112 cls (112, 768) patch (112, 16, 768)  62s
+[48/100] episode 797 T=109 cls (109, 768) patch (109, 16, 768)  63s
+[49/100] episode 385 T=90 cls (90, 768) patch (90, 16, 768)  63s
+[50/100] episode 795 T=114 cls (114, 768) patch (114, 16, 768)  64s
+[51/100] episode 386 T=123 cls (123, 768) patch (123, 16, 768)  64s
+[52/100] episode 781 T=125 cls (125, 768) patch (125, 16, 768)  65s
+[53/100] episode 388 T=90 cls (90, 768) patch (90, 16, 768)  65s
+[54/100] episode 800 T=79 cls (79, 768) patch (79, 16, 768)  66s
+[55/100] episode 392 T=103 cls (103, 768) patch (103, 16, 768)  66s
+[56/100] episode 805 T=95 cls (95, 768) patch (95, 16, 768)  67s
+[57/100] episode 398 T=100 cls (100, 768) patch (100, 16, 768)  67s
+[58/100] episode 794 T=108 cls (108, 768) patch (108, 16, 768)  68s
+[59/100] episode 399 T=136 cls (136, 768) patch (136, 16, 768)  69s
+[60/100] episode 802 T=160 cls (160, 768) patch (160, 16, 768)  69s
+[61/100] episode 807 T=143 cls (143, 768) patch (143, 16, 768)  70s
+[62/100] episode 1227 T=126 cls (126, 768) patch (126, 16, 768)  71s
+[63/100] episode 808 T=148 cls (148, 768) patch (148, 16, 768)  72s
+[64/100] episode 1260 T=152 cls (152, 768) patch (152, 16, 768)  72s
+[65/100] episode 810 T=130 cls (130, 768) patch (130, 16, 768)  73s
+[66/100] episode 1256 T=128 cls (128, 768) patch (128, 16, 768)  74s
+[67/100] episode 811 T=132 cls (132, 768) patch (132, 16, 768)  75s
+[68/100] episode 1258 T=148 cls (148, 768) patch (148, 16, 768)  75s
+[69/100] episode 813 T=155 cls (155, 768) patch (155, 16, 768)  76s
+[70/100] episode 1245 T=157 cls (157, 768) patch (157, 16, 768)  77s
+[71/100] episode 814 T=175 cls (175, 768) patch (175, 16, 768)  78s
+[72/100] episode 1248 T=135 cls (135, 768) patch (135, 16, 768)  79s
+[73/100] episode 816 T=124 cls (124, 768) patch (124, 16, 768)  80s
+[74/100] episode 1252 T=125 cls (125, 768) patch (125, 16, 768)  81s
+[75/100] episode 819 T=152 cls (152, 768) patch (152, 16, 768)  81s
+[76/100] episode 1238 T=164 cls (164, 768) patch (164, 16, 768)  82s
+[77/100] episode 821 T=132 cls (132, 768) patch (132, 16, 768)  83s
+[78/100] episode 1257 T=132 cls (132, 768) patch (132, 16, 768)  84s
+[79/100] episode 823 T=162 cls (162, 768) patch (162, 16, 768)  85s
+[80/100] episode 1259 T=153 cls (153, 768) patch (153, 16, 768)  86s
+[81/100] episode 1261 T=110 cls (110, 768) patch (110, 16, 768)  86s
+[82/100] episode 1666 T=130 cls (130, 768) patch (130, 16, 768)  87s
+[83/100] episode 1262 T=138 cls (138, 768) patch (138, 16, 768)  88s
+[84/100] episode 1687 T=143 cls (143, 768) patch (143, 16, 768)  88s
+[85/100] episode 1264 T=100 cls (100, 768) patch (100, 16, 768)  89s
+[86/100] episode 1692 T=109 cls (109, 768) patch (109, 16, 768)  89s
+[87/100] episode 1267 T=124 cls (124, 768) patch (124, 16, 768)  90s
+[88/100] episode 1691 T=140 cls (140, 768) patch (140, 16, 768)  91s
+[89/100] episode 1272 T=84 cls (84, 768) patch (84, 16, 768)  91s
+[90/100] episode 1679 T=88 cls (88, 768) patch (88, 16, 768)  92s
+[91/100] episode 1278 T=101 cls (101, 768) patch (101, 16, 768)  92s
+[92/100] episode 1670 T=90 cls (90, 768) patch (90, 16, 768)  93s
+[93/100] episode 1280 T=107 cls (107, 768) patch (107, 16, 768)  93s
+[94/100] episode 1678 T=97 cls (97, 768) patch (97, 16, 768)  94s
+[95/100] episode 1281 T=112 cls (112, 768) patch (112, 16, 768)  94s
+[96/100] episode 1688 T=145 cls (145, 768) patch (145, 16, 768)  95s
+[97/100] episode 1283 T=135 cls (135, 768) patch (135, 16, 768)  96s
+[98/100] episode 1686 T=117 cls (117, 768) patch (117, 16, 768)  96s
+[99/100] episode 1290 T=164 cls (164, 768) patch (164, 16, 768)  97s
+[100/100] episode 1690 T=133 cls (133, 768) patch (133, 16, 768)  98s
+DONE
+episodes 100 frames 18547
+gripper events per episode: min 0  median 2  max 6  total 250
+sanity ep0: cmd at frame 40 -> +1; finger[6] 0.040 -> 0.021 over next 6 frames (expect decrease if +1)
+mean step norm per block: {'cls_main': 8.6806, 'patch_main': 15.263, 'cls_wrist': 14.1067, 'patch_wrist': 38.5886, 'proprio': 0.0172}
+CLS main             identity  D=   768  ratio 1.01  z +0.43  eps(z>2) 0.06  conc 1.01  in/out 103.3/102.2 deg  bdist ours/uni 16/16  w5 0.22/0.21  ac1 0.05   2s
+CLS main             PCA-32    D=   768  ratio 1.02  z +0.42  eps(z>2) 0.06  conc 1.01  in/out 103.0/101.5 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 -0.02   2s
+CLS main             PCA-8     D=   768  ratio 1.01  z +0.26  eps(z>2) 0.03  conc 1.01  in/out 102.2/100.9 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 -0.05   2s
+patches main         identity  D= 12288  ratio 1.02  z +0.97  eps(z>2) 0.20  conc 1.02  in/out 102.4/100.0 deg  bdist ours/uni 16/16  w5 0.22/0.21  ac1 0.14   9s
+patches main         PCA-32    D= 12288  ratio 1.03  z +0.79  eps(z>2) 0.12  conc 1.03  in/out 101.8/98.6 deg  bdist ours/uni 16/16  w5 0.22/0.21  ac1 0.02   12s
+patches main         PCA-8     D= 12288  ratio 1.02  z +0.33  eps(z>2) 0.06  conc 1.01  in/out 102.0/100.3 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 -0.05   14s
+CLS+patches main     identity  D= 13056  ratio 1.02  z +0.69  eps(z>2) 0.11  conc 1.01  in/out 102.9/101.1 deg  bdist ours/uni 16/16  w5 0.22/0.21  ac1 0.10   20s
+CLS+patches main     PCA-32    D= 13056  ratio 1.02  z +0.48  eps(z>2) 0.05  conc 1.01  in/out 102.8/101.1 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 -0.01   23s
+CLS+patches main     PCA-8     D= 13056  ratio 1.01  z +0.25  eps(z>2) 0.00  conc 1.01  in/out 102.0/100.7 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 -0.05   25s
+CLS+patches wrist    identity  D= 13056  ratio 0.99  z -0.20  eps(z>2) 0.01  conc 0.99  in/out 104.7/105.3 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 0.04   32s
+CLS+patches wrist    PCA-32    D= 13056  ratio 0.99  z -0.16  eps(z>2) 0.00  conc 0.99  in/out 104.1/104.9 deg  bdist ours/uni 16/16  w5 0.20/0.21  ac1 -0.01   34s
+CLS+patches wrist    PCA-8     D= 13056  ratio 0.99  z -0.14  eps(z>2) 0.00  conc 0.99  in/out 104.2/105.1 deg  bdist ours/uni 16/16  w5 0.21/0.21  ac1 -0.03   36s
+proprio              identity  D=     8  ratio 1.86  z +1.61  eps(z>2) 0.40  conc 1.62  in/out 14.3/7.7 deg  bdist ours/uni 11/16  w5 0.32/0.21  ac1 0.61   37s
+all (block-scaled)   identity  D= 26120  ratio 1.03  z +0.21  eps(z>2) 0.01  conc 1.02  in/out 91.3/89.0 deg  bdist ours/uni 15/16  w5 0.21/0.21  ac1 0.68   49s
+all (block-scaled)   PCA-32    D= 26120  ratio 1.04  z +0.15  eps(z>2) 0.05  conc 1.02  in/out 66.8/64.3 deg  bdist ours/uni 15/16  w5 0.22/0.21  ac1 0.68   54s
+all (block-scaled)   PCA-8     D= 26120  ratio 1.09  z +0.35  eps(z>2) 0.07  conc 1.06  in/out 43.3/39.7 deg  bdist ours/uni 15/16  w5 0.20/0.21  ac1 0.52   57s
+wrote /workspace/aktok/results
+probe done -> /workspace/aktok/results
