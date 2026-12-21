@@ -1,0 +1,173 @@
+# Overnight report, 2026-12-21 (night of 20 → 21 Dec)
+
+**TL;DR.** Chunking is fixed: the new turn-peak chunker finds motion boundaries on both surfaces (gripper-flip hit 0.58 vs
+0.25 random, variable lengths, all known-answer tests pass). The downstream claim is not supported yet: with a fair
+decoder and fixed boundaries, fixed-length chunks decode and predict actions at least as well as motion chunks (3 seeds),
+and mixing trained only on actions blurs the boundaries. Inertia v1c (image-only pace) keeps v1b's geometry but not the
+retrace. Pod `irm18g4r43vnmm` is still up (idle, 0.89 $/h, 77 GB of prepared data on it): say "kill pod" to stop it.
+
+Mandate: "First, fix the chunking ... run many changes and experiments and make sure you make this idea work."
+
+## 1. Chunking: fixed
+
+**What was wrong.** Both the straight-piece fit and the coherence chunker (|net displacement| / path length with a
+threshold) ask "is this piece straight enough?". A smoothed surface curls gently *everywhere*, so every piece reaches the
+threshold after the same number of frames: equal tiles so dense that hits mean nothing (c* 0.9: 33 cuts/episode, gripper
+hit 0.92 vs 0.68 random; c* 0.85: 26 cuts, 0.84 vs 0.59; repeatability 0.82 = random). Making the threshold noise-aware (structure-function floor) fixed the
+synthetic test but not the real surfaces.
+
+**What works: cut at the interesting turns** (`encoder/chunk_turns.py`).
+- Velocity-change profile at scale w: D⁻ = h_t − h_{t−w}, D⁺ = h_{t+w} − h_t, r(t) = |D⁺ − D⁻| / (|D⁺| + |D⁻|).
+  0 = the flow continues unchanged; 0.71 = 90° turn at equal pace; 1 = stop, start or reversal. Scale-free, averaged
+  over w ∈ W so per-frame jitter cancels.
+- Boundary = a local maximum of r that stands out from its surroundings by ≥ `prominence` (a turn *concentrated in
+  time*, relative to the gentle curling around it). No corners, no fixed length, no fixed count. A uniform arc gives no cut.
+- Known-answer tests (all pass): three motions with gradual bends at position noise up to 0.1 (per-step SNR < 1) → cuts
+  within 3 frames of truth; uniform 90° arc → no cut; stop-and-go → cuts at the pause.
+
+**Real data** (379 held-out LIBERO-10 episodes, never used for anything trained; `chunk_eval.py`, results in
+`encoder/results/chunk_eval_turns/`). "hit" = fraction of events with a cut within ±4 frames; random = same number of
+cuts placed at random. Gripper flips are a proxy for grasp/release; "eef stops" = local minima of hand speed (from the
+robot state, used only as a check, never as an input).
+
+| surface | prominence | chunks / episode | length p10 / med / p90 (frames) | gripper-flip hit (random) | eef-stop hit (random) |
+|---|---|---|---|---|---|
+| smoothed DINO σ4 | 0.10 | 9 | 12 / 24 / 51 | 0.58 (0.25) | 0.69 (0.25) |
+| smoothed DINO σ4 | 0.15 | 6 | 14 / 39 / 72 | 0.54 (0.17) | 0.60 (0.17) |
+| smoothed DINO σ4 | 0.20 | 5 | 16 / 54 / 94 | 0.48 (0.12) | 0.51 (0.12) |
+| Inertia v1b σ2 | 0.10 | 12 | 9 / 18 / 36 | 0.63 (0.34) | 0.71 (0.34) |
+| Inertia v1b σ2 | 0.20 | 9 | 11 / 24 / 58 | 0.57 (0.24) | 0.62 (0.24) |
+| coherence c* 0.9 (old) | – | 33 | 5 / 8 / 12 | 0.92 (0.68) | – |
+
+Lengths vary 4× within an episode (p10 → p90): the long first reach is one chunk, the grasp is a short one.
+Figures: `profiles_task0.png` (the profile peaks at grasp/release on both surfaces), `strips_task{0,3,7}.png`
+(chunks of 11 demos per task, gripper flips and hand stops marked). Rerun: `demo_0000_*.rrd` (camera, manifold with the
+current chunk, hand path at uniform scale, chunk strip with the profile).
+
+## 2. Tokeniser comparison (fair decoder, fixed boundaries)
+`encoder/tokenizer_train3.py`, runner `pod_tokenizer3c.sh`, results `encoder/results/tokenizer3/` (`summary.png`, `summary.json`).
+Same model for every chunker: A = smoothed DINO (σ4) → Linear 256; B = 3-layer transformer over the episode; token =
+tok([mean h ; h_end − h_start ; log length]); the action head sees ONLY the token and the frame's time since the chunk
+start (in frames, sinusoidal: the same information for every chunker; the old phase-fraction conditioning favoured fixed
+chunks). Boundaries are computed on the input surface before training and never move. Gripper baseline removed.
+Train = Spatial/Object/Goal (1183 episodes), val = 10% of those suites (in-distribution), held-out = LIBERO-10 (379).
+1500 steps, numbers at the best-val step. Lower is better (L1 on normalised 7-d actions).
+
+| chunker | chunks / episode (all suites) | length p10/med/p90 | stage 1 val | stage 1 held-out |
+|---|---|---|---|---|
+| fixed 10 | 14 | 10/10/10 | **0.250** | 0.604 |
+| fixed 25 (matched to turns 0.10) | 6 | 18/25/25 | 0.297 | 0.610 |
+| turns, DINO, prom 0.10 | 5 | 13/25/52 | 0.333 | 0.607 |
+| turns, Inertia v1b, prom 0.10 | 5 | 10/22/47 | 0.323 | 0.592 |
+| fixed 37 (matched to turns 0.15) | 4 | 19/37/37 | 0.325 | 0.612 |
+| turns, DINO, prom 0.15 | 4 | 14/37/69 | 0.349 | **0.590** |
+
+Reading: reconstructing an episode's actions from one token per chunk is easier with more tokens (fixed 10 wins
+in-distribution) and, at matched count, slightly easier with fixed chunks in-distribution; on unseen tasks all chunkers
+land within 0.02 of each other. This stage does not separate the chunkers.
+
+## 3. Next-move stage (policy on the manifold)
+Stage 2 of the same script: a causal transformer over [scene token ; Z_1 … Z_k] predicts the next token Z_{k+1} and its
+length; the frozen stage-1 decoder turns the predicted token into actions. Loss = L2 on the token + L1 on the decoded
+actions of the next chunk + log-length. Metrics: next-chunk action L1 (teacher forced, true past tokens) and a
+30-frame autoregressive rollout from every chunk start (predict token → decode its frames → append → repeat).
+
+| chunker | chunks / episode | next chunk, val | next chunk, held-out | 30-frame rollout, val | 30-frame rollout, held-out |
+|---|---|---|---|---|---|
+| fixed 10 | 14 | **0.295** | 0.680 | **0.339** | 0.709 |
+| fixed 25 | 6 | 0.363 | 0.698 | 0.373 | 0.712 |
+| turns, DINO, 0.10 | 5 | 0.398 | 0.705 | 0.417 | 0.733 |
+| turns, Inertia v1b, 0.10 | 5 | 0.385 | 0.751 | 0.424 | 0.763 |
+| fixed 37 | 4 | 0.392 | 0.699 | 0.380 | 0.709 |
+| turns, DINO, 0.15 | 4 | 0.410 | **0.656** | 0.427 | **0.691** |
+
+**Three seeds** (seed = model init and batch order; `pod_tokenizer3_seeds.sh`, `summary_seeds.json`), mean ± sd:
+
+| chunker | stage 1 val | stage 1 held-out | next chunk val | next chunk held-out (per seed) | rollout val | rollout held-out (per seed) |
+|---|---|---|---|---|---|---|
+| turns 0.15 (4 chunks) | 0.349 ± 0.001 | 0.595 ± 0.005 | 0.411 ± 0.002 | 0.733 ± 0.089 (0.656, 0.831, 0.714) | 0.430 ± 0.003 | 0.754 ± 0.070 (0.691, 0.830, 0.742) |
+| fixed 37 (4 chunks) | 0.325 ± 0.001 | 0.619 ± 0.007 | 0.393 ± 0.002 | 0.716 ± 0.025 (0.699, 0.745, 0.704) | 0.382 ± 0.003 | 0.733 ± 0.023 (0.709, 0.756, 0.735) |
+| turns 0.10 (5 chunks) | 0.333 ± 0.001 | 0.609 ± 0.005 | 0.399 ± 0.001 | 0.752 ± 0.081 (0.705, 0.845, 0.706) | 0.416 ± 0.004 | 0.765 ± 0.066 (0.733, 0.841, 0.722) |
+| fixed 25 (6 chunks) | 0.297 ± 0.001 | 0.609 ± 0.010 | 0.362 ± 0.001 | 0.716 ± 0.027 (0.698, 0.746, 0.702) | 0.373 ± 0.000 | 0.724 ± 0.023 (0.712, 0.750, 0.710) |
+
+Reading, honestly:
+- **In-distribution (the LIBERO benchmark setting: test tasks = training tasks), fixed chunks win at every matched count**,
+  with a spread over seeds of ±0.002, so the gaps (0.362 vs 0.399 at 5–6 tokens; 0.393 vs 0.411 at 4) are real.
+  More, shorter tokens win overall (fixed 10: 0.295). A fixed token is a stationary problem ("the next 25 frames"); a turn
+  token spans 13–69 frames and its length must be predicted too, and a length error misaligns the decoded actions.
+- **On unseen tasks (LIBERO-10) the seed-0 win of turn tokens (0.656) does not survive seeds**: turn-token policies vary
+  ±0.08–0.09 across seeds on unseen tasks, fixed-chunk policies ±0.025; the means are equal or worse for turn tokens.
+- **Where the gap sits: in the decoder, not in the prediction.** Next-chunk L1 minus stage-1 L1 (in-distribution) is the
+  cost of *predicting* the next token instead of reading it off the surface: turns 0.10 0.066, fixed 25 0.065, turns 0.15
+  0.062, fixed 37 0.068. Identical. The next move on the manifold is predicted equally well for motion tokens; the whole
+  deficit is stage 1, i.e. squeezing a 13–69-frame motion into one [mean ; displacement ; log length] token and decoding
+  its frames from that vector plus a clock. Fixed chunks are easier to decode because every token covers the same span.
+- Turn cuts on the Inertia surface are worse than on smoothed DINO in both settings.
+- **The idea is not demonstrated by these offline numbers.** The chunker finds motion boundaries (section 1), but a
+  motion token is not easier to predict than a fixed-length one for this 5.5M-parameter image-only model, and it is
+  less stable on unseen tasks. I did not change the idea to force a win.
+
+**Does mixing (B) keep the boundaries?** `chunk_on_B.py`: chunking B's output surface (trained only through the action
+loss) with the same turn chunker recovers 46% of the input-surface cuts; gripper-flip hit drops from 0.58 to 0.37, hand-stop
+hit from 0.69 to 0.39 (random 0.20–0.25). Nothing in the loss asks B to keep the turns, so it blurs them. Chunking after
+mixing (the pipeline as drawn) needs a term that preserves the surface's turns, or the cuts must come from A.
+
+Rerun recordings of the full pipeline (camera | A manifold | B manifold | hand path, uniform scale | chunk strip with the
+velocity-change profile | true vs decoded actions): `encoder/results/tokenizer3/tok4_turns_dino/viz/demo_0000_*.rrd`,
+`demo_0018_*.rrd`, and `tok4_fixed_len25/viz/demo_0000_*.rrd` for the fixed baseline.
+
+## 4. Inertia v1c (image-only pace target)
+v1b's pace loss used the robot state (end-effector + finger displacement) as its target, which is why the surface collapsed
+towards arm pose (retrace 0.13). v1c replaces it with an image-only target: the mean change of the 32×32 grey frame
+(`train_encoder.py PACE=pixel`, otherwise v1b's recipe: full fine-tune, centred cosine anchor, VICReg variance, 6000 steps).
+Held-out LIBERO-10 geometry (`encoder/results/encoder_v1c_step6000/`):
+
+| metric | frozen DINO | v1b | v1c |
+|---|---|---|---|
+| bend per frame, median | 101° | 45° | 40° |
+| bend at gap 3, median | 101° | 32° | 29° |
+| pause floor | 0.47 | 0.22 | 0.22 |
+| 1px-shift / next-frame step | 1.38 | 0.89 | 0.93 |
+| peak repeatability per task (gap 1) | 1.6 | 2.9 | 2.9 |
+| gripper events near a bend peak (gap 3) | 0.48 (0.25 random) | 0.64 | 0.65 |
+
+Same smoothness without any robot state in the training signal. Retrace / dimensionality / probes: see the verification
+line below (ten-encoder protocol, `verify_encoder.py`).
+v1c verification (`encoder/results/encoder_v1c_step6000/verify/`): dims for 90% variance 7 (v1b 8, frozen 66);
+probes eef xyz R² 0.937 (v1b 0.945), gripper command 0.78 (0.79), task 0.99; **retrace 0.138 (v1b 0.131, frozen 0.436)**:
+the image-only pace target did NOT fix the retrace collapse. The collapse towards "what moves" comes from the
+straightness/pace objectives themselves, not from the robot-state target. v1c features for all episodes are on the pod
+(`encoder_v1c/features_all`) but were not used downstream.
+
+## 5. What is NOT done / honest limits
+- "Make the idea work": the chunker now works as a motion-boundary finder (section 1). The downstream advantage of motion
+  tokens is NOT shown: fixed chunks are better in-distribution and equal-or-better on unseen tasks over 3 seeds
+  (sections 2–3). I did not change the idea to force a win.
+- What this test cannot say: whether motion tokens help a *large* policy (pi0.5-scale, language-conditioned) in closed
+  loop. The proxy here is a 5.5M-parameter image-only model decoding actions from one token per chunk.
+- No closed-loop LIBERO run tonight: that needs the tokeniser inside pi0.5's action expert (multi-day), or a LIBERO sim
+  environment on the pod (Python 3.8 stack). All numbers above are offline (val = training suites, held-out = LIBERO-10).
+- Repeatability across demos is measured with a crude histogram test (time-normalised cut positions); demos differ in
+  pace, so a DTW-aligned test would be fairer.
+
+## 7. Day 2 (21 Dec): the destination decoder (v4)
+Decision (Raghav, morning): work on the decoder, in the spirit of ACT but for our tokens, keeping the enriched per-frame
+embedding. `encoder/tokenizer_train4.py`, runner `pod_tokenizer4b.sh`, results `encoder/results/tokenizer4/`.
+
+What changed:
+- **B is causal** (attention to the past only), so h_t exists at run time. Cuts still come from the smoothed A surface.
+- **Token = the move on the manifold**: Δ_k = h_end − h_start of the chunk. Nothing else.
+- **Decoder = ACT with time slots replaced by points on the surface.** Per frame: query q_t = W_q[h_t ; h_end − h_t]
+  ("where I am, what remains"), memory = {W_m Δ_k, W_s h_start}, a 2-layer transformer decoder with causal self-attention
+  over the chunk's frames so far, linear head → 7-d action. No clock, no length: every frame asks the same question and
+  the chunk ends when h_t reaches h_end. Checked on synthetic data: causal in B, chunks independent, causal within a chunk,
+  moving the destination changes every frame of its chunk and no other.
+- **Policy predicts Δ_{k+1}** from [scene ; (h_start, Δ)_1..k]; the decoder turns it into actions with the true h_t
+  (observation teacher forcing). No length head. Rollout = predicted tokens fed back, switch times from the demo.
+- Variants queued: decoder fine-tuned jointly with the policy on predicted destinations (FT2, ACT-style joint training);
+  destination jitter during stage 1 (DEST_NOISE 0.2) so the decoder tolerates imperfect predictions.
+
+Results: (filled in when the chain finishes)
+
+## 6. Pod / cost
+Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
