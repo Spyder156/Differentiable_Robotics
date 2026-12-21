@@ -19,8 +19,9 @@ TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); PR
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
-surf = T5.Surface().to(dev).eval(); dec = (T5.DestDecoder() if cfg["decoder"] == "dest" else T5.SlotDecoder()).to(dev).eval(); pol = T5.Policy(D if cfg["decoder"] == "dest" else D + 1).to(dev).eval()
-ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"], strict=False); dec.load_state_dict(ck["dec"])   # strict=False: policies trained before POLICY=refine have no "partial" parameter (unused when REFINE=0); surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"])
+surf = T5.Surface().to(dev).eval(); dec = (T5.DestDecoder() if cfg["decoder"] == "dest" else T5.SlotDecoder()).to(dev).eval(); pol = T5.Policy(D + 1 if (cfg["decoder"] != "dest" or cfg.get("len_head")) else D).to(dev).eval()
+ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"], strict=False); dec.load_state_dict(ck["dec"])   # strict=False: policies trained before POLICY=refine have no "partial" parameter (unused when REFINE=0)
+surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"])
 dino = Dinov2Model.from_pretrained("facebook/dinov2-base").eval().to(dev); MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
 @torch.no_grad()
 def features(img256):   # (256,256,3) uint8 dataset orientation -> (13056,) float, exactly the training features
