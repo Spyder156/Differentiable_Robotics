@@ -198,7 +198,18 @@ Reading:
 - **Motion tokens and clock tokens are at parity with joint training** in-distribution (0.330 vs 0.327, seed 0); with the
   frozen decoder clock tokens keep a small, consistent lead (0.439 ± 0.004 vs 0.420 ± 0.002 over 3 seeds) and stay ahead
   on unseen tasks (0.91 vs 0.88), where the next destination of an unseen task cannot be known without language.
-  Joint-training seeds for all four matched runs are queued (`pod_tokenizer4_ft2.sh`).
+  Joint training over 3 seeds (`summary_ft2.json`):
+
+| chunker, decoder fine-tuned with the policy | seeds | next move val | next move held-out | rollout val | rollout held-out |
+|---|---|---|---|---|---|
+| turns 0.10 | 3 | 0.330 ± 0.000 | 0.792 ± 0.014 | 0.339 ± 0.001 | 0.825 ± 0.014 |
+| fixed 25 | 3 | 0.326 ± 0.002 | 0.769 ± 0.014 | 0.323 ± 0.001 | 0.783 ± 0.011 |
+| turns 0.15 | 3 | 0.330 ± 0.001 | 0.766 ± 0.014 | 0.340 ± 0.001 | 0.826 ± 0.012 |
+| fixed 37 | 3 | 0.331 ± 0.001 | 0.754 ± 0.023 | 0.320 ± 0.000 | 0.772 ± 0.022 |
+| fixed 10 | 1 | 0.301 ± 0.000 | 0.754 ± 0.000 | 0.312 ± 0.000 | 0.798 ± 0.000 |
+
+  Next move: parity to within 0.004 at both token counts. Rollout: clock tokens ahead by 0.017 to 0.020 in-distribution
+  and by 0.01 to 0.05 on unseen tasks, consistently across seeds. Fixed 10 (14 tokens) remains the best single number.
 - Still no improvement over fixed chunks in these offline metrics. What the offline test cannot measure is what
   section 2.6 of the method note claims: reactivity inside a chunk and re-planning at motion ends. That needs the
   closed loop.

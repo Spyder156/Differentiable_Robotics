@@ -1,0 +1,518 @@
+=== ft2 s0 turns p015 ===
+loaded 1693 episodes in 76s
+1183 train, 131 val, 379 held-out; CUTS=turns_dino SEG_LEN=10 PROM=0.15 W=(5,) seed 0: chunks/episode median 4, length p10/med/p90 14/37/69
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_turns_p015_s0/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 381.262 act 0.7631  1s
+s2 step 100 tok 196.440 act 0.5972  2s
+s2 step 150 tok 159.383 act 0.5397  3s
+s2 step 200 tok 139.609 act 0.5377  4s
+s2 step 250 tok 124.936 act 0.5101  5s
+s2 step 300 tok 119.298 act 0.5051  6s
+s2 step 350 tok 116.069 act 0.5102  7s
+s2 step 400 tok 109.430 act 0.5003  8s
+s2 step 450 tok 105.813 act 0.4889  9s
+s2 step 500 tok 103.625 act 0.4908  11s
+EVAL2[val] {"next_chunk_l1": 0.3302, "rollout_l1": 0.3425, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7552, "rollout_l1": 0.8122, "n_rollouts": 614}
+s2 step 550 tok 101.564 act 0.5249  14s
+s2 step 600 tok 98.342 act 0.5082  15s
+s2 step 650 tok 94.959 act 0.5085  16s
+s2 step 700 tok 93.498 act 0.5034  17s
+s2 step 750 tok 92.776 act 0.5028  18s
+s2 step 800 tok 88.943 act 0.4943  19s
+s2 step 850 tok 90.092 act 0.5022  21s
+s2 step 900 tok 87.752 act 0.4904  22s
+s2 step 950 tok 84.227 act 0.4940  23s
+s2 step 1000 tok 85.421 act 0.4957  24s
+EVAL2[val] {"next_chunk_l1": 0.3294, "rollout_l1": 0.3394, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7591, "rollout_l1": 0.8162, "n_rollouts": 614}
+s2 step 1050 tok 82.025 act 0.4902  27s
+s2 step 1100 tok 84.597 act 0.4906  28s
+s2 step 1150 tok 83.507 act 0.4905  29s
+s2 step 1200 tok 83.156 act 0.4929  30s
+s2 step 1250 tok 82.321 act 0.4917  31s
+s2 step 1300 tok 81.456 act 0.4883  32s
+s2 step 1350 tok 82.181 act 0.4894  33s
+s2 step 1400 tok 80.034 act 0.4867  34s
+s2 step 1450 tok 82.866 act 0.4965  36s
+s2 step 1500 tok 80.549 act 0.4946  37s
+EVAL2[val] {"next_chunk_l1": 0.3295, "rollout_l1": 0.3395, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.762, "rollout_l1": 0.8204, "n_rollouts": 614}
+DONE run
+=== ft2 s0 fixed 37 ===
+loaded 1693 episodes in 41s
+1183 train, 131 val, 379 held-out; CUTS=fixed SEG_LEN=37 PROM=0.1 W=(5,) seed 0: chunks/episode median 4, length p10/med/p90 19/37/37
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_fixed37_s0/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 346.253 act 0.7724  1s
+s2 step 100 tok 154.562 act 0.6119  2s
+s2 step 150 tok 111.935 act 0.5495  3s
+s2 step 200 tok 98.327 act 0.5426  4s
+s2 step 250 tok 86.321 act 0.5131  5s
+s2 step 300 tok 82.491 act 0.5083  7s
+s2 step 350 tok 79.282 act 0.5110  8s
+s2 step 400 tok 75.691 act 0.5037  9s
+s2 step 450 tok 71.903 act 0.4901  10s
+s2 step 500 tok 70.674 act 0.4919  11s
+EVAL2[val] {"next_chunk_l1": 0.337, "rollout_l1": 0.3263, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7322, "rollout_l1": 0.7496, "n_rollouts": 737}
+s2 step 550 tok 66.775 act 0.5277  14s
+s2 step 600 tok 64.949 act 0.5096  15s
+s2 step 650 tok 65.258 act 0.5082  16s
+s2 step 700 tok 62.974 act 0.5040  17s
+s2 step 750 tok 62.627 act 0.5041  18s
+s2 step 800 tok 60.654 act 0.4959  19s
+s2 step 850 tok 60.195 act 0.5024  21s
+s2 step 900 tok 59.428 act 0.4916  22s
+s2 step 950 tok 58.827 act 0.4957  23s
+s2 step 1000 tok 58.054 act 0.4975  24s
+EVAL2[val] {"next_chunk_l1": 0.3336, "rollout_l1": 0.3226, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7417, "rollout_l1": 0.758, "n_rollouts": 737}
+s2 step 1050 tok 55.655 act 0.4905  27s
+s2 step 1100 tok 56.199 act 0.4909  28s
+s2 step 1150 tok 55.544 act 0.4903  29s
+s2 step 1200 tok 55.778 act 0.4926  30s
+s2 step 1250 tok 54.706 act 0.4912  32s
+s2 step 1300 tok 54.526 act 0.4882  33s
+s2 step 1350 tok 54.583 act 0.4881  34s
+s2 step 1400 tok 54.199 act 0.4876  35s
+s2 step 1450 tok 55.235 act 0.4958  36s
+s2 step 1500 tok 55.066 act 0.4941  37s
+EVAL2[val] {"next_chunk_l1": 0.3322, "rollout_l1": 0.3209, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7363, "rollout_l1": 0.753, "n_rollouts": 737}
+DONE run
+=== ft2 s1 turns p01 ===
+loaded 1693 episodes in 76s
+1183 train, 131 val, 379 held-out; CUTS=turns_dino SEG_LEN=10 PROM=0.1 W=(5,) seed 1: chunks/episode median 5, length p10/med/p90 13/25/52
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_turns_p01_s1/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 362.289 act 0.7862  1s
+s2 step 100 tok 182.841 act 0.5965  3s
+s2 step 150 tok 145.836 act 0.5518  4s
+s2 step 200 tok 132.628 act 0.5264  5s
+s2 step 250 tok 123.206 act 0.5183  6s
+s2 step 300 tok 116.478 act 0.5052  8s
+s2 step 350 tok 110.540 act 0.4944  9s
+s2 step 400 tok 106.055 act 0.4944  10s
+s2 step 450 tok 102.710 act 0.4852  11s
+s2 step 500 tok 101.518 act 0.4792  13s
+EVAL2[val] {"next_chunk_l1": 0.335, "rollout_l1": 0.3442, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7502, "rollout_l1": 0.7797, "n_rollouts": 942}
+s2 step 550 tok 96.235 act 0.5156  17s
+s2 step 600 tok 93.747 act 0.5118  18s
+s2 step 650 tok 94.255 act 0.5060  20s
+s2 step 700 tok 91.264 act 0.5048  21s
+s2 step 750 tok 89.725 act 0.4980  22s
+s2 step 800 tok 89.613 act 0.4969  23s
+s2 step 850 tok 85.636 act 0.4941  25s
+s2 step 900 tok 86.571 act 0.4929  26s
+s2 step 950 tok 85.519 act 0.4928  27s
+s2 step 1000 tok 84.293 act 0.4944  29s
+EVAL2[val] {"next_chunk_l1": 0.3321, "rollout_l1": 0.3418, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7861, "rollout_l1": 0.8131, "n_rollouts": 942}
+s2 step 1050 tok 81.444 act 0.4818  33s
+s2 step 1100 tok 83.873 act 0.4957  34s
+s2 step 1150 tok 82.888 act 0.4929  36s
+s2 step 1200 tok 80.120 act 0.4878  37s
+s2 step 1250 tok 80.185 act 0.4911  38s
+s2 step 1300 tok 80.191 act 0.4861  39s
+s2 step 1350 tok 79.621 act 0.4893  41s
+s2 step 1400 tok 80.119 act 0.4842  42s
+s2 step 1450 tok 79.081 act 0.4872  43s
+s2 step 1500 tok 80.942 act 0.4946  45s
+EVAL2[val] {"next_chunk_l1": 0.3297, "rollout_l1": 0.3399, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7882, "rollout_l1": 0.8184, "n_rollouts": 942}
+DONE run
+=== ft2 s1 fixed 25 ===
+loaded 1693 episodes in 41s
+1183 train, 131 val, 379 held-out; CUTS=fixed SEG_LEN=25 PROM=0.1 W=(5,) seed 1: chunks/episode median 6, length p10/med/p90 18/25/25
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_fixed25_s1/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 284.213 act 0.8388  1s
+s2 step 100 tok 119.290 act 0.6110  2s
+s2 step 150 tok 86.289 act 0.5587  4s
+s2 step 200 tok 75.035 act 0.5313  5s
+s2 step 250 tok 68.927 act 0.5207  6s
+s2 step 300 tok 63.712 act 0.5068  8s
+s2 step 350 tok 58.626 act 0.4973  9s
+s2 step 400 tok 55.681 act 0.4945  10s
+s2 step 450 tok 53.182 act 0.4847  11s
+s2 step 500 tok 52.737 act 0.4811  12s
+EVAL2[val] {"next_chunk_l1": 0.3294, "rollout_l1": 0.3284, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.732, "rollout_l1": 0.7528, "n_rollouts": 1131}
+s2 step 550 tok 50.125 act 0.5184  18s
+s2 step 600 tok 48.686 act 0.5123  19s
+s2 step 650 tok 48.334 act 0.5072  21s
+s2 step 700 tok 47.536 act 0.5042  22s
+s2 step 750 tok 47.036 act 0.5016  23s
+s2 step 800 tok 45.166 act 0.4971  24s
+s2 step 850 tok 44.190 act 0.4942  26s
+s2 step 900 tok 43.861 act 0.4940  27s
+s2 step 950 tok 43.639 act 0.4943  28s
+s2 step 1000 tok 43.353 act 0.4912  29s
+EVAL2[val] {"next_chunk_l1": 0.3253, "rollout_l1": 0.3231, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7593, "rollout_l1": 0.7767, "n_rollouts": 1131}
+s2 step 1050 tok 41.459 act 0.4820  35s
+s2 step 1100 tok 42.598 act 0.4960  36s
+s2 step 1150 tok 42.350 act 0.4932  37s
+s2 step 1200 tok 40.647 act 0.4861  39s
+s2 step 1250 tok 40.994 act 0.4902  40s
+s2 step 1300 tok 40.580 act 0.4851  41s
+s2 step 1350 tok 40.727 act 0.4881  42s
+s2 step 1400 tok 41.257 act 0.4846  44s
+s2 step 1450 tok 39.375 act 0.4849  45s
+s2 step 1500 tok 40.880 act 0.4935  46s
+EVAL2[val] {"next_chunk_l1": 0.3245, "rollout_l1": 0.3224, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7556, "rollout_l1": 0.7718, "n_rollouts": 1131}
+DONE run
+=== ft2 s1 turns p015 ===
+loaded 1693 episodes in 76s
+1183 train, 131 val, 379 held-out; CUTS=turns_dino SEG_LEN=10 PROM=0.15 W=(5,) seed 1: chunks/episode median 4, length p10/med/p90 14/37/69
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_turns_p015_s1/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 399.570 act 0.7644  1s
+s2 step 100 tok 193.398 act 0.5942  2s
+s2 step 150 tok 155.437 act 0.5502  3s
+s2 step 200 tok 137.718 act 0.5242  5s
+s2 step 250 tok 129.133 act 0.5163  6s
+s2 step 300 tok 118.729 act 0.5045  7s
+s2 step 350 tok 115.502 act 0.4932  8s
+s2 step 400 tok 109.873 act 0.4932  9s
+s2 step 450 tok 104.133 act 0.4849  10s
+s2 step 500 tok 103.525 act 0.4789  11s
+EVAL2[val] {"next_chunk_l1": 0.3347, "rollout_l1": 0.3466, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.727, "rollout_l1": 0.7791, "n_rollouts": 614}
+s2 step 550 tok 99.008 act 0.5142  14s
+s2 step 600 tok 94.824 act 0.5114  16s
+s2 step 650 tok 96.535 act 0.5040  17s
+s2 step 700 tok 92.350 act 0.5025  18s
+s2 step 750 tok 92.055 act 0.4963  19s
+s2 step 800 tok 90.430 act 0.4938  20s
+s2 step 850 tok 87.074 act 0.4929  21s
+s2 step 900 tok 88.126 act 0.4919  22s
+s2 step 950 tok 86.357 act 0.4918  23s
+s2 step 1000 tok 86.397 act 0.4925  25s
+EVAL2[val] {"next_chunk_l1": 0.3301, "rollout_l1": 0.3416, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7796, "rollout_l1": 0.8369, "n_rollouts": 614}
+s2 step 1050 tok 82.445 act 0.4804  28s
+s2 step 1100 tok 84.468 act 0.4952  29s
+s2 step 1150 tok 83.974 act 0.4909  30s
+s2 step 1200 tok 80.471 act 0.4854  31s
+s2 step 1250 tok 80.774 act 0.4888  32s
+s2 step 1300 tok 80.200 act 0.4847  33s
+s2 step 1350 tok 80.342 act 0.4866  35s
+s2 step 1400 tok 83.041 act 0.4844  36s
+s2 step 1450 tok 79.725 act 0.4859  37s
+s2 step 1500 tok 80.726 act 0.4924  38s
+EVAL2[val] {"next_chunk_l1": 0.329, "rollout_l1": 0.341, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7829, "rollout_l1": 0.8389, "n_rollouts": 614}
+DONE run
+=== ft2 s1 fixed 37 ===
+loaded 1693 episodes in 41s
+1183 train, 131 val, 379 held-out; CUTS=fixed SEG_LEN=37 PROM=0.1 W=(5,) seed 1: chunks/episode median 4, length p10/med/p90 19/37/37
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_fixed37_s1/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 355.163 act 0.7997  1s
+s2 step 100 tok 147.240 act 0.6180  2s
+s2 step 150 tok 107.674 act 0.5633  4s
+s2 step 200 tok 94.898 act 0.5357  4s
+s2 step 250 tok 87.758 act 0.5252  5s
+s2 step 300 tok 81.362 act 0.5116  6s
+s2 step 350 tok 75.924 act 0.4994  8s
+s2 step 400 tok 72.017 act 0.4972  9s
+s2 step 450 tok 68.698 act 0.4900  10s
+s2 step 500 tok 68.059 act 0.4840  11s
+EVAL2[val] {"next_chunk_l1": 0.3354, "rollout_l1": 0.3248, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7321, "rollout_l1": 0.7487, "n_rollouts": 737}
+s2 step 550 tok 64.716 act 0.5206  14s
+s2 step 600 tok 62.396 act 0.5162  15s
+s2 step 650 tok 63.289 act 0.5107  16s
+s2 step 700 tok 61.732 act 0.5088  17s
+s2 step 750 tok 60.670 act 0.5033  18s
+s2 step 800 tok 59.278 act 0.5017  19s
+s2 step 850 tok 57.419 act 0.4980  20s
+s2 step 900 tok 56.783 act 0.4974  21s
+s2 step 950 tok 56.881 act 0.4959  22s
+s2 step 1000 tok 56.740 act 0.4931  23s
+EVAL2[val] {"next_chunk_l1": 0.3327, "rollout_l1": 0.3221, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7693, "rollout_l1": 0.7851, "n_rollouts": 737}
+s2 step 1050 tok 54.303 act 0.4843  26s
+s2 step 1100 tok 55.813 act 0.4982  27s
+s2 step 1150 tok 55.500 act 0.4950  28s
+s2 step 1200 tok 52.818 act 0.4892  29s
+s2 step 1250 tok 53.432 act 0.4930  30s
+s2 step 1300 tok 52.870 act 0.4874  31s
+s2 step 1350 tok 52.873 act 0.4901  32s
+s2 step 1400 tok 53.935 act 0.4863  33s
+s2 step 1450 tok 51.130 act 0.4876  34s
+s2 step 1500 tok 53.050 act 0.4954  35s
+EVAL2[val] {"next_chunk_l1": 0.3317, "rollout_l1": 0.3201, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7798, "rollout_l1": 0.7962, "n_rollouts": 737}
+DONE run
+=== ft2 s2 turns p01 ===
+loaded 1693 episodes in 76s
+1183 train, 131 val, 379 held-out; CUTS=turns_dino SEG_LEN=10 PROM=0.1 W=(5,) seed 2: chunks/episode median 5, length p10/med/p90 13/25/52
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_turns_p01_s2/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 363.202 act 0.7703  1s
+s2 step 100 tok 184.964 act 0.5974  2s
+s2 step 150 tok 148.608 act 0.5428  4s
+s2 step 200 tok 133.027 act 0.5235  5s
+s2 step 250 tok 123.062 act 0.5211  6s
+s2 step 300 tok 116.880 act 0.5135  8s
+s2 step 350 tok 112.277 act 0.4961  9s
+s2 step 400 tok 106.737 act 0.4900  10s
+s2 step 450 tok 103.009 act 0.4780  11s
+s2 step 500 tok 101.336 act 0.4830  12s
+EVAL2[val] {"next_chunk_l1": 0.3321, "rollout_l1": 0.3381, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7553, "rollout_l1": 0.7909, "n_rollouts": 942}
+s2 step 550 tok 98.141 act 0.5174  17s
+s2 step 600 tok 96.025 act 0.5063  18s
+s2 step 650 tok 92.361 act 0.5103  20s
+s2 step 700 tok 91.426 act 0.4976  21s
+s2 step 750 tok 92.031 act 0.5103  22s
+s2 step 800 tok 89.776 act 0.4893  23s
+s2 step 850 tok 88.894 act 0.4940  24s
+s2 step 900 tok 86.921 act 0.4975  26s
+s2 step 950 tok 86.388 act 0.4895  27s
+s2 step 1000 tok 84.436 act 0.4910  28s
+EVAL2[val] {"next_chunk_l1": 0.3323, "rollout_l1": 0.3411, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7689, "rollout_l1": 0.8023, "n_rollouts": 942}
+s2 step 1050 tok 84.421 act 0.4901  33s
+s2 step 1100 tok 82.463 act 0.4948  34s
+s2 step 1150 tok 83.097 act 0.4864  35s
+s2 step 1200 tok 82.534 act 0.4843  36s
+s2 step 1250 tok 80.994 act 0.4911  38s
+s2 step 1300 tok 81.226 act 0.4921  39s
+s2 step 1350 tok 80.507 act 0.4909  40s
+s2 step 1400 tok 79.890 act 0.4883  41s
+s2 step 1450 tok 79.667 act 0.4907  43s
+s2 step 1500 tok 79.175 act 0.4871  44s
+EVAL2[val] {"next_chunk_l1": 0.3297, "rollout_l1": 0.3377, "n_rollouts": 365}
+EVAL2[held-out] {"next_chunk_l1": 0.7808, "rollout_l1": 0.8158, "n_rollouts": 942}
+DONE run
+=== ft2 s2 fixed 25 ===
+loaded 1693 episodes in 41s
+1183 train, 131 val, 379 held-out; CUTS=fixed SEG_LEN=25 PROM=0.1 W=(5,) seed 2: chunks/episode median 6, length p10/med/p90 18/25/25
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_fixed25_s2/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 295.624 act 0.8065  1s
+s2 step 100 tok 121.061 act 0.6119  2s
+s2 step 150 tok 87.374 act 0.5494  4s
+s2 step 200 tok 74.803 act 0.5276  5s
+s2 step 250 tok 68.751 act 0.5233  6s
+s2 step 300 tok 64.135 act 0.5157  8s
+s2 step 350 tok 59.719 act 0.4961  9s
+s2 step 400 tok 56.431 act 0.4890  10s
+s2 step 450 tok 53.456 act 0.4782  11s
+s2 step 500 tok 52.724 act 0.4847  12s
+EVAL2[val] {"next_chunk_l1": 0.3319, "rollout_l1": 0.328, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7423, "rollout_l1": 0.759, "n_rollouts": 1131}
+s2 step 550 tok 51.670 act 0.5193  19s
+s2 step 600 tok 48.903 act 0.5072  20s
+s2 step 650 tok 48.413 act 0.5099  21s
+s2 step 700 tok 47.206 act 0.4992  22s
+s2 step 750 tok 46.639 act 0.5114  24s
+s2 step 800 tok 44.691 act 0.4898  25s
+s2 step 850 tok 44.290 act 0.4929  26s
+s2 step 900 tok 44.100 act 0.4968  27s
+s2 step 950 tok 43.017 act 0.4898  29s
+s2 step 1000 tok 42.993 act 0.4908  30s
+EVAL2[val] {"next_chunk_l1": 0.3279, "rollout_l1": 0.3254, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7611, "rollout_l1": 0.7754, "n_rollouts": 1131}
+s2 step 1050 tok 42.467 act 0.4887  36s
+s2 step 1100 tok 42.178 act 0.4939  37s
+s2 step 1150 tok 41.665 act 0.4868  39s
+s2 step 1200 tok 40.640 act 0.4830  40s
+s2 step 1250 tok 41.015 act 0.4908  41s
+s2 step 1300 tok 41.323 act 0.4908  43s
+s2 step 1350 tok 41.015 act 0.4910  44s
+s2 step 1400 tok 40.417 act 0.4875  45s
+s2 step 1450 tok 40.275 act 0.4889  46s
+s2 step 1500 tok 40.126 act 0.4852  47s
+EVAL2[val] {"next_chunk_l1": 0.3253, "rollout_l1": 0.3225, "n_rollouts": 476}
+EVAL2[held-out] {"next_chunk_l1": 0.7682, "rollout_l1": 0.7816, "n_rollouts": 1131}
+DONE run
+=== ft2 s2 turns p015 ===
+loaded 1693 episodes in 76s
+1183 train, 131 val, 379 held-out; CUTS=turns_dino SEG_LEN=10 PROM=0.15 W=(5,) seed 2: chunks/episode median 4, length p10/med/p90 14/37/69
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_turns_p015_s2/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 390.956 act 0.7720  1s
+s2 step 100 tok 195.711 act 0.5983  2s
+s2 step 150 tok 158.424 act 0.5427  3s
+s2 step 200 tok 137.956 act 0.5255  4s
+s2 step 250 tok 129.272 act 0.5210  6s
+s2 step 300 tok 121.072 act 0.5132  7s
+s2 step 350 tok 113.436 act 0.4957  8s
+s2 step 400 tok 109.501 act 0.4916  9s
+s2 step 450 tok 105.578 act 0.4784  10s
+s2 step 500 tok 103.096 act 0.4846  11s
+EVAL2[val] {"next_chunk_l1": 0.3347, "rollout_l1": 0.344, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7493, "rollout_l1": 0.8118, "n_rollouts": 614}
+s2 step 550 tok 100.443 act 0.5159  14s
+s2 step 600 tok 97.476 act 0.5063  15s
+s2 step 650 tok 93.502 act 0.5080  16s
+s2 step 700 tok 94.350 act 0.4966  17s
+s2 step 750 tok 93.318 act 0.5089  19s
+s2 step 800 tok 90.700 act 0.4878  20s
+s2 step 850 tok 89.790 act 0.4934  21s
+s2 step 900 tok 87.558 act 0.4952  22s
+s2 step 950 tok 87.141 act 0.4895  23s
+s2 step 1000 tok 85.526 act 0.4901  24s
+EVAL2[val] {"next_chunk_l1": 0.3324, "rollout_l1": 0.3429, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7528, "rollout_l1": 0.8166, "n_rollouts": 614}
+s2 step 1050 tok 84.698 act 0.4892  27s
+s2 step 1100 tok 82.314 act 0.4941  29s
+s2 step 1150 tok 83.927 act 0.4849  30s
+s2 step 1200 tok 82.157 act 0.4833  31s
+s2 step 1250 tok 82.499 act 0.4899  32s
+s2 step 1300 tok 80.397 act 0.4903  33s
+s2 step 1350 tok 81.363 act 0.4898  34s
+s2 step 1400 tok 81.187 act 0.4876  35s
+s2 step 1450 tok 78.839 act 0.4887  36s
+s2 step 1500 tok 78.822 act 0.4862  37s
+EVAL2[val] {"next_chunk_l1": 0.3302, "rollout_l1": 0.3403, "n_rollouts": 243}
+EVAL2[held-out] {"next_chunk_l1": 0.7575, "rollout_l1": 0.8234, "n_rollouts": 614}
+DONE run
+=== ft2 s2 fixed 37 ===
+loaded 1693 episodes in 41s
+1183 train, 131 val, 379 held-out; CUTS=fixed SEG_LEN=37 PROM=0.1 W=(5,) seed 2: chunks/episode median 4, length p10/med/p90 19/37/37
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_fixed37_s2/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 344.138 act 0.7776  1s
+s2 step 100 tok 150.035 act 0.6119  2s
+s2 step 150 tok 110.779 act 0.5475  3s
+s2 step 200 tok 95.666 act 0.5263  4s
+s2 step 250 tok 88.849 act 0.5218  5s
+s2 step 300 tok 83.720 act 0.5149  6s
+s2 step 350 tok 77.913 act 0.4941  8s
+s2 step 400 tok 73.752 act 0.4884  9s
+s2 step 450 tok 71.037 act 0.4763  10s
+s2 step 500 tok 70.262 act 0.4828  11s
+EVAL2[val] {"next_chunk_l1": 0.3357, "rollout_l1": 0.3236, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7614, "rollout_l1": 0.7854, "n_rollouts": 737}
+s2 step 550 tok 69.201 act 0.5180  14s
+s2 step 600 tok 65.273 act 0.5062  15s
+s2 step 650 tok 63.628 act 0.5088  16s
+s2 step 700 tok 62.674 act 0.4968  17s
+s2 step 750 tok 62.546 act 0.5070  18s
+s2 step 800 tok 59.519 act 0.4870  19s
+s2 step 850 tok 59.337 act 0.4921  20s
+s2 step 900 tok 58.706 act 0.4940  21s
+s2 step 950 tok 57.607 act 0.4881  23s
+s2 step 1000 tok 57.499 act 0.4879  24s
+EVAL2[val] {"next_chunk_l1": 0.3329, "rollout_l1": 0.3231, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7493, "rollout_l1": 0.7722, "n_rollouts": 737}
+s2 step 1050 tok 57.210 act 0.4873  27s
+s2 step 1100 tok 56.475 act 0.4942  28s
+s2 step 1150 tok 56.072 act 0.4841  29s
+s2 step 1200 tok 54.854 act 0.4819  30s
+s2 step 1250 tok 55.319 act 0.4884  31s
+s2 step 1300 tok 56.180 act 0.4898  32s
+s2 step 1350 tok 54.853 act 0.4885  33s
+s2 step 1400 tok 54.833 act 0.4838  34s
+s2 step 1450 tok 53.975 act 0.4869  35s
+s2 step 1500 tok 53.779 act 0.4843  36s
+EVAL2[val] {"next_chunk_l1": 0.3305, "rollout_l1": 0.3204, "n_rollouts": 292}
+EVAL2[held-out] {"next_chunk_l1": 0.7447, "rollout_l1": 0.7671, "n_rollouts": 737}
+DONE run
+=== ft2 s0 fixed 10 ===
+loaded 1693 episodes in 41s
+1183 train, 131 val, 379 held-out; CUTS=fixed SEG_LEN=10 PROM=0.1 W=(5,) seed 0: chunks/episode median 14, length p10/med/p90 10/10/10
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+stage-1 params 6.8M
+stage 1 skipped: loading /workspace/aktok/tokenizer4/tok5_fixed10_s0/model.pt
+stage 1 done; best val step 1500
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+s2 step 50 tok 149.711 act 0.7578  2s
+s2 step 100 tok 45.356 act 0.5709  4s
+s2 step 150 tok 29.287 act 0.5167  6s
+s2 step 200 tok 24.626 act 0.5126  7s
+s2 step 250 tok 21.510 act 0.4861  9s
+s2 step 300 tok 20.342 act 0.4825  11s
+s2 step 350 tok 19.268 act 0.4877  13s
+s2 step 400 tok 18.408 act 0.4781  15s
+s2 step 450 tok 17.189 act 0.4659  17s
+s2 step 500 tok 16.887 act 0.4670  19s
+EVAL2[val] {"next_chunk_l1": 0.3092, "rollout_l1": 0.319, "n_rollouts": 1296}
+EVAL2[held-out] {"next_chunk_l1": 0.7497, "rollout_l1": 0.7946, "n_rollouts": 2912}
+s2 step 550 tok 16.190 act 0.5036  38s
+s2 step 600 tok 15.414 act 0.4875  40s
+s2 step 650 tok 15.347 act 0.4853  42s
+s2 step 700 tok 14.885 act 0.4834  44s
+s2 step 750 tok 14.746 act 0.4828  46s
+s2 step 800 tok 14.443 act 0.4742  48s
+s2 step 850 tok 14.163 act 0.4816  50s
+s2 step 900 tok 13.874 act 0.4697  52s
+s2 step 950 tok 13.861 act 0.4760  54s
+s2 step 1000 tok 13.610 act 0.4757  56s
+EVAL2[val] {"next_chunk_l1": 0.3035, "rollout_l1": 0.3145, "n_rollouts": 1296}
+EVAL2[held-out] {"next_chunk_l1": 0.7555, "rollout_l1": 0.799, "n_rollouts": 2912}
+s2 step 1050 tok 13.314 act 0.4698  75s
+s2 step 1100 tok 13.421 act 0.4690  78s
+s2 step 1150 tok 13.186 act 0.4697  79s
+s2 step 1200 tok 13.230 act 0.4727  81s
+s2 step 1250 tok 13.064 act 0.4705  83s
+s2 step 1300 tok 13.101 act 0.4693  85s
+s2 step 1350 tok 12.949 act 0.4677  87s
+s2 step 1400 tok 12.803 act 0.4661  89s
+s2 step 1450 tok 13.137 act 0.4756  91s
+s2 step 1500 tok 13.020 act 0.4735  93s
+EVAL2[val] {"next_chunk_l1": 0.3014, "rollout_l1": 0.3118, "n_rollouts": 1296}
+EVAL2[held-out] {"next_chunk_l1": 0.7544, "rollout_l1": 0.7983, "n_rollouts": 2912}
+DONE run
+DONE chain ft2
