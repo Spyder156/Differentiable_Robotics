@@ -1,0 +1,56 @@
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+transformers 5.27.1
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+demos [(0, 214), (18, 276), (22, 263), (33, 259), (58, 253), (85, 292), (88, 269), (105, 237), (107, 237), (114, 266)]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 5353.22it/s]
+loaded dinov2_b14_224 (1s)
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 4652.78it/s]
+loaded dinov2_b14_448 (0s)
+Loading weights:   0%|          | 0/224 [00:00<?, ?it/s]Loading weights: 100%|██████████| 224/224 [00:00<00:00, 3808.43it/s]
+loaded dinov2_reg_b14_224 (0s)
+SKIP dinov3_b16_224: OSError: You are trying to access a gated repo.
+Make sure to have access to it at https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m.
+401 Client Error. (Req
+loaded dinov3_b16_224_timm (6s)
+loaded dinov3_l16_224_timm (7s)
+[transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+[transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]Loading weights:  98%|█████████▊| 398/408 [00:00<00:00, 3964.44it/s]Loading weights: 100%|██████████| 408/408 [00:00<00:00, 4017.89it/s]
+loaded siglip2_b16_224 (1s)
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 22470.19it/s]
+loaded clip_b16_224 (1s)
+Loading weights:   0%|          | 0/342 [00:00<?, ?it/s]Loading weights: 100%|██████████| 342/342 [00:00<00:00, 25413.72it/s]
+[transformers] [1mConvNextModel LOAD REPORT[0m from: facebook/convnext-base-224-22k
+Key               | Status     |  | 
+------------------+------------+--+-
+classifier.bias   | UNEXPECTED |  | 
+classifier.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+loaded convnext_b_224 (1s)
+Loading weights:   0%|          | 0/318 [00:00<?, ?it/s]Loading weights: 100%|██████████| 318/318 [00:00<00:00, 4317.46it/s]
+[transformers] [1mResNetModel LOAD REPORT[0m from: microsoft/resnet-50
+Key                 | Status     |  | 
+--------------------+------------+--+-
+classifier.1.bias   | UNEXPECTED |  | 
+classifier.1.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+loaded resnet50_224 (0s)
+Loading weights:   0%|          | 0/587 [00:00<?, ?it/s]Loading weights:  73%|███████▎  | 426/587 [00:00<00:00, 4254.72it/s]Loading weights: 100%|██████████| 587/587 [00:00<00:00, 4140.36it/s]
+loaded vjepa2_vitl_256
+dinov2_b14_224       D=  768  same 0.0e+00  shift1/next 1.04  shift2/next 1.42  ang(shift,next) 77  bend_g1 104  floor 0.48   7s
+dinov2_b14_448       D=  768  same 0.0e+00  shift1/next 0.79  shift2/next 1.23  ang(shift,next) 81  bend_g1 107  floor 0.50   22s
+dinov2_reg_b14_224   D=  768  same 0.0e+00  shift1/next 1.10  shift2/next 1.57  ang(shift,next) 78  bend_g1 103  floor 0.45   6s
+dinov3_b16_224_timm  D=  768  same 0.0e+00  shift1/next 1.32  shift2/next 1.83  ang(shift,next) 80  bend_g1 103  floor 0.48   6s
+dinov3_l16_224_timm  D= 1024  same 0.0e+00  shift1/next 1.21  shift2/next 1.73  ang(shift,next) 79  bend_g1 105  floor 0.51   10s
+siglip2_b16_224      D=  768  same 0.0e+00  shift1/next 2.29  shift2/next 2.79  ang(shift,next) 83  bend_g1 108  floor 0.54   6s
+clip_b16_224         D=  512  same 0.0e+00  shift1/next 2.30  shift2/next 2.69  ang(shift,next) 82  bend_g1 105  floor 0.50   6s
+convnext_b_224       D= 1024  same 0.0e+00  shift1/next 1.03  shift2/next 1.55  ang(shift,next) 81  bend_g1 101  floor 0.48   44s
+resnet50_224         D= 2048  same 0.0e+00  shift1/next 1.31  shift2/next 1.66  ang(shift,next) 78  bend_g1 105  floor 0.52   6s
+vjepa2 (2-frame slots) D=1024  shift1/next 0.29  shift2/next 0.31  ang 86  bend 116  floor 0.88   12s
+pixels_256           shift1/next 1.20  shift2/next 1.75  ang 81  bend_g1 93  floor 0.26
+pixels_32            shift1/next 0.96  shift2/next 1.89  ang 95  bend_g1 41  floor 0.13
+DONE
