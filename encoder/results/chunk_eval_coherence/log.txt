@@ -1,0 +1,20 @@
+episodes 379
+frozen cls+grid, smoothed σ4 c*=0.97  chunks    50  len p10/med/p90    3/   5/   8  len with/without event 5.0/5.0  repeat 0.84  hit 0.99/0.82
+frozen cls+grid, smoothed σ4 c*=0.95  chunks    43  len p10/med/p90    4/   6/   9  len with/without event 6.0/6.0  repeat 0.85  hit 0.97/0.79
+frozen cls+grid, smoothed σ4 c*=0.9   chunks    33  len p10/med/p90    5/   8/  12  len with/without event 8.0/8.0  repeat 0.82  hit 0.92/0.68
+frozen cls+grid, smoothed σ4 c*=0.85  chunks    26  len p10/med/p90    7/  10/  14  len with/without event 11.0/10.0  repeat 0.82  hit 0.84/0.59
+frozen cls, smoothed σ4      c*=0.97  chunks    58  len p10/med/p90    3/   4/   7  len with/without event 4.0/4.0  repeat 0.83  hit 0.99/0.89
+frozen cls, smoothed σ4      c*=0.95  chunks    50  len p10/med/p90    3/   5/   8  len with/without event 5.0/5.0  repeat 0.83  hit 0.99/0.84
+frozen cls, smoothed σ4      c*=0.9   chunks    37  len p10/med/p90    4/   7/  10  len with/without event 7.0/7.0  repeat 0.83  hit 0.95/0.73
+frozen cls, smoothed σ4      c*=0.85  chunks    29  len p10/med/p90    6/   9/  13  len with/without event 10.0/9.0  repeat 0.84  hit 0.87/0.64
+Inertia v1b, raw             c*=0.97  chunks    24  len p10/med/p90    3/   5/  24  len with/without event 9.0/5.0  repeat 1.28  hit 0.79/0.57
+Inertia v1b, raw             c*=0.95  chunks    22  len p10/med/p90    3/   6/  27  len with/without event 12.0/6.0  repeat 1.33  hit 0.76/0.53
+Inertia v1b, raw             c*=0.9   chunks    18  len p10/med/p90    3/   9/  32  len with/without event 18.0/8.0  repeat 1.38  hit 0.69/0.47
+Inertia v1b, raw             c*=0.85  chunks    14  len p10/med/p90    3/  13/  40  len with/without event 25.0/10.0  repeat 1.44  hit 0.63/0.39
+Inertia v1b, smoothed σ2     c*=0.97  chunks    16  len p10/med/p90    4/  11/  28  len with/without event 18.0/10.0  repeat 0.98  hit 0.65/0.46
+Inertia v1b, smoothed σ2     c*=0.95  chunks    14  len p10/med/p90    5/  13/  31  len with/without event 20.0/12.0  repeat 0.99  hit 0.62/0.41
+Inertia v1b, smoothed σ2     c*=0.9   chunks    11  len p10/med/p90    8/  18/  40  len with/without event 25.0/17.0  repeat 1.02  hit 0.55/0.32
+Inertia v1b, smoothed σ2     c*=0.85  chunks    10  len p10/med/p90   10/  23/  48  len with/without event 29.0/20.0  repeat 1.02  hit 0.51/0.27
+saved /workspace/aktok/chunk_eval/demo_0000_frozen_clsgrid_smoothed_s4.rrd
+saved /workspace/aktok/chunk_eval/demo_0000_Inertia_v1b_raw.rrd
+DONE chunk_eval
