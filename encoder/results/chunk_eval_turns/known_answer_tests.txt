@@ -1,0 +1,21 @@
+A. three straight motions (18/10/19 steps) with gradual bends, noisy positions: expect cuts near 18 and 28
+  noise 0.00 bend 0: cuts [0, 18, 28, 48]  OK
+  noise 0.00 bend 3: cuts [0, 18, 28, 48]  OK
+  noise 0.00 bend 6: cuts [0, 18, 28, 48]  OK
+  noise 0.02 bend 0: cuts [0, 18, 28, 48]  OK
+  noise 0.02 bend 3: cuts [0, 19, 28, 48]  OK
+  noise 0.02 bend 6: cuts [0, 18, 27, 48]  OK
+  noise 0.05 bend 0: cuts [0, 18, 28, 48]  OK
+  noise 0.05 bend 3: cuts [0, 18, 29, 48]  OK
+  noise 0.05 bend 6: cuts [0, 18, 27, 48]  OK
+  noise 0.10 bend 0: cuts [0, 18, 28, 48]  OK
+  noise 0.10 bend 3: cuts [0, 17, 29, 48]  OK
+  noise 0.10 bend 6: cuts [0, 19, 29, 48]  OK
+B. uniform 90-degree arc over 40 steps (no concentrated turn): expect NO cut
+  cuts [0, 41]  OK
+  noisy arc cuts [0, 41]  OK
+C. stop and go: 20 steps, 8-frame pause, 20 steps same direction: expect cuts at the pause (20 and ~28)
+  cuts [0, 20, 28, 49]  OK
+D. speed change without turn: 20 steps at pace 0.2 then 20 steps at pace 0.6, same direction
+  cuts [0, 20, 41]  (r at the change = 0.5: a pace change counts as a mild boundary; cut only if prominent)
+ALL PASS
