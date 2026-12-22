@@ -10,7 +10,7 @@ sys.path.insert(0, "/workspace/encoder"); sys.path.insert(0, os.path.dirname(os.
 from PIL import Image
 from transformers import Dinov2Model
 from sim_client import Sim
-ROOT = os.environ.get("AKTOK_ROOT", "/workspace/aktok"); RUN = os.environ["RUN"]; RD = os.path.join(ROOT, "tokenizer5", RUN); log = json.load(open(os.path.join(RD, "log.json"))); cfg = log["cfg"]
+ROOT = os.environ.get("AKTOK_ROOT", "/workspace/aktok"); RUN = os.environ["RUN"]; RD = next(d for d in [os.path.join(ROOT, "tokenizer5", RUN), os.path.join(ROOT, "tokenizer6", RUN)] if os.path.exists(os.path.join(d, "log.json"))); log = json.load(open(os.path.join(RD, "log.json"))); cfg = log["cfg"]
 for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg["decoder"]), ("DEC_LAYERS", cfg["dec_layers"]), ("ALPHA", cfg["alpha"]), ("RUN", RUN), ("USE_LANG", cfg.get("lang", 0)), ("TASK_EMB", cfg.get("task_emb", 1))]: os.environ[k] = str(v)
 import tokenizer_train5 as T5
 dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
@@ -23,7 +23,7 @@ def words_for(task): return {} if TEXT is None else dict(words=torch.from_numpy(
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
 surf = T5.Surface().to(dev).eval(); dec = (T5.DestDecoder() if cfg["decoder"] == "dest" else T5.SlotDecoder()).to(dev).eval(); pol = T5.Policy(D + 1 if (cfg["decoder"] != "dest" or cfg.get("len_head")) else D).to(dev).eval()
 ck = torch.load(os.path.join(RD, "policy.pt"), map_location=dev); pol.load_state_dict(ck["pol"], strict=False); dec.load_state_dict(ck["dec"])   # strict=False: policies trained before POLICY=refine have no "partial" parameter (unused when REFINE=0)
-surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"])
+surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"], strict=False)   # runs trained before the language mixer have no txt layers (unused when lang=0)
 dino = Dinov2Model.from_pretrained("facebook/dinov2-base").eval().to(dev); MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
 @torch.no_grad()
 def features(img256):   # (256,256,3) uint8 dataset orientation -> (13056,) float, exactly the training features
