@@ -38,7 +38,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <div class="wrap">
   <h1>Motion tokens from a time-differentiable image embedding</h1>
-  <p class="authors">Raghav Suryan · method and results note, 22 December 2026 · code: github.com/Spyder156/Differentiable_Robotics</p>
+  <p class="authors">Raghav Suryan · method and results note, 22 December 2026 (updated evening) · code: github.com/Spyder156/Differentiable_Robotics</p>
 
   <div class="abstract">
     <div class="t">Abstract</div>
@@ -146,6 +146,19 @@ move ends when  |ẑ_end − z_t| &lt; 0.25 |Δ̂|   or   the move has run 1.3 �
   <tr><td>our full stack (language, one camera, 5.5M parameters)</td><td class="n">0.46</td><td class="n">0.73</td><td class="n">0.49</td><td class="n">0.561</td></tr></table></div>
   <p>Two findings on the way: LeRobot's own LIBERO environment aborts in its renderer after ~50 steps, so pi0.5 is driven through our harness; and the `lerobot/pi05_libero` checkpoint ships without normalisation statistics and drifts to 0% in closed loop although it reproduces demo actions on dataset frames; the statistics-complete fine-tune is the baseline. A second hybrid with the head rebuilt on that backbone scored 0.76 on Spatial; a history-aware planner over past moves scored 0.51 on Goal; neither changes the picture. Twenty recorded hybrid episodes (both cameras, manifold with destinations, hand path, move strip) are in the repository as Rerun files.</p>
 
+  <h3>3.6 Cuts on the mixed surface, chosen by the end loss (v6, 22 December)</h3>
+  <p>The one hand-set choice (cuts on the encoder output) removed: mixer, decoder and policy trained jointly from step 0; cut positions from the same turn rule applied to the mixer's own output z_t, read from a slow copy of the mixer (EMA 0.99) with no gradient through the discrete cuts; no geometric loss on the mixer; per-frame losses (decode from true destinations, decode from predicted destinations, policy regression on stop-gradient targets); v6b adds a 3-move token-autoregressive rollout term (the policy's own predictions replace the true tokens in its history). Fixed-chunk baselines under the identical joint training. Language-conditioned, 300 episodes each.</p>
+  <div class="tbl"><table><tr><th>controller</th><th class="n">offline val L1 (pred. dest.)</th><th class="n">moves / episode (median length)</th><th class="n">closed loop</th></tr>
+  <tr><td>fixed 25, joint training</td><td class="n">0.331</td><td class="n">6 (25)</td><td class="n">0.603</td></tr>
+  <tr><td>fixed 10, joint training</td><td class="n">0.331</td><td class="n">14 (10)</td><td class="n">0.557</td></tr>
+  <tr><td>fixed 10, joint training + rollout term (v6b)</td><td class="n">–</td><td class="n">14 (10)</td><td class="n"><b>0.670</b></td></tr>
+  <tr><td>cuts on the mixed surface, prominence 0.10</td><td class="n">0.409</td><td class="n">12 (9)</td><td class="n">0.067</td></tr>
+  <tr><td>cuts on the mixed surface, prominence 0.05</td><td class="n">0.396</td><td class="n">13 (10)</td><td class="n">0.040</td></tr>
+  <tr><td>cuts on the mixed surface, prominence 0.05 + rollout term (v6b)</td><td class="n">–</td><td class="n">15 (8)</td><td class="n">0.023</td></tr>
+  <tr><td>same policies switched on a clock at test time (diagnostic)</td><td class="n">–</td><td class="n">–</td><td class="n">0.030 / 0.127</td></tr></table></div>
+  <p>What the mixed surface became (validation episodes, `encoder/diag_v6.py`): not jittery (23° turn per frame, the same as the mixers that never had cuts read from them), but with about twice as many prominent turns as the smoothed encoder output (11–15 per episode against 4–6), 26–47% of them near the encoder-output cuts; the rollout term moved them towards grasp and release (gripper-flip hit 0.84 vs 0.66 random) without reducing their number. Switching on a clock at test time recovers almost nothing, so the switching rule is not the cause: the tokens the imitation loss picks are unusable (the policy predicts them worse offline, 0.40 vs 0.33). The rollout term itself is kept: it lifts the fixed-10 controller from 0.557 to 0.670, the best our own stack has scored.</p>
+  <p>Reading: there is no shortcut being exploited. Nothing in the pipeline makes the mixed surface smooth at the time scale of a motion; attention changes its output whenever the content it attends to changes, and the cut rule reads those changes as turns. The requirement in the design, "mix with smooth output", is not enforced anywhere yet.</p>
+
   <h2>4. What the evidence supports</h2>
   <ul>
     <li><b>Frozen image features are not differentiable in time</b>, across encoders; an image-only objective makes them so, with a measurable collapse towards arm pose as the price.</li>
@@ -157,7 +170,7 @@ move ends when  |ẑ_end − z_t| &lt; 0.25 |Δ̂|   or   the move has run 1.3 �
   <h2>5. Limitations and the next version</h2>
   <ul>
     <li>Closed-loop numbers are 10 init states per task and one seed for the leader comparison; the standard protocol is 50. The hybrid trains the head on the backbone's features without touching the backbone; a joint fine-tune on the baseline's recipe is the decisive experiment.</li>
-    <li>The cuts are taken on the encoder output before training. That is a hand-set choice and the reason the chunking cannot adapt to the task. Next version: cuts computed on the mixer's output (from a slowly moving copy of the mixer, with a stop-gradient through the discrete cut positions, the rule unchanged and parameter-free), with the mixer, decoder and policy trained jointly through a per-frame rollout loss, and no geometric prior on the mixer. The chunking is then whatever the end loss prefers, the way attention placement is learned in language models, and the memorisation shortcut that flattened the surface under a reconstruction-only loss no longer pays.</li>
+    <li>Cuts on the mixed surface (section 3.6) fail as long as nothing makes that surface smooth at the motion time scale. Two ways to guarantee it without a prior about motion or pixels: a penalty on the second difference of z_t (a weight to tune), or a mixer that predicts the velocity of the surface rather than the surface, z_t = z_{t−1} + v_t with v_t bounded, so the surface cannot kink by construction and where it turns is decided entirely by the end loss through v. Cuts then come from the live mixer with a stop-gradient; mixer, decoder and policy stay jointly trained with the rollout term. The first measurement is moves per episode and where the cuts fall, before any closed loop. Not built yet.</li>
     <li>Inertia's collapse towards arm pose is unresolved; the hybrid's executor runs on smoothed frozen DINO, not on Inertia.</li>
   </ul>
   <div class="note">All numbers are from the repository's result files (`sim/results/`, `encoder/results/`); the full chronology, including dead ends, is in `OVERNIGHT_REPORT.md`. Figures are live animations of the mechanism on a synthetic episode. Frame rate note: the dataset metadata says 10 fps, but demo actions replay 1:1 at the simulator's 20 Hz control step, so one frame is one 20 Hz step throughout.</div>
