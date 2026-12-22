@@ -57,6 +57,20 @@
    "n": 10,
    "success": 0.0,
    "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 8,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 9,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
   }
  ]
 }

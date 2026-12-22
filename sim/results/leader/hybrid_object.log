@@ -1,0 +1,137 @@
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 8886.83it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:lerobot.configs.policies:Device 'mps' is not available. Switching to 'cuda'.
+WARNING:root:Vision embedding key might need handling: paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.bias
+WARNING:root:Vision embedding key might need handling: paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.weight
+The PI05 model is a direct port of the OpenPI implementation. 
+This implementation follows the original OpenPI structure for compatibility. 
+Original implementation: https://github.com/Physical-Intelligence/openpi
+Loading model from: lerobot/pi05_libero
+✓ Loaded state dict from model.safetensors
+Remapped 812 state dict keys
+All keys loaded successfully!
+[object task 0] 'pick up the alphabet soup and place it in the basket' -> dataset task 24
+[object task 0 init 0] SUCCESS steps 121 chunks 5 mean len 24.2  (56s)
+[object task 0 init 1] SUCCESS steps 129 chunks 5 mean len 25.8  (113s)
+[object task 0 init 2] SUCCESS steps 138 chunks 6 mean len 23.0  (166s)
+[object task 0 init 3] SUCCESS steps 138 chunks 6 mean len 23.0  (212s)
+[object task 0 init 4] SUCCESS steps 140 chunks 6 mean len 23.3  (260s)
+[object task 0 init 5] SUCCESS steps 143 chunks 6 mean len 23.8  (310s)
+[object task 0 init 6] SUCCESS steps 129 chunks 5 mean len 25.8  (354s)
+[object task 0 init 7] SUCCESS steps 138 chunks 6 mean len 23.0  (402s)
+[object task 0 init 8] fail steps 280 chunks 17 mean len 15.4  (492s)
+[object task 0 init 9] SUCCESS steps 147 chunks 5 mean len 29.4  (546s)
+== object task 0: success 9/10
+[object task 1] 'pick up the cream cheese and place it in the basket' -> dataset task 22
+[object task 1 init 0] SUCCESS steps 121 chunks 6 mean len 20.2  (592s)
+[object task 1 init 1] SUCCESS steps 129 chunks 7 mean len 18.4  (642s)
+[object task 1 init 2] SUCCESS steps 119 chunks 7 mean len 17.0  (683s)
+[object task 1 init 3] SUCCESS steps 117 chunks 7 mean len 16.7  (726s)
+[object task 1 init 4] SUCCESS steps 130 chunks 6 mean len 21.7  (767s)
+[object task 1 init 5] SUCCESS steps 125 chunks 6 mean len 20.8  (812s)
+[object task 1 init 6] SUCCESS steps 130 chunks 7 mean len 18.6  (859s)
+[object task 1 init 7] SUCCESS steps 128 chunks 6 mean len 21.3  (904s)
+[object task 1 init 8] SUCCESS steps 124 chunks 6 mean len 20.7  (950s)
+[object task 1 init 9] SUCCESS steps 131 chunks 7 mean len 18.7  (997s)
+== object task 1: success 10/10
+[object task 2] 'pick up the salad dressing and place it in the basket' -> dataset task 26
+[object task 2 init 0] fail steps 280 chunks 18 mean len 15.4  (1085s)
+[object task 2 init 1] SUCCESS steps 113 chunks 6 mean len 18.8  (1126s)
+[object task 2 init 2] SUCCESS steps 115 chunks 4 mean len 28.8  (1171s)
+[object task 2 init 3] fail steps 280 chunks 16 mean len 16.9  (1262s)
+[object task 2 init 4] SUCCESS steps 112 chunks 5 mean len 22.4  (1302s)
+[object task 2 init 5] SUCCESS steps 108 chunks 5 mean len 21.6  (1341s)
+[object task 2 init 6] SUCCESS steps 109 chunks 5 mean len 21.8  (1381s)
+[object task 2 init 7] SUCCESS steps 111 chunks 5 mean len 22.2  (1422s)
+[object task 2 init 8] SUCCESS steps 109 chunks 6 mean len 18.2  (1465s)
+[object task 2 init 9] SUCCESS steps 117 chunks 5 mean len 23.4  (1510s)
+== object task 2: success 8/10
+[object task 3] 'pick up the bbq sauce and place it in the basket' -> dataset task 23
+[object task 3 init 0] SUCCESS steps 120 chunks 4 mean len 30.0  (1553s)
+[object task 3 init 1] SUCCESS steps 121 chunks 6 mean len 20.2  (1597s)
+[object task 3 init 2] SUCCESS steps 117 chunks 6 mean len 19.5  (1639s)
+[object task 3 init 3] SUCCESS steps 117 chunks 6 mean len 19.5  (1682s)
+[object task 3 init 4] SUCCESS steps 114 chunks 5 mean len 22.8  (1718s)
+[object task 3 init 5] SUCCESS steps 126 chunks 5 mean len 25.2  (1762s)
+[object task 3 init 6] SUCCESS steps 119 chunks 5 mean len 23.8  (1805s)
+[object task 3 init 7] SUCCESS steps 114 chunks 5 mean len 22.8  (1844s)
+[object task 3 init 8] SUCCESS steps 116 chunks 5 mean len 23.2  (1883s)
+[object task 3 init 9] SUCCESS steps 119 chunks 5 mean len 23.8  (1923s)
+== object task 3: success 10/10
+[object task 4] 'pick up the ketchup and place it in the basket' -> dataset task 21
+[object task 4 init 0] SUCCESS steps 130 chunks 5 mean len 26.0  (1967s)
+[object task 4 init 1] SUCCESS steps 134 chunks 6 mean len 22.3  (2009s)
+[object task 4 init 2] SUCCESS steps 145 chunks 5 mean len 29.0  (2057s)
+[object task 4 init 3] SUCCESS steps 140 chunks 6 mean len 23.3  (2104s)
+[object task 4 init 4] SUCCESS steps 135 chunks 6 mean len 22.5  (2146s)
+[object task 4 init 5] SUCCESS steps 141 chunks 7 mean len 20.1  (2193s)
+[object task 4 init 6] SUCCESS steps 126 chunks 8 mean len 15.8  (2236s)
+[object task 4 init 7] SUCCESS steps 143 chunks 7 mean len 20.4  (2285s)
+[object task 4 init 8] SUCCESS steps 129 chunks 6 mean len 21.5  (2331s)
+[object task 4 init 9] SUCCESS steps 150 chunks 7 mean len 21.4  (2380s)
+== object task 4: success 10/10
+[object task 5] 'pick up the tomato sauce and place it in the basket' -> dataset task 28
+[object task 5 init 0] SUCCESS steps 162 chunks 9 mean len 18.0  (2446s)
+[object task 5 init 1] SUCCESS steps 212 chunks 14 mean len 15.1  (2525s)
+[object task 5 init 2] SUCCESS steps 171 chunks 9 mean len 19.0  (2585s)
+[object task 5 init 3] SUCCESS steps 124 chunks 7 mean len 17.7  (2633s)
+[object task 5 init 4] fail steps 280 chunks 18 mean len 15.3  (2731s)
+[object task 5 init 5] fail steps 280 chunks 17 mean len 16.1  (2828s)
+[object task 5 init 6] SUCCESS steps 134 chunks 8 mean len 16.8  (2877s)
+[object task 5 init 7] SUCCESS steps 166 chunks 8 mean len 20.8  (2937s)
+[object task 5 init 8] fail steps 280 chunks 16 mean len 17.0  (3027s)
+[object task 5 init 9] fail steps 280 chunks 20 mean len 13.9  (3127s)
+== object task 5: success 6/10
+[object task 6] 'pick up the butter and place it in the basket' -> dataset task 27
+[object task 6 init 0] SUCCESS steps 148 chunks 6 mean len 24.7  (3183s)
+[object task 6 init 1] SUCCESS steps 149 chunks 6 mean len 24.8  (3235s)
+[object task 6 init 2] SUCCESS steps 143 chunks 6 mean len 23.8  (3287s)
+[object task 6 init 3] SUCCESS steps 137 chunks 7 mean len 19.6  (3333s)
+[object task 6 init 4] SUCCESS steps 149 chunks 8 mean len 18.6  (3374s)
+[object task 6 init 5] SUCCESS steps 144 chunks 5 mean len 28.8  (3408s)
+[object task 6 init 6] SUCCESS steps 149 chunks 7 mean len 21.3  (3447s)
+[object task 6 init 7] SUCCESS steps 139 chunks 7 mean len 19.9  (3485s)
+[object task 6 init 8] SUCCESS steps 144 chunks 6 mean len 24.0  (3521s)
+[object task 6 init 9] SUCCESS steps 135 chunks 7 mean len 19.3  (3559s)
+== object task 6: success 10/10
+[object task 7] 'pick up the milk and place it in the basket' -> dataset task 25
+[object task 7 init 0] SUCCESS steps 120 chunks 5 mean len 24.0  (3593s)
+[object task 7 init 1] SUCCESS steps 120 chunks 6 mean len 20.0  (3625s)
+[object task 7 init 2] SUCCESS steps 129 chunks 6 mean len 21.5  (3660s)
+[object task 7 init 3] SUCCESS steps 120 chunks 5 mean len 24.0  (3692s)
+[object task 7 init 4] SUCCESS steps 123 chunks 6 mean len 20.5  (3724s)
+[object task 7 init 5] SUCCESS steps 122 chunks 5 mean len 24.4  (3755s)
+[object task 7 init 6] SUCCESS steps 135 chunks 4 mean len 33.8  (3793s)
+[object task 7 init 7] SUCCESS steps 121 chunks 5 mean len 24.2  (3824s)
+[object task 7 init 8] SUCCESS steps 122 chunks 6 mean len 20.3  (3855s)
+[object task 7 init 9] SUCCESS steps 123 chunks 5 mean len 24.6  (3889s)
+== object task 7: success 10/10
+[object task 8] 'pick up the chocolate pudding and place it in the basket' -> dataset task 29
+[object task 8 init 0] SUCCESS steps 137 chunks 6 mean len 22.8  (3926s)
+[object task 8 init 1] SUCCESS steps 150 chunks 7 mean len 21.4  (3964s)
+[object task 8 init 2] SUCCESS steps 138 chunks 6 mean len 23.0  (3999s)
+[object task 8 init 3] SUCCESS steps 141 chunks 6 mean len 23.5  (4033s)
+[object task 8 init 4] SUCCESS steps 136 chunks 6 mean len 22.7  (4068s)
+[object task 8 init 5] SUCCESS steps 140 chunks 7 mean len 20.0  (4103s)
+[object task 8 init 6] SUCCESS steps 135 chunks 6 mean len 22.5  (4139s)
+[object task 8 init 7] SUCCESS steps 136 chunks 6 mean len 22.7  (4175s)
+[object task 8 init 8] SUCCESS steps 139 chunks 6 mean len 23.2  (4213s)
+[object task 8 init 9] SUCCESS steps 145 chunks 7 mean len 20.7  (4251s)
+== object task 8: success 10/10
+[object task 9] 'pick up the orange juice and place it in the basket' -> dataset task 20
+[object task 9 init 0] SUCCESS steps 111 chunks 5 mean len 22.2  (4283s)
+[object task 9 init 1] SUCCESS steps 122 chunks 6 mean len 20.3  (4319s)
+[object task 9 init 2] SUCCESS steps 124 chunks 7 mean len 17.7  (4353s)
+[object task 9 init 3] SUCCESS steps 129 chunks 7 mean len 18.4  (4373s)
+[object task 9 init 4] SUCCESS steps 128 chunks 6 mean len 21.3  (4393s)
+[object task 9 init 5] SUCCESS steps 119 chunks 5 mean len 23.8  (4412s)
+[object task 9 init 6] SUCCESS steps 117 chunks 7 mean len 16.7  (4430s)
+[object task 9 init 7] SUCCESS steps 121 chunks 5 mean len 24.2  (4450s)
+[object task 9 init 8] SUCCESS steps 119 chunks 5 mean len 23.8  (4476s)
+[object task 9 init 9] SUCCESS steps 119 chunks 6 mean len 19.8  (4506s)
+== object task 9: success 10/10
+SUITE object: success 0.930 over 10 tasks x 10
+DONE hybrid_eval

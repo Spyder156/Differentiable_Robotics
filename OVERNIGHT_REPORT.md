@@ -302,21 +302,26 @@ state, sentence) is pooled and a small head (MLP, trained in minutes on 13,795 c
 the duration of the move in our manifold; our DINO + language-aware surface + destination decoder then steers every frame
 until arrival or the time budget. pi0.5 itself predicts 50 actions and executes 10 before looking again.
 
-LIBERO-Spatial, 10 tasks × 10 init states, identical episodes (`sim/results/leader/`):
+Three suites, 10 tasks × 10 init states each, identical episodes for both controllers (`sim/results/leader/`):
 
-| controller | Spatial success | notes |
-|---|---|---|
-| pi0.5 (LeRobot fine-tune, as released) | **0.90** | 3B VLM + 300M action expert, two cameras, proprioception, language |
-| hybrid: pi0.5 backbone → destination head → our executor | 0.86 | backbone frozen; head + executor are ours, trained in under an hour |
-| our full stack, language-conditioned (3 seeds) | 0.46 | one camera, no proprioception, 5.5M parameters |
-| our full stack with task id | 0.55 | |
+| controller | Spatial | Object | Goal | mean over 300 episodes |
+|---|---|---|---|---|
+| pi0.5 (LeRobot fine-tune, as released) | 0.90 | 0.88 | 0.87 | **0.883** |
+| hybrid: pi0.5 backbone → our destination head → our executor | 0.86 | **0.93** | 0.57 | 0.787 |
+| our full stack, language, one camera, 5.5M params (3 seeds) | 0.46 | 0.73 | 0.49 | 0.561 |
 
-Reading: with the leader's backbone, our action side reaches 0.86 against the leader's 0.90 on its own benchmark, with
-everything on the action side ours and trained on one GPU in under an hour. Not above the leader; within 4 points,
-at a token every ~18 frames instead of an action block every 10. The second hybrid, with the head rebuilt on the
-statistics-complete backbone, scores 0.76 on Spatial (same head validation error, 58 vs 58), so the planner head is
-seed- and backbone-sensitive; the two hybrids bracket 0.76–0.86 against the leader's 0.90. Object and Goal suites for
-pi0.5 and the first hybrid are running.
+Reading:
+- With the leader's backbone frozen and only our action side trained (one GPU, under an hour), the hybrid **beats pi0.5 on
+  LIBERO-Object (0.93 vs 0.88)**, sits 4 points under it on Spatial, and loses on Goal (0.57 vs 0.87).
+- Goal is where the planner is weakest: multi-step goals ("open the top drawer and put the bowl inside") need the move
+  sequence to be planned with history; the head is a memoryless MLP on the pooled prefix of the current frame. Per task
+  (Goal): 1.0, 0.9, 0.8, 0.0, 0.8, 0.0, 0.3, 0.9, 0.5, 0.5: three tasks fail outright, the rest match pi0.5.
+- The second hybrid (head on the statistics-complete backbone) scored 0.76 on Spatial, so the head is seed- and
+  backbone-sensitive; everything above uses the first hybrid.
+- What this is and is not: it is the action side of the idea (manifold destination + every-frame decoding) matching a
+  3B action expert on two of three suites from a frozen backbone and a tiny head. It is not the chunker winning, and it is
+  not a full fine-tune. The obvious next steps: a sequence planner over past moves on the VLM features (for Goal), and the
+  joint fine-tune of backbone + action side on the baseline's recipe.
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.

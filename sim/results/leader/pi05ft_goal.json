@@ -1,0 +1,76 @@
+{
+ "policy": "lerobot/pi05_libero_finetuned",
+ "n_action_steps": 50,
+ "results": [
+  {
+   "suite": "goal",
+   "task": 0,
+   "n": 10,
+   "success": 0.7,
+   "mean_steps": 181.3
+  },
+  {
+   "suite": "goal",
+   "task": 1,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 86.6
+  },
+  {
+   "suite": "goal",
+   "task": 2,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 91.1
+  },
+  {
+   "suite": "goal",
+   "task": 3,
+   "n": 10,
+   "success": 0.6,
+   "mean_steps": 235.7
+  },
+  {
+   "suite": "goal",
+   "task": 4,
+   "n": 10,
+   "success": 0.9,
+   "mean_steps": 104.2
+  },
+  {
+   "suite": "goal",
+   "task": 5,
+   "n": 10,
+   "success": 0.8,
+   "mean_steps": 161.9
+  },
+  {
+   "suite": "goal",
+   "task": 6,
+   "n": 10,
+   "success": 0.8,
+   "mean_steps": 136.4
+  },
+  {
+   "suite": "goal",
+   "task": 7,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 81.2
+  },
+  {
+   "suite": "goal",
+   "task": 8,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 73.5
+  },
+  {
+   "suite": "goal",
+   "task": 9,
+   "n": 10,
+   "success": 0.9,
+   "mean_steps": 153.2
+  }
+ ]
+}
