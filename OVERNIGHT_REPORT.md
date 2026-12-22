@@ -272,6 +272,9 @@ Three seeds: motion tokens 0.561 ± 0.029 vs fixed 25 0.549 ± 0.062 at matched 
 and much less seed-sensitive); fixed 10 stays ahead at 0.621 ± 0.010. (Dataset frame rate note: the parquet metadata says
 10 fps, but demo actions replay 1:1 at the simulator's 20 Hz control step, so one frame = one 20 Hz step.)
 
+Variants of the motion-token controller with language (seed 0, 300 episodes): prominence 0.03 (finer) 0.580; time budget
+factor 1.0 instead of 1.3: 0.460; arrival radius 0.35 instead of 0.25: 0.523. The 0.05 / 1.3 / 0.25 setting stays the best.
+
 **pi0.5 on the same episodes.** LeRobot's PyTorch port of the openpi LIBERO checkpoint runs on an H100 pod. Its own LIBERO
 environment aborts in the renderer after ~50 steps, so pi0.5 is driven through our simulator harness (both cameras,
 rotated as in the dataset, 8-d state, language), with the same tasks and init states as every controller above.
