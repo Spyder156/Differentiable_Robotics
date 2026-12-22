@@ -15,7 +15,7 @@ for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg
 import tokenizer_train5 as T5
 dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
 ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); STALL = int(os.environ.get("STALL", "0")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); REFINE = int(os.environ.get("REFINE", "0"))
-TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0"))   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
+TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0")); PERTURB = float(os.environ.get("PERTURB", "0"))   # PERTURB>0: once per episode, at a random step in [25, 60], add a lateral push of this size to the executed xy action for 8 steps (the policy is not told)   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
 TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if cfg.get("lang") else None
@@ -43,6 +43,7 @@ for suite in SUITES:
             r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]; t_ep = time.time()
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}, max {max_steps} steps", flush=True)
             X = []; ema = None; z_hist = None; U = []; done = False; success = False; t = 0; chunk_lens = []
+            prng = np.random.default_rng(1000 * tid + init); p_start = int(prng.integers(25, 61)); p_dir = prng.standard_normal(2); p_dir /= np.linalg.norm(p_dir)
             s = None; token = None; zend = None; dmin = None; since_best = 0; slot_actions = None; slot_i = 0; rec = dict(frames=[], states=[], actions=[]) if init == 0 else None
             with torch.no_grad():
                 while t < max_steps and not done:
@@ -71,6 +72,7 @@ for suite in SUITES:
                     else:
                         a = slot_actions[slot_i]; slot_i += 1; end = slot_i >= len(slot_actions)
                     act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
+                    if PERTURB > 0 and p_start <= t < p_start + 8: act[:2] = np.clip(act[:2] + PERTURB * p_dir, -1, 1)   # external push: same timing and direction for every controller on this episode
                     if rec is not None: rec["states"].append(r["state"]); rec["actions"].append(act.copy()); (rec["frames"].append(r["img"][::2, ::2]) if t % 4 == 0 else None)
                     r = sim.step(act); t += 1; done = r["done"]; success = r["success"]
                     if t % 50 == 0 and init == 0 and tid == (0 if TASKS == "all" else int(TASKS.split(",")[0])): print(f"    step {t}  {(time.time()-t_ep)/t*1000:.0f} ms/step", flush=True)
