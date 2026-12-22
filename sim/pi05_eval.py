@@ -21,10 +21,10 @@ for suite in SUITES:
     for tid in tids:
         succ = 0; steps_all = []
         for init in range(N_INIT):
-            r = sim.reset(suite, tid, init); policy.reset(); t = 0; done = False; success = False; t_ep = time.time()
+            r = sim.reset(suite, tid, init); policy.reset(); t = 0; done = False; success = False; t_ep = time.time(); max_steps = r["max_steps"]; lang = r["task"]
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' max {r['max_steps']} steps", flush=True)
-            while t < r["max_steps"] and not done:
-                batch = {"observation.images.image": to_t(r["img"]), "observation.images.image2": to_t(r["wrist"]), "observation.state": torch.from_numpy(r["state"]).float()[None], "task": [r["task"]]}
+            while t < max_steps and not done:
+                batch = {"observation.images.image": to_t(r["img"]), "observation.images.image2": to_t(r["wrist"]), "observation.state": torch.from_numpy(r["state"]).float()[None], "task": [lang]}
                 with torch.inference_mode(): a = post(policy.select_action(pre(batch)))
                 a = a[0].float().cpu().numpy()[:7]; a[6] = 1.0 if a[6] > 0 else -1.0; a[:6] = np.clip(a[:6], -1, 1)
                 r = sim.step(a); t += 1; done = r["done"]; success = r["success"]

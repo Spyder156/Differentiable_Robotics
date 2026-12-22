@@ -30,12 +30,12 @@ def features(img256):
     return torch.cat([h[0, 0], F.adaptive_avg_pool2d(h[:, 1:].reshape(1, 16, 16, 768).permute(0, 3, 1, 2), 4).permute(0, 2, 3, 1).reshape(16 * 768)])
 # ---- pi0.5 planner
 POL = "lerobot/pi05_libero"; policy = PI05Policy.from_pretrained(POL).to(dev).eval(); pre, _ = make_pre_post_processors(policy.config, POL, preprocessor_overrides={"device_processor": {"device": str(dev)}}); model = policy.model
-hk = torch.load(os.path.join(RD, "pi05_head.pt"), map_location=dev); USE_Z = int(hk["use_z"]); head = torch.nn.Sequential(torch.nn.Linear(2048 + (D if USE_Z else 0), 1024), torch.nn.GELU(), torch.nn.Dropout(0.1), torch.nn.Linear(1024, 1024), torch.nn.GELU(), torch.nn.Linear(1024, D + 1)).to(dev); head.load_state_dict(hk["head"]); head.eval()
+hk = torch.load(os.path.join(RD, "pi05_head.pt"), map_location=dev, weights_only=False); USE_Z = int(hk["use_z"]); head = torch.nn.Sequential(torch.nn.Linear(2048 + (D if USE_Z else 0), 1024), torch.nn.GELU(), torch.nn.Dropout(0.1), torch.nn.Linear(1024, 1024), torch.nn.GELU(), torch.nn.Linear(1024, D + 1)).to(dev); head.load_state_dict(hk["head"]); head.eval()
 h_mu, h_sd = torch.from_numpy(hk["mu"]).to(dev), torch.from_numpy(hk["sd"]).to(dev)
 def to_t(img): return torch.from_numpy(np.ascontiguousarray(img)).permute(2, 0, 1).float().div(255.0)[None]
 @torch.no_grad()
-def plan(r, zs):
-    b = pre({"observation.images.image": to_t(r["img"]), "observation.images.image2": to_t(r["wrist"]), "observation.state": torch.from_numpy(r["state"]).float()[None], "task": [r["task"]]})
+def plan(r, zs, lang):
+    b = pre({"observation.images.image": to_t(r["img"]), "observation.images.image2": to_t(r["wrist"]), "observation.state": torch.from_numpy(r["state"]).float()[None], "task": [lang]})
     images, img_masks = policy._preprocess_images(b); states, state_masks = policy._prepare_memory_states(b); tokens, masks = b["observation.language.tokens"], b["observation.language.attention_mask"]
     embs, pad_masks, att_masks = model.embed_prefix(images, img_masks, tokens, masks, states, state_masks); att2d = make_att_2d_masks(pad_masks, att_masks); pos = torch.cumsum(pad_masks, dim=1) - 1
     att4d = model._prepare_attention_masks_4d(att2d, dtype=embs.dtype if model.use_typed_attention_masks else None); model.paligemma_with_expert.paligemma.model.language_model.config._attn_implementation = "eager"
@@ -48,13 +48,13 @@ for suite in SUITES:
     for tid in tids:
         succ = 0; lens_all = []; steps_all = []
         for init in range(N_INIT):
-            r = sim.reset(suite, tid, init); task = tasks_json[re.sub(r"[^a-z0-9 ]", "", r["task"].lower()).strip()]; max_steps = r["max_steps"]; X = []; ema = None; t = 0; done = False; success = False; chunk_lens = []; s = None
+            r = sim.reset(suite, tid, init); task = tasks_json[re.sub(r"[^a-z0-9 ]", "", r["task"].lower()).strip()]; max_steps = r["max_steps"]; lang = r["task"]; X = []; ema = None; t = 0; done = False; success = False; chunk_lens = []; s = None
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}", flush=True)
             with torch.no_grad():
                 while t < max_steps and not done:
                     f = features(r["img"]); ema = f if ema is None else cfg["alpha"] * f + (1 - cfg["alpha"]) * ema; X.append((ema - x_mean) / x_std)
                     z = surf(torch.stack(X)[None], torch.ones(1, len(X), dtype=torch.bool, device=dev), **words_for(task))[0]; zt = z[-1]
-                    if s is None: s = t; delta, n_hat = plan(r, zt); zend = zt + delta; dmin = float(delta.norm()); D0 = dmin + 1e-6
+                    if s is None: s = t; delta, n_hat = plan(r, zt, lang); zend = zt + delta; dmin = float(delta.norm()); D0 = dmin + 1e-6
                     hq = z[s:][None]; a = dec(hq, zend[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
                     d = float((zend - zt).norm()); dmin = min(dmin, d); L = t - s + 1
                     end = (L >= MIN_CHUNK and d < ARRIVE * D0) or (L >= 10 and d > dmin + ARRIVE * D0) or L >= TIME_FACTOR * n_hat or L >= MAX_CHUNK

@@ -262,15 +262,15 @@ Reading:
 words and frames ≤ t), the task-id crutch is removed, and the policy is conditioned only through the surface. Closed loop,
 seed 0, 300 episodes each:
 
-| controller (language-conditioned, no task id) | Spatial | Object | Goal | overall |
-|---|---|---|---|---|
-| fixed 10 + destination decoder | 0.68 | 0.59 | 0.56 | 0.610 |
-| motion tokens, prominence 0.05, time budget | 0.42 | 0.80 | 0.56 | **0.593** |
-| fixed 25 + destination decoder | 0.51 | 0.69 | 0.47 | 0.557 |
+| controller (language-conditioned, no task id) | Spatial | Object | Goal | overall, 3 seeds (mean ± sd) | per seed |
+|---|---|---|---|---|---|
+| fixed 10 + destination decoder | 0.69 | 0.60 | 0.57 | 0.621 ± 0.010 | 0.61, 0.63, 0.62 |
+| motion tokens, prominence 0.05, time budget | 0.46 | 0.73 | 0.49 | 0.561 ± 0.029 | 0.59, 0.54, 0.55 |
+| fixed 25 + destination decoder | 0.53 | 0.60 | 0.52 | 0.549 ± 0.062 | 0.56, 0.61, 0.48 |
 
-First setting where motion tokens beat the matched fixed baseline (0.593 vs 0.557) and sit within 1.7 points of fixed 10 at
-half the tokens. Seeds 1 and 2 are running. (Dataset frame rate note: the parquet metadata says 10 fps, but demo actions
-replay 1:1 at the simulator's 20 Hz control step, so one frame = one 20 Hz step; "frames" above are 20 Hz steps.)
+Three seeds: motion tokens 0.561 ± 0.029 vs fixed 25 0.549 ± 0.062 at matched token count (parity, ours slightly ahead
+and much less seed-sensitive); fixed 10 stays ahead at 0.621 ± 0.010. (Dataset frame rate note: the parquet metadata says
+10 fps, but demo actions replay 1:1 at the simulator's 20 Hz control step, so one frame = one 20 Hz step.)
 
 **pi0.5 on the same episodes.** LeRobot's PyTorch port of the openpi LIBERO checkpoint runs on an H100 pod. Its own LIBERO
 environment aborts in the renderer after ~50 steps, so pi0.5 is driven through our simulator harness (both cameras,
