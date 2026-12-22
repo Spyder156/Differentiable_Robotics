@@ -30,6 +30,10 @@ def features(img256):
     return torch.cat([h[0, 0], F.adaptive_avg_pool2d(h[:, 1:].reshape(1, 16, 16, 768).permute(0, 3, 1, 2), 4).permute(0, 2, 3, 1).reshape(16 * 768)])
 # ---- pi0.5 planner
 POL = os.environ.get("POLICY", "lerobot/pi05_libero"); PTAG = os.environ.get("PTAG", ""); policy = PI05Policy.from_pretrained(POL).to(dev).eval(); pre, _ = make_pre_post_processors(policy.config, POL, preprocessor_overrides={"device_processor": {"device": str(dev)}}); model = policy.model
+PLANNER = os.environ.get("PLANNER", "mlp")   # mlp: memoryless head on the current prefix; seq: causal transformer over the episode's moves so far
+if PLANNER == "seq":
+    import importlib.util; spec = importlib.util.spec_from_file_location("seqmod", os.path.join(os.path.dirname(os.path.abspath(__file__)), "pi05_seq_model.py")); seqmod = importlib.util.module_from_spec(spec); spec.loader.exec_module(seqmod)
+    sk = torch.load(os.path.join(RD, f"pi05_seq{PTAG}.pt"), map_location=dev, weights_only=False); seq = seqmod.Seq().to(dev); seq.load_state_dict(sk["model"]); seq.eval(); s_mu, s_sd = torch.from_numpy(sk["c_mu"]).to(dev), torch.from_numpy(sk["c_sd"]).to(dev)
 hk = torch.load(os.path.join(RD, f"pi05_head{PTAG}.pt"), map_location=dev, weights_only=False); USE_Z = int(hk["use_z"]); head = torch.nn.Sequential(torch.nn.Linear(2048 + (D if USE_Z else 0), 1024), torch.nn.GELU(), torch.nn.Dropout(0.1), torch.nn.Linear(1024, 1024), torch.nn.GELU(), torch.nn.Linear(1024, D + 1)).to(dev); head.load_state_dict(hk["head"]); head.eval()
 h_mu, h_sd = torch.from_numpy(hk["mu"]).to(dev), torch.from_numpy(hk["sd"]).to(dev)
 def to_t(img): return torch.from_numpy(np.ascontiguousarray(img)).permute(2, 0, 1).float().div(255.0)[None]
@@ -41,6 +45,9 @@ def plan(r, zs, lang):
     att4d = model._prepare_attention_masks_4d(att2d, dtype=embs.dtype if model.use_typed_attention_masks else None); model.paligemma_with_expert.paligemma.model.language_model.config._attn_implementation = "eager"
     (out, _), _ = model.paligemma_with_expert.forward(attention_mask=att4d, position_ids=pos, past_key_values=None, inputs_embeds=[embs, None], use_cache=False)
     m = pad_masks.float()[..., None]; c = ((out.float() * m).sum(1) / m.sum(1))[0]
+    if PLANNER == "seq":
+        hist["c"].append((c - s_mu) / s_sd); hist["z"].append(zs); hist["dp"].append(hist["d"][-1] if hist["d"] else torch.zeros(D, device=dev))
+        P = seq(torch.stack(hist["c"])[None], torch.stack(hist["z"])[None], torch.stack(hist["dp"])[None])[0, -1]; hist["d"].append(P[:D]); return P[:D], int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK))
     x = torch.cat([c, zs]) if USE_Z else c; P = head(((x - h_mu) / h_sd)[None])[0]; return P[:D], int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK))
 sim = Sim(port=PORT, log=f"/workspace/sim/server_{PORT}.log"); results = []; t_all = time.time()
 for suite in SUITES:
@@ -48,7 +55,7 @@ for suite in SUITES:
     for tid in tids:
         succ = 0; lens_all = []; steps_all = []
         for init in range(N_INIT):
-            r = sim.reset(suite, tid, init); task = tasks_json[re.sub(r"[^a-z0-9 ]", "", r["task"].lower()).strip()]; max_steps = r["max_steps"]; lang = r["task"]; X = []; ema = None; t = 0; done = False; success = False; chunk_lens = []; s = None
+            r = sim.reset(suite, tid, init); task = tasks_json[re.sub(r"[^a-z0-9 ]", "", r["task"].lower()).strip()]; max_steps = r["max_steps"]; lang = r["task"]; X = []; hist = dict(c=[], z=[], dp=[], d=[]); ema = None; t = 0; done = False; success = False; chunk_lens = []; s = None
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}", flush=True)
             with torch.no_grad():
                 while t < max_steps and not done:
@@ -63,7 +70,7 @@ for suite in SUITES:
                     if end or done: chunk_lens.append(t - s); s = None
             succ += int(success); lens_all += chunk_lens; steps_all.append(t); print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, planner="pi05_prefix_head", policy=POL, ptag=PTAG, arrive=ARRIVE, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1); print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
+        json.dump(dict(run=RUN, planner=PLANNER, policy=POL, ptag=PTAG, arrive=ARRIVE, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1); print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)
 print("DONE hybrid_eval", flush=True)
