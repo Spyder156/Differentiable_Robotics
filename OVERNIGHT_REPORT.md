@@ -275,6 +275,20 @@ and much less seed-sensitive); fixed 10 stays ahead at 0.621 ± 0.010. (Dataset 
 Variants of the motion-token controller with language (seed 0, 300 episodes): prominence 0.03 (finer) 0.580; time budget
 factor 1.0 instead of 1.3: 0.460; arrival radius 0.35 instead of 0.25: 0.523. The 0.05 / 1.3 / 0.25 setting stays the best.
 
+**Disturbance test** (`sim_eval.py PERTURB=0.6`: once per episode, at a random step between 25 and 60, a lateral push of
+0.6 is added to the executed xy action for 8 steps; same timing and direction for every controller on a given episode;
+task-id models, 300 episodes each):
+
+| controller | no push | with push | drop |
+|---|---|---|---|
+| fixed 10 + destination decoder | 0.753 | 0.447 | −0.31 |
+| fixed 25 + destination decoder | 0.687 | 0.450 | −0.24 |
+| motion tokens, prominence 0.05, time budget | 0.633 | 0.400 | −0.23 |
+| fixed 10, open-loop chunk | 0.467 | 0.277 | −0.19 |
+
+Under the push the closed-loop controllers keep a 12–17 point lead over the open-loop chunk, but the motion-token
+controller does not degrade less than fixed chunks; the reactivity advantage belongs to the decoder, not to the chunking.
+
 **pi0.5 on the same episodes.** LeRobot's PyTorch port of the openpi LIBERO checkpoint runs on an H100 pod. Its own LIBERO
 environment aborts in the renderer after ~50 steps, so pi0.5 is driven through our simulator harness (both cameras,
 rotated as in the dataset, 8-d state, language), with the same tasks and init states as every controller above.

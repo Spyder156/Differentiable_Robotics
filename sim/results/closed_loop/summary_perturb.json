@@ -1,0 +1,18 @@
+{
+ "motion tokens (prom 0.05, time budget)": {
+  "no_push": 0.6333333333333334,
+  "push": 0.39999999999999997
+ },
+ "fixed 10 + destination decoder": {
+  "no_push": 0.7533333333333334,
+  "push": 0.44666666666666666
+ },
+ "fixed 25 + destination decoder": {
+  "no_push": 0.6866666666666668,
+  "push": 0.45000000000000007
+ },
+ "fixed 10, open-loop chunk": {
+  "no_push": 0.4666666666666667,
+  "push": 0.2766666666666666
+ }
+}
