@@ -357,9 +357,17 @@ its history and the decoded frames are scored per frame. Result (300 episodes ea
 (Spatial 0.53, Object 0.85, Goal 0.63; up from 0.557 without it); cuts on the mixer + rollout term 0.023. The rollout
 term is a real improvement for the policy, and it moved the loss-chosen cuts towards the events (gripper-flip hit 0.84 vs
 0.66 random, from 0.72 vs 0.58), but with 15 moves per episode of median 8 frames, and the closed loop still collapses.
-Open question being tested: is the collapse the switching rule at run time (arrival / time budget on the live surface,
-while training defined moves on the slow copy) rather than the chunking itself? Diagnostic: the same policies driven
-with clock switching at the training median length.
+Is the collapse the switching rule at run time (arrival / time budget on the live surface, while training defined moves
+on the slow copy) rather than the chunking itself? Diagnostic: the same policies driven with clock switching at the
+training median length: v6b 0.127 (from 0.023), v6 0.030 (from 0.040). A small recovery, so the switching rule is not
+the cause; the tokens the imitation loss picks on the mixer's output are themselves unusable (offline, the policy predicts
+them worse: 0.40 vs 0.33 per-frame L1 with predicted destinations).
+
+Standing of the chunking question after v6/v6b: cuts on the encoder output give parity with fixed chunks; cuts on the
+mixer's output chosen by the imitation loss (with or without a rollout term) collapse. The imitation loss, even with its
+own predictions fed back over three moves, does not contain what the closed loop pays for in a way that selects long,
+predictable moves. Best own-stack controller so far: fixed 10 + destination decoder + rollout term, language-conditioned,
+0.670 (one seed; the v5 three-seed language result for fixed 10 was 0.621).
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
