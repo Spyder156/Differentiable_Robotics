@@ -315,7 +315,7 @@ Reading:
   LIBERO-Object (0.93 vs 0.88)**, sits 4 points under it on Spatial, and loses on Goal (0.57 vs 0.87).
 - Goal is where the planner is weakest: multi-step goals ("open the top drawer and put the bowl inside") need the move
   sequence to be planned with history; the head is a memoryless MLP on the pooled prefix of the current frame. Per task
-  (Goal): 1.0, 0.9, 0.8, 0.0, 0.8, 0.0, 0.3, 0.9, 0.5, 0.5: three tasks fail outright, the rest match pi0.5.
+  (Goal, hybrid vs pi0.5): 0.1/0.7, 0.9/1.0, 0.7/1.0, 0.4/0.6, 0.8/0.9, 0.4/0.8, 0.4/0.8, 1.0/1.0, 0.6/1.0, 0.4/0.9.
 - The second hybrid (head on the statistics-complete backbone) scored 0.76 on Spatial, so the head is seed- and
   backbone-sensitive; everything above uses the first hybrid.
 - What this is and is not: it is the action side of the idea (manifold destination + every-frame decoding) matching a
