@@ -2,8 +2,8 @@
 suites (task >= 10), validated on the same 10% episode split as the tokeniser (seed 1 permutation of the training pool), so the
 val numbers are comparable to our own policy's token error. Output: <RD>/pi05_head.pt and pi05_head.json."""
 import os, json, numpy as np, torch, torch.nn as nn
-ROOT = "/workspace/aktok"; RUN = os.environ.get("RUN", "tok7_lang_turns_p005"); RD = os.path.join(ROOT, "tokenizer5", RUN); dev = "cuda"; D = 256
-T = np.load(os.path.join(RD, "targets.npz")); C = np.load(os.path.join(RD, "pi05_prefix.npz"))["c"].astype(np.float32)
+ROOT = "/workspace/aktok"; RUN = os.environ.get("RUN", "tok7_lang_turns_p005"); RD = os.path.join(ROOT, "tokenizer5", RUN); dev = "cuda"; D = 256; PTAG = os.environ.get("PTAG", "")
+T = np.load(os.path.join(RD, "targets.npz")); C = np.load(os.path.join(RD, f"pi05_prefix{PTAG}.npz"))["c"].astype(np.float32)
 ep, task, zs, dl, ln = T["episode"], T["task"], T["z_start"], T["delta"], np.log(T["length"].astype(np.float32))
 pool_eps = sorted(set(int(e) for e, t in zip(ep, task) if t >= 10)); perm = np.random.default_rng(1).permutation(len(pool_eps)); n_val = int(0.1 * len(pool_eps))
 val_eps = set(pool_eps[i] for i in perm[:n_val]); is_train = np.array([t >= 10 and int(e) not in val_eps for e, t in zip(ep, task)]); is_val = np.array([int(e) in val_eps for e in ep])
@@ -20,5 +20,5 @@ for step in range(1, 6001):
         head.eval()
         with torch.no_grad(): Pv = head(Xt[va]); l2 = float(((Pv[:, :D] - Yt[va, :D]) ** 2).sum(-1).mean()); ll = float(((Pv[:, D] - Yt[va, D]) ** 2).mean())
         head.train(); print(f"step {step} train {loss.item():.2f} | val delta L2 {l2:.2f} (mean baseline {base:.2f}) | val log-len mse {ll:.3f}", flush=True)
-        if l2 < best[0]: best = (l2, step); torch.save(dict(head=head.state_dict(), mu=mu, sd=sd, use_z=USE_Z), os.path.join(RD, "pi05_head.pt"))
-json.dump(dict(val_delta_l2=best[0], step=best[1], mean_baseline=base, n_train=int(is_train.sum()), n_val=int(is_val.sum()), use_z=USE_Z), open(os.path.join(RD, "pi05_head.json"), "w"), indent=1); print("DONE head", best, flush=True)
+        if l2 < best[0]: best = (l2, step); torch.save(dict(head=head.state_dict(), mu=mu, sd=sd, use_z=USE_Z), os.path.join(RD, f"pi05_head{PTAG}.pt"))
+json.dump(dict(val_delta_l2=best[0], step=best[1], mean_baseline=base, n_train=int(is_train.sum()), n_val=int(is_val.sum()), use_z=USE_Z), open(os.path.join(RD, f"pi05_head{PTAG}.json"), "w"), indent=1); print("DONE head", best, flush=True)

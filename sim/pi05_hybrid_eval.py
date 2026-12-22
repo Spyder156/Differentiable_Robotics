@@ -29,8 +29,8 @@ def features(img256):
     with torch.autocast("cuda", dtype=torch.bfloat16): h = dino(pixel_values=(x - MEAN) / STD).last_hidden_state.float()
     return torch.cat([h[0, 0], F.adaptive_avg_pool2d(h[:, 1:].reshape(1, 16, 16, 768).permute(0, 3, 1, 2), 4).permute(0, 2, 3, 1).reshape(16 * 768)])
 # ---- pi0.5 planner
-POL = "lerobot/pi05_libero"; policy = PI05Policy.from_pretrained(POL).to(dev).eval(); pre, _ = make_pre_post_processors(policy.config, POL, preprocessor_overrides={"device_processor": {"device": str(dev)}}); model = policy.model
-hk = torch.load(os.path.join(RD, "pi05_head.pt"), map_location=dev, weights_only=False); USE_Z = int(hk["use_z"]); head = torch.nn.Sequential(torch.nn.Linear(2048 + (D if USE_Z else 0), 1024), torch.nn.GELU(), torch.nn.Dropout(0.1), torch.nn.Linear(1024, 1024), torch.nn.GELU(), torch.nn.Linear(1024, D + 1)).to(dev); head.load_state_dict(hk["head"]); head.eval()
+POL = os.environ.get("POLICY", "lerobot/pi05_libero"); PTAG = os.environ.get("PTAG", ""); policy = PI05Policy.from_pretrained(POL).to(dev).eval(); pre, _ = make_pre_post_processors(policy.config, POL, preprocessor_overrides={"device_processor": {"device": str(dev)}}); model = policy.model
+hk = torch.load(os.path.join(RD, f"pi05_head{PTAG}.pt"), map_location=dev, weights_only=False); USE_Z = int(hk["use_z"]); head = torch.nn.Sequential(torch.nn.Linear(2048 + (D if USE_Z else 0), 1024), torch.nn.GELU(), torch.nn.Dropout(0.1), torch.nn.Linear(1024, 1024), torch.nn.GELU(), torch.nn.Linear(1024, D + 1)).to(dev); head.load_state_dict(hk["head"]); head.eval()
 h_mu, h_sd = torch.from_numpy(hk["mu"]).to(dev), torch.from_numpy(hk["sd"]).to(dev)
 def to_t(img): return torch.from_numpy(np.ascontiguousarray(img)).permute(2, 0, 1).float().div(255.0)[None]
 @torch.no_grad()
@@ -63,7 +63,7 @@ for suite in SUITES:
                     if end or done: chunk_lens.append(t - s); s = None
             succ += int(success); lens_all += chunk_lens; steps_all.append(t); print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, planner="pi05_prefix_head", arrive=ARRIVE, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1); print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
+        json.dump(dict(run=RUN, planner="pi05_prefix_head", policy=POL, ptag=PTAG, arrive=ARRIVE, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1); print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)
 print("DONE hybrid_eval", flush=True)

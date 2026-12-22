@@ -6,7 +6,7 @@ import os, io, sys, json, glob, numpy as np, torch, pyarrow.parquet as pq
 from PIL import Image
 from lerobot.policies.pi05 import PI05Policy
 from lerobot.policies.factory import make_pre_post_processors
-ROOT = "/workspace/aktok"; RUN = os.environ.get("RUN", "tok7_lang_turns_p005"); RD = os.path.join(ROOT, "tokenizer5", RUN); DATA = "/workspace/data/libero_full"; POL = "lerobot/pi05_libero"; dev = torch.device("cuda"); BS = 16
+ROOT = "/workspace/aktok"; RUN = os.environ.get("RUN", "tok7_lang_turns_p005"); RD = os.path.join(ROOT, "tokenizer5", RUN); DATA = "/workspace/data/libero_full"; POL = os.environ.get("POLICY", "lerobot/pi05_libero"); PTAG = os.environ.get("PTAG", ""); dev = torch.device("cuda"); BS = 16
 T = np.load(os.path.join(RD, "targets.npz")); tasks = {int(k): v for k, v in json.load(open(os.path.join(ROOT, "tasks.json"))).items()}
 policy = PI05Policy.from_pretrained(POL).to(dev).eval(); pre, _ = make_pre_post_processors(policy.config, POL, preprocessor_overrides={"device_processor": {"device": str(dev)}})
 model = policy.model
@@ -44,4 +44,4 @@ for n, i in enumerate(order):
     batch_rows.append((i, to_t(img), to_t(wr), torch.tensor(np.asarray(row["state"], np.float32)), tasks[int(T["task"][i])]))
     if len(batch_rows) >= BS: flush()
     if n % 1000 == 0: print(f"{n}/{len(order)}  {time.time()-t0:.0f}s", flush=True)
-flush(); np.savez(os.path.join(RD, "pi05_prefix.npz"), c=feats); print("DONE pi05_features", feats.shape, "image size", img.shape, flush=True)
+flush(); np.savez(os.path.join(RD, f"pi05_prefix{PTAG}.npz"), c=feats); print("DONE pi05_features", feats.shape, "image size", img.shape, flush=True)
