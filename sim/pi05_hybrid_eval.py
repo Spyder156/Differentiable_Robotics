@@ -17,6 +17,7 @@ import tokenizer_train5 as T5
 dev = torch.device("cuda"); D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5711"))
 ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "60")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "1.3"))
 TAG = os.environ.get("OUT_TAG", "hybrid"); TASKS = os.environ.get("TASKS", "all"); OUT = "/workspace/pi/sim_eval"; os.makedirs(OUT, exist_ok=True)
+RECORD = int(os.environ.get("RECORD", "0")); REC_DIR = os.path.join(OUT, "rec_" + TAG); os.makedirs(REC_DIR, exist_ok=True) if RECORD else None   # RECORD=1: save every frame of init 0 of each task (both cameras, state, z_t, destination, chunk ids, actions) for Rerun
 # ---- our executor
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
 surf = T5.Surface().to(dev).eval(); dec = T5.DestDecoder().to(dev).eval(); surf.load_state_dict(torch.load(os.path.join(RD, "model.pt"), map_location=dev)["surf"]); dec.load_state_dict(torch.load(os.path.join(RD, "policy.pt"), map_location=dev)["dec"])
@@ -55,19 +56,21 @@ for suite in SUITES:
     for tid in tids:
         succ = 0; lens_all = []; steps_all = []
         for init in range(N_INIT):
-            r = sim.reset(suite, tid, init); task = tasks_json[re.sub(r"[^a-z0-9 ]", "", r["task"].lower()).strip()]; max_steps = r["max_steps"]; lang = r["task"]; X = []; hist = dict(c=[], z=[], dp=[], d=[]); ema = None; t = 0; done = False; success = False; chunk_lens = []; s = None
+            r = sim.reset(suite, tid, init); task = tasks_json[re.sub(r"[^a-z0-9 ]", "", r["task"].lower()).strip()]; max_steps = r["max_steps"]; lang = r["task"]; X = []; hist = dict(c=[], z=[], dp=[], d=[]); rec = dict(img=[], wrist=[], state=[], z=[], zend=[], chunk=[], action=[], arrive=[]) if (RECORD and init == 0) else None; k_id = -1; ema = None; t = 0; done = False; success = False; chunk_lens = []; s = None
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}", flush=True)
             with torch.no_grad():
                 while t < max_steps and not done:
                     f = features(r["img"]); ema = f if ema is None else cfg["alpha"] * f + (1 - cfg["alpha"]) * ema; X.append((ema - x_mean) / x_std)
                     z = surf(torch.stack(X)[None], torch.ones(1, len(X), dtype=torch.bool, device=dev), **words_for(task))[0]; zt = z[-1]
-                    if s is None: s = t; delta, n_hat = plan(r, zt, lang); zend = zt + delta; dmin = float(delta.norm()); D0 = dmin + 1e-6
+                    if s is None: s = t; delta, n_hat = plan(r, zt, lang); zend = zt + delta; dmin = float(delta.norm()); D0 = dmin + 1e-6; k_id += 1
                     hq = z[s:][None]; a = dec(hq, zend[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
                     d = float((zend - zt).norm()); dmin = min(dmin, d); L = t - s + 1
                     end = (L >= MIN_CHUNK and d < ARRIVE * D0) or (L >= 10 and d > dmin + ARRIVE * D0) or L >= TIME_FACTOR * n_hat or L >= MAX_CHUNK
                     act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
+                    if rec is not None: rec["img"].append(r["img"]); rec["wrist"].append(r["wrist"]); rec["state"].append(r["state"]); rec["z"].append(zt.cpu().numpy()); rec["zend"].append(zend.cpu().numpy()); rec["chunk"].append(k_id); rec["action"].append(act.copy()); rec["arrive"].append(d / D0)
                     r = sim.step(act); t += 1; done = r["done"]; success = r["success"]
                     if end or done: chunk_lens.append(t - s); s = None
+            if rec is not None: np.savez_compressed(os.path.join(REC_DIR, f"{suite}_t{tid}_init{init}.npz"), task=lang, success=success, steps=t, chunk_lens=np.array(chunk_lens), **{k: np.array(v) for k, v in rec.items()})
             succ += int(success); lens_all += chunk_lens; steps_all.append(t); print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
         json.dump(dict(run=RUN, planner=PLANNER, policy=POL, ptag=PTAG, arrive=ARRIVE, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1); print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
