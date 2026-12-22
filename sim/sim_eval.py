@@ -15,9 +15,10 @@ for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg
 import tokenizer_train5 as T5
 dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
 ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); STALL = int(os.environ.get("STALL", "0")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); REFINE = int(os.environ.get("REFINE", "0"))
-TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); FORCE_SEG = int(os.environ.get("FORCE_SEG", "0")); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0")); PERTURB = float(os.environ.get("PERTURB", "0"))   # PERTURB>0: once per episode, at a random step in [25, 60], add a lateral push of this size to the executed xy action for 8 steps (the policy is not told)   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
+TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); FORCE_SEG = int(os.environ.get("FORCE_SEG", "0")); FULLREC = int(os.environ.get("FULLREC", "0")); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0")); PERTURB = float(os.environ.get("PERTURB", "0"))
+# FULLREC=1: record init 0 of every task in full (cameras, encoder features, mixed embeddings, destinations, moves, actions). PROG>0: progress rule D. TIME_FACTOR: rule E time budget.
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
-OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True); FR_DIR = os.path.join(OUT, "fullrec_" + TAG); os.makedirs(FR_DIR, exist_ok=True) if FULLREC else None
 TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if cfg.get("lang") else None
 def words_for(task): return {} if TEXT is None else dict(words=torch.from_numpy(TEXT["tokens"][[task]].astype(np.float32)).to(dev), wmask=torch.from_numpy(TEXT["mask"][[task]]).to(dev))
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
@@ -40,10 +41,11 @@ for suite in SUITES:
     for tid in tids:
         succ = 0; lens_all = []; steps_all = []
         for init in range(N_INIT):
-            r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]; t_ep = time.time()
+            r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]; t_ep = time.time(); r0_task = r["task"]
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}, max {max_steps} steps", flush=True)
             X = []; ema = None; z_hist = None; U = []; done = False; success = False; t = 0; chunk_lens = []
             prng = np.random.default_rng(1000 * tid + init); p_start = int(prng.integers(25, 61)); p_dir = prng.standard_normal(2); p_dir /= np.linalg.norm(p_dir)
+            fr = dict(img=[], wrist=[], state=[], feat=[], z=[], zend=[], move=[], action=[], arrive=[]) if (FULLREC and init == 0) else None; k_id = -1
             s = None; token = None; zend = None; dmin = None; since_best = 0; slot_actions = None; slot_i = 0; rec = dict(frames=[], states=[], actions=[]) if init == 0 else None
             with torch.no_grad():
                 while t < max_steps and not done:
@@ -52,7 +54,7 @@ for suite in SUITES:
                     if s is None:   # start a new chunk: predict its token from the task, the scene and the past tokens
                         Uk = torch.zeros(1, len(U) + 1, 2 * D, device=dev)
                         for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
-                        P = pol(torch.tensor([task], device=dev), z[0][None], Uk)[0, len(U)]; s = t
+                        P = pol(torch.tensor([task], device=dev), z[0][None], Uk)[0, len(U)]; s = t; k_id += 1
                         if cfg["decoder"] == "dest": token = P[:D]; zend = zt + token; dmin = float((zend - zt).norm()); since_best = 0; pbest = 0.0; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)) if cfg.get("len_head") else MAX_CHUNK
                         else: token = P[:D]; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)); slot_actions = dec(token[None], n_hat)[0]; slot_i = 0
                     if cfg["decoder"] == "dest":
@@ -75,9 +77,11 @@ for suite in SUITES:
                     act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
                     if PERTURB > 0 and p_start <= t < p_start + 8: act[:2] = np.clip(act[:2] + PERTURB * p_dir, -1, 1)   # external push: same timing and direction for every controller on this episode
                     if rec is not None: rec["states"].append(r["state"]); rec["actions"].append(act.copy()); (rec["frames"].append(r["img"][::2, ::2]) if t % 4 == 0 else None)
+                    if fr is not None: fr["img"].append(r["img"]); fr["wrist"].append(r.get("wrist", r["img"])); fr["state"].append(r["state"]); fr["feat"].append(ema.cpu().numpy().astype(np.float16)); fr["z"].append(zt.cpu().numpy()); fr["zend"].append((zend if zend is not None else zt).cpu().numpy()); fr["move"].append(k_id); fr["action"].append(act.copy()); fr["arrive"].append(float((zend - zt).norm() / (token.norm() + 1e-6)) if (zend is not None and token is not None) else 0.0)
                     r = sim.step(act); t += 1; done = r["done"]; success = r["success"]
                     if t % 50 == 0 and init == 0 and tid == (0 if TASKS == "all" else int(TASKS.split(",")[0])): print(f"    step {t}  {(time.time()-t_ep)/t*1000:.0f} ms/step", flush=True)
                     if end or done: chunk_lens.append(t - s); U.append((z[s], token)); s = None
+            if fr is not None: np.savez_compressed(os.path.join(FR_DIR, f"{suite}_t{tid}_init{init}.npz"), task=r0_task, success=success, steps=t, chunk_lens=np.array(chunk_lens), **{k: np.array(v) for k, v in fr.items()})
             succ += int(success); lens_all += chunk_lens; steps_all.append(t)
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)

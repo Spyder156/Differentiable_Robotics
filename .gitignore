@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .github/
 *.pt
+sim/results/rerun_own/
