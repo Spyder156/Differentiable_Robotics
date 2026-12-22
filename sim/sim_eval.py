@@ -45,7 +45,8 @@ for suite in SUITES:
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}, max {max_steps} steps", flush=True)
             X = []; ema = None; z_hist = None; U = []; done = False; success = False; t = 0; chunk_lens = []
             prng = np.random.default_rng(1000 * tid + init); p_start = int(prng.integers(25, 61)); p_dir = prng.standard_normal(2); p_dir /= np.linalg.norm(p_dir)
-            fr = dict(img=[], wrist=[], state=[], feat=[], z=[], zend=[], move=[], action=[], arrive=[]) if (FULLREC and init == 0) else None; k_id = -1
+            fr = dict(img=[], wrist=[], state=[], feat=[], z=[], zend=[], move=[], action=[], arrive=[], eef_px=[], plan_start=[], plan_world=[], plan_px=[]) if (FULLREC and init == 0) else None; k_id = -1
+            if fr is not None: scale_m = 0.0126   # metres per unit of commanded delta (least-squares fit on demos, same for every task)
             s = None; token = None; zend = None; dmin = None; since_best = 0; slot_actions = None; slot_i = 0; rec = dict(frames=[], states=[], actions=[]) if init == 0 else None
             with torch.no_grad():
                 while t < max_steps and not done:
@@ -56,7 +57,11 @@ for suite in SUITES:
                         for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
                         P = pol(torch.tensor([task], device=dev), z[0][None], Uk)[0, len(U)]; s = t; k_id += 1
                         if cfg["decoder"] == "dest": token = P[:D]; zend = zt + token; dmin = float((zend - zt).norm()); since_best = 0; pbest = 0.0; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)) if cfg.get("len_head") else MAX_CHUNK
-                        else: token = P[:D]; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)); slot_actions = dec(token[None], n_hat)[0]; slot_i = 0
+                        else:
+                            token = P[:D]; n_hat = int(np.clip(round(math.exp(float(P[D]))), 1, MAX_CHUNK)); slot_actions = dec(token[None], n_hat)[0]; slot_i = 0
+                            if fr is not None:   # the baseline's whole plan at this moment: integrate the chunk's xyz deltas from the current hand position
+                                plan = (slot_actions.cpu().numpy() * a_std.cpu().numpy() + a_mean.cpu().numpy())[:, :3]; pw = r["state"][:3] + scale_m * np.cumsum(plan, axis=0); pr = sim.project(pw)
+                                fr["plan_start"].append(t); fr["plan_world"].append(pw.astype(np.float32)); fr["plan_px"].append(np.array(pr["px"], np.float32))
                     if cfg["decoder"] == "dest":
                         if REFINE > 0 and t > s and (t - s) % REFINE == 0:   # refine the destination of the current move from the partial move
                             Uk = torch.zeros(1, len(U) + 1, 2 * D, device=dev)
@@ -77,11 +82,13 @@ for suite in SUITES:
                     act = (a * a_std + a_mean).cpu().numpy(); act[6] = 1.0 if act[6] > 0 else -1.0; act[:6] = np.clip(act[:6], -1, 1)
                     if PERTURB > 0 and p_start <= t < p_start + 8: act[:2] = np.clip(act[:2] + PERTURB * p_dir, -1, 1)   # external push: same timing and direction for every controller on this episode
                     if rec is not None: rec["states"].append(r["state"]); rec["actions"].append(act.copy()); (rec["frames"].append(r["img"][::2, ::2]) if t % 4 == 0 else None)
-                    if fr is not None: fr["img"].append(r["img"]); fr["wrist"].append(r.get("wrist", r["img"])); fr["state"].append(r["state"]); fr["feat"].append(ema.cpu().numpy().astype(np.float16)); fr["z"].append(zt.cpu().numpy()); fr["zend"].append((zend if zend is not None else zt).cpu().numpy()); fr["move"].append(k_id); fr["action"].append(act.copy()); fr["arrive"].append(float((zend - zt).norm() / (token.norm() + 1e-6)) if (zend is not None and token is not None) else 0.0)
+                    if fr is not None: fr["eef_px"].append(np.array(sim.project(r["state"][None, :3])["px"][0], np.float32)); fr["img"].append(r["img"]); fr["wrist"].append(r.get("wrist", r["img"])); fr["state"].append(r["state"]); fr["feat"].append(ema.cpu().numpy().astype(np.float16)); fr["z"].append(zt.cpu().numpy()); fr["zend"].append((zend if zend is not None else zt).cpu().numpy()); fr["move"].append(k_id); fr["action"].append(act.copy()); fr["arrive"].append(float((zend - zt).norm() / (token.norm() + 1e-6)) if (zend is not None and token is not None) else 0.0)
                     r = sim.step(act); t += 1; done = r["done"]; success = r["success"]
                     if t % 50 == 0 and init == 0 and tid == (0 if TASKS == "all" else int(TASKS.split(",")[0])): print(f"    step {t}  {(time.time()-t_ep)/t*1000:.0f} ms/step", flush=True)
                     if end or done: chunk_lens.append(t - s); U.append((z[s], token)); s = None
-            if fr is not None: np.savez_compressed(os.path.join(FR_DIR, f"{suite}_t{tid}_init{init}.npz"), task=r0_task, success=success, steps=t, chunk_lens=np.array(chunk_lens), **{k: np.array(v) for k, v in fr.items()})
+            if fr is not None:
+                plans = {k: fr.pop(k) for k in ["plan_start", "plan_world", "plan_px"]}; M = np.array(sim.project(r["state"][None, :3])["M"], np.float32)
+                np.savez_compressed(os.path.join(FR_DIR, f"{suite}_t{tid}_init{init}.npz"), task=r0_task, success=success, steps=t, chunk_lens=np.array(chunk_lens), cam_M=M, plan_start=np.array(plans["plan_start"]), plan_world=np.array(plans["plan_world"], dtype=object), plan_px=np.array(plans["plan_px"], dtype=object), **{k: np.array(v) for k, v in fr.items()})
             succ += int(success); lens_all += chunk_lens; steps_all.append(t)
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
