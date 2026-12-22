@@ -328,5 +328,32 @@ Reading:
   not a full fine-tune. The obvious next steps: a sequence planner over past moves on the VLM features (for Goal), and the
   joint fine-tune of backbone + action side on the baseline's recipe.
 
+## 10. v6: the chunking chosen by the end loss (22 Dec, afternoon)
+Decision (Raghav): no cuts on the encoder output, no geometric prior on the mixer, the chunking must be whatever the end
+loss prefers, the way attention placement is learned in language models. `encoder/tokenizer_train6.py`: mixer (language-
+aware, causal), destination decoder and next-move policy trained jointly from step 0; cut positions from the fixed,
+parameter-free turn rule applied to the mixer's own output, read from a slow copy (EMA 0.99) with no gradient through the
+discrete cuts; losses per frame (decode from true destinations, decode from predicted destinations, policy regression on
+stop-gradient targets). Fixed-chunk baselines under the identical joint training.
+
+| controller (v6: mixer, decoder, policy trained jointly; cuts from the mixer's slow copy) | Spatial | Object | Goal | overall | run-time chunk p10/50/90 |
+|---|---|---|---|---|---|
+| fixed 25, joint training | 0.48 | 0.70 | 0.63 | 0.603 | 25/25/25 |
+| fixed 10, joint training | 0.41 | 0.74 | 0.52 | 0.557 | 10/10/10 |
+| cuts on the mixer's output, prominence 0.10 | 0.01 | 0.19 | 0.00 | 0.067 | 10/14/50 |
+| cuts on the mixer's output, prominence 0.05 | 0.01 | 0.07 | 0.04 | 0.040 | 9/12/59 |
+
+Offline, the loss-chosen cuts also lose (val per-frame L1 with predicted destinations 0.40–0.41 vs 0.33 for both fixed
+baselines). Diagnostic on validation episodes (`encoder/diag_v6.py`): the mixer's output is not jittery (23° per frame,
+same as the fixed-cut mixers), but it carries about twice as many prominent turns as the smoothed input (11–12 cuts per
+episode vs 4–6), only 26–47% of them near the input-surface cuts, gripper-flip hit 0.65–0.72 vs 0.56–0.58 random. The
+teacher-forced imitation loss tolerated whatever turns the surface had; chunks became short and noisy; the policy trained
+on moving targets collapses in closed loop.
+
+Conclusion: a teacher-forced per-frame imitation loss does not choose a usable chunking. It is indifferent to the number of
+moves and never pays for the errors that compound when the policy feeds on its own predictions, which is what the closed
+loop pays for. v6b (running) adds a 3-move token-autoregressive rollout term: the policy's own predictions replace the true
+tokens in its history and the decoded frames are scored per frame.
+
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.

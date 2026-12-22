@@ -17,6 +17,7 @@ from scipy.ndimage import gaussian_filter1d
 ROOT = T5.ROOT; D = T5.D; dev = T5.dev; FEAT = T5.FEAT
 CUTS = os.environ.get("CUTS", "turns_z"); SEG_LEN = int(os.environ.get("SEG_LEN", "10")); PROM = float(os.environ.get("PROM", "0.05")); W = tuple(int(x) for x in os.environ.get("W", "5").split("-"))
 STEPS = int(os.environ.get("STEPS", "3000")); BS = int(os.environ.get("BS", "16")); LR = float(os.environ.get("LR", "3e-4")); EVAL_EVERY = int(os.environ.get("EVAL_EVERY", "500")); TAU = float(os.environ.get("TAU", "0.99")); W_TOK = float(os.environ.get("W_TOK", "1.0"))
+ROLL = int(os.environ.get("ROLL", "0")); W_ROLL = float(os.environ.get("W_ROLL", "1.0"))   # ROLL=R>0: token-autoregressive rollout loss over R consecutive moves (the policy's own predictions replace the true tokens in its history; observations stay teacher-forced); errors compound through the history, which is what the closed loop punishes
 SEED = int(os.environ.get("SEED", "0")); RUN = os.environ.get("RUN", f"tok8_{CUTS}"); OUT = os.path.join(ROOT, "tokenizer6", RUN); os.makedirs(OUT, exist_ok=True)
 torch.manual_seed(SEED); rng = np.random.default_rng(SEED)
 def load_data():
@@ -36,7 +37,7 @@ if __name__ == "__main__":
     A_all = np.concatenate([e["act"] for e in train]); a_mean, a_std = A_all.mean(0), A_all.std(0) + 1e-6; a_mean[6] = 0; a_std[6] = 1
     np.savez(os.path.join(OUT, "norm.npz"), x_mean=x_mean, x_std=x_std, a_mean=a_mean, a_std=a_std)
     TEXT = np.load(os.path.join(ROOT, "text_clip.npz"))
-    cfg = dict(version=6, lang=1, task_emb=0, len_head=1, cuts=CUTS, seg_len=SEG_LEN, prom=PROM, W=list(W), alpha=T5.ALPHA, decoder="dest", dec_layers=T5.DEC_LAYERS, seed=SEED, tau=TAU, steps=STEPS, w_tok=W_TOK); print(json.dumps(cfg), flush=True)
+    cfg = dict(version=6, lang=1, task_emb=0, len_head=1, cuts=CUTS, seg_len=SEG_LEN, prom=PROM, W=list(W), alpha=T5.ALPHA, decoder="dest", dec_layers=T5.DEC_LAYERS, seed=SEED, tau=TAU, steps=STEPS, w_tok=W_TOK, roll=ROLL, w_roll=W_ROLL); print(json.dumps(cfg), flush=True)
     surf = T5.Surface().to(dev); dec = T5.DestDecoder().to(dev); pol = T5.Policy(D + 1).to(dev); surf_ema = copy.deepcopy(surf).eval()
     for p in surf_ema.parameters(): p.requires_grad_(False)
     params = list(surf.parameters()) + list(dec.parameters()) + list(pol.parameters()); opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01)
@@ -76,7 +77,22 @@ if __name__ == "__main__":
         U, TG, Mk = tokens_true(hs, elist); P = pol(torch.tensor([e["task"] for e in elist], device=dev), torch.stack([h[0] for h in hs]), U)
         l_tok = (((P[..., :D] - TG[..., :D].detach()) ** 2).sum(-1) + (P[..., D] - TG[..., D].detach()) ** 2)[Mk].mean()                          # policy regression on stop-gradient targets
         preds_p = decode_all(hs, elist, [P[b, :, :D] for b in range(len(elist))]); l_actp = sum((p - a).abs().sum() for p, a in zip(preds_p, A)) / sum(len(a) for a in A) / 7   # per frame, PREDICTED destinations: the end loss that reaches the mixer through the policy
-        return l_dec, l_tok, l_actp
+        if ROLL > 0:   # autoregressive over tokens: from a random move k, predict moves k..k+R-1 feeding the policy its OWN predicted tokens; decode those moves with true z_t; per-frame L1 over the rolled frames
+            task_t = torch.tensor([e["task"] for e in elist], device=dev); scene = torch.stack([h[0] for h in hs]); tot, nfr = 0.0, 0
+            for b, e in enumerate(elist):
+                c = e["cuts"]; K = len(c) - 1
+                if K < 2: continue
+                k0 = int(rng.integers(0, max(1, K - ROLL + 1))); Ub = U[b:b + 1, :K].clone(); dests = []
+                for j in range(k0, min(K, k0 + ROLL)):
+                    Pj = pol(task_t[b:b + 1], scene[b:b + 1], Ub[:, :j + 1])[0, j]; dests.append((j, Pj[:D])); Ub = Ub.clone(); Ub[0, j, D:] = Pj[:D]   # predicted token enters the history for the next prediction
+                hq = torch.stack([torch.nn.functional.pad(hs[b][c[j]:c[j + 1]], (0, 0, 0, max(c[i + 1] - c[i] for i in range(K)) - (c[j + 1] - c[j]))) for j, _ in dests]); L = hq.shape[1]
+                pad = torch.ones(len(dests), L, dtype=torch.bool, device=dev)
+                for i, (j, _) in enumerate(dests): pad[i, :c[j + 1] - c[j]] = False
+                hstart = torch.stack([hs[b][c[j]] for j, _ in dests]); hend = hstart + torch.stack([d_ for _, d_ in dests]); Ar = dec(hq, hend, hstart, pad)
+                for i, (j, _) in enumerate(dests): n_ = c[j + 1] - c[j]; tot = tot + (Ar[i, :n_] - A[b][c[j]:c[j + 1]]).abs().sum(); nfr += n_
+            l_roll = tot / max(nfr, 1) / 7
+        else: l_roll = torch.zeros((), device=dev)
+        return l_dec, l_tok, l_actp + W_ROLL * l_roll
     @torch.no_grad()
     def evaluate(elist, tag):
         surf.eval(); dec.eval(); pol.eval(); ld, lp, n = 0.0, 0.0, 0; nch, lens, hit, hitr, shit, shitr = [], [], [], [], [], []
