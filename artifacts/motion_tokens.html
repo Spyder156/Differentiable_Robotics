@@ -7,7 +7,7 @@
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#121212; --panel:#121212; --fg:#e6e6e6; --muted:#a0a0a0; --line:#3a3a3a; --soft:#1e1e1e; --ours:#7aa2ff; --theirs:#8a8a8a; --c1:#7aa2ff; --c2:#ff7b6e; --c3:#4ccb95; --c4:#f0b84a; --c5:#b394ff; color-scheme:dark } }
 :root[data-theme="dark"]{ --bg:#121212; --panel:#121212; --fg:#e6e6e6; --muted:#a0a0a0; --line:#3a3a3a; --soft:#1e1e1e; --ours:#7aa2ff; --theirs:#8a8a8a; --c1:#7aa2ff; --c2:#ff7b6e; --c3:#4ccb95; --c4:#f0b84a; --c5:#b394ff; color-scheme:dark }
 body{background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:17.5px;line-height:1.55;margin:0}
-.wrap{max-width:760px;margin:0 auto;padding-inline:20px;padding-block:40px 80px}
+.wrap{max-width:820px;margin:0 auto;padding-inline:20px;padding-block:40px 80px}
 h1{font-size:30px;font-weight:700;line-height:1.2;margin:0 0 10px;text-wrap:balance}
 .authors{font-size:15.5px;color:var(--muted);margin:0 0 26px}
 h2{font-size:21px;font-weight:700;margin:38px 0 10px}
@@ -30,96 +30,137 @@ li{margin:0 0 6px}
 a{color:var(--ours)}
 :focus-visible{outline:2px solid var(--ours);outline-offset:2px}
 .note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:40px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0 16px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:700;font-size:13.5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto}
 </style>
 <div class="wrap">
   <h1>Motion tokens from a time-differentiable image embedding</h1>
-  <p class="authors">Raghav Suryan · method note, December 2026 · Action Tokenisation project</p>
+  <p class="authors">Raghav Suryan · method and results note, 22 December 2026 · code: github.com/Spyder156/Differentiable_Robotics</p>
 
   <div class="abstract">
     <div class="t">Abstract</div>
-    <p>Current robot policies (pi0.5, ACT, OpenVLA) encode each camera frame with an image encoder whose output is not differentiable in time, and predict actions in blocks of a fixed length H. Let x_t be the frame at step t and f_t = E(x_t) its embedding under a frozen encoder. On LIBERO the step d_t = f_{t+1} − f_t turns by a median of 101° between consecutive frames, and a one-pixel shift of the image moves f_t by 1.4 times a real frame step: the embedding path carries no usable velocity, so temporal structure has to be recovered on the action side, with fixed-length chunks cut by a clock. We (1) train the frame encoder for temporal smoothness (Inertia: 101° → 40° per frame, pause floor 0.47 → 0.22 on held-out tasks), (2) mix it causally over the episode, (3) cut the resulting path at prominent peaks of a velocity-change profile r(t), so that each piece is one motion, (4) define the token of a piece as its displacement Δ_k on the manifold, (5) decode the action from the current embedding and the remaining displacement, a_t = G(z_t, z_end − z_t), and (6) predict the next displacement with a causal policy, re-encoding every frame at run time. Section 2 lists what is new; section 5 lists what has been measured so far.</p>
+    <p>Robot policies encode camera frames with image encoders whose output is not differentiable in time and predict actions in fixed-length chunks. We measure the first problem (frozen DINOv2 / CLIP / SigLIP / ResNet features turn by a median of 101° between consecutive frames of a smooth video) and fix it with an encoder trained for temporal smoothness (Inertia: 101° → 40°, pause floor 0.47 → 0.22, image-only losses). On that surface we cut motions at prominent peaks of a velocity-change profile, define a token as the displacement to the end of the motion, decode actions every frame from the current embedding and the remaining displacement, and predict the next displacement with a causal policy. Closed-loop LIBERO results (identical episodes for every controller): decoding a chunk as a destination on the manifold beats executing it open loop by 28 points (0.75 vs 0.47, same chunking, same model); motion-length chunks reach parity with fixed chunks at matched token count but do not beat them; with pi0.5's frozen backbone as the planner and our action side as the executor, the hybrid scores 0.86 / 0.93 / 0.57 on Spatial / Object / Goal against pi0.5's 0.90 / 0.88 / 0.87 on the same episodes. The next version removes the one fixed choice left in the pipeline (cuts taken on the encoder output) and lets the end loss shape the chunking through the mixer.</p>
   </div>
 
-  <div class="fig"><canvas id="hero" width="760" height="420"></canvas><div class="cap"><b>Figure 0.</b> One episode as a path z_t on the learned manifold (3 of 256 dimensions shown). The colour changes at the detected motion boundaries; the dashed chord of each piece is its token Δ_k = z_end − z_start. Animated from the equations of section 2 on a synthetic episode.</div></div>
+  <div class="fig"><canvas id="hero" width="820" height="420"></canvas><div class="cap"><b>Figure 0.</b> One episode as a path z_t on the learned manifold (3 of 256 dimensions). Colour changes at the motion boundaries; the dashed chord of each piece is its token Δ_k = z_end − z_start. Figures 0–7 and (a)–(d) are live animations of the mechanism on a synthetic episode, not recorded runs.</div></div>
 
-  <h2>1. What current policies do, and where it breaks</h2>
-  <p>A VLA policy computes f_t = E(x_t) for the current frame, concatenates it with language and proprioception, and predicts an action chunk a_{t:t+H} with H fixed (pi0.5: H = 10 on LIBERO at 10 Hz; ACT: H = 100 at 50 Hz). The chunk is executed open loop, or overlapping chunks are averaged.</p>
+  <h2>1. Setting and the two problems</h2>
+  <p>Data: LIBERO (1693 demonstrations, 273k frames, 20 Hz control steps; one third-person 256×256 camera is the only input to our stack; no wrist camera, no proprioception). A policy such as pi0.5 computes f_t = E(x_t), concatenates language and state, and predicts a block of H actions executed open loop (pi0.5 on LIBERO: predict 50, execute 10).</p>
   <h3>1.1 The embedding is not differentiable in time</h3>
-  <p>Define d_t = f_{t+1} − f_t and the turning angle θ_t = ∠(d_t, d_{t+1}). For a smooth video the path f_t should be smooth, so θ_t should be small. Measured on 379 held-out LIBERO episodes:</p>
+  <p>With d_t = f_{t+1} − f_t and θ_t = ∠(d_t, d_{t+1}), measured on 379 held-out episodes:</p>
   <div class="eq">frozen DINOv2-B [cls ; 4×4 grid]:   median θ_t = 101°,   p10–p90 = 91°–112°,   frames with θ_t &lt; 30°: 0%
 |E(shift₁px x_t) − E(x_t)| / |d_t| = 1.38        pause floor = |d_t| at a hand stop / p90 |d_t| = 0.47</div>
-  <p>Every encoder we loaded behaves the same way (DINOv2, DINOv3, CLIP, SigLIP, ResNet). The consequence: d_t is noise, df/dt does not exist in any useful sense, and no downstream module can define motion, speed or change of motion on the features. Policies work anyway because chunk prediction never needs the feature velocity. That is also why they cannot know where a motion begins or ends.</p>
-  <div class="fig"><canvas id="f1" width="760" height="300"></canvas><div class="cap"><b>Figure 1.</b> Left: the hand in the world. Middle: the path of a frozen image encoder for the same frames, drawn step by step; the grey and blue arrows are d_{t−1} and d_t and the angle between them is θ_t. Right: the same frames through the Inertia encoder of section 2.1.</div></div>
+  <p>DINOv2, DINOv3, CLIP, SigLIP and ResNet behave the same way. Nothing downstream can define motion, speed or change of motion on such features; policies compensate on the action side with fixed chunks.</p>
+  <div class="fig"><canvas id="f1" width="820" height="300"></canvas><div class="cap"><b>Figure 1.</b> Left: the hand in the world. Middle: the path of a frozen image encoder for the same frames; the arrows are d_{t−1} and d_t. Right: the same frames through the Inertia encoder.</div></div>
   <h3>1.2 Fixed-length chunks are cut by a clock</h3>
-  <p>Boundaries sit at t = kH in every episode, independent of what the hand does. A reach of 23 frames is split at frames 10 and 20; a 6-frame grasp shares a chunk with the lift that follows it. Consequences: (a) the k-th chunk of two demonstrations of the same task contains different motions, so the chunk has no stable meaning; (b) the policy commits to H steps open loop, so a disturbance inside a chunk is corrected only at the next boundary; (c) H is a hyper-parameter traded between smoothness and reactivity (Mixture of Horizons, AnyH and RTC are patches on this choice).</p>
-  <div class="fig"><canvas id="f2" width="760" height="300"></canvas><div class="cap"><b>Figure 2.</b> A reach, grasp, lift and place; the ribbon is hand speed, the bar under it the gripper state. Top row: chunks at t = 10k. Bottom row: chunks from the profile of section 2.3, which fall on the motion boundaries, including the grasp (red dashed line).</div></div>
+  <p>Boundaries sit at t = kH in every episode. A reach of 23 frames is split at frames 10 and 20; a 6-frame grasp shares a chunk with the lift. The k-th chunk of two demonstrations contains different motions; the policy commits to H steps open loop; H is a hyper-parameter traded between smoothness and reactivity.</p>
+  <div class="fig"><canvas id="f2" width="820" height="300"></canvas><div class="cap"><b>Figure 2.</b> Reach, grasp, lift, place; the ribbon is hand speed, the bar the gripper state. Top: chunks at t = 10k. Bottom: chunks from the profile of section 2.3.</div></div>
 
-  <h2>2. What is new</h2>
+  <h2>2. Method, as currently implemented</h2>
   <h3>2.1 Inertia: an encoder trained for temporal differentiability</h3>
-  <p>h_t = E_θ(x_t) ∈ ℝ^2304 ([cls → 256 ; 4×4 pooled patch grid → 16×128]), DINOv2-B fully fine-tuned. Training samples are triplets (x_t, x_{t+a}, x_{t+2a}) with a ∈ {1,…,4}; d₁ = h_{t+a} − h_t, d₂ = h_{t+2a} − h_{t+a}. Four scale-free losses:</p>
-  <div class="eq">L_straight = log(1 + (|d₂ − d₁| / (δ (|d₁| + |d₂|)))²)          δ = 0.3   (Cauchy: a real change of motion is allowed, jitter is not)
-L_still    = ( |E_θ(shift₁px x_t) − h_t| / median|d₁| )²                         (a pixel shift is not motion)
-L_pace     = ( log|d₁| − log|d₂| − (log m₁ − log m₂) )²                          (step length follows how much happened; m = image change)
-L_anchor   = 1 − cos( W h_t − mean,  f_t − mean )  + VICReg variance/covariance     (keeps DINO's content, prevents collapse)</div>
-  <p>Nothing about the robot enters: m is the mean change of the 32×32 grey frame. Result on held-out tasks: median θ_t 101° → 40°, pause floor 0.47 → 0.22, shift ratio 1.38 → 0.93, with linear probes for end-effector position (R² 0.94) and task (0.99) intact. The embedding path is now a curve whose velocity and change of velocity mean something.</p>
-  <div class="fig"><canvas id="f3" width="760" height="300"></canvas><div class="cap"><b>Figure 3.</b> Section 2.1 during training. Left: the embedding path of one episode as the losses act (the jitter amplitude falls; bend per frame and pause floor are the measured end points). Right: one triplet; the red arrow is d₂ − d₁, which L_straight drives to zero relative to |d₁| + |d₂|.</div></div>
+  <p>h_t = E_θ(x_t) ∈ ℝ^2304 ([cls → 256 ; 4×4 pooled patch grid → 16×128]), DINOv2-B fully fine-tuned, on triplets (x_t, x_{t+a}, x_{t+2a}), a ∈ {1..4}, d₁ = h_{t+a} − h_t, d₂ = h_{t+2a} − h_{t+a}:</p>
+  <div class="eq">L_straight = log(1 + (|d₂ − d₁| / (δ (|d₁| + |d₂|)))²)          δ = 0.3
+L_still    = ( |E_θ(shift₁px x_t) − h_t| / median|d₁| )²
+L_pace     = ( log|d₁| − log|d₂| − (log m₁ − log m₂) )²             m = end-effector + finger displacement (v1b) or mean 32×32 grey-image change (v1c, image only)
+L_anchor   = 1 − cos( W h_t − mean,  f_t − mean )  + VICReg variance / covariance</div>
+  <p>Held-out: median θ_t 101° → 40° (v1c, image-only pace: 40°), pause floor 0.47 → 0.22, shift ratio 1.38 → 0.93, linear probes for end-effector position R² 0.94 and task 0.99 kept. Known weakness: the embedding partly collapses towards arm pose (retrace distance 0.14 of a random pair against 0.44 frozen), and this comes from the smoothness objectives themselves, not from the pace target (v1c: 0.138, v1b: 0.131).</p>
+  <div class="fig"><canvas id="f3" width="820" height="300"></canvas><div class="cap"><b>Figure 3.</b> Section 2.1 during training. Right: one triplet; the red arrow is d₂ − d₁, which L_straight drives to zero relative to |d₁| + |d₂|.</div></div>
 
-  <h3>2.2 Causal mixing over the episode</h3>
-  <p>z_t = Mix(h_{≤t}): a 3-layer transformer with causal attention, so z_t is available at run time. The time embedding is a set of slow sinusoids (periods 32 to 512 frames), not a learned vector per frame: a learned per-frame embedding adds an independent vector at every step and turns the output path into noise again (measured: 120° per frame). z_t keeps the geometry of h_t and adds task and history context.</p>
-  <div class="fig"><canvas id="f4" width="760" height="300"></canvas><div class="cap"><b>Figure 4.</b> Section 2.2. Top: h_t with the causal attention of the current frame to earlier frames (arcs). Bottom: z_t. The path stays smooth, which section 2.3 requires.</div></div>
+  <h3>2.2 The mixer: causal attention over frames and the task sentence</h3>
+  <p>Per-frame vectors (in the closed-loop stack: frozen DINO [cls ; grid] with a causal exponential moving average, α = 0.25) are projected to 256-d and mixed by a 3-layer causal transformer. With language, the sequence is [w_1..w_L ; h_1..h_t], where the w are the sentence's CLIP text tokens: words attend to words, frame t attends to every word and to frames ≤ t. Position is a set of slow sinusoids (periods 32–512 frames); a learned per-frame embedding makes the output path jitter at 120° per frame and is not used. Output z_t, LayerNormed. The mixer is trained end to end through the action losses, nothing else.</p>
+  <div class="fig"><canvas id="f4" width="820" height="300"></canvas><div class="cap"><b>Figure 4.</b> Top: per-frame vectors with the causal attention of the current frame to earlier frames. Bottom: the mixed path z_t.</div></div>
 
-  <h3>2.3 Boundaries from the change of velocity, not from a clock</h3>
-  <p>With a smooth path, the boundary between two motions is where the velocity changes fastest relative to its magnitude. For a window of w frames:</p>
-  <div class="eq">D⁻(t) = z_t − z_{t−w}        D⁺(t) = z_{t+w} − z_t
-r_w(t) = |D⁺ − D⁻| / (|D⁺| + |D⁻| + ε)       r = 0: same direction and speed;  0.71: 90° turn at equal speed;  1: stop, start or reversal
-r(t)   = mean over w ∈ W of r_w(t),   W = {3, 5, 8}
-cuts   = local maxima of r with prominence ≥ p (p = 0.10), at least 5 frames apart</div>
-  <p>r is invariant to the units of z and to the overall speed; it is computed over w frames so per-frame jitter averages out; a uniformly curving arc has a flat profile and produces no cut; a stop produces r = 1. Prominence, not an absolute threshold, is the essential choice: a smoothed path curves gently everywhere, and any "is this piece straight enough" criterion (penalised straight-line fits, coherence thresholds) tiles it into equal pieces. We tested those and they fail. The profile-peak rule passes synthetic known-answer tests (three motions with gradual bends at per-step noise above the signal, a uniform arc, stop-and-go) and on held-out LIBERO puts a cut within 4 frames of 58% of gripper events and 69% of hand stops, against 25% for the same number of random cuts.</p>
-  <div class="fig"><canvas id="f5" width="760" height="380"></canvas><div class="cap"><b>Figure 5.</b> Section 2.3 computed live. Left: the window at frame t with D⁻ (grey) and D⁺ (blue). Right: r(t) as the window advances; the vertical lines are the prominent peaks, which become the boundaries and recolour the path on the left.</div></div>
+  <h3>2.3 Boundaries: prominent peaks of the velocity change</h3>
+  <div class="eq">D⁻(t) = s_t − s_{t−w}        D⁺(t) = s_{t+w} − s_t          s = the surface being cut
+r_w(t) = |D⁺ − D⁻| / (|D⁺| + |D⁻| + ε)       0: same direction and speed;  0.71: 90° turn at equal speed;  1: stop, start or reversal
+r(t)   = mean over w ∈ W of r_w(t)
+cuts   = local maxima of r with prominence ≥ p, at least 5 frames apart</div>
+  <p>Scale-free, computed over w frames so per-frame jitter averages out, no cut on a uniformly curving arc, r = 1 at a stop. Prominence rather than an absolute threshold is essential: a smoothed surface curves gently everywhere, and every "is this piece straight enough" criterion we tried (penalised straight-line fit, coherence threshold with a noise-aware floor) tiles it into equal pieces with cuts at random level. Known-answer tests: three motions with gradual bends at per-step noise above the signal (cuts within 3 frames), a uniform arc (no cut), stop-and-go (cuts at the pause).</p>
+  <p><b>Where the cuts are taken today.</b> On the Gaussian-smoothed (σ = 4) DINO surface, before training, so every chunker is compared on fixed boundaries. This is the one hand-set choice left in the pipeline. When the cuts were taken on the mixer's output during training, the mixer flattened the surface: with only a reconstruction loss reaching it, the cheapest solution is a clock plus a task code written into z_t (train L1 0.17 vs held-out 0.60, i.e. memorisation), and a clock has no turns. Section 5 describes the version that removes this.</p>
+  <div class="fig"><canvas id="f5" width="820" height="380"></canvas><div class="cap"><b>Figure 5.</b> Section 2.3 computed live. Left: the window at frame t with D⁻ (grey) and D⁺ (blue). Right: r(t); vertical lines are the prominent peaks.</div></div>
 
-  <h3>2.4 A token is a displacement on the manifold</h3>
-  <p>Chunk k covers frames s_k, …, e_k − 1. Its token is Δ_k = z_{e_k−1} − z_{s_k}: a direction and a length in ℝ^256. No learned codebook, no length field, no mean pooling. An episode of about 150 frames becomes 5 to 9 tokens with lengths from 12 to 70 frames.</p>
-  <div class="fig"><canvas id="f6" width="760" height="300"></canvas><div class="cap"><b>Figure 6.</b> Section 2.4. Top right: the tokens Δ_k of the episode drawn as arrows (direction and length). Bottom right: what fixed H = 10 produces for the same episode: equal arrows whose ends fall inside motions.</div></div>
+  <h3>2.4 Tokens are displacements</h3>
+  <p>Chunk k covers frames s_k … e_k − 1; its token is Δ_k = z_{e_k−1} − z_{s_k} ∈ ℝ^256. An episode of ~150 frames becomes 5 to 9 tokens of 12 to 70 frames (prominence 0.10) or 7 tokens of median 18 frames (prominence 0.05).</p>
+  <div class="fig"><canvas id="f6" width="820" height="300"></canvas><div class="cap"><b>Figure 6.</b> The tokens Δ_k of an episode as arrows (top right) and what H = 10 produces for the same episode (bottom right).</div></div>
 
   <h3>2.5 Decoding from the current state and the remaining displacement</h3>
-  <p>ACT decodes a chunk with H learned query vectors, one per time slot, cross-attending to the observation. That is what cannot work for variable-length motions. We replace the time-slot query by the manifold state:</p>
-  <div class="eq">q_t   = W_q [ z_t ; z_end − z_t ]                             (where I am, what remains of the move)
+  <div class="eq">q_t   = W_q [ z_t ; z_end − z_t ]                             (where I am, what remains)
 mem_k = { W_m Δ_k , W_s z_start }
 a_t   = W_a · TransformerDecoder( q_{s_k..t} | mem_k ,  causal self-attention over the chunk's frames so far )
 loss  = L1( a_t , a_t^demo )   over every frame of every chunk</div>
-  <p>No clock enters. Speed follows from the distance to z_end, the chunk ends when z_t reaches z_end, and the same decoder serves a 12-frame grasp and a 70-frame carry. In the ablation where the decoder was a time-slot MLP (token + phase), fixed chunks beat motion chunks by 0.036 L1; with this decoder the gap is 0.009 (section 5).</p>
+  <p>ACT's time-slot queries are replaced by the manifold state. No clock enters; the same decoder serves a 12-frame grasp and a 70-frame carry. With the earlier time-slot decoder (token + phase), fixed chunks beat motion chunks by 0.036 L1 at matched count; with this decoder the gap is 0.010 (section 3.2).</p>
 
-  <h3>2.6 Policy and closed loop</h3>
-  <div class="eq">Δ̂_{k+1} = π( z_0 , (z_{s_1}, Δ_1), … , (z_{s_k}, Δ_k) )        causal transformer;  loss = |Δ̂ − Δ|² + L1 on the actions decoded from ẑ_end = z_{s_{k+1}} + Δ̂
-run time:  ẑ_end ← z_t + Δ̂ ;  repeat { a_t = G(z_t, ẑ_end − z_t) ;  execute ;  z_{t+1} = Mix(E_θ(x_{t+1})) }  until |ẑ_end − z_t| small ;  next token</div>
-  <p>The policy predicts motions, not time windows; the decoder re-reads the camera at every step; re-planning happens at motion ends because that is where a token ends. Nothing in the loop has a horizon.</p>
-  <div class="fig"><canvas id="f7" width="760" height="360"></canvas><div class="cap"><b>Figure 7.</b> Section 2.6. Both controllers are pushed off course at the same moment. Left: an H-step chunk is executed to its end, then re-planned. Right: a_t = G(z_t, ẑ_end − z_t) re-reads the state every frame and steers to the same destination; the dashed arrow is the remaining displacement.</div></div>
+  <h3>2.6 Policy and the closed-loop controller</h3>
+  <div class="eq">Δ̂_{k+1}, n̂_{k+1} = π( scene z_0 , (z_{s_1}, Δ_1), … , (z_{s_k}, Δ_k) )      causal transformer; loss = |Δ̂ − Δ|² + L1 on the actions decoded from ẑ_end = z_{s_{k+1}} + Δ̂ (+ log-length)
+run time (20 Hz):  at a move start  ẑ_end ← z_t + Δ̂ ;  then every frame  a_t = G(z_t, ẑ_end − z_t) ;  execute ;  re-encode
+move ends when  |ẑ_end − z_t| &lt; 0.25 |Δ̂|   or   the move has run 1.3 × n̂ frames   (or 60 frames)</div>
+  <p>The policy and the decoder are trained jointly after the mixer (ACT-style joint training repairs the next-move error from 0.44 to 0.33). Termination by stall detection on the manifold distance (end when the distance stops improving) was tried in four variants and collapses to 0–38% success: per-frame noise triggers it every 6–12 frames and the token history stops resembling training. The predicted duration as a time budget is what works.</p>
+  <div class="fig"><canvas id="f7" width="820" height="360"></canvas><div class="cap"><b>Figure 7.</b> Both controllers pushed off course at the same moment. Left: an H-step chunk executed to its end. Right: a_t = G(z_t, ẑ_end − z_t) re-reads the state every frame.</div></div>
 
-  <h2>3. Expected effects</h2>
+  <h3>2.7 Hybrid: a leader's backbone as the planner, our action side as the executor</h3>
+  <p>At every move start, pi0.5's frozen VLM prefix (both cameras, state, sentence; LeRobot port of the openpi LIBERO checkpoint) is run once, its last hidden state pooled over the valid tokens (2048-d), and a small head (MLP on [c ; z_start], 13,795 training chunk starts, minutes to train) predicts Δ and the duration in our manifold. Our encoder, mixer and decoder then execute every frame as in 2.6. pi0.5 is called once per move (~20 frames) instead of once per 10 frames; the 3B model never runs per frame.</p>
+
+  <h2>3. Experiments</h2>
+  <p>Protocol: train on LIBERO Spatial, Object and Goal (1183 episodes); validate on 10% of those (in-distribution); hold out LIBERO-10 (379 episodes, unseen tasks). Closed loop: our own simulator harness (LIBERO, robosuite 1.4.1, MuJoCo), 10 tasks × 10 init states per suite, identical episodes for every controller, success as reported by the environment. Plumbing checks before any number: rendered frames match dataset frames after the 180° rotation (mean difference 4–8 grey levels), online features match stored ones (relative error 0.008), replaying recorded demo actions from the matching init state reproduces the demo (0.5 cm) and succeeds, the simulator's state matches the dataset's to 0.004, pi0.5 tracks a demo at 2.2 cm.</p>
+
+  <h3>3.1 The chunker on held-out episodes</h3>
+  <div class="tbl"><table><tr><th>surface</th><th class="n">prominence</th><th class="n">chunks / episode</th><th>length p10 / med / p90</th><th class="n">gripper-flip hit (random)</th><th class="n">hand-stop hit (random)</th></tr>
+  <tr><td>smoothed DINO σ4</td><td class="n">0.10</td><td class="n">9</td><td>12 / 24 / 51</td><td class="n">0.58 (0.25)</td><td class="n">0.69 (0.25)</td></tr>
+  <tr><td>smoothed DINO σ4</td><td class="n">0.15</td><td class="n">6</td><td>14 / 39 / 72</td><td class="n">0.54 (0.17)</td><td class="n">0.60 (0.17)</td></tr>
+  <tr><td>Inertia v1b σ2</td><td class="n">0.10</td><td class="n">12</td><td>9 / 18 / 36</td><td class="n">0.63 (0.34)</td><td class="n">0.71 (0.34)</td></tr>
+  <tr><td>coherence threshold (rejected)</td><td class="n">c* 0.9</td><td class="n">33</td><td>5 / 8 / 12</td><td class="n">0.92 (0.68)</td><td class="n">–</td></tr></table></div>
+  <p>"hit": fraction of events with a cut within ±4 frames; random: the same number of cuts placed at random. Hand stops come from the robot state and are used only as a check.</p>
+
+  <h3>3.2 Offline: decoding and predicting motion tokens vs fixed chunks (3 seeds, best-val step, L1 on normalised actions)</h3>
+  <div class="tbl"><table><tr><th>chunker</th><th class="n">tokens / ep</th><th class="n">decode, val</th><th class="n">decode, held-out</th><th class="n">next move, val (joint)</th><th class="n">next move, held-out (joint)</th></tr>
+  <tr><td>fixed 10</td><td class="n">14</td><td class="n">0.244</td><td class="n">0.610</td><td class="n">0.301</td><td class="n">0.754</td></tr>
+  <tr><td>fixed 25</td><td class="n">6</td><td class="n">0.255 ± 0.001</td><td class="n">0.609 ± 0.011</td><td class="n">0.326 ± 0.002</td><td class="n">0.769 ± 0.014</td></tr>
+  <tr><td>motion tokens, prominence 0.10</td><td class="n">5</td><td class="n">0.264 ± 0.001</td><td class="n">0.626 ± 0.011</td><td class="n">0.330 ± 0.000</td><td class="n">0.792 ± 0.014</td></tr>
+  <tr><td>fixed 37</td><td class="n">4</td><td class="n">0.257 ± 0.001</td><td class="n">0.617 ± 0.004</td><td class="n">0.331 ± 0.001</td><td class="n">0.754 ± 0.023</td></tr>
+  <tr><td>motion tokens, prominence 0.15</td><td class="n">4</td><td class="n">0.266 ± 0.001</td><td class="n">0.634 ± 0.010</td><td class="n">0.330 ± 0.001</td><td class="n">0.766 ± 0.014</td></tr></table></div>
+  <p>Parity at matched count; the cost of predicting the next token instead of reading it is the same for every chunker (≈0.065), so the residual gap sits in decoding, not in prediction. Mixing trained only through the action loss blurs the boundaries: re-cutting the mixer's output recovers 46% of the input-surface cuts.</p>
+
+  <h3>3.3 Closed loop on LIBERO (Spatial, Object, Goal; 300 episodes per controller)</h3>
+  <div class="tbl"><table><tr><th>controller (task-id conditioned)</th><th class="n">Spatial</th><th class="n">Object</th><th class="n">Goal</th><th class="n">overall</th><th>chunk length at run time p10/50/90</th></tr>
+  <tr><td>fixed 10 + destination decoder, closed loop</td><td class="n">0.71</td><td class="n">0.85</td><td class="n">0.70</td><td class="n"><b>0.753</b></td><td>10 / 10 / 10</td></tr>
+  <tr><td>fixed 25 + destination decoder, closed loop</td><td class="n">0.55</td><td class="n">0.85</td><td class="n">0.66</td><td class="n">0.687</td><td>25 / 25 / 25</td></tr>
+  <tr><td>motion tokens, prominence 0.05, time budget</td><td class="n">0.55</td><td class="n">0.86</td><td class="n">0.49</td><td class="n">0.633</td><td>10 / 17 / 28</td></tr>
+  <tr><td>motion tokens, prominence 0.10, time budget</td><td class="n">0.57</td><td class="n">0.69</td><td class="n">0.48</td><td class="n">0.580</td><td>8 / 12 / 36</td></tr>
+  <tr><td>fixed 10, time-slot decoder, open loop (ACT / pi0.5 style)</td><td class="n">0.28</td><td class="n">0.56</td><td class="n">0.56</td><td class="n">0.467</td><td>4 / 8 / 10</td></tr></table></div>
+  <div class="tbl"><table><tr><th>controller (language-conditioned, no task id; 3 seeds)</th><th class="n">Spatial</th><th class="n">Object</th><th class="n">Goal</th><th class="n">overall, mean ± sd</th></tr>
+  <tr><td>fixed 10 + destination decoder</td><td class="n">0.69</td><td class="n">0.60</td><td class="n">0.57</td><td class="n">0.621 ± 0.010</td></tr>
+  <tr><td>motion tokens, prominence 0.05, time budget</td><td class="n">0.46</td><td class="n">0.73</td><td class="n">0.49</td><td class="n">0.561 ± 0.029</td></tr>
+  <tr><td>fixed 25 + destination decoder</td><td class="n">0.53</td><td class="n">0.60</td><td class="n">0.52</td><td class="n">0.549 ± 0.062</td></tr></table></div>
+  <p>Shorter re-prediction intervals win for both families. Motion tokens reach parity with fixed chunks at matched count and are less seed-sensitive; fixed 10 stays ahead. Variants (prominence 0.03, time factor 1.0, arrival radius 0.35, destination refinement every 5 frames) did not improve on 0.05 / 1.3 / 0.25.</p>
+
+  <h3>3.4 Disturbance</h3>
+  <p>Once per episode, at a random step between 25 and 60, a lateral push of 0.6 is added to the executed xy action for 8 steps (same timing and direction for every controller on a given episode). Success without / with the push: fixed 10 + destination decoder 0.753 / 0.447; fixed 25 0.687 / 0.450; motion tokens 0.633 / 0.400; open-loop chunk 0.467 / 0.277. The closed-loop decoder keeps a 12–17 point lead under the push; the chunking adds no robustness of its own.</p>
+
+  <h3>3.5 Against the leader, on identical episodes</h3>
+  <div class="tbl"><table><tr><th>controller</th><th class="n">Spatial</th><th class="n">Object</th><th class="n">Goal</th><th class="n">mean</th></tr>
+  <tr><td>pi0.5 (LeRobot fine-tune, as released; predict 50, execute 10)</td><td class="n">0.90</td><td class="n">0.88</td><td class="n">0.87</td><td class="n"><b>0.883</b></td></tr>
+  <tr><td>hybrid: pi0.5 backbone frozen → our destination head → our executor</td><td class="n">0.86</td><td class="n"><b>0.93</b></td><td class="n">0.57</td><td class="n">0.787</td></tr>
+  <tr><td>our full stack (language, one camera, 5.5M parameters)</td><td class="n">0.46</td><td class="n">0.73</td><td class="n">0.49</td><td class="n">0.561</td></tr></table></div>
+  <p>Two findings on the way: LeRobot's own LIBERO environment aborts in its renderer after ~50 steps, so pi0.5 is driven through our harness; and the `lerobot/pi05_libero` checkpoint ships without normalisation statistics and drifts to 0% in closed loop although it reproduces demo actions on dataset frames; the statistics-complete fine-tune is the baseline. A second hybrid with the head rebuilt on that backbone scored 0.76 on Spatial; a history-aware planner over past moves scored 0.51 on Goal; neither changes the picture. Twenty recorded hybrid episodes (both cameras, manifold with destinations, hand path, move strip) are in the repository as Rerun files.</p>
+
+  <h2>4. What the evidence supports</h2>
   <ul>
-    <li><b>Fewer tokens with a stable meaning.</b> 5 to 9 tokens per LIBERO episode instead of 14 to 26, and token k is the same motion across demonstrations of a task. The policy's target is a motion, not a window.</li>
-    <li><b>Boundaries at the decision points.</b> Grasp and release are where tasks fail. The cuts fall there (58% of gripper events within 4 frames; 25% for random cuts) from images alone.</li>
-    <li><b>Reactivity without a horizon.</b> The decoder reads z_t every step, so a disturbance is corrected immediately while the token still ends at the motion end. No H to tune, no temporal ensembling.</li>
-    <li><b>Reusable motions.</b> A reach is the same Δ direction in different scenes. Displacement tokens can be shared across tasks; time windows cannot.</li>
+    <li><b>Frozen image features are not differentiable in time</b>, across encoders; an image-only objective makes them so, with a measurable collapse towards arm pose as the price.</li>
+    <li><b>A chunk should be a destination on the manifold, decoded every frame.</b> Same chunking, same model: 0.47 → 0.75. With a leader's backbone frozen and only this action side trained (under an hour, one GPU), 0.86 / 0.93 / 0.57 against 0.90 / 0.88 / 0.87.</li>
+    <li><b>Cutting at motion boundaries works as a detector</b> (0.58 vs 0.25 random, from images alone) but does not beat fixed chunks downstream yet. Re-prediction frequency dominates; where the boundaries fall does not, on these tasks, with cuts taken on the encoder output.</li>
+    <li><b>Goal tasks expose the planner</b>: a single destination predicted from pooled features is too coarse for drawer and microwave interactions.</li>
   </ul>
-  <div class="sub">
-    <div class="fig"><canvas id="e1" width="360" height="220"></canvas><div class="cap"><b>(a)</b> Tokens per episode, H = 10 versus motions.</div></div>
-    <div class="fig"><canvas id="e2" width="360" height="220"></canvas><div class="cap"><b>(b)</b> Cuts (blue) against grasp and release (red); clock cuts in grey.</div></div>
-    <div class="fig"><canvas id="e3" width="360" height="220"></canvas><div class="cap"><b>(c)</b> Re-planning points: the ends of the detected motions.</div></div>
-    <div class="fig"><canvas id="e4" width="360" height="220"></canvas><div class="cap"><b>(d)</b> The same displacement token in three scenes.</div></div>
-  </div>
 
-  <h2>4. Evaluation protocol</h2>
-  <p>Train on LIBERO Spatial, Object and Goal (1183 episodes); validate on 10% of those (in-distribution, the benchmark setting); hold out LIBERO-10 (379 episodes, unseen tasks). Every chunker gets the same encoder, mixer, decoder and policy; boundaries are computed before training and never move, so no stage can adapt to favour one chunker. Baselines: fixed H = 10, and fixed H matched to the median motion length (25 and 37 frames). Metrics: per-frame action L1 from the token (stage 1); next-token action L1 given the true past tokens and a 30-frame rollout with predicted tokens fed back (stage 2); for the chunker itself, hit rates against gripper events and hand stops versus random cuts, and cut repeatability across demonstrations. Three seeds.</p>
-
-  <h2>5. Measured so far</h2>
+  <h2>5. Limitations and the next version</h2>
   <ul>
-    <li><b>Encoder (2.1), held-out tasks.</b> Bend per frame 101° → 40°; pause floor 0.47 → 0.22; 1-px shift ratio 1.38 → 0.93; probes kept (end-effector R² 0.94, task 0.99). Open issue: the embedding partly collapses towards arm pose (retrace distance 0.14 of a random pair, frozen 0.44); this is caused by the smoothness objectives themselves, not by the pace target.</li>
-    <li><b>Chunker (2.3), held-out tasks.</b> 9 chunks per episode, lengths p10/median/p90 = 12/24/51 frames; gripper-event hit 0.58 (random 0.25); hand-stop hit 0.69 (random 0.25). Straightness-threshold chunkers: equal tiles, hits at random level.</li>
-    <li><b>Decoder (2.5), in-distribution, matched token count.</b> Time-slot decoder: motion 0.333 vs fixed 0.297 L1. Destination decoder: motion 0.265 vs fixed 0.256. Next-move stage (2.6): motion 0.441 vs fixed 0.421 (seed 0); three seeds and a jointly fine-tuned decoder are running. Mixing trained only through the action loss blurs the boundaries (46% of cuts survive on z_t), so cuts are currently taken on h_t.</li>
-    <li><b>Not yet.</b> Closed-loop LIBERO success rate; integration into pi0.5's action expert.</li>
+    <li>Closed-loop numbers are 10 init states per task and one seed for the leader comparison; the standard protocol is 50. The hybrid trains the head on the backbone's features without touching the backbone; a joint fine-tune on the baseline's recipe is the decisive experiment.</li>
+    <li>The cuts are taken on the encoder output before training. That is a hand-set choice and the reason the chunking cannot adapt to the task. Next version: cuts computed on the mixer's output (from a slowly moving copy of the mixer, with a stop-gradient through the discrete cut positions, the rule unchanged and parameter-free), with the mixer, decoder and policy trained jointly through a per-frame rollout loss, and no geometric prior on the mixer. The chunking is then whatever the end loss prefers, the way attention placement is learned in language models, and the memorisation shortcut that flattened the surface under a reconstruction-only loss no longer pays.</li>
+    <li>Inertia's collapse towards arm pose is unresolved; the hybrid's executor runs on smoothed frozen DINO, not on Inertia.</li>
   </ul>
-  <div class="note">Figures 0 to 7 and (a) to (d) are live animations of the mechanism, drawn from the equations above on a synthetic episode; they are not recorded runs. All numbers are from held-out LIBERO-10 episodes unless stated as in-distribution.</div>
+  <div class="note">All numbers are from the repository's result files (`sim/results/`, `encoder/results/`); the full chronology, including dead ends, is in `OVERNIGHT_REPORT.md`. Figures are live animations of the mechanism on a synthetic episode. Frame rate note: the dataset metadata says 10 fps, but demo actions replay 1:1 at the simulator's 20 Hz control step, so one frame is one 20 Hz step throughout.</div>
 </div>
 
 <script>
