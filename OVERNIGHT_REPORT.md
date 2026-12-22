@@ -313,8 +313,10 @@ LIBERO-Spatial, 10 tasks × 10 init states, identical episodes (`sim/results/lea
 
 Reading: with the leader's backbone, our action side reaches 0.86 against the leader's 0.90 on its own benchmark, with
 everything on the action side ours and trained on one GPU in under an hour. Not above the leader; within 4 points,
-at a token every ~18 frames instead of an action block every 10. The second hybrid (head rebuilt on the statistics-complete
-backbone) is still running at the time of writing.
+at a token every ~18 frames instead of an action block every 10. The second hybrid, with the head rebuilt on the
+statistics-complete backbone, scores 0.76 on Spatial (same head validation error, 58 vs 58), so the planner head is
+seed- and backbone-sensitive; the two hybrids bracket 0.76–0.86 against the leader's 0.90. Object and Goal suites for
+pi0.5 and the first hybrid are running.
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
