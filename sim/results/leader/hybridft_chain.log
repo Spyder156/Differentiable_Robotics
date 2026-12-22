@@ -1,0 +1,150 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:root:Vision embedding key might need handling: model.paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.bias
+WARNING:root:Vision embedding key might need handling: model.paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.weight
+The PI05 model is a direct port of the OpenPI implementation. 
+This implementation follows the original OpenPI structure for compatibility. 
+Original implementation: https://github.com/Physical-Intelligence/openpi
+Loading model from: lerobot/pi05_libero_finetuned
+✓ Loaded state dict from model.safetensors
+All keys loaded successfully!
+parquet episodes 1693 targets 13795
+/workspace/sim/pi05_features.py:13: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:206.)
+  def to_t(img): return torch.from_numpy(np.ascontiguousarray(img)).permute(2, 0, 1).float().div(255.0)
+0/13795  0s
+1000/13795  50s
+2000/13795  103s
+3000/13795  158s
+4000/13795  212s
+5000/13795  266s
+6000/13795  327s
+7000/13795  382s
+8000/13795  437s
+9000/13795  499s
+10000/13795  559s
+11000/13795  620s
+12000/13795  681s
+13000/13795  740s
+DONE pi05_features (13795, 2048) image size (256, 256, 3)
+step 500 train 32.53 | val delta L2 61.50 (mean baseline 219.12) | val log-len mse 0.194
+step 1000 train 20.13 | val delta L2 60.59 (mean baseline 219.12) | val log-len mse 0.203
+step 1500 train 15.44 | val delta L2 59.54 (mean baseline 219.12) | val log-len mse 0.203
+step 2000 train 12.29 | val delta L2 59.43 (mean baseline 219.12) | val log-len mse 0.215
+step 2500 train 10.91 | val delta L2 58.91 (mean baseline 219.12) | val log-len mse 0.202
+step 3000 train 9.02 | val delta L2 58.63 (mean baseline 219.12) | val log-len mse 0.198
+step 3500 train 8.62 | val delta L2 58.26 (mean baseline 219.12) | val log-len mse 0.186
+step 4000 train 7.78 | val delta L2 58.18 (mean baseline 219.12) | val log-len mse 0.192
+step 4500 train 7.29 | val delta L2 58.39 (mean baseline 219.12) | val log-len mse 0.183
+step 5000 train 6.92 | val delta L2 57.94 (mean baseline 219.12) | val log-len mse 0.184
+step 5500 train 6.65 | val delta L2 58.12 (mean baseline 219.12) | val log-len mse 0.180
+step 6000 train 6.24 | val delta L2 58.27 (mean baseline 219.12) | val log-len mse 0.183
+DONE head (57.94297409057617, 5000)
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10902.42it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:root:Vision embedding key might need handling: model.paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.bias
+WARNING:root:Vision embedding key might need handling: model.paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.weight
+The PI05 model is a direct port of the OpenPI implementation. 
+This implementation follows the original OpenPI structure for compatibility. 
+Original implementation: https://github.com/Physical-Intelligence/openpi
+Loading model from: lerobot/pi05_libero_finetuned
+✓ Loaded state dict from model.safetensors
+All keys loaded successfully!
+[spatial task 0] 'pick up the black bowl between the plate and the ramekin and place it on the plate' -> dataset task 34
+[spatial task 0 init 0] SUCCESS steps 83 chunks 4 mean len 20.8  (48s)
+[spatial task 0 init 1] SUCCESS steps 85 chunks 5 mean len 17.0  (94s)
+[spatial task 0 init 2] SUCCESS steps 108 chunks 7 mean len 15.4  (150s)
+[spatial task 0 init 3] SUCCESS steps 82 chunks 5 mean len 16.4  (194s)
+[spatial task 0 init 4] SUCCESS steps 83 chunks 5 mean len 16.6  (240s)
+[spatial task 0 init 5] SUCCESS steps 73 chunks 4 mean len 18.2  (281s)
+[spatial task 0 init 6] SUCCESS steps 72 chunks 4 mean len 18.0  (324s)
+[spatial task 0 init 7] SUCCESS steps 149 chunks 10 mean len 14.9  (407s)
+[spatial task 0 init 8] SUCCESS steps 83 chunks 5 mean len 16.6  (453s)
+[spatial task 0 init 9] SUCCESS steps 84 chunks 6 mean len 14.0  (498s)
+== spatial task 0: success 10/10
+[spatial task 1] 'pick up the black bowl next to the ramekin and place it on the plate' -> dataset task 37
+[spatial task 1 init 0] SUCCESS steps 115 chunks 4 mean len 28.8  (561s)
+[spatial task 1 init 1] fail steps 220 chunks 14 mean len 15.6  (651s)
+[spatial task 1 init 2] SUCCESS steps 113 chunks 5 mean len 22.6  (707s)
+[spatial task 1 init 3] SUCCESS steps 105 chunks 5 mean len 21.0  (761s)
+[spatial task 1 init 4] fail steps 220 chunks 10 mean len 21.0  (863s)
+[spatial task 1 init 5] fail steps 220 chunks 14 mean len 15.5  (979s)
+[spatial task 1 init 6] fail steps 220 chunks 14 mean len 15.4  (1082s)
+[spatial task 1 init 7] fail steps 220 chunks 12 mean len 17.8  (1185s)
+[spatial task 1 init 8] SUCCESS steps 114 chunks 5 mean len 22.8  (1245s)
+[spatial task 1 init 9] fail steps 220 chunks 12 mean len 18.2  (1349s)
+== spatial task 1: success 4/10
+[spatial task 2] 'pick up the black bowl from table center and place it on the plate' -> dataset task 38
+[spatial task 2 init 0] fail steps 220 chunks 11 mean len 19.4  (1462s)
+[spatial task 2 init 1] SUCCESS steps 108 chunks 4 mean len 27.0  (1522s)
+[spatial task 2 init 2] SUCCESS steps 105 chunks 4 mean len 26.2  (1579s)
+[spatial task 2 init 3] SUCCESS steps 97 chunks 4 mean len 24.2  (1635s)
+[spatial task 2 init 4] SUCCESS steps 101 chunks 4 mean len 25.2  (1692s)
+[spatial task 2 init 5] SUCCESS steps 106 chunks 4 mean len 26.5  (1751s)
+[spatial task 2 init 6] SUCCESS steps 108 chunks 5 mean len 21.6  (1811s)
+[spatial task 2 init 7] fail steps 220 chunks 12 mean len 18.0  (1917s)
+[spatial task 2 init 8] SUCCESS steps 115 chunks 5 mean len 23.0  (1982s)
+[spatial task 2 init 9] SUCCESS steps 100 chunks 4 mean len 25.0  (2037s)
+== spatial task 2: success 8/10
+[spatial task 3] 'pick up the black bowl on the cookie box and place it on the plate' -> dataset task 35
+[spatial task 3 init 0] SUCCESS steps 90 chunks 4 mean len 22.5  (2087s)
+[spatial task 3 init 1] fail steps 220 chunks 13 mean len 16.9  (2197s)
+[spatial task 3 init 2] SUCCESS steps 89 chunks 3 mean len 29.7  (2244s)
+[spatial task 3 init 3] SUCCESS steps 97 chunks 3 mean len 32.3  (2296s)
+[spatial task 3 init 4] fail steps 220 chunks 15 mean len 14.3  (2407s)
+[spatial task 3 init 5] SUCCESS steps 139 chunks 4 mean len 34.8  (2475s)
+[spatial task 3 init 6] fail steps 220 chunks 13 mean len 16.2  (2592s)
+[spatial task 3 init 7] SUCCESS steps 89 chunks 4 mean len 22.2  (2640s)
+[spatial task 3 init 8] SUCCESS steps 88 chunks 4 mean len 22.0  (2686s)
+[spatial task 3 init 9] SUCCESS steps 90 chunks 4 mean len 22.5  (2735s)
+== spatial task 3: success 7/10
+[spatial task 4] 'pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate' -> dataset task 31
+[spatial task 4 init 0] fail steps 220 chunks 11 mean len 19.7  (2844s)
+[spatial task 4 init 1] SUCCESS steps 133 chunks 6 mean len 22.2  (2915s)
+[spatial task 4 init 2] SUCCESS steps 137 chunks 6 mean len 22.8  (2986s)
+[spatial task 4 init 3] fail steps 220 chunks 12 mean len 17.4  (3088s)
+[spatial task 4 init 4] fail steps 220 chunks 12 mean len 18.0  (3199s)
+[spatial task 4 init 5] fail steps 220 chunks 12 mean len 18.1  (3304s)
+[spatial task 4 init 6] SUCCESS steps 131 chunks 6 mean len 21.8  (3368s)
+[spatial task 4 init 7] fail steps 220 chunks 14 mean len 15.0  (3465s)
+[spatial task 4 init 8] SUCCESS steps 141 chunks 6 mean len 23.5  (3540s)
+[spatial task 4 init 9] SUCCESS steps 127 chunks 7 mean len 18.1  (3609s)
+== spatial task 4: success 5/10
+[spatial task 5] 'pick up the black bowl on the ramekin and place it on the plate' -> dataset task 32
+[spatial task 5 init 0] SUCCESS steps 113 chunks 5 mean len 22.6  (3676s)
+[spatial task 5 init 1] fail steps 220 chunks 14 mean len 15.1  (3794s)
+[spatial task 5 init 2] SUCCESS steps 96 chunks 4 mean len 24.0  (3850s)
+[spatial task 5 init 3] SUCCESS steps 102 chunks 6 mean len 17.0  (3908s)
+[spatial task 5 init 4] fail steps 220 chunks 15 mean len 14.2  (4027s)
+[spatial task 5 init 5] SUCCESS steps 107 chunks 5 mean len 21.4  (4089s)
+[spatial task 5 init 6] SUCCESS steps 104 chunks 5 mean len 20.8  (4147s)
+[spatial task 5 init 7] SUCCESS steps 101 chunks 6 mean len 16.8  (4205s)
+[spatial task 5 init 8] SUCCESS steps 106 chunks 6 mean len 17.7  (4262s)
+[spatial task 5 init 9] SUCCESS steps 104 chunks 4 mean len 26.0  (4323s)
+== spatial task 5: success 8/10
+[spatial task 6] 'pick up the black bowl next to the cookie box and place it on the plate' -> dataset task 30
+[spatial task 6 init 0] SUCCESS steps 116 chunks 4 mean len 29.0  (4383s)
+[spatial task 6 init 1] fail steps 220 chunks 13 mean len 16.7  (4485s)
+[spatial task 6 init 2] SUCCESS steps 109 chunks 4 mean len 27.2  (4541s)
+[spatial task 6 init 3] SUCCESS steps 102 chunks 5 mean len 20.4  (4594s)
+[spatial task 6 init 4] SUCCESS steps 106 chunks 4 mean len 26.5  (4648s)
+[spatial task 6 init 5] SUCCESS steps 121 chunks 5 mean len 24.2  (4689s)
+[spatial task 6 init 6] SUCCESS steps 105 chunks 5 mean len 21.0  (4724s)
+[spatial task 6 init 7] SUCCESS steps 109 chunks 5 mean len 21.8  (4756s)
+[spatial task 6 init 8] SUCCESS steps 109 chunks 4 mean len 27.2  (4785s)
+[spatial task 6 init 9] SUCCESS steps 114 chunks 4 mean len 28.5  (4813s)
+== spatial task 6: success 9/10
+[spatial task 7] 'pick up the black bowl on the stove and place it on the plate' -> dataset task 33
+[spatial task 7 init 0] fail steps 220 chunks 13 mean len 16.4  (4863s)
+[spatial task 7 init 1] fail steps 220 chunks 13 mean len 16.6  (4911s)
+[spatial task 7 init 2] SUCCESS steps 134 chunks 6 mean len 22.3  (4944s)
+[spatial task 7 init 3] SUCCESS steps 120 chunks 5 mean len 24.0  (4973s)
+[spatial task 7 init 4] SUCCESS steps 125 chunks 7 mean len 17.9  (5003s)
+[spatial task 7 init 5] SUCCESS steps 117 chunks 5 mean len 23.4  (5031s)
+[spatial task 7 init 6] SUCCESS steps 123 chunks 6 mean len 20.5  (5061s)
+[spatial task 7 init 7] SUCCESS steps 130 chunks 6 mean len 21.7  (5092s)
+[spatial task 7 init 8] SUCCESS steps 130 chunks 6 mean len 21.7  (5124s)
+[spatial task 7 init 9] SUCCESS steps 123 chunks 5 mean len 24.6  (5153s)
+== spatial task 7: success 8/10

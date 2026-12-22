@@ -1,0 +1,76 @@
+{
+ "policy": "lerobot/pi05_libero_finetuned",
+ "n_action_steps": 50,
+ "results": [
+  {
+   "suite": "spatial",
+   "task": 0,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 74.6
+  },
+  {
+   "suite": "spatial",
+   "task": 1,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 109.1
+  },
+  {
+   "suite": "spatial",
+   "task": 2,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 91.5
+  },
+  {
+   "suite": "spatial",
+   "task": 3,
+   "n": 10,
+   "success": 0.9,
+   "mean_steps": 99.8
+  },
+  {
+   "suite": "spatial",
+   "task": 4,
+   "n": 10,
+   "success": 0.8,
+   "mean_steps": 150.2
+  },
+  {
+   "suite": "spatial",
+   "task": 5,
+   "n": 10,
+   "success": 0.7,
+   "mean_steps": 132.0
+  },
+  {
+   "suite": "spatial",
+   "task": 6,
+   "n": 10,
+   "success": 0.9,
+   "mean_steps": 115.9
+  },
+  {
+   "suite": "spatial",
+   "task": 7,
+   "n": 10,
+   "success": 0.8,
+   "mean_steps": 150.6
+  },
+  {
+   "suite": "spatial",
+   "task": 8,
+   "n": 10,
+   "success": 0.9,
+   "mean_steps": 106.9
+  },
+  {
+   "suite": "spatial",
+   "task": 9,
+   "n": 10,
+   "success": 1.0,
+   "mean_steps": 120.7
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "policy": "lerobot/pi05_libero",
+ "n_action_steps": 10,
+ "results": [
+  {
+   "suite": "spatial",
+   "task": 0,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 1,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 2,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 3,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 4,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 5,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 6,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  },
+  {
+   "suite": "spatial",
+   "task": 7,
+   "n": 10,
+   "success": 0.0,
+   "mean_steps": 220.0
+  }
+ ]
+}
