@@ -15,7 +15,7 @@ for k, v in [("CUTS", cfg["cuts"]), ("SEG_LEN", cfg["seg_len"]), ("DECODER", cfg
 import tokenizer_train5 as T5
 dev = "cuda"; D = T5.D; SUITES = os.environ.get("SUITES", "spatial,object,goal").split(","); N_INIT = int(os.environ.get("N_INIT", "10")); PORT = int(os.environ.get("PORT", "5555"))
 ARRIVE = float(os.environ.get("ARRIVE", "0.25")); MAX_CHUNK = int(os.environ.get("MAX_CHUNK", "80")); STALL = int(os.environ.get("STALL", "0")); MIN_CHUNK = int(os.environ.get("MIN_CHUNK", "3")); REFINE = int(os.environ.get("REFINE", "0"))
-TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0")); PERTURB = float(os.environ.get("PERTURB", "0"))   # PERTURB>0: once per episode, at a random step in [25, 60], add a lateral push of this size to the executed xy action for 8 steps (the policy is not told)   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
+TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); FORCE_SEG = int(os.environ.get("FORCE_SEG", "0")); PROG = float(os.environ.get("PROG", "0")); TIME_FACTOR = float(os.environ.get("TIME_FACTOR", "0")); PERTURB = float(os.environ.get("PERTURB", "0"))   # PERTURB>0: once per episode, at a random step in [25, 60], add a lateral push of this size to the executed xy action for 8 steps (the policy is not told)   # rule E: with a length head, the move also ends after TIME_FACTOR x its predicted duration   # PROG>0: rule D, end the move when the progress along it, (z_t - z_s).Delta / |Delta|^2, reaches PROG or has not grown for STALL frames
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True)
 TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if cfg.get("lang") else None
@@ -67,6 +67,7 @@ for suite in SUITES:
                         else: since_best = 0 if d < dmin - 1e-6 else since_best + 1
                         dmin = min(dmin, d)
                         if cfg["cuts"] == "fixed": end = L >= cfg["seg_len"]
+                        elif FORCE_SEG > 0: end = L >= FORCE_SEG      # diagnostic: switch moves on a clock regardless of arrival (tests whether the collapse is the switching rule, not the chunking)
                         elif PROG > 0: end = (L >= MIN_CHUNK and prog >= PROG) or (STALL > 0 and L >= MIN_CHUNK and since_best >= STALL) or L >= MAX_CHUNK
                         else: end = (L >= MIN_CHUNK and d < ARRIVE * D0) or (L >= 10 and d > dmin + ARRIVE * D0) or (STALL > 0 and L >= MIN_CHUNK and since_best >= STALL) or (TIME_FACTOR > 0 and L >= TIME_FACTOR * n_hat) or L >= MAX_CHUNK
                     else:
@@ -81,7 +82,7 @@ for suite in SUITES:
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
+        json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
         print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)

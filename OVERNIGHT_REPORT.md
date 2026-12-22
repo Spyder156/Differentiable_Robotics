@@ -352,8 +352,14 @@ on moving targets collapses in closed loop.
 
 Conclusion: a teacher-forced per-frame imitation loss does not choose a usable chunking. It is indifferent to the number of
 moves and never pays for the errors that compound when the policy feeds on its own predictions, which is what the closed
-loop pays for. v6b (running) adds a 3-move token-autoregressive rollout term: the policy's own predictions replace the true
-tokens in its history and the decoded frames are scored per frame.
+loop pays for. v6b adds a 3-move token-autoregressive rollout term: the policy's own predictions replace the true tokens in
+its history and the decoded frames are scored per frame. Result (300 episodes each): fixed 10 + rollout term 0.670
+(Spatial 0.53, Object 0.85, Goal 0.63; up from 0.557 without it); cuts on the mixer + rollout term 0.023. The rollout
+term is a real improvement for the policy, and it moved the loss-chosen cuts towards the events (gripper-flip hit 0.84 vs
+0.66 random, from 0.72 vs 0.58), but with 15 moves per episode of median 8 frames, and the closed loop still collapses.
+Open question being tested: is the collapse the switching rule at run time (arrival / time budget on the live surface,
+while training defined moves on the slow copy) rather than the chunking itself? Diagnostic: the same policies driven
+with clock switching at the training median length.
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
