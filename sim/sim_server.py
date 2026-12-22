@@ -10,6 +10,7 @@ os.environ.setdefault("MUJOCO_GL", "egl"); os.environ.setdefault("PYOPENGL_PLATF
 sys.path.insert(0, "/workspace/sim/LIBERO")
 from libero.libero import benchmark, get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
+from robosuite.utils.camera_utils import get_camera_transform_matrix, project_points_from_world_to_camera
 PORT = int(os.environ.get("SIM_PORT", "5555")); RES = 256
 SUITES = {"spatial": "libero_spatial", "object": "libero_object", "goal": "libero_goal", "10": "libero_10", "90": "libero_90"}
 MAX_STEPS = {"libero_spatial": 220, "libero_object": 280, "libero_goal": 300, "libero_10": 520, "libero_90": 400}
@@ -48,6 +49,9 @@ while True:
         env.seed(0); env.reset(); init = ts.get_task_init_states(m["task_id"]); obs = env.set_init_state(init[m["init_id"] % len(init)])
         for _ in range(10): obs, _, _, _ = env.step([0.0] * 6 + [-1.0])      # settle, as in openpi's eval (10 no-op steps)
         img, state, wrist = obs_pack(obs); send(conn, dict(img=img, wrist=wrist, state=state, task=task.language, max_steps=MAX_STEPS[name], n_init=len(init)))
+    elif m["cmd"] == "project":   # world points (N,3) -> pixel (row, col) in the ROTATED 256x256 agentview image
+        M = get_camera_transform_matrix(env.env.sim, "agentview", RES, RES); px = project_points_from_world_to_camera(np.asarray(m["points"], dtype=np.float64), M, RES, RES)
+        send(conn, dict(px=(RES - 1 - np.asarray(px)).tolist(), M=M.tolist()))
     elif m["cmd"] == "step":
         obs, rew, done, info = env.step(np.asarray(m["action"], dtype=np.float64).tolist()); img, state, wrist = obs_pack(obs)
         send(conn, dict(img=img, wrist=wrist, state=state, done=bool(done), success=bool(done)))
