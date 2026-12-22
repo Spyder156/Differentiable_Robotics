@@ -289,12 +289,32 @@ task-id models, 300 episodes each):
 Under the push the closed-loop controllers keep a 12–17 point lead over the open-loop chunk, but the motion-token
 controller does not degrade less than fixed chunks; the reactivity advantage belongs to the decoder, not to the chunking.
 
-**pi0.5 on the same episodes.** LeRobot's PyTorch port of the openpi LIBERO checkpoint runs on an H100 pod. Its own LIBERO
-environment aborts in the renderer after ~50 steps, so pi0.5 is driven through our simulator harness (both cameras,
-rotated as in the dataset, 8-d state, language), with the same tasks and init states as every controller above.
-Planned comparison: (a) pi0.5 as released (predict 50, execute 10); (b) pi0.5's backbone as the planner (its prefix
-features at each move start → our destination head), our executor every frame; (c) our full stack. Status at the time of
-writing: pi0.5 evaluation running; planner head training queued after the dataset download.
+**pi0.5 on the same episodes.** LeRobot's PyTorch port runs on an H100 pod. Two findings on the way: (1) LeRobot's own
+LIBERO environment aborts in the renderer after ~50 steps, so pi0.5 is driven through our simulator harness (both cameras
+rotated as in the dataset, 8-d state, language; checked against dataset frames: state within 0.004, images within 5–11 grey
+levels); (2) the `lerobot/pi05_libero` checkpoint ships without normalisation statistics and drifts to 0% in closed loop
+even though it reproduces demo actions on dataset frames; `lerobot/pi05_libero_finetuned` (LeRobot's fine-tune, with
+statistics) tracks a demo at 2.2 cm and succeeds, so it is the baseline. Plumbing checks: `sim/check_pi05_actions.py`,
+`check_state.py`, `check_pi05_sim.py`.
+
+**Hybrid: the leader's backbone plans, our action side executes.** At every move start, pi0.5's frozen VLM prefix (images,
+state, sentence) is pooled and a small head (MLP, trained in minutes on 13,795 chunk starts) predicts the destination Δ and
+the duration of the move in our manifold; our DINO + language-aware surface + destination decoder then steers every frame
+until arrival or the time budget. pi0.5 itself predicts 50 actions and executes 10 before looking again.
+
+LIBERO-Spatial, 10 tasks × 10 init states, identical episodes (`sim/results/leader/`):
+
+| controller | Spatial success | notes |
+|---|---|---|
+| pi0.5 (LeRobot fine-tune, as released) | **0.90** | 3B VLM + 300M action expert, two cameras, proprioception, language |
+| hybrid: pi0.5 backbone → destination head → our executor | 0.86 | backbone frozen; head + executor are ours, trained in under an hour |
+| our full stack, language-conditioned (3 seeds) | 0.46 | one camera, no proprioception, 5.5M parameters |
+| our full stack with task id | 0.55 | |
+
+Reading: with the leader's backbone, our action side reaches 0.86 against the leader's 0.90 on its own benchmark, with
+everything on the action side ours and trained on one GPU in under an hour. Not above the leader; within 4 points,
+at a token every ~18 frames instead of an action block every 10. The second hybrid (head rebuilt on the statistics-complete
+backbone) is still running at the time of writing.
 
 ## 6. Pod / cost
 Pod `irm18g4r43vnmm` (RTX 4090, 0.89 $/h) kept running all night for these jobs; see the ledger.
