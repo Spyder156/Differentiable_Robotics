@@ -318,6 +318,11 @@ Reading:
   (Goal, hybrid vs pi0.5): 0.1/0.7, 0.9/1.0, 0.7/1.0, 0.4/0.6, 0.8/0.9, 0.4/0.8, 0.4/0.8, 1.0/1.0, 0.6/1.0, 0.4/0.9.
 - The second hybrid (head on the statistics-complete backbone) scored 0.76 on Spatial, so the head is seed- and
   backbone-sensitive; everything above uses the first hybrid.
+- A history-aware planner (causal transformer over the episode's past moves on the same features) does not fix Goal:
+  0.51 vs 0.57 for the memoryless head (offline destination error 59.8 vs 58.0). The Goal gap is not about memory of past
+  moves; it is more likely the destination itself (a single point in a 256-d manifold predicted by a small head from
+  pooled features) being too coarse for drawer/microwave interactions. Rerun recordings of 20 hybrid episodes:
+  `sim/results/rerun_hybrid/`.
 - What this is and is not: it is the action side of the idea (manifold destination + every-frame decoding) matching a
   3B action expert on two of three suites from a frozen backbone and a tiny head. It is not the chunker winning, and it is
   not a full fine-tune. The obvious next steps: a sequence planner over past moves on the VLM features (for Goal), and the
