@@ -1,0 +1,318 @@
+=== turns_z p005 ===
+loaded 1693 episodes in 17s
+{"version": 6, "lang": 1, "task_emb": 0, "len_head": 1, "cuts": "turns_z", "seg_len": 10, "prom": 0.05, "W": [5], "alpha": 0.25, "decoder": "dest", "dec_layers": 2, "seed": 0, "tau": 0.99, "steps": 3000, "w_tok": 1.0}
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 8.8M
+step 50 dec 0.7134 tok 126.80 actp 0.7231  chunks/ep 7.8  7s
+step 100 dec 0.5930 tok 24.25 actp 0.6059  chunks/ep 5.9  14s
+step 150 dec 0.5557 tok 37.70 actp 0.5676  chunks/ep 6.9  21s
+step 200 dec 0.5524 tok 35.29 actp 0.5663  chunks/ep 7.0  28s
+step 250 dec 0.5157 tok 29.21 actp 0.5300  chunks/ep 8.1  35s
+step 300 dec 0.5158 tok 25.49 actp 0.5320  chunks/ep 6.9  42s
+step 350 dec 0.5135 tok 31.96 actp 0.5292  chunks/ep 7.5  50s
+step 400 dec 0.5047 tok 46.16 actp 0.5216  chunks/ep 8.2  57s
+step 450 dec 0.4855 tok 42.70 actp 0.4992  chunks/ep 8.6  65s
+step 500 dec 0.4978 tok 37.84 actp 0.5127  chunks/ep 8.6  72s
+EVAL[val] {"l1_true_dest": 0.451, "l1_pred_dest": 0.465, "chunks_median": 8.0, "len_p10": 8.0, "len_median": 16.0, "len_p90": 23.0, "gripper_hit": 0.488, "gripper_hit_random": 0.434, "stop_hit": 0.524, "stop_hit_random": 0.425}
+EVAL[held-out] {"l1_true_dest": 0.713, "l1_pred_dest": 0.734, "chunks_median": 18.0, "len_p10": 8.0, "len_median": 14.0, "len_p90": 21.0, "gripper_hit": 0.587, "gripper_hit_random": 0.453, "stop_hit": 0.532, "stop_hit_random": 0.459}
+step 550 dec 0.4914 tok 52.44 actp 0.5026  chunks/ep 9.5  85s
+step 600 dec 0.4953 tok 68.01 actp 0.5023  chunks/ep 10.7  93s
+step 650 dec 0.5266 tok 65.60 actp 0.5318  chunks/ep 10.6  101s
+step 700 dec 0.5208 tok 49.33 actp 0.5278  chunks/ep 12.9  109s
+step 750 dec 0.5019 tok 51.86 actp 0.5061  chunks/ep 14.5  118s
+step 800 dec 0.5041 tok 51.40 actp 0.5070  chunks/ep 12.6  127s
+step 850 dec 0.4991 tok 58.28 actp 0.5038  chunks/ep 12.2  135s
+step 900 dec 0.5025 tok 59.96 actp 0.5058  chunks/ep 10.5  144s
+step 950 dec 0.5060 tok 57.78 actp 0.5105  chunks/ep 13.1  152s
+step 1000 dec 0.5043 tok 56.13 actp 0.5075  chunks/ep 12.9  161s
+EVAL[val] {"l1_true_dest": 0.473, "l1_pred_dest": 0.477, "chunks_median": 14.0, "len_p10": 6.0, "len_median": 8.0, "len_p90": 14.0, "gripper_hit": 0.755, "gripper_hit_random": 0.608, "stop_hit": 0.812, "stop_hit_random": 0.602}
+EVAL[held-out] {"l1_true_dest": 0.727, "l1_pred_dest": 0.735, "chunks_median": 27.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 15.0, "gripper_hit": 0.802, "gripper_hit_random": 0.61, "stop_hit": 0.813, "stop_hit_random": 0.615}
+step 1050 dec 0.4982 tok 49.67 actp 0.5009  chunks/ep 14.4  176s
+step 1100 dec 0.5036 tok 47.36 actp 0.5074  chunks/ep 13.5  185s
+step 1150 dec 0.4913 tok 54.52 actp 0.4948  chunks/ep 14.1  194s
+step 1200 dec 0.4987 tok 54.78 actp 0.5021  chunks/ep 13.0  204s
+step 1250 dec 0.4745 tok 51.98 actp 0.4770  chunks/ep 13.3  212s
+step 1300 dec 0.4794 tok 56.62 actp 0.4815  chunks/ep 12.4  221s
+step 1350 dec 0.4769 tok 52.99 actp 0.4805  chunks/ep 11.6  230s
+step 1400 dec 0.4693 tok 51.46 actp 0.4733  chunks/ep 12.9  239s
+step 1450 dec 0.4670 tok 51.49 actp 0.4710  chunks/ep 14.1  248s
+step 1500 dec 0.4529 tok 44.10 actp 0.4566  chunks/ep 13.5  257s
+EVAL[val] {"l1_true_dest": 0.436, "l1_pred_dest": 0.443, "chunks_median": 14.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 14.0, "gripper_hit": 0.775, "gripper_hit_random": 0.626, "stop_hit": 0.79, "stop_hit_random": 0.616}
+EVAL[held-out] {"l1_true_dest": 0.714, "l1_pred_dest": 0.721, "chunks_median": 24.0, "len_p10": 7.0, "len_median": 9.0, "len_p90": 16.0, "gripper_hit": 0.787, "gripper_hit_random": 0.565, "stop_hit": 0.758, "stop_hit_random": 0.584}
+step 1550 dec 0.4517 tok 46.90 actp 0.4555  chunks/ep 15.8  272s
+step 1600 dec 0.4493 tok 44.61 actp 0.4526  chunks/ep 13.2  281s
+step 1650 dec 0.4564 tok 49.38 actp 0.4599  chunks/ep 12.6  290s
+step 1700 dec 0.4445 tok 46.08 actp 0.4490  chunks/ep 13.9  299s
+step 1750 dec 0.4405 tok 51.32 actp 0.4443  chunks/ep 13.0  308s
+step 1800 dec 0.4288 tok 55.19 actp 0.4324  chunks/ep 12.5  317s
+step 1850 dec 0.4331 tok 53.08 actp 0.4362  chunks/ep 11.8  325s
+step 1900 dec 0.4431 tok 55.43 actp 0.4463  chunks/ep 14.0  334s
+step 1950 dec 0.4386 tok 55.70 actp 0.4418  chunks/ep 11.8  343s
+step 2000 dec 0.4338 tok 51.58 actp 0.4377  chunks/ep 12.8  352s
+EVAL[val] {"l1_true_dest": 0.413, "l1_pred_dest": 0.419, "chunks_median": 13.0, "len_p10": 6.0, "len_median": 10.0, "len_p90": 15.0, "gripper_hit": 0.714, "gripper_hit_random": 0.58, "stop_hit": 0.739, "stop_hit_random": 0.583}
+EVAL[held-out] {"l1_true_dest": 0.713, "l1_pred_dest": 0.722, "chunks_median": 25.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 16.0, "gripper_hit": 0.807, "gripper_hit_random": 0.59, "stop_hit": 0.76, "stop_hit_random": 0.597}
+step 2050 dec 0.4385 tok 50.32 actp 0.4426  chunks/ep 13.9  367s
+step 2100 dec 0.4348 tok 44.57 actp 0.4389  chunks/ep 12.9  375s
+step 2150 dec 0.4286 tok 43.90 actp 0.4332  chunks/ep 12.8  384s
+step 2200 dec 0.4276 tok 45.03 actp 0.4323  chunks/ep 11.8  393s
+step 2250 dec 0.4138 tok 45.21 actp 0.4186  chunks/ep 12.6  402s
+step 2300 dec 0.4221 tok 45.36 actp 0.4264  chunks/ep 12.2  411s
+step 2350 dec 0.4206 tok 45.14 actp 0.4245  chunks/ep 12.3  420s
+step 2400 dec 0.4239 tok 44.25 actp 0.4277  chunks/ep 13.6  429s
+step 2450 dec 0.4190 tok 45.20 actp 0.4229  chunks/ep 13.8  437s
+step 2500 dec 0.4185 tok 46.15 actp 0.4224  chunks/ep 13.2  446s
+EVAL[val] {"l1_true_dest": 0.393, "l1_pred_dest": 0.398, "chunks_median": 13.0, "len_p10": 6.0, "len_median": 10.0, "len_p90": 15.0, "gripper_hit": 0.715, "gripper_hit_random": 0.601, "stop_hit": 0.796, "stop_hit_random": 0.594}
+EVAL[held-out] {"l1_true_dest": 0.697, "l1_pred_dest": 0.704, "chunks_median": 24.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 17.0, "gripper_hit": 0.763, "gripper_hit_random": 0.58, "stop_hit": 0.717, "stop_hit_random": 0.577}
+step 2550 dec 0.4101 tok 46.17 actp 0.4138  chunks/ep 12.0  461s
+step 2600 dec 0.4151 tok 44.92 actp 0.4187  chunks/ep 13.5  470s
+step 2650 dec 0.4174 tok 45.24 actp 0.4215  chunks/ep 12.6  478s
+step 2700 dec 0.4124 tok 46.66 actp 0.4158  chunks/ep 12.6  487s
+step 2750 dec 0.4145 tok 46.90 actp 0.4181  chunks/ep 11.9  496s
+step 2800 dec 0.4166 tok 47.65 actp 0.4204  chunks/ep 13.3  505s
+step 2850 dec 0.4210 tok 47.44 actp 0.4253  chunks/ep 12.9  514s
+step 2900 dec 0.4130 tok 48.16 actp 0.4165  chunks/ep 12.4  523s
+step 2950 dec 0.4105 tok 48.35 actp 0.4143  chunks/ep 13.3  532s
+step 3000 dec 0.4117 tok 47.39 actp 0.4148  chunks/ep 13.8  541s
+EVAL[val] {"l1_true_dest": 0.389, "l1_pred_dest": 0.396, "chunks_median": 13.0, "len_p10": 6.0, "len_median": 10.0, "len_p90": 15.0, "gripper_hit": 0.725, "gripper_hit_random": 0.579, "stop_hit": 0.727, "stop_hit_random": 0.595}
+EVAL[held-out] {"l1_true_dest": 0.7, "l1_pred_dest": 0.705, "chunks_median": 24.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 17.0, "gripper_hit": 0.774, "gripper_hit_random": 0.576, "stop_hit": 0.741, "stop_hit_random": 0.585}
+DONE run (0.39561889333173433, 3000)
+=== fixed 10 ===
+loaded 1693 episodes in 17s
+{"version": 6, "lang": 1, "task_emb": 0, "len_head": 1, "cuts": "fixed", "seg_len": 10, "prom": 0.05, "W": [5], "alpha": 0.25, "decoder": "dest", "dec_layers": 2, "seed": 0, "tau": 0.99, "steps": 3000, "w_tok": 1.0}
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 8.8M
+step 50 dec 0.7140 tok 111.97 actp 0.7140  chunks/ep 12.9  10s
+step 100 dec 0.5808 tok 16.13 actp 0.5928  chunks/ep 13.4  21s
+step 150 dec 0.5307 tok 9.35 actp 0.5480  chunks/ep 14.4  31s
+step 200 dec 0.5185 tok 14.96 actp 0.5366  chunks/ep 13.5  41s
+step 250 dec 0.5169 tok 10.25 actp 0.5288  chunks/ep 14.9  52s
+step 300 dec 0.4821 tok 7.83 actp 0.4985  chunks/ep 13.5  62s
+step 350 dec 0.4691 tok 11.31 actp 0.4863  chunks/ep 13.5  73s
+step 400 dec 0.4913 tok 10.07 actp 0.5083  chunks/ep 13.6  83s
+step 450 dec 0.4545 tok 8.52 actp 0.4706  chunks/ep 14.1  93s
+step 500 dec 0.4314 tok 10.24 actp 0.4491  chunks/ep 13.2  104s
+EVAL[val] {"l1_true_dest": 0.405, "l1_pred_dest": 0.424, "chunks_median": 14.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.886, "gripper_hit_random": 0.613, "stop_hit": 0.907, "stop_hit_random": 0.634}
+EVAL[held-out] {"l1_true_dest": 0.692, "l1_pred_dest": 0.724, "chunks_median": 26.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.895, "gripper_hit_random": 0.607, "stop_hit": 0.891, "stop_hit_random": 0.605}
+step 550 dec 0.4146 tok 10.42 actp 0.4312  chunks/ep 13.3  122s
+step 600 dec 0.4138 tok 12.54 actp 0.4300  chunks/ep 14.2  132s
+step 650 dec 0.4138 tok 13.32 actp 0.4296  chunks/ep 14.1  143s
+step 700 dec 0.4129 tok 17.93 actp 0.4281  chunks/ep 12.5  153s
+step 750 dec 0.3991 tok 16.30 actp 0.4134  chunks/ep 13.6  164s
+step 800 dec 0.3852 tok 20.90 actp 0.3981  chunks/ep 13.7  174s
+step 850 dec 0.3881 tok 24.28 actp 0.4008  chunks/ep 12.9  184s
+step 900 dec 0.3773 tok 24.76 actp 0.3897  chunks/ep 13.8  194s
+step 950 dec 0.3795 tok 26.15 actp 0.3921  chunks/ep 12.9  205s
+step 1000 dec 0.3703 tok 24.98 actp 0.3842  chunks/ep 14.1  215s
+EVAL[val] {"l1_true_dest": 0.361, "l1_pred_dest": 0.374, "chunks_median": 14.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.886, "gripper_hit_random": 0.609, "stop_hit": 0.907, "stop_hit_random": 0.619}
+EVAL[held-out] {"l1_true_dest": 0.691, "l1_pred_dest": 0.737, "chunks_median": 26.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.895, "gripper_hit_random": 0.62, "stop_hit": 0.891, "stop_hit_random": 0.617}
+step 1050 dec 0.3650 tok 27.82 actp 0.3765  chunks/ep 14.0  233s
+step 1100 dec 0.3618 tok 27.89 actp 0.3729  chunks/ep 13.0  244s
+step 1150 dec 0.3591 tok 28.61 actp 0.3705  chunks/ep 12.9  254s
+step 1200 dec 0.3608 tok 30.24 actp 0.3710  chunks/ep 13.1  265s
+step 1250 dec 0.3594 tok 29.65 actp 0.3707  chunks/ep 14.0  275s
+step 1300 dec 0.3590 tok 31.63 actp 0.3687  chunks/ep 13.3  285s
+step 1350 dec 0.3525 tok 31.09 actp 0.3613  chunks/ep 13.4  296s
+step 1400 dec 0.3530 tok 32.09 actp 0.3639  chunks/ep 13.9  306s
+step 1450 dec 0.3485 tok 31.43 actp 0.3575  chunks/ep 13.2  317s
+step 1500 dec 0.3403 tok 30.77 actp 0.3489  chunks/ep 12.8  327s
+EVAL[val] {"l1_true_dest": 0.336, "l1_pred_dest": 0.35, "chunks_median": 14.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.886, "gripper_hit_random": 0.626, "stop_hit": 0.907, "stop_hit_random": 0.629}
+EVAL[held-out] {"l1_true_dest": 0.651, "l1_pred_dest": 0.696, "chunks_median": 26.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.895, "gripper_hit_random": 0.614, "stop_hit": 0.891, "stop_hit_random": 0.608}
+step 1550 dec 0.3476 tok 32.43 actp 0.3571  chunks/ep 12.0  345s
+step 1600 dec 0.3436 tok 33.58 actp 0.3522  chunks/ep 13.6  355s
+step 1650 dec 0.3379 tok 33.19 actp 0.3462  chunks/ep 13.9  365s
+step 1700 dec 0.3465 tok 34.19 actp 0.3553  chunks/ep 13.6  376s
+step 1750 dec 0.3340 tok 34.00 actp 0.3415  chunks/ep 12.3  386s
+step 1800 dec 0.3357 tok 33.25 actp 0.3433  chunks/ep 12.9  396s
+step 1850 dec 0.3353 tok 35.12 actp 0.3431  chunks/ep 13.5  406s
+step 1900 dec 0.3384 tok 34.71 actp 0.3461  chunks/ep 15.0  417s
+step 1950 dec 0.3355 tok 34.86 actp 0.3437  chunks/ep 12.2  427s
+step 2000 dec 0.3352 tok 34.08 actp 0.3425  chunks/ep 13.8  438s
+EVAL[val] {"l1_true_dest": 0.324, "l1_pred_dest": 0.336, "chunks_median": 14.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.886, "gripper_hit_random": 0.593, "stop_hit": 0.907, "stop_hit_random": 0.597}
+EVAL[held-out] {"l1_true_dest": 0.679, "l1_pred_dest": 0.721, "chunks_median": 26.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.895, "gripper_hit_random": 0.604, "stop_hit": 0.891, "stop_hit_random": 0.615}
+step 2050 dec 0.3271 tok 35.68 actp 0.3341  chunks/ep 13.1  456s
+step 2100 dec 0.3316 tok 35.67 actp 0.3388  chunks/ep 13.8  466s
+step 2150 dec 0.3288 tok 35.76 actp 0.3359  chunks/ep 13.9  476s
+step 2200 dec 0.3350 tok 35.17 actp 0.3419  chunks/ep 12.8  487s
+step 2250 dec 0.3250 tok 36.66 actp 0.3316  chunks/ep 14.6  497s
+step 2300 dec 0.3291 tok 36.46 actp 0.3365  chunks/ep 14.8  507s
+step 2350 dec 0.3261 tok 36.92 actp 0.3331  chunks/ep 14.0  518s
+step 2400 dec 0.3272 tok 36.42 actp 0.3338  chunks/ep 12.6  528s
+step 2450 dec 0.3230 tok 36.28 actp 0.3287  chunks/ep 13.1  538s
+step 2500 dec 0.3210 tok 36.94 actp 0.3275  chunks/ep 13.1  549s
+EVAL[val] {"l1_true_dest": 0.32, "l1_pred_dest": 0.332, "chunks_median": 14.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.886, "gripper_hit_random": 0.591, "stop_hit": 0.907, "stop_hit_random": 0.615}
+EVAL[held-out] {"l1_true_dest": 0.675, "l1_pred_dest": 0.712, "chunks_median": 26.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.895, "gripper_hit_random": 0.608, "stop_hit": 0.891, "stop_hit_random": 0.608}
+step 2550 dec 0.3258 tok 35.92 actp 0.3327  chunks/ep 13.5  567s
+step 2600 dec 0.3225 tok 36.71 actp 0.3294  chunks/ep 13.1  577s
+step 2650 dec 0.3244 tok 36.14 actp 0.3304  chunks/ep 14.2  588s
+step 2700 dec 0.3256 tok 36.17 actp 0.3324  chunks/ep 14.0  598s
+step 2750 dec 0.3282 tok 36.42 actp 0.3354  chunks/ep 14.6  608s
+step 2800 dec 0.3168 tok 35.99 actp 0.3229  chunks/ep 13.6  618s
+step 2850 dec 0.3234 tok 36.03 actp 0.3298  chunks/ep 13.1  629s
+step 2900 dec 0.3262 tok 36.34 actp 0.3328  chunks/ep 13.8  639s
+step 2950 dec 0.3261 tok 36.03 actp 0.3326  chunks/ep 14.1  649s
+step 3000 dec 0.3237 tok 37.01 actp 0.3301  chunks/ep 14.2  660s
+EVAL[val] {"l1_true_dest": 0.318, "l1_pred_dest": 0.331, "chunks_median": 14.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.886, "gripper_hit_random": 0.611, "stop_hit": 0.907, "stop_hit_random": 0.609}
+EVAL[held-out] {"l1_true_dest": 0.675, "l1_pred_dest": 0.711, "chunks_median": 26.0, "len_p10": 10.0, "len_median": 10.0, "len_p90": 10.0, "gripper_hit": 0.895, "gripper_hit_random": 0.615, "stop_hit": 0.891, "stop_hit_random": 0.615}
+DONE run (0.33125745829214864, 3000)
+=== turns_z p010 ===
+loaded 1693 episodes in 18s
+{"version": 6, "lang": 1, "task_emb": 0, "len_head": 1, "cuts": "turns_z", "seg_len": 10, "prom": 0.1, "W": [5], "alpha": 0.25, "decoder": "dest", "dec_layers": 2, "seed": 0, "tau": 0.99, "steps": 3000, "w_tok": 1.0}
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 8.8M
+step 50 dec 0.7123 tok 152.17 actp 0.7224  chunks/ep 3.7  6s
+step 100 dec 0.5972 tok 33.06 actp 0.6066  chunks/ep 3.3  12s
+step 150 dec 0.5492 tok 54.74 actp 0.5647  chunks/ep 3.8  18s
+step 200 dec 0.5593 tok 55.45 actp 0.5680  chunks/ep 5.2  25s
+step 250 dec 0.5286 tok 60.54 actp 0.5410  chunks/ep 6.9  32s
+step 300 dec 0.5399 tok 38.11 actp 0.5542  chunks/ep 7.0  39s
+step 350 dec 0.5294 tok 26.53 actp 0.5416  chunks/ep 7.4  46s
+step 400 dec 0.5251 tok 32.93 actp 0.5387  chunks/ep 7.9  53s
+step 450 dec 0.5193 tok 54.06 actp 0.5278  chunks/ep 8.2  60s
+step 500 dec 0.5283 tok 58.53 actp 0.5344  chunks/ep 8.4  67s
+EVAL[val] {"l1_true_dest": 0.481, "l1_pred_dest": 0.492, "chunks_median": 8.0, "len_p10": 8.0, "len_median": 15.0, "len_p90": 23.0, "gripper_hit": 0.458, "gripper_hit_random": 0.43, "stop_hit": 0.495, "stop_hit_random": 0.431}
+EVAL[held-out] {"l1_true_dest": 0.621, "l1_pred_dest": 0.651, "chunks_median": 17.0, "len_p10": 10.0, "len_median": 15.0, "len_p90": 21.0, "gripper_hit": 0.517, "gripper_hit_random": 0.448, "stop_hit": 0.534, "stop_hit_random": 0.443}
+step 550 dec 0.5152 tok 65.95 actp 0.5211  chunks/ep 9.0  81s
+step 600 dec 0.5188 tok 71.10 actp 0.5219  chunks/ep 10.0  89s
+step 650 dec 0.5191 tok 80.27 actp 0.5215  chunks/ep 10.4  97s
+step 700 dec 0.5104 tok 79.06 actp 0.5105  chunks/ep 11.4  105s
+step 750 dec 0.5131 tok 89.71 actp 0.5151  chunks/ep 10.4  113s
+step 800 dec 0.5324 tok 99.01 actp 0.5336  chunks/ep 12.1  122s
+step 850 dec 0.5191 tok 79.72 actp 0.5207  chunks/ep 10.7  130s
+step 900 dec 0.5140 tok 80.07 actp 0.5168  chunks/ep 10.2  138s
+step 950 dec 0.5154 tok 82.42 actp 0.5179  chunks/ep 10.3  147s
+step 1000 dec 0.5051 tok 75.04 actp 0.5088  chunks/ep 11.0  155s
+EVAL[val] {"l1_true_dest": 0.471, "l1_pred_dest": 0.477, "chunks_median": 11.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 20.0, "gripper_hit": 0.612, "gripper_hit_random": 0.532, "stop_hit": 0.641, "stop_hit_random": 0.541}
+EVAL[held-out] {"l1_true_dest": 0.625, "l1_pred_dest": 0.638, "chunks_median": 20.0, "len_p10": 7.0, "len_median": 11.0, "len_p90": 26.0, "gripper_hit": 0.618, "gripper_hit_random": 0.489, "stop_hit": 0.575, "stop_hit_random": 0.488}
+step 1050 dec 0.4993 tok 75.37 actp 0.5027  chunks/ep 12.8  169s
+step 1100 dec 0.4948 tok 67.51 actp 0.4970  chunks/ep 12.4  178s
+step 1150 dec 0.4838 tok 68.85 actp 0.4878  chunks/ep 12.4  186s
+step 1200 dec 0.4872 tok 76.66 actp 0.4902  chunks/ep 11.8  195s
+step 1250 dec 0.4948 tok 78.08 actp 0.4966  chunks/ep 11.6  203s
+step 1300 dec 0.4800 tok 76.27 actp 0.4826  chunks/ep 10.6  211s
+step 1350 dec 0.4815 tok 79.55 actp 0.4822  chunks/ep 14.0  220s
+step 1400 dec 0.4663 tok 71.58 actp 0.4677  chunks/ep 11.1  228s
+step 1450 dec 0.4644 tok 75.37 actp 0.4665  chunks/ep 11.5  237s
+step 1500 dec 0.4568 tok 73.71 actp 0.4579  chunks/ep 12.9  245s
+EVAL[val] {"l1_true_dest": 0.442, "l1_pred_dest": 0.447, "chunks_median": 12.0, "len_p10": 6.0, "len_median": 8.0, "len_p90": 17.0, "gripper_hit": 0.749, "gripper_hit_random": 0.585, "stop_hit": 0.796, "stop_hit_random": 0.576}
+EVAL[held-out] {"l1_true_dest": 0.659, "l1_pred_dest": 0.673, "chunks_median": 21.0, "len_p10": 7.0, "len_median": 10.0, "len_p90": 23.0, "gripper_hit": 0.669, "gripper_hit_random": 0.53, "stop_hit": 0.656, "stop_hit_random": 0.514}
+step 1550 dec 0.4563 tok 72.86 actp 0.4591  chunks/ep 12.0  259s
+step 1600 dec 0.4448 tok 72.02 actp 0.4476  chunks/ep 12.9  268s
+step 1650 dec 0.4460 tok 72.52 actp 0.4483  chunks/ep 12.7  277s
+step 1700 dec 0.4520 tok 78.99 actp 0.4548  chunks/ep 12.4  285s
+step 1750 dec 0.4430 tok 77.07 actp 0.4457  chunks/ep 11.7  294s
+step 1800 dec 0.4438 tok 80.26 actp 0.4455  chunks/ep 12.1  303s
+step 1850 dec 0.4459 tok 79.35 actp 0.4487  chunks/ep 12.2  311s
+step 1900 dec 0.4285 tok 75.73 actp 0.4312  chunks/ep 11.0  319s
+step 1950 dec 0.4315 tok 80.93 actp 0.4344  chunks/ep 12.5  328s
+step 2000 dec 0.4343 tok 81.26 actp 0.4369  chunks/ep 12.4  336s
+EVAL[val] {"l1_true_dest": 0.419, "l1_pred_dest": 0.423, "chunks_median": 13.0, "len_p10": 6.0, "len_median": 8.0, "len_p90": 18.0, "gripper_hit": 0.72, "gripper_hit_random": 0.57, "stop_hit": 0.722, "stop_hit_random": 0.574}
+EVAL[held-out] {"l1_true_dest": 0.65, "l1_pred_dest": 0.664, "chunks_median": 20.0, "len_p10": 6.0, "len_median": 12.0, "len_p90": 23.0, "gripper_hit": 0.602, "gripper_hit_random": 0.494, "stop_hit": 0.604, "stop_hit_random": 0.498}
+step 2050 dec 0.4300 tok 77.03 actp 0.4347  chunks/ep 12.4  351s
+step 2100 dec 0.4270 tok 77.61 actp 0.4301  chunks/ep 11.5  359s
+step 2150 dec 0.4305 tok 79.59 actp 0.4349  chunks/ep 11.3  368s
+step 2200 dec 0.4219 tok 77.26 actp 0.4254  chunks/ep 12.4  376s
+step 2250 dec 0.4283 tok 80.74 actp 0.4329  chunks/ep 12.5  385s
+step 2300 dec 0.4291 tok 79.35 actp 0.4328  chunks/ep 13.6  393s
+step 2350 dec 0.4148 tok 77.41 actp 0.4204  chunks/ep 11.1  401s
+step 2400 dec 0.4210 tok 76.97 actp 0.4264  chunks/ep 11.2  410s
+step 2450 dec 0.4189 tok 80.67 actp 0.4244  chunks/ep 10.2  418s
+step 2500 dec 0.4207 tok 76.32 actp 0.4262  chunks/ep 11.1  426s
+EVAL[val] {"l1_true_dest": 0.4, "l1_pred_dest": 0.406, "chunks_median": 12.0, "len_p10": 6.0, "len_median": 10.0, "len_p90": 18.0, "gripper_hit": 0.646, "gripper_hit_random": 0.539, "stop_hit": 0.652, "stop_hit_random": 0.55}
+EVAL[held-out] {"l1_true_dest": 0.654, "l1_pred_dest": 0.667, "chunks_median": 18.0, "len_p10": 7.0, "len_median": 12.0, "len_p90": 25.0, "gripper_hit": 0.558, "gripper_hit_random": 0.48, "stop_hit": 0.544, "stop_hit_random": 0.472}
+step 2550 dec 0.4128 tok 78.77 actp 0.4187  chunks/ep 11.7  440s
+step 2600 dec 0.4146 tok 77.21 actp 0.4199  chunks/ep 11.6  448s
+step 2650 dec 0.4107 tok 79.80 actp 0.4158  chunks/ep 13.6  457s
+step 2700 dec 0.4155 tok 81.55 actp 0.4202  chunks/ep 11.4  465s
+step 2750 dec 0.4183 tok 82.82 actp 0.4229  chunks/ep 11.3  474s
+step 2800 dec 0.4153 tok 84.26 actp 0.4193  chunks/ep 11.2  482s
+step 2850 dec 0.4204 tok 85.91 actp 0.4256  chunks/ep 10.4  490s
+step 2900 dec 0.4119 tok 86.78 actp 0.4159  chunks/ep 12.1  499s
+step 2950 dec 0.4106 tok 88.86 actp 0.4145  chunks/ep 11.1  507s
+step 3000 dec 0.4153 tok 89.95 actp 0.4192  chunks/ep 12.3  515s
+EVAL[val] {"l1_true_dest": 0.403, "l1_pred_dest": 0.409, "chunks_median": 12.0, "len_p10": 6.0, "len_median": 9.0, "len_p90": 18.0, "gripper_hit": 0.65, "gripper_hit_random": 0.561, "stop_hit": 0.648, "stop_hit_random": 0.57}
+EVAL[held-out] {"l1_true_dest": 0.659, "l1_pred_dest": 0.674, "chunks_median": 19.0, "len_p10": 7.0, "len_median": 12.0, "len_p90": 24.0, "gripper_hit": 0.551, "gripper_hit_random": 0.474, "stop_hit": 0.577, "stop_hit_random": 0.471}
+DONE run (0.4063772281053102, 2500)
+=== fixed 25 ===
+loaded 1693 episodes in 17s
+{"version": 6, "lang": 1, "task_emb": 0, "len_head": 1, "cuts": "fixed", "seg_len": 25, "prom": 0.05, "W": [5], "alpha": 0.25, "decoder": "dest", "dec_layers": 2, "seed": 0, "tau": 0.99, "steps": 3000, "w_tok": 1.0}
+/usr/local/lib/python3.12/dist-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+params 8.8M
+step 50 dec 0.6936 tok 139.95 actp 0.7012  chunks/ep 5.4  6s
+step 100 dec 0.5650 tok 22.21 actp 0.5830  chunks/ep 5.6  12s
+step 150 dec 0.5193 tok 25.14 actp 0.5365  chunks/ep 6.2  19s
+step 200 dec 0.5064 tok 24.84 actp 0.5248  chunks/ep 5.7  25s
+step 250 dec 0.4710 tok 23.93 actp 0.4907  chunks/ep 6.3  31s
+step 300 dec 0.4624 tok 29.39 actp 0.4810  chunks/ep 5.7  38s
+step 350 dec 0.4487 tok 33.62 actp 0.4660  chunks/ep 5.7  44s
+step 400 dec 0.4320 tok 36.36 actp 0.4459  chunks/ep 5.8  50s
+step 450 dec 0.4076 tok 34.78 actp 0.4215  chunks/ep 6.0  56s
+step 500 dec 0.4053 tok 35.14 actp 0.4168  chunks/ep 5.6  62s
+EVAL[val] {"l1_true_dest": 0.382, "l1_pred_dest": 0.396, "chunks_median": 6.0, "len_p10": 14.3, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.43, "gripper_hit_random": 0.264, "stop_hit": 0.385, "stop_hit_random": 0.285}
+EVAL[held-out] {"l1_true_dest": 0.624, "l1_pred_dest": 0.648, "chunks_median": 11.0, "len_p10": 25.0, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.398, "gripper_hit_random": 0.296, "stop_hit": 0.359, "stop_hit_random": 0.294}
+step 550 dec 0.3929 tok 39.47 actp 0.4062  chunks/ep 5.9  74s
+step 600 dec 0.3831 tok 41.87 actp 0.3946  chunks/ep 5.6  81s
+step 650 dec 0.3820 tok 44.19 actp 0.3934  chunks/ep 5.8  87s
+step 700 dec 0.3759 tok 42.47 actp 0.3874  chunks/ep 5.6  93s
+step 750 dec 0.3720 tok 44.36 actp 0.3824  chunks/ep 6.0  99s
+step 800 dec 0.3686 tok 45.49 actp 0.3791  chunks/ep 6.2  106s
+step 850 dec 0.3619 tok 46.01 actp 0.3716  chunks/ep 6.1  112s
+step 900 dec 0.3604 tok 46.54 actp 0.3717  chunks/ep 5.2  118s
+step 950 dec 0.3536 tok 44.85 actp 0.3650  chunks/ep 5.8  124s
+step 1000 dec 0.3520 tok 47.52 actp 0.3623  chunks/ep 5.9  131s
+EVAL[val] {"l1_true_dest": 0.345, "l1_pred_dest": 0.357, "chunks_median": 6.0, "len_p10": 14.3, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.43, "gripper_hit_random": 0.293, "stop_hit": 0.385, "stop_hit_random": 0.285}
+EVAL[held-out] {"l1_true_dest": 0.665, "l1_pred_dest": 0.688, "chunks_median": 11.0, "len_p10": 25.0, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.398, "gripper_hit_random": 0.29, "stop_hit": 0.359, "stop_hit_random": 0.293}
+step 1050 dec 0.3546 tok 48.11 actp 0.3638  chunks/ep 5.9  142s
+step 1100 dec 0.3450 tok 45.66 actp 0.3553  chunks/ep 5.5  148s
+step 1150 dec 0.3471 tok 48.62 actp 0.3561  chunks/ep 6.1  155s
+step 1200 dec 0.3452 tok 49.15 actp 0.3547  chunks/ep 5.8  161s
+step 1250 dec 0.3445 tok 50.55 actp 0.3545  chunks/ep 5.5  167s
+step 1300 dec 0.3407 tok 50.16 actp 0.3502  chunks/ep 5.7  174s
+step 1350 dec 0.3404 tok 49.41 actp 0.3503  chunks/ep 5.5  179s
+step 1400 dec 0.3380 tok 52.19 actp 0.3473  chunks/ep 6.1  186s
+step 1450 dec 0.3395 tok 49.90 actp 0.3499  chunks/ep 5.5  192s
+step 1500 dec 0.3375 tok 49.40 actp 0.3464  chunks/ep 5.6  198s
+EVAL[val] {"l1_true_dest": 0.333, "l1_pred_dest": 0.348, "chunks_median": 6.0, "len_p10": 14.3, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.43, "gripper_hit_random": 0.289, "stop_hit": 0.385, "stop_hit_random": 0.297}
+EVAL[held-out] {"l1_true_dest": 0.647, "l1_pred_dest": 0.677, "chunks_median": 11.0, "len_p10": 25.0, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.398, "gripper_hit_random": 0.301, "stop_hit": 0.359, "stop_hit_random": 0.297}
+step 1550 dec 0.3316 tok 50.86 actp 0.3411  chunks/ep 5.9  210s
+step 1600 dec 0.3297 tok 50.14 actp 0.3397  chunks/ep 5.7  216s
+step 1650 dec 0.3301 tok 50.06 actp 0.3400  chunks/ep 5.8  222s
+step 1700 dec 0.3314 tok 51.99 actp 0.3412  chunks/ep 5.5  229s
+step 1750 dec 0.3280 tok 52.56 actp 0.3382  chunks/ep 5.4  235s
+step 1800 dec 0.3271 tok 51.21 actp 0.3367  chunks/ep 6.2  241s
+step 1850 dec 0.3276 tok 50.80 actp 0.3384  chunks/ep 5.4  247s
+step 1900 dec 0.3269 tok 52.76 actp 0.3363  chunks/ep 5.6  253s
+step 1950 dec 0.3200 tok 48.87 actp 0.3295  chunks/ep 5.3  260s
+step 2000 dec 0.3162 tok 48.08 actp 0.3249  chunks/ep 5.5  266s
+EVAL[val] {"l1_true_dest": 0.323, "l1_pred_dest": 0.338, "chunks_median": 6.0, "len_p10": 14.3, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.43, "gripper_hit_random": 0.299, "stop_hit": 0.385, "stop_hit_random": 0.289}
+EVAL[held-out] {"l1_true_dest": 0.664, "l1_pred_dest": 0.705, "chunks_median": 11.0, "len_p10": 25.0, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.398, "gripper_hit_random": 0.304, "stop_hit": 0.359, "stop_hit_random": 0.306}
+step 2050 dec 0.3228 tok 49.65 actp 0.3318  chunks/ep 5.3  278s
+step 2100 dec 0.3207 tok 51.11 actp 0.3305  chunks/ep 5.6  284s
+step 2150 dec 0.3104 tok 50.40 actp 0.3189  chunks/ep 5.5  290s
+step 2200 dec 0.3152 tok 49.72 actp 0.3254  chunks/ep 6.4  297s
+step 2250 dec 0.3153 tok 50.15 actp 0.3249  chunks/ep 5.5  303s
+step 2300 dec 0.3142 tok 49.81 actp 0.3237  chunks/ep 5.6  309s
+step 2350 dec 0.3132 tok 49.61 actp 0.3228  chunks/ep 5.3  315s
+step 2400 dec 0.3143 tok 49.84 actp 0.3234  chunks/ep 5.5  321s
+step 2450 dec 0.3136 tok 49.52 actp 0.3239  chunks/ep 6.2  328s
+step 2500 dec 0.3173 tok 50.57 actp 0.3262  chunks/ep 5.1  334s
+EVAL[val] {"l1_true_dest": 0.317, "l1_pred_dest": 0.332, "chunks_median": 6.0, "len_p10": 14.3, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.43, "gripper_hit_random": 0.276, "stop_hit": 0.385, "stop_hit_random": 0.289}
+EVAL[held-out] {"l1_true_dest": 0.674, "l1_pred_dest": 0.717, "chunks_median": 11.0, "len_p10": 25.0, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.398, "gripper_hit_random": 0.294, "stop_hit": 0.359, "stop_hit_random": 0.303}
+step 2550 dec 0.3184 tok 49.31 actp 0.3279  chunks/ep 5.7  345s
+step 2600 dec 0.3060 tok 48.47 actp 0.3156  chunks/ep 5.2  351s
+step 2650 dec 0.3083 tok 49.33 actp 0.3171  chunks/ep 5.5  358s
+step 2700 dec 0.3110 tok 49.22 actp 0.3203  chunks/ep 5.3  364s
+step 2750 dec 0.3136 tok 49.58 actp 0.3231  chunks/ep 5.4  370s
+step 2800 dec 0.3152 tok 50.55 actp 0.3253  chunks/ep 5.3  376s
+step 2850 dec 0.3137 tok 50.79 actp 0.3229  chunks/ep 5.6  383s
+step 2900 dec 0.3084 tok 49.08 actp 0.3169  chunks/ep 5.6  389s
+step 2950 dec 0.3135 tok 47.97 actp 0.3233  chunks/ep 6.1  395s
+step 3000 dec 0.3091 tok 48.28 actp 0.3193  chunks/ep 5.8  402s
+EVAL[val] {"l1_true_dest": 0.316, "l1_pred_dest": 0.331, "chunks_median": 6.0, "len_p10": 14.3, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.43, "gripper_hit_random": 0.296, "stop_hit": 0.385, "stop_hit_random": 0.293}
+EVAL[held-out] {"l1_true_dest": 0.675, "l1_pred_dest": 0.716, "chunks_median": 11.0, "len_p10": 25.0, "len_median": 25.0, "len_p90": 25.0, "gripper_hit": 0.398, "gripper_hit_random": 0.308, "stop_hit": 0.359, "stop_hit_random": 0.306}
+DONE run (0.331233034068694, 3000)
+DONE chain v6 train
+v6 evals launched
