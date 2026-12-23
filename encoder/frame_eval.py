@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 from pathlib import Path
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -155,6 +155,24 @@ def evaluate(args):
             print(args.out.name,len(rows),'successes',sum(r['success'] for r in rows),flush=True)
 
 
+@contextmanager
+def worker_slot(directory):
+    """Cap simultaneous encoder/EGL groups on the study's single 4090."""
+    directory.mkdir(exist_ok=True)
+    while True:
+        for i in range(4):
+            with (directory/f'worker-{i}').open('a') as handle:
+                try:
+                    fcntl.flock(handle,fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                free=subprocess.check_output(['nvidia-smi','--query-gpu=memory.free','--format=csv,noheader,nounits'],text=True)
+                if int(free.splitlines()[0])<5200:break
+                yield
+                return
+        time.sleep(7)
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--weights',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
@@ -162,15 +180,11 @@ if __name__=='__main__':
     p.add_argument('--force',choices=['midpoint','shuffle'])
     p.add_argument('--task-map',type=Path,required=True)
     p.add_argument('--probe-only',action='store_true')
-    args=p.parse_args();args.task_map=json.loads(args.task_map.read_text())
+    args=p.parse_args();slots=args.task_map.parent/'worker_slots';args.task_map=json.loads(args.task_map.read_text())
     # Allow idle workers to pick up later seeds without racing an existing writer.
     with args.out.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         saved=json.loads(args.out.read_text()) if args.out.exists() else []
         if len(saved)<16 or args.probe_only:
-            # Leave room for the encoder and the independent EGL simulator contexts.
-            while True:
-                free=subprocess.check_output(['nvidia-smi','--query-gpu=memory.free','--format=csv,noheader,nounits'],text=True)
-                if int(free.splitlines()[0])>=3500:break
-                time.sleep(7)
-            evaluate(args)
+            with worker_slot(slots):
+                evaluate(args)
