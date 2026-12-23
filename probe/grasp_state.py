@@ -39,6 +39,7 @@ def paired_probe(held, empty, shifted_held, shifted_empty, groups):
     results = {}
     for rank in (3,7,None):
         records = []
+        retained = []
         for group in sorted(set(groups)):
             test = np.array([g==group for g in groups])
             train = np.concatenate([held[~test],empty[~test]])
@@ -52,6 +53,11 @@ def paired_probe(held, empty, shifted_held, shifted_empty, groups):
             keep = np.flatnonzero(v > max(v.max()*1e-7,1e-12))
             if rank is not None:
                 keep = keep[-rank:]
+            if rank is not None:
+                directions = x.T @ (u[:,keep] / np.sqrt(v[keep]))
+                difference = held[test] - empty[test]
+                signal = np.linalg.norm(difference @ directions, axis=1)**2
+                retained.extend(signal / np.maximum(np.linalg.norm(difference,axis=1)**2,1e-15))
             reg = np.trace(k)/len(k)*.01
             w = x.T@(u[:,keep]@((u[:,keep].T@y)/(v[keep]+reg)))
             h,e,sh,se = np.split(val@w,4)
@@ -60,6 +66,8 @@ def paired_probe(held, empty, shifted_held, shifted_empty, groups):
         results[str(rank or 'all')] = dict(accuracy=float(((h>0).mean()+(e<0).mean())/2),
                     shifted_accuracy=float(((sh>0).mean()+(se<0).mean())/2),
                     paired_ranking=float(np.mean((h>e)+0.5*(h==e))))
+        if retained:
+            results[str(rank)]['median_pair_energy_fraction'] = float(np.median(retained))
     return results
 
 
