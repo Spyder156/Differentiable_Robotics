@@ -47,13 +47,18 @@ def grip_pair(env, initial, actual):
             continue
         before = render()
         try:
+            displaced = pose.copy()
+            displaced[0] += 0.005
+            env.sim.data.set_joint_qpos(joint, displaced)
+            env.sim.forward()
+            offset = render()
             env.sim.data.set_joint_qpos(joint, initial[name][1])
             env.sim.forward()
             empty = render()
         finally:
             env.sim.data.set_joint_qpos(joint, pose)
             env.sim.forward()
-        return dict(held=before, empty=empty, name=name, lift=lift,
+        return dict(held=before, empty=empty, offset=offset, name=name, lift=lift,
                     observation_mae=float(np.abs(before.astype(float)-actual).mean()))
     return None
 
