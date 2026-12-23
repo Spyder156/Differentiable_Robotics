@@ -8,12 +8,18 @@ class Sim:
             except OSError: time.sleep(0.5)
         else: raise RuntimeError("sim server did not start; see " + log)
     def _send(self, obj): b = pickle.dumps(obj, protocol=4); self.s.sendall(struct.pack("!I", len(b)) + b)
+    def _read_exact(self, size):
+        buf = bytearray()
+        while len(buf) < size:
+            part = self.s.recv(min(1 << 20, size - len(buf)))
+            if not part:
+                raise ConnectionError(f"Simulator closed its connection after {len(buf)} of {size} bytes")
+            buf.extend(part)
+        return buf
     def _recv(self):
-        hdr = b""
-        while len(hdr) < 4: hdr += self.s.recv(4 - len(hdr))
-        n = struct.unpack("!I", hdr)[0]; buf = b""
-        while len(buf) < n: buf += self.s.recv(min(1 << 20, n - len(buf)))
-        return pickle.loads(buf)
+        header = self._read_exact(4)
+        size = struct.unpack("!I", header)[0]
+        return pickle.loads(self._read_exact(size))
     def reset(self, suite, task_id, init_id): self._send(dict(cmd="reset", suite=suite, task_id=task_id, init_id=init_id)); return self._recv()
     def step(self, action): self._send(dict(cmd="step", action=np.asarray(action, np.float64).tolist())); return self._recv()   # plain list: the server runs numpy 1.22 and cannot unpickle numpy-2 arrays
     def grip_pair(self):
