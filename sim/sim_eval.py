@@ -36,6 +36,13 @@ def features(img256):   # (256,256,3) uint8 dataset orientation -> (13056,) floa
     with torch.autocast("cuda", dtype=torch.bfloat16): h = dino(pixel_values=(x - MEAN) / STD).last_hidden_state.float()
     g = F.adaptive_avg_pool2d(h[:, 1:].reshape(1, 16, 16, 768).permute(0, 3, 1, 2), 4).permute(0, 2, 3, 1).reshape(16 * 768)
     return torch.cat([h[0, 0], g])
+OVERLAP = os.environ.get("OVERLAP_HEAD")
+BLEND = os.environ.get("BLEND_PLANS") == "1"
+if OVERLAP:
+    from overlap_head import OverlapHead, blend
+    head = OverlapHead().to(dev).eval()
+    head.load_state_dict(torch.load(OVERLAP, map_location=dev, weights_only=True))
+    assert cfg["decoder"] == "dest" and cfg["cuts"] == "fixed" and not REFINE and not ZERO_MOVE
 tasks_json = {re.sub(r"[^a-z0-9 ]", "", v.lower()).strip(): int(k) for k, v in json.load(open(os.path.join(ROOT, "tasks.json"))).items()}
 def task_index(lang):
     key = re.sub(r"[^a-z0-9 ]", "", lang.lower()).strip(); assert key in tasks_json, f"task not in dataset: {lang}"; return tasks_json[key]
@@ -51,6 +58,7 @@ for suite in SUITES:
             prng = np.random.default_rng(1000 * tid + init); p_start = int(prng.integers(25, 61)); p_dir = prng.standard_normal(2); p_dir /= np.linalg.norm(p_dir)
             fr = dict(img=[], wrist=[], state=[], feat=[], z=[], zend=[], move=[], action=[], arrive=[], eef_px=[], plan_start=[], plan_world=[], plan_px=[]) if (FULLREC and init == 0) else None; k_id = -1
             if fr is not None: scale_m = 0.0126   # metres per unit of commanded delta (least-squares fit on demos, same for every task)
+            plans = []
             captured = False
             s = None; token = None; zend = None; dmin = None; since_best = 0; slot_actions = None; slot_i = 0; rec = dict(frames=[], states=[], actions=[]) if init == 0 else None
             with torch.no_grad():
@@ -78,7 +86,13 @@ for suite in SUITES:
                             for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
                             Pr = pol(torch.tensor([task], device=dev), z[0][None], Uk, torch.cat([z[s], zt - z[s]])[None])[0, -1]; token = Pr[:D]; zend = z[s] + token
                             if cfg.get("len_head"): n_hat = int(np.clip(round(math.exp(float(Pr[D]))), 1, MAX_CHUNK))
+                        if OVERLAP and t == s:
+                            zend = head.destination(zt, token)
                         hq = z[s:][None]; a = dec(hq, (z[s] if ZERO_MOVE else zend)[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
+                        if OVERLAP and BLEND:
+                            plans.append(head.actions(zt, zend, a))
+                            plans = plans[-head.horizon:]
+                            a = blend(plans)
                         d = float((zend - zt).norm()); L = t - s + 1; D0 = float(token.norm()) + 1e-6
                         if PROG > 0: prog = float(torch.dot(zt - z[s], token)) / (D0 * D0); since_best = 0 if prog > pbest + 0.02 else since_best + 1; pbest = max(pbest, prog)
                         else: since_best = 0 if d < dmin - 1e-6 else since_best + 1
@@ -103,7 +117,7 @@ for suite in SUITES:
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, cfg=cfg, zero_move=ZERO_MOVE, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
+        json.dump(dict(run=RUN, cfg=cfg, zero_move=ZERO_MOVE, overlap_head=OVERLAP, blend_plans=BLEND, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
         print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)
