@@ -106,6 +106,32 @@ def report(root):
         if values:
             measures=[np.mean([v['scores']['all'][k] for v in values]) for k in ['accuracy','paired_ranking']]
             grasp.append([label(m),len(values),values[0]['n'],*(f'{v*100:.1f}%' for v in measures)])
+    geometry=read(root/'geometry.json') or {}
+    geo=[]
+    for m in ['raw_frame','smooth_frame','inertia_frame','raw_adapted','inertia_adapted']+[f'inertia_{k}_adapted' for k in ['fixed','credit','detach']]:
+        measurements=[geometry[f'{m}_{s}'] for s in SEEDS if f'{m}_{s}' in geometry]
+        if measurements:
+            geo.append([label(m),len(measurements),f"{np.mean([v['median_turn'] for v in measurements]):.1f}°",
+                        f"{np.mean([v['pc3'] for v in measurements])*100:.1f}%",
+                        f"{np.mean([v['n90'] for v in measurements]):.1f}"])
+    online_effects=[]
+    for a,b in [('inertia_frame','raw_frame'),('inertia_frame','smooth_frame'),('inertia_credit','inertia_fixed'),
+                ('inertia_credit','inertia_midpoint'),('inertia_credit','inertia_forced_shuffle'),
+                ('inertia_adapted','inertia_continued'),('raw_adapted','raw_continued')]:
+        for familiar in (True,False):
+            task_diffs=defaultdict(list)
+            n=0
+            for seed in SEEDS:
+                if len(live[a].get(seed,[]))!=16 or len(live[b].get(seed,[]))!=16:continue
+                left={(r['suite'],r['task'],r['init']):int(r['success']) for r in live[a][seed]}
+                right={(r['suite'],r['task'],r['init']):int(r['success']) for r in live[b][seed]}
+                assert left.keys()==right.keys()
+                for key in left:
+                    if (key[0]!='10')==familiar:
+                        n+=1;task_diffs[key[:2]].append(left[key]-right[key])
+            if n:
+                online_effects.append([label(a),label(b),'Familiar' if familiar else 'Held out',n,
+                                       interval([np.mean(v) for v in task_diffs.values()])])
     pics=[]
     for name,title in [('dense-spatial-features','Pre-pooling patch features'),('spatial-feature-images','Pooled spatial features')]:
         f=root.parent/'walkthrough/figures'/(name+'.png')
@@ -126,6 +152,8 @@ def report(root):
     '<h2>What the camera features contain</h2>',*pics,
     '<p>Ridge probes use one observation and the true instruction, holding whole tasks out of the probe fit. A held object and the same object returned to the table are rendered at identical hand and finger poses. Paired ranking compares the two renders per pose. Accuracy measures whether a common readout distinguishes their states across held-out tasks.</p>',
     table(['Mixed representation','Seeds','Poses per seed','Balanced accuracy','Paired ranking'],grasp),
+    '<h2>Geometry after action supervision</h2><p>Each encoder is measured on the same 480 observations, eight equally spaced interior frames per held-out episode. Turning angles use adjacent observations in the full feature space. The PC columns use the centered pooled feature vector including CLS. These estimates apply to this cohort. The frozen baselines share one encoder across policy seeds.</p>',
+    table(['Encoder','Checkpoints','Median local turn','Variance in PC1–3','PCs for 90% variance'],geo),
     '<h2>Action-supervised encoder adaptation</h2><p>Continue each trained frame policy for 150 updates on the same two 32-frame windows per update. The adaptation arm also updates the last DINO attention block’s query and value matrices. The continuation control updates only the policy. Both use the same window sequence and dropout seeds. This is parameter-limited pixel-to-action training.</p>',offline(ADAPT),
     '<h2>Motion-based tokenization</h2><p>The task-conditioned mixer precedes the turning rule. Each full 32-step block gets two plans. At the second decision a movement token summarizes the first interval’s mean state, displacement and duration. Attention combines it with the current anchor. The controller uses each live frame and the remaining displacement to the predicted destination. During training, action cost can change the distribution over causal stopping frames. The detached arm blocks that path. The shuffled arm permutes the trained credit policy’s cut lengths across matched training windows.</p>',offline(TIMING+JOINT),
     '<p>The shuffled offline diagnostic uses complete 32-step blocks. Other main-policy tables include the terminal partial block. The same-weight intervention below uses exactly the same complete blocks in both conditions.</p>',
@@ -133,6 +161,8 @@ def report(root):
     table(['First arm','Comparison','Task-mean normalized L1 difference [95% interval]'],compare+interventions),
     '<h2>Closed-loop task success</h2><p>Each seed gets two initial states on familiar task 0 in each of Spatial, Object and Goal, and on LIBERO-10 tasks 0, 2, 4, 6 and 8. Each entry counts successful starts over attempted starts. Repeated seeds use the same starts. Per-frame policies predict every step. In the timing study all full blocks have the same call budget. Episode termination can change realized calls per 100 steps. Online independent timing samples training-set durations.</p>',
     table(['Policy','Complete seeds / 3','Familiar successes','Unseen successes','Planner calls / 100 steps'],online),
+    '<details><summary>Paired success differences by task</summary><p>Positive favors the first arm. Only seeds with complete, identical cohorts enter the calculation. Intervals resample tasks and condition on the trained seeds and fixed starts. The familiar and unseen cohorts contain only three and five tasks respectively.</p>',
+    table(['First arm','Comparison','Suite','Paired trials','Success difference [95% interval]'],online_effects),'</details>',
     '<h2>Reference controller</h2><p>The existing language-conditioned fixed-ten controller has a different architecture and training history. The reference gives context for the difficulty of the same starts.</p>',table(['Matched starts','Successes'],ref),
     '</main></html>']
     dest=root/'frame-study.html';tmp=dest.with_suffix('.tmp');tmp.write_text('\n'.join(parts));tmp.replace(dest)
