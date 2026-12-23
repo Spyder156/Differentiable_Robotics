@@ -22,7 +22,10 @@ OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True); FR_DIR = 
 PAIR_DIR = os.environ.get("GRIP_PAIRS")
 if PAIR_DIR:
     os.makedirs(PAIR_DIR, exist_ok=True)
-ZERO_MOVE = os.environ.get("ZERO_MOVE") == "1"
+DESTINATION_TEST = os.environ.get("DESTINATION_TEST", "zero" if os.environ.get("ZERO_MOVE") == "1" else "normal")
+assert DESTINATION_TEST in ("normal", "zero", "previous")
+if DESTINATION_TEST != "normal":
+    assert cfg["decoder"] == "dest" and cfg["cuts"] == "fixed" and not REFINE
 TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if cfg.get("lang") else None
 def words_for(task): return {} if TEXT is None else dict(words=torch.from_numpy(TEXT["tokens"][[task]].astype(np.float32)).to(dev), wmask=torch.from_numpy(TEXT["mask"][[task]]).to(dev))
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
@@ -42,7 +45,7 @@ if OVERLAP:
     from overlap_head import OverlapHead, blend
     head = OverlapHead().to(dev).eval()
     head.load_state_dict(torch.load(OVERLAP, map_location=dev, weights_only=True))
-    assert cfg["decoder"] == "dest" and cfg["cuts"] == "fixed" and not REFINE and not ZERO_MOVE
+    assert cfg["decoder"] == "dest" and cfg["cuts"] == "fixed" and not REFINE and DESTINATION_TEST == "normal"
 tasks_json = {re.sub(r"[^a-z0-9 ]", "", v.lower()).strip(): int(k) for k, v in json.load(open(os.path.join(ROOT, "tasks.json"))).items()}
 def task_index(lang):
     key = re.sub(r"[^a-z0-9 ]", "", lang.lower()).strip(); assert key in tasks_json, f"task not in dataset: {lang}"; return tasks_json[key]
@@ -88,7 +91,12 @@ for suite in SUITES:
                             if cfg.get("len_head"): n_hat = int(np.clip(round(math.exp(float(Pr[D]))), 1, MAX_CHUNK))
                         if OVERLAP and t == s:
                             zend = head.destination(zt, token)
-                        hq = z[s:][None]; a = dec(hq, (z[s] if ZERO_MOVE else zend)[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
+                        execution_dest = zend
+                        if DESTINATION_TEST == "zero":
+                            execution_dest = z[s]
+                        elif DESTINATION_TEST == "previous" and U:
+                            execution_dest = z[s] + U[-1][1]
+                        hq = z[s:][None]; a = dec(hq, execution_dest[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
                         if OVERLAP and BLEND:
                             plans.append(head.actions(zt, zend, a))
                             plans = plans[-head.horizon:]
@@ -117,7 +125,7 @@ for suite in SUITES:
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, cfg=cfg, zero_move=ZERO_MOVE, overlap_head=OVERLAP, blend_plans=BLEND, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
+        json.dump(dict(run=RUN, cfg=cfg, destination_test=DESTINATION_TEST, overlap_head=OVERLAP, blend_plans=BLEND, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
         print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)
