@@ -157,7 +157,7 @@ def report(root):
         err=persistence['unseen']['previous_command_teacher_forced']
         persistence_text=f'<p><b>Command persistence.</b> On the same unseen demonstrations, copying the previous demonstrator command gives normalized L1 {err:.4f}. The first frame uses the mean training command. This diagnostic has access to the demonstrator’s history. It explains how strong imitation scores can arise from temporal continuity alone. Rollout success and grasp-state readouts address different questions.</p>'
     pics=[]
-    for name,title in [('dense-spatial-features','Pre-pooling patch features'),('spatial-feature-images','Pooled spatial features')]:
+    for name,title in [('dense-spatial-features','Pre-pooling patch features'),('spatial-feature-images','Pooled spatial features'),('adapted-spatial-features','INERTIA before and after action supervision')]:
         f=root.parent/'walkthrough/figures'/(name+'.png')
         if f.exists():pics.append(f'<details><summary>{title}</summary><img alt="{title}" src="data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode()+'"></details>')
     scale_rows=[]
