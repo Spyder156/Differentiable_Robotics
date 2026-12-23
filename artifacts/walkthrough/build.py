@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 from PIL import Image
+from figures import architecture, episode_plate, local_plate, mixer_plate, save_figure
 
 ROOT = Path(sys.argv[1])
 DEST = ROOT / 'walkthrough'
@@ -76,7 +77,17 @@ def build():
         smooth = x.copy()
         for j in range(1,len(x)):
             smooth[j] = .25*x[j]+.75*smooth[j-1]
-        frames = pictures(demo_images(0),176)
+        images = demo_images(0)
+        frames = pictures(images,176)
+        folder = DEST / 'figures'
+        plates = {
+            'architecture': save_figure(architecture(images),folder,'architecture'),
+            'episode': save_figure(episode_plate(images,x,smooth),folder,'episode'),
+            'local': save_figure(local_plate(images,[x,smooth,i['trained']]),folder,'local'),
+        }
+        first = result['replays'][0]
+        replay_images = [Image.open(io.BytesIO(base64.b64decode(src.split(',',1)[1]))) for src in first['camera']]
+        plates['mixer'] = save_figure(mixer_plate(first,replay_images),folder,'mixer')
         assert len(frames)==len(x)
         result['demo'] = dict(task=tasks[0],camera=frames,raw=projection(x),smooth=projection(smooth),inertia=projection(i['trained']))
     forecasts = json.loads((INPUT/'forecasts.json').read_text())
@@ -104,6 +115,10 @@ def build():
                                          img=pictures([z[k] for k in ['held','offset','empty']],256)))
     assert result['grasps']
     template = Path(__file__).with_name('walkthrough.html').read_text()
+    for key,uri in plates.items():
+        placeholder = '__FIG_' + key.upper() + '__'
+        assert template.count(placeholder) == 1
+        template = template.replace(placeholder,uri)
     assert template.count('__ARCHIVE__')==1
     out=DEST/'motion-tokens-explained.html'
     out.write_text(template.replace('__ARCHIVE__',json.dumps(result,separators=(',',':'),allow_nan=False).replace('</','<\\/')))
