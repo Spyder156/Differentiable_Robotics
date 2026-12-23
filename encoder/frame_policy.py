@@ -175,6 +175,17 @@ def evaluate(model,rows,norm,words,mode):
 def train(args):
     out=args.out;out.mkdir(parents=True,exist_ok=True)
     bank,norm=data(args.source,args.ntrain);words=language()
+    if args.source=='raw' and not (out.parent/'command_persistence.json').exists():
+        persistence={}
+        for split in ('validation','unseen'):
+            errors=[];grips=[]
+            for r in bank[split]:
+                a=r['a'].to(norm['am'].device)
+                previous=torch.cat([norm['am'][None],a[:-1]])
+                errors.append((a-previous).abs()/norm['ast']);grips.append(a[:,6]>0)
+            persistence[split]=dict(previous_command_teacher_forced=float(torch.cat(errors).mean()),
+                                    closed_command_fraction=float(torch.cat(grips).float().mean()),frames=sum(map(len,grips)))
+        write_json(out.parent/'command_persistence.json',persistence)
     for seed in args.seeds:
         for mode in args.modes:
             stem=f'{args.source}_{mode}_{seed}'

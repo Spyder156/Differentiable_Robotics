@@ -151,6 +151,11 @@ def report(root):
             if n:
                 online_effects.append([label(a),label(b),'Familiar' if familiar else 'Held out',n,
                                        interval([np.mean(v) for v in task_diffs.values()])])
+    persistence=read(root/'command_persistence.json')
+    persistence_text=''
+    if persistence:
+        err=persistence['unseen']['previous_command_teacher_forced']
+        persistence_text=f'<p><b>Command persistence.</b> On the same unseen demonstrations, copying the previous demonstrator command gives normalized L1 {err:.4f}. The first frame uses the mean training command. This diagnostic has access to the demonstrator’s history. It explains how strong imitation scores can arise from temporal continuity alone. Rollout success and grasp-state readouts address different questions.</p>'
     pics=[]
     for name,title in [('dense-spatial-features','Pre-pooling patch features'),('spatial-feature-images','Pooled spatial features')]:
         f=root.parent/'walkthrough/figures'/(name+'.png')
@@ -179,7 +184,7 @@ def report(root):
     '<style>body{margin:auto;max-width:1040px;padding:28px 20px 60px;color:#18392e;background:#f8f8f2;font:16px/1.55 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.6rem}h2{margin-top:2em}p{max-width:82ch}.overflow{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid #d4dfd8}th{background:#e3ece4}img{width:100%;max-width:780px}summary{cursor:pointer;font-weight:bold}details{margin:1em 0}</style><main>',
     '<h1>Does a motion representation improve action prediction?</h1>',
     f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} main-study simulator starts, plus {scale_trials}/144 scale-control starts and {joint_trials}/96 same-weight joint-policy intervention starts. Rows with partial coverage are provisional.</p>',
-    '<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),
+    '<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),persistence_text,
     '<p>Seeds 11, 22 and 33 use identical 240 training demonstrations and 60-episode familiar and unseen evaluation cohorts. The training loss is normalized command L1. Translation and rotation MAEs are in simulator command units. Gripper accuracy measures command sign. Offline evaluation averages per frame within each seed. DINO and INERTIA require different-sized input projections. INERTIA pretraining saw familiar-suite videos. LIBERO-10 was held out.</p>',
     '<h2>What the camera features contain</h2>',*pics,
     '<p>Ridge probes use one observation and the true instruction, holding whole tasks out of the probe fit. A held object and the same object returned to the table are rendered at identical hand and finger poses. Paired ranking compares the two renders per pose. Accuracy measures whether a common readout distinguishes their states across held-out tasks.</p>',
