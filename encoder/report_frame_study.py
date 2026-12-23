@@ -102,7 +102,7 @@ def report(root):
         interventions.append(['Learned timing',name,interval([np.mean(v) for v in effects.values()])])
     joint_online=[]
     joint_trials=0
-    for arm,offline in [('midpoint','midpoint'),('shuffle','shuffled')]:
+    for arm,comparison in [('midpoint','midpoint'),('shuffle','shuffled')]:
         measures=defaultdict(list)
         all_rows=[]
         for seed in SEEDS:
@@ -110,9 +110,9 @@ def report(root):
             if r:
                 for t in sorted({e['task'] for e in r['unseen']}):
                     task_rows=[e for e in r['unseen'] if e['task']==t]
-                    measures[t].append(avg(task_rows,'learned')-avg(task_rows,offline))
+                    measures[t].append(avg(task_rows,'learned')-avg(task_rows,comparison))
             all_rows+=read(root/'joint_interventions'/f'{arm}_{seed}.json') or []
-        interventions.append(['Jointly trained learned timing',offline,interval([np.mean(v) for v in measures.values()])])
+        interventions.append(['Jointly trained learned timing',comparison,interval([np.mean(v) for v in measures.values()])])
         joint_trials+=len(all_rows)
         counts=[]
         for familiar in (True,False):
