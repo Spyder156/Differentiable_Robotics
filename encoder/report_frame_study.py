@@ -182,14 +182,29 @@ def report(root):
         if obj:
             rs=[r for r in obj['results'] if suite!='Familiar' or r['task']==0]
             ref.append([suite,f"{sum(round(r['n']*r['success']) for r in rs)}/{sum(r['n'] for r in rs)}"])
+    digest=''
+    if nroll==816 and scale_trials==144 and joint_trials==96:
+        def unseen_error(group,method):
+            return np.mean([avg(v['unseen'],'normalized') for v in group[method].values()])
+        visual=', '.join(f'{name} {unseen_error(scaled,m):.3f}' for m,name in zip(FRAME[:3],['raw DINO','smoothed DINO','INERTIA']))
+        mixed={}
+        for m in ('raw_frame','inertia_frame'):
+            mixed[m]=np.mean([read(root/'online'/f'{m}_{s}.grasp.json')['scores']['all']['accuracy'] for s in SEEDS])
+        rollout_rows=[r for directory in (root/'online',root/'scale/online',root/'joint_interventions')
+                      for f in directory.glob('*.json') if not f.name.endswith('.grasp.json') for r in read(f)]
+        unseen=[r for r in rollout_rows if r['suite']=='10']
+        digest=(f'<h2>Findings</h2><ul><li><b>Geometry.</b> INERTIA required {geometry["inertia_frame_11"]["n90"]} components for 90% of sampled variance, against {geometry["raw_frame_11"]["n90"]} for raw DINO. Its contextual held-state readout scored {mixed["inertia_frame"]:.1%}, against {mixed["raw_frame"]:.1%} for raw DINO.</li>'
+                f'<li><b>Control.</b> With 1,183 demonstrations, mean unseen action errors were {visual}. The experimental policies solved {sum(r["success"] for r in unseen)}/{len(unseen)} held-out rollout attempts across ten distinct unseen initial scenes.</li>'
+                '<li><b>Boundaries.</b> After pixel adaptation, using learned turns gave a small imitation gain over a forced midpoint. Shuffling the same durations within each demonstration retained that gain. These trials provide no evidence that alignment with the measured turn improves closed-loop success.</li></ul>'
+                '<p><b>Next milestone.</b> Retain the temporal gain while recovering a transferable held-object signal. Repeat the per-frame comparison against raw DINO and check recovery after a missed grasp before expanding the timing study.</p>')
     now=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
     parts=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frame representation study</title>',
     '<style>body{margin:auto;max-width:1040px;padding:28px 20px 60px;color:#18392e;background:#f8f8f2;font:16px/1.55 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.6rem}h2{margin-top:2em}p{max-width:82ch}.overflow{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid #d4dfd8}th{background:#e3ece4}img{width:100%;max-width:780px}summary{cursor:pointer;font-weight:bold}details{margin:1em 0}</style><main>',
     '<h1>Does a motion representation improve action prediction?</h1>',
     f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} main-study simulator starts, plus {scale_trials}/144 scale-control starts and {joint_trials}/96 same-weight joint-policy intervention starts. Rows with partial coverage are provisional.</p>',
-    '<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),persistence_text,
+    digest,'<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),persistence_text,
     '<p>Seeds 11, 22 and 33 use identical 240 training demonstrations and 60-episode familiar and unseen evaluation cohorts. The training loss is normalized command L1. Translation and rotation MAEs are in simulator command units. Gripper accuracy measures command sign. Offline evaluation averages per frame within each seed. DINO and INERTIA require different-sized input projections. INERTIA pretraining saw familiar-suite videos. LIBERO-10 was held out.</p>',
-    '<h2>What the camera features contain</h2>',*pics,
+    '<h2 id="featuremaps">What the camera features contain</h2>',*pics,
     '<p>Ridge probes use one observation and the true instruction, holding whole tasks out of the probe fit. A held object and the same object returned to the table are rendered at identical hand and finger poses. Paired ranking compares the two renders per pose. Accuracy measures whether a common readout distinguishes their states across held-out tasks.</p>',
     table(['Mixed representation','Seeds','Poses per seed','Balanced accuracy','Paired ranking'],grasp),
     '<h2>Geometry after action supervision</h2><p>Each encoder is measured on the same 480 observations, eight equally spaced interior frames per held-out episode. Turning angles use adjacent observations in the full feature space. The PC columns use the centered pooled feature vector including CLS. These estimates apply to this cohort. The frozen baselines share one encoder across policy seeds.</p>',
