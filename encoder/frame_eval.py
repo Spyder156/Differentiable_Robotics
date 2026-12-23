@@ -1,5 +1,6 @@
 """Matched simulator starts, pose-controlled probes and encoder adaptation support."""
 import argparse
+import fcntl
 import json
 import re
 from pathlib import Path
@@ -159,4 +160,9 @@ if __name__=='__main__':
     p.add_argument('--task-map',type=Path,required=True)
     p.add_argument('--probe-only',action='store_true')
     args=p.parse_args();args.task_map=json.loads(args.task_map.read_text())
-    evaluate(args)
+    # Allow idle workers to pick up later seeds without racing an existing writer.
+    with args.out.with_suffix('.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        saved=json.loads(args.out.read_text()) if args.out.exists() else []
+        if len(saved)<16 or args.probe_only:
+            evaluate(args)
