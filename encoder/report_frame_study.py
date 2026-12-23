@@ -1,0 +1,143 @@
+"""Aggregate the measured frame-policy study from archived per-episode results."""
+import argparse
+import base64
+from collections import defaultdict
+from datetime import datetime, timezone
+from html import escape
+import json
+from pathlib import Path
+
+import numpy as np
+
+FRAME=['raw_frame','smooth_frame','inertia_frame','direction_frame']
+TIMING=['inertia_fixed','inertia_credit','inertia_detach','inertia_shuffle']
+ADAPT=[f'{s}_{a}' for s in ['raw','inertia'] for a in ['continued','adapted']]
+JOINT=[f'inertia_{m}_{a}' for m in ['fixed','credit','detach'] for a in ['continued','adapted']]
+MODELS=FRAME+TIMING+ADAPT+JOINT
+ONLINE=FRAME+TIMING+ADAPT+[f'inertia_{m}_adapted' for m in ['fixed','credit','detach']]+['inertia_midpoint','inertia_forced_shuffle']
+SEEDS=(11,22,33)
+LABELS={'raw':'Frozen DINO','smooth':'Smoothed DINO','inertia':'INERTIA','direction':'Hand direction',
+        'frame':'per frame','fixed':'fixed midpoint','credit':'boundary gradient','detach':'blocked gradient',
+        'continued':'frozen continuation','adapted':'pixel adaptation','shuffle':'shuffled training',
+        'midpoint':'force midpoint','forced':'force'}
+
+
+def label(method):
+    if method=='inertia_forced_shuffle':return 'INERTIA · force independent timing'
+    return ' · '.join(LABELS.get(x,x) for x in method.split('_'))
+
+
+def read(path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def table(headers,rows):
+    def cells(data,tag):
+        return '<tr>'+''.join(f'<{tag}>{escape(str(x))}</{tag}>' for x in data)+'</tr>'
+    return '<div class="overflow"><table><thead>'+cells(headers,'th')+'</thead><tbody>'+''.join(cells(r,'td') for r in rows)+'</tbody></table></div>'
+
+
+def avg(rows,key):
+    return np.average([r[key] for r in rows],axis=0,weights=[r['frames'] for r in rows])
+
+
+def paired(a,b):
+    """Seed-averaged paired task effect. Task bootstrap conditions on the trained seeds."""
+    effects=defaultdict(list)
+    for seed in SEEDS:
+        if seed not in a or seed not in b:continue
+        left=a[seed]['unseen'];right=b[seed]['unseen']
+        assert [(r['ep'],r['frames']) for r in left]==[(r['ep'],r['frames']) for r in right]
+        for t in sorted({r['task'] for r in left}):
+            effects[t].append(avg([r for r in left if r['task']==t],'normalized')-
+                              avg([r for r in right if r['task']==t],'normalized'))
+    return interval([np.mean(v) for v in effects.values()])
+
+
+def interval(values):
+    if not len(values):return 'pending'
+    draws=np.random.default_rng(416).choice(values,(10000,len(values))).mean(1)
+    lo,hi=np.quantile(draws,[.025,.975])
+    return f'{np.mean(values):+.4f} [{lo:+.4f}, {hi:+.4f}]'
+
+
+def report(root):
+    models={m:{s:r for s in SEEDS if (r:=read(root/'models'/f'{m}_{s}.json')) is not None} for m in MODELS}
+    live={m:{s:r for s in SEEDS if (r:=read(root/'online'/f'{m}_{s}.json')) is not None} for m in ONLINE}
+    nroll=sum(len(r) for seeds in live.values() for r in seeds.values())
+    def offline(methods):
+        rows=[]
+        for m in methods:
+            results=models[m];record=[label(m),len(results)]
+            if results:
+                for split in ['validation','unseen']:
+                    record.append(f"{np.mean([avg(v[split],'normalized') for v in results.values()]):.4f}")
+                mae=np.mean([avg(v['unseen'],'mae') for v in results.values()],axis=0)
+                record.extend([f'{mae[:3].mean():.3f}',f'{mae[3:6].mean():.3f}',f"{100*np.mean([avg(v['unseen'],'grip') for v in results.values()]):.1f}%"])
+            else:record+=['—']*5
+            rows.append(record)
+        return table(['Policy','Seeds','Familiar L1 ↓','Unseen L1 ↓','Translation MAE ↓','Rotation MAE ↓','Gripper sign ↑'],rows)
+    online=[]
+    for m in ONLINE:
+        flat=[r for rows in live[m].values() for r in rows]
+        def score(group):
+            return f"{sum(r['success'] for r in group)}/{len(group)}" if group else '—'
+        online.append([label(m),sum(len(v)==16 for v in live[m].values()),
+                       score([r for r in flat if r['suite']!='10']),score([r for r in flat if r['suite']=='10']),
+                       f"{100*sum(r['calls'] for r in flat)/sum(r['steps'] for r in flat):.2f}" if flat and any(r['calls'] for r in flat) else '—'])
+    compare=[]
+    for a,b in [('inertia_frame','raw_frame'),('smooth_frame','raw_frame'),('direction_frame','inertia_frame'),
+                ('raw_adapted','raw_continued'),('inertia_adapted','inertia_continued'),('inertia_credit','inertia_detach'),
+                ('inertia_credit_adapted','inertia_detach_adapted')]:
+        compare.append([label(a),label(b),paired(models[a],models[b])])
+    interventions=[]
+    for name in ['midpoint','shuffled']:
+        effects=defaultdict(list)
+        for seed in SEEDS:
+            result=read(root/'models'/f'inertia_intervene_{seed}.json')
+            if result:
+                for t in sorted({r['task'] for r in result['unseen']}):
+                    subset=[r for r in result['unseen'] if r['task']==t]
+                    effects[t].append(avg(subset,'learned')-avg(subset,name))
+        interventions.append(['Learned timing',name,interval([np.mean(v) for v in effects.values()])])
+    grasp=[]
+    for m in FRAME[:3]+ADAPT+[f'inertia_{k}_adapted' for k in ['fixed','credit','detach']]:
+        values=[v for s in SEEDS if (v:=read(root/'online'/f'{m}_{s}.grasp.json'))]
+        if values:
+            measures=[np.mean([v['scores']['all'][k] for v in values]) for k in ['accuracy','paired_ranking']]
+            grasp.append([label(m),len(values),values[0]['n'],*(f'{v*100:.1f}%' for v in measures)])
+    pics=[]
+    for name,title in [('dense-spatial-features','Pre-pooling patch features'),('spatial-feature-images','Pooled spatial features')]:
+        f=root.parent/'walkthrough/figures'/(name+'.png')
+        if f.exists():pics.append(f'<details><summary>{title}</summary><img alt="{title}" src="data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode()+'"></details>')
+    ref=[]
+    for file,suite in [('reference_familiar','Familiar'),('reference_unseen','Held-out LIBERO-10')]:
+        obj=read(root/(file+'.json'))
+        if obj:
+            rs=[r for r in obj['results'] if suite!='Familiar' or r['task']==0]
+            ref.append([suite,f"{sum(round(r['n']*r['success']) for r in rs)}/{sum(r['n'] for r in rs)}"])
+    now=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+    parts=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frame representation study</title>',
+    '<style>body{margin:auto;max-width:1040px;padding:28px 20px 60px;color:#18392e;background:#f8f8f2;font:16px/1.55 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.6rem}h2{margin-top:2em}p{max-width:82ch}.overflow{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid #d4dfd8}th{background:#e3ece4}img{width:100%;max-width:780px}summary{cursor:pointer;font-weight:bold}details{margin:1em 0}</style><main>',
+    '<h1>Does a motion representation improve action prediction?</h1>',
+    f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} scheduled simulator starts. Rows with partial coverage are provisional.</p>',
+    '<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),
+    '<p>Seeds 11, 22 and 33 use identical 240 training demonstrations and 60-episode familiar and unseen evaluation cohorts. The training loss is normalized command L1. Translation and rotation MAEs are in simulator command units. Gripper accuracy measures command sign. Offline evaluation averages per frame within each seed. DINO and INERTIA require different-sized input projections. INERTIA pretraining saw familiar-suite videos. LIBERO-10 was held out.</p>',
+    '<h2>What the camera features contain</h2>',*pics,
+    '<p>Ridge probes use one observation and the true instruction, holding whole tasks out of the probe fit. A held object and the same object returned to the table are rendered at identical hand and finger poses. Paired ranking compares the two renders per pose. Accuracy measures whether a common readout distinguishes their states across held-out tasks.</p>',
+    table(['Mixed representation','Seeds','Poses per seed','Balanced accuracy','Paired ranking'],grasp),
+    '<h2>Action-supervised encoder adaptation</h2><p>Continue each trained frame policy for 150 updates on the same two 32-frame windows per update. The adaptation arm also updates the last DINO attention block’s query and value matrices. The continuation control updates only the policy. Both use the same window sequence and dropout seeds. This is parameter-limited pixel-to-action training.</p>',offline(ADAPT),
+    '<h2>Motion-based tokenization</h2><p>The task-conditioned mixer precedes the turning rule. Each full 32-step block gets two plans. At the second decision a movement token summarizes the first interval’s mean state, displacement and duration. Attention combines it with the current anchor. The controller uses each live frame and the remaining displacement to the predicted destination. During training, action cost can change the distribution over causal stopping frames. The detached arm blocks that path. The shuffled arm permutes the trained credit policy’s cut lengths across matched training windows.</p>',offline(TIMING+JOINT),
+    '<p>The shuffled offline diagnostic uses complete 32-step blocks. Other main-policy tables include the terminal partial block. The same-weight intervention below uses exactly the same complete blocks in both conditions.</p>',
+    '<h2>Paired differences on unseen tasks</h2><p>Negative favors the first arm. The 95% interval bootstraps held-out tasks after averaging the paired differences over available seeds. It conditions on those training seeds.</p>',
+    table(['First arm','Comparison','Task-mean normalized L1 difference [95% interval]'],compare+interventions),
+    '<h2>Closed-loop task success</h2><p>Each seed gets two initial states on familiar task 0 in each of Spatial, Object and Goal, and on LIBERO-10 tasks 0, 2, 4, 6 and 8. Each entry counts successful starts over attempted starts. Repeated seeds use the same starts. Per-frame policies predict every step. In the timing study all full blocks have the same call budget. Episode termination can change realized calls per 100 steps. Online independent timing samples training-set durations.</p>',
+    table(['Policy','Complete seeds / 3','Familiar successes','Unseen successes','Planner calls / 100 steps'],online),
+    '<h2>Reference controller</h2><p>The existing language-conditioned fixed-ten controller has a different architecture and training history. The reference gives context for the difficulty of the same starts.</p>',table(['Matched starts','Successes'],ref),
+    '</main></html>']
+    dest=root/'frame-study.html';tmp=dest.with_suffix('.tmp');tmp.write_text('\n'.join(parts));tmp.replace(dest)
+    print(f'{now}: {nroll}/{len(ONLINE)*3*16} simulator starts',flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);report(p.parse_args().root)
