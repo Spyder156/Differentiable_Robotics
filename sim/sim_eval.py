@@ -19,6 +19,7 @@ TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); FO
 # FULLREC=1: record init 0 of every task in full (cameras, encoder features, mixed embeddings, destinations, moves, actions). PROG>0: progress rule D. TIME_FACTOR: rule E time budget.
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True); FR_DIR = os.path.join(OUT, "fullrec_" + TAG); os.makedirs(FR_DIR, exist_ok=True) if FULLREC else None
+INIT_START = int(os.environ.get("INIT_START", 0))
 PAIR_DIR = os.environ.get("GRIP_PAIRS")
 if PAIR_DIR:
     os.makedirs(PAIR_DIR, exist_ok=True)
@@ -54,7 +55,7 @@ for suite in SUITES:
     tids = range(10) if TASKS == "all" else [int(x) for x in TASKS.split(",")]
     for tid in tids:
         succ = 0; lens_all = []; steps_all = []
-        for init in range(N_INIT):
+        for init in range(INIT_START, INIT_START + N_INIT):
             r = sim.reset(suite, tid, init); task = task_index(r["task"]); max_steps = r["max_steps"]; t_ep = time.time(); r0_task = r["task"]
             if init == 0: print(f"[{suite} task {tid}] '{r['task']}' -> dataset task {task}, max {max_steps} steps", flush=True)
             X = []; ema = None; z_hist = None; U = []; done = False; success = False; t = 0; chunk_lens = []
@@ -124,7 +125,7 @@ for suite in SUITES:
             succ += int(success); lens_all += chunk_lens; steps_all.append(t)
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
-        results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
+        results.append(dict(suite=suite, task=tid, task_index=task, init_start=INIT_START, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
         json.dump(dict(run=RUN, cfg=cfg, destination_test=DESTINATION_TEST, overlap_head=OVERLAP, blend_plans=BLEND, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
         print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
