@@ -173,6 +173,9 @@ def report(root):
             part=[r for r in starts if (r['suite']!='10')==familiar]
             cells.append(f"{sum(r['success'] for r in part)}/{len(part)}" if part else '—')
         scale_rows.append(cells)
+    scaled={m:{seed:r for seed in SEEDS if (r:=read(root/'scale/models'/f'{m}_{seed}.json'))} for m in FRAME[:3]}
+    for a,b in [('inertia_frame','raw_frame'),('smooth_frame','raw_frame')]:
+        compare.append([label(a)+' (full split)',label(b)+' (full split)',paired(scaled[a],scaled[b])])
     ref=[]
     for file,suite in [('reference_familiar','Familiar'),('reference_unseen','Held-out LIBERO-10')]:
         obj=read(root/(file+'.json'))
@@ -202,7 +205,7 @@ def report(root):
     table(['First arm','Comparison','Suite','Paired trials','Success difference [95% interval]'],online_effects),'</details>',
     '<h2>Switch interventions after pixel adaptation</h2><p>Use the same jointly trained INERTIA boundary-credit weights with either a forced midpoint or an independent stopping time sampled from the familiar validation cohort. Compare with the joint boundary-gradient policy in the preceding table. The offline shuffled intervention permutes the exact realized durations within each episode.</p>',
     table(['Joint policy','Familiar successes','Unseen successes'],joint_online),
-    '<h2>Training-budget control</h2><p>Same unchunked policies and evaluation cohorts, trained on the entire familiar training split for 4,500 updates per seed. Both training data and updates increase, so this measures their combined effect. The scale-control rows are tracked separately from the main study.</p>',
+    '<h2>Training-budget control</h2><p>Same unchunked policies and evaluation cohorts, trained on the entire 1,183-demonstration familiar training split for 4,500 updates per seed. Both training data and updates increase, so this measures their combined effect. The scale-control rows are tracked separately from the main study.</p>',
     table(['Policy','Offline seeds','Familiar L1','Unseen L1','Familiar successes','Unseen successes'],scale_rows),
     '<h2>Reference controller</h2><p>The existing language-conditioned fixed-ten controller has a different architecture and training history. The reference gives context for the difficulty of the same starts.</p>',table(['Matched starts','Successes'],ref),
     '</main></html>']
