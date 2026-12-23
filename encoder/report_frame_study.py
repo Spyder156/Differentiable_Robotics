@@ -136,6 +136,19 @@ def report(root):
     for name,title in [('dense-spatial-features','Pre-pooling patch features'),('spatial-feature-images','Pooled spatial features')]:
         f=root.parent/'walkthrough/figures'/(name+'.png')
         if f.exists():pics.append(f'<details><summary>{title}</summary><img alt="{title}" src="data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode()+'"></details>')
+    scale_rows=[]
+    scale_trials=0
+    for m in FRAME[:3]:
+        vals=[r for seed in SEEDS if (r:=read(root/'scale/models'/f'{m}_{seed}.json'))]
+        starts=[r for seed in SEEDS for r in (read(root/'scale/online'/f'{m}_{seed}.json') or [])]
+        scale_trials+=len(starts)
+        cells=[label(m),len(vals)]
+        for split in ['validation','unseen']:
+            cells.append(f"{np.mean([avg(v[split],'normalized') for v in vals]):.4f}" if vals else '—')
+        for familiar in (True,False):
+            part=[r for r in starts if (r['suite']!='10')==familiar]
+            cells.append(f"{sum(r['success'] for r in part)}/{len(part)}" if part else '—')
+        scale_rows.append(cells)
     ref=[]
     for file,suite in [('reference_familiar','Familiar'),('reference_unseen','Held-out LIBERO-10')]:
         obj=read(root/(file+'.json'))
@@ -146,7 +159,7 @@ def report(root):
     parts=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frame representation study</title>',
     '<style>body{margin:auto;max-width:1040px;padding:28px 20px 60px;color:#18392e;background:#f8f8f2;font:16px/1.55 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.6rem}h2{margin-top:2em}p{max-width:82ch}.overflow{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid #d4dfd8}th{background:#e3ece4}img{width:100%;max-width:780px}summary{cursor:pointer;font-weight:bold}details{margin:1em 0}</style><main>',
     '<h1>Does a motion representation improve action prediction?</h1>',
-    f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} scheduled simulator starts. Rows with partial coverage are provisional.</p>',
+    f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} main-study simulator starts, plus {scale_trials}/144 scale-control starts. Rows with partial coverage are provisional.</p>',
     '<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),
     '<p>Seeds 11, 22 and 33 use identical 240 training demonstrations and 60-episode familiar and unseen evaluation cohorts. The training loss is normalized command L1. Translation and rotation MAEs are in simulator command units. Gripper accuracy measures command sign. Offline evaluation averages per frame within each seed. DINO and INERTIA require different-sized input projections. INERTIA pretraining saw familiar-suite videos. LIBERO-10 was held out.</p>',
     '<h2>What the camera features contain</h2>',*pics,
@@ -163,6 +176,8 @@ def report(root):
     table(['Policy','Complete seeds / 3','Familiar successes','Unseen successes','Planner calls / 100 steps'],online),
     '<details><summary>Paired success differences by task</summary><p>Positive favors the first arm. Only seeds with complete, identical cohorts enter the calculation. Intervals resample tasks and condition on the trained seeds and fixed starts. The familiar and unseen cohorts contain only three and five tasks respectively.</p>',
     table(['First arm','Comparison','Suite','Paired trials','Success difference [95% interval]'],online_effects),'</details>',
+    '<h2>Training-budget control</h2><p>Same unchunked policies and evaluation cohorts, trained on the entire familiar training split for 4,500 updates per seed. Both training data and updates increase, so this measures their combined effect. The scale-control rows are tracked separately from the main study.</p>',
+    table(['Policy','Offline seeds','Familiar L1','Unseen L1','Familiar successes','Unseen successes'],scale_rows),
     '<h2>Reference controller</h2><p>The existing language-conditioned fixed-ten controller has a different architecture and training history. The reference gives context for the difficulty of the same starts.</p>',table(['Matched starts','Successes'],ref),
     '</main></html>']
     dest=root/'frame-study.html';tmp=dest.with_suffix('.tmp');tmp.write_text('\n'.join(parts));tmp.replace(dest)

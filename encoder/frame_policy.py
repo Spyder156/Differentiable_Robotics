@@ -34,9 +34,9 @@ def language():
         return torch.tensor((f['tokens']*mask).sum(1)/mask.sum(1),device='cuda',dtype=torch.float32)
 
 
-def data(source):
+def data(source,ntrain=240):
     files=sorted((ROOT/'frozen_feats').glob('episode_*.npz'))
-    splits=episode_splits(files,np.random.default_rng(824),240,60)
+    splits=episode_splits(files,np.random.default_rng(824),ntrain,60)
     bank={}
     for split,paths in splits.items():
         bank[split]=[]
@@ -61,10 +61,11 @@ def data(source):
     actions=np.concatenate([r['a'] for r in train])
     norm={k:torch.tensor(v,device='cuda') for k,v in dict(xm=sample.mean(0),xs=sample.std(0)+1e-3,
                 am=actions.mean(0),ast=actions.std(0)+1e-3).items()}
+    storage='cpu' if ntrain>240 else 'cuda'
     for rows in bank.values():
         for r in rows:
-            r['x']=torch.from_numpy(r['x']).cuda()
-            r['a']=torch.from_numpy(r['a']).cuda()
+            r['x']=torch.from_numpy(r['x']).to(storage)
+            r['a']=torch.from_numpy(r['a']).to(storage)
     return bank,norm
 
 
@@ -123,8 +124,8 @@ def windows(rows,rng,b):
 
 
 def batch(entries,norm,words):
-    x=torch.stack([r['x'][t:t+L] for r,t in entries]).float()
-    a=torch.stack([r['a'][t:t+L] for r,t in entries])
+    x=torch.stack([r['x'][t:t+L] for r,t in entries]).to(norm['xm'].device,dtype=torch.float32)
+    a=torch.stack([r['a'][t:t+L] for r,t in entries]).to(norm['am'].device)
     mask=torch.arange(L,device='cuda')[None,:]<torch.tensor([min(L,len(r['a'])-t) for r,t in entries],device='cuda')[:,None]
     return (x-norm['xm'])/norm['xs'],a,words[[r['task'] for r,_ in entries]],mask
 
@@ -173,7 +174,7 @@ def evaluate(model,rows,norm,words,mode):
 
 def train(args):
     out=args.out;out.mkdir(parents=True,exist_ok=True)
-    bank,norm=data(args.source);words=language()
+    bank,norm=data(args.source,args.ntrain);words=language()
     for seed in args.seeds:
         for mode in args.modes:
             stem=f'{args.source}_{mode}_{seed}'
@@ -188,7 +189,7 @@ def train(args):
                 opt.zero_grad();loss.backward();nn.utils.clip_grad_norm_(model.parameters(),1);opt.step()
                 if step%300==0:print(stem,step,float(loss),flush=True)
             result={s:evaluate(model,bank[s],norm,words,mode) for s in ('validation','unseen')}
-            torch.save(dict(model=model.state_dict(),norm=norm,source=args.source,mode=mode,steps=args.steps,seed=seed),
+            torch.save(dict(model=model.state_dict(),norm=norm,source=args.source,mode=mode,steps=args.steps,seed=seed,train_episodes=len(bank['train'])),
                        out/(stem+'.pt'))
             write_json(out/(stem+'.json'),result)
             print('done',stem,flush=True)
@@ -201,4 +202,5 @@ if __name__=='__main__':
     p.add_argument('--modes',nargs='+',default=['frame'],choices=['frame','fixed','credit','detach'])
     p.add_argument('--seeds',nargs='+',type=int,default=SEEDS)
     p.add_argument('--steps',type=int,default=900)
+    p.add_argument('--ntrain',type=int,default=240)
     train(p.parse_args())
