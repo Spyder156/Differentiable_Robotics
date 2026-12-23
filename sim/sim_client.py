@@ -1,8 +1,8 @@
 """Client side (main Python with torch): launches the simulator server in the py3.8 venv and talks to it."""
 import socket, pickle, struct, subprocess, time, os, numpy as np
 class Sim:
-    def __init__(self, port=5555, venv="/workspace/sim/venv/bin/python", server="/workspace/sim/sim_server.py", log="/workspace/sim/server.log"):
-        self.proc = subprocess.Popen([venv, server], env=dict(os.environ, SIM_PORT=str(port)), stdout=open(log, "a"), stderr=subprocess.STDOUT)
+    def __init__(self, port=5555, venv="/workspace/sim/venv/bin/python", server=None, log="/workspace/sim/server.log"):
+        self.proc = subprocess.Popen([venv, server or os.environ.get("SIM_SERVER", "/workspace/sim/sim_server.py")], env=dict(os.environ, SIM_PORT=str(port)), stdout=open(log, "a"), stderr=subprocess.STDOUT)
         for _ in range(600):
             try: self.s = socket.create_connection(("127.0.0.1", port)); break
             except OSError: time.sleep(0.5)
@@ -16,6 +16,8 @@ class Sim:
         return pickle.loads(buf)
     def reset(self, suite, task_id, init_id): self._send(dict(cmd="reset", suite=suite, task_id=task_id, init_id=init_id)); return self._recv()
     def step(self, action): self._send(dict(cmd="step", action=np.asarray(action, np.float64).tolist())); return self._recv()   # plain list: the server runs numpy 1.22 and cannot unpickle numpy-2 arrays
+    def grip_pair(self):
+        self._send(dict(cmd="grip_pair")); return self._recv()
     def project(self, points): self._send(dict(cmd="project", points=np.asarray(points, np.float64).tolist())); return self._recv()
     def close(self):
         try: self._send(dict(cmd="close"))

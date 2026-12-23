@@ -23,6 +23,41 @@ def obs_pack(obs):
     wrist = np.ascontiguousarray(obs["robot0_eye_in_hand_image"][::-1, ::-1])   # wrist camera, same rotation (openpi does both)
     state = np.concatenate([obs["robot0_eef_pos"], quat2axisangle(obs["robot0_eef_quat"]), obs["robot0_gripper_qpos"]]).astype(np.float32)
     return img, state, wrist
+def free_objects(env):
+    result = {}
+    for name, obj in env.objects_dict.items():
+        if len(obj.joints) == 1:
+            joint = obj.joints[0]
+            pose = np.array(env.sim.data.get_joint_qpos(joint), copy=True)
+            if pose.shape == (7,):
+                result[name] = (joint, pose)
+    return result
+
+
+def grip_pair(env, initial, actual):
+    """Render the identical robot pose with the held object returned to its reset pose."""
+    from robosuite import macros
+    from robosuite.utils.mjcf_utils import IMAGE_CONVENTION_MAPPING
+    def render():
+        raw = env.sim.render(camera_name="agentview", width=RES, height=RES, depth=False)
+        return np.ascontiguousarray(raw[::IMAGE_CONVENTION_MAPPING[macros.IMAGE_CONVENTION]][::-1, ::-1])
+    for name, (joint, pose) in free_objects(env).items():
+        lift = float(pose[2] - initial[name][1][2])
+        if lift < 0.025 or not env._check_grasp(env.robots[0].gripper, env.objects_dict[name]):
+            continue
+        before = render()
+        try:
+            env.sim.data.set_joint_qpos(joint, initial[name][1])
+            env.sim.forward()
+            empty = render()
+        finally:
+            env.sim.data.set_joint_qpos(joint, pose)
+            env.sim.forward()
+        return dict(held=before, empty=empty, name=name, lift=lift,
+                    observation_mae=float(np.abs(before.astype(float)-actual).mean()))
+    return None
+
+
 def send(conn, obj): b = pickle.dumps(obj, protocol=4); conn.sendall(struct.pack("!I", len(b)) + b)
 def recv(conn):
     hdr = b""
@@ -48,7 +83,10 @@ while True:
             env = OffScreenRenderEnv(bddl_file_name=os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file), camera_heights=RES, camera_widths=RES); cur = key
         env.seed(0); env.reset(); init = ts.get_task_init_states(m["task_id"]); obs = env.set_init_state(init[m["init_id"] % len(init)])
         for _ in range(10): obs, _, _, _ = env.step([0.0] * 6 + [-1.0])      # settle, as in openpi's eval (10 no-op steps)
+        initial = free_objects(env.env) if os.environ.get("GRIP_PAIRS") else {}
         img, state, wrist = obs_pack(obs); send(conn, dict(img=img, wrist=wrist, state=state, task=task.language, max_steps=MAX_STEPS[name], n_init=len(init)))
+    elif m["cmd"] == "grip_pair":
+        send(conn, grip_pair(env.env, initial, img))
     elif m["cmd"] == "project":   # world points (N,3) -> pixel (row, col) in the ROTATED 256x256 agentview image
         M = get_camera_transform_matrix(env.env.sim, "agentview", RES, RES); px = project_points_from_world_to_camera(np.asarray(m["points"], dtype=np.float64), M, RES, RES)
         send(conn, dict(px=(RES - 1 - np.asarray(px)).tolist(), M=M.tolist()))
