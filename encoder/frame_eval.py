@@ -3,6 +3,8 @@ import argparse
 import fcntl
 import json
 import re
+import subprocess
+import time
 from pathlib import Path
 from contextlib import ExitStack
 from concurrent.futures import ThreadPoolExecutor
@@ -166,4 +168,9 @@ if __name__=='__main__':
         fcntl.flock(lock,fcntl.LOCK_EX)
         saved=json.loads(args.out.read_text()) if args.out.exists() else []
         if len(saved)<16 or args.probe_only:
+            # Leave room for the encoder and the independent EGL simulator contexts.
+            while True:
+                free=subprocess.check_output(['nvidia-smi','--query-gpu=memory.free','--format=csv,noheader,nounits'],text=True)
+                if int(free.splitlines()[0])>=3500:break
+                time.sleep(7)
             evaluate(args)
