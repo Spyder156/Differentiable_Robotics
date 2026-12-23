@@ -81,6 +81,69 @@ def architecture(images):
     return fig
 
 
+def pipeline(images):
+    """A single computation graph showing both readouts of the shared frame stream."""
+    fig, ax = plt.subplots(figsize=(15, 6.35), facecolor="white")
+    fig.subplots_adjust(left=.015, right=.985, top=.98, bottom=.035)
+    ax.set(xlim=(0, 15), ylim=(0, 6))
+    ax.axis("off")
+
+    def label(x, y, text, size=10, color=INK, bold=False, align="center"):
+        ax.text(x, y, text, ha=align, va="center", fontsize=size, color=color,
+                weight="semibold" if bold else "normal")
+
+    def box(x, y, w, h, title, detail, fill):
+        ax.add_patch(patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.03,rounding_size=.10",
+                                            fc=fill, ec=GRID, lw=1.3))
+        label(x+w/2, y+h*.66, title, 13, bold=True)
+        label(x+w/2, y+h*.30, detail, 10)
+
+    def arrow(points, color=INK):
+        x, y = zip(*points)
+        ax.plot(x[:-1], y[:-1], color=color, lw=1.65, solid_capstyle="round")
+        ax.annotate("", xy=points[-1], xytext=points[-2],
+                    arrowprops=dict(arrowstyle="-|>", color=color, lw=1.65, shrinkA=0, shrinkB=1))
+
+    label(.15, 5.64, "Learning an action representation from video", 21, bold=True, align="left")
+    label(.15, 5.24, "One contextual state per control step. A second readout can group these states into movements.",
+          12, align="left")
+    for j, idx in enumerate([0, len(images)//4, len(images)//2]):
+        x = .13 + .53*j
+        ax.imshow(images[idx], extent=(x,x+.51,3.52,4.15), aspect="auto", zorder=2)
+    label(.92, 3.22, "RGB history", 11, bold=True)
+    box(2.18, 3.34, 1.82, 1, "INERTIA", "visual encoder", "#ebf2f8")
+    box(4.74, 3.34, 2.09, 1, "Frame mixer", "causal attention", "#e1f0e9")
+    label(5.78, 4.90, "Task instruction", 11)
+    arrow([(5.78,4.72),(5.78,4.37)])
+    arrow([(1.75,3.84),(2.15,3.84)])
+    arrow([(4.04,3.84),(4.70,3.84)])
+    label(4.36,4.12,"$e_t$",13)
+    arrow([(6.87,3.84),(11.19,3.84)], GREEN)
+    label(8.95,4.13,"Enriched frame state  $h_t$",13,GREEN,True)
+    label(8.95,3.55,"Direct input at every step",10,GREEN)
+    box(11.23,3.34,1.86,1,"Action head","per-step decoder","#e1f0e9")
+    arrow([(13.13,3.84),(13.64,3.84)])
+    label(14.23,3.93,"Command",12,bold=True)
+    label(14.23,3.56,r"$\hat{a}_t$  ∈  ℝ⁷",12)
+
+    ax.add_patch(patches.FancyBboxPatch((3.04,.73),9.47,1.99,
+                 boxstyle="round,pad=.04,rounding_size=.10",fc="#fcf8f0",ec="#ccbda3",ls="--",lw=1.2))
+    label(5.10,2.44,"OPTIONAL MOVEMENT REPRESENTATION",10,GOLD,True,"left")
+    ax.scatter([7.12],[3.84],color=GREEN,s=32,zorder=5)
+    arrow([(7.12,3.84),(7.12,2.99),(4.28,2.99),(4.28,2.08)],GOLD)
+    box(3.32,1.12,1.95,.93,"Turning rule","soft membership  $B$","#fffefa")
+    arrow([(5.31,1.58),(5.67,1.58)],GOLD)
+    box(5.71,1.12,2.04,.93,"Pool intervals","state, duration, Δh","#fffefa")
+    arrow([(7.79,1.58),(8.15,1.58)],GOLD)
+    box(8.19,1.12,1.90,.93,"Token mixer","across movements","#fffefa")
+    arrow([(10.13,1.58),(10.47,1.58)],GOLD)
+    box(10.51,1.12,1.76,.93,"Broadcast","back to frames","#fffefa")
+    arrow([(11.39,2.09),(11.39,3.29)],GOLD)
+    label(.15,.25,"Training target   ·   Demonstrated translation, rotation and gripper command at each step",
+          11,align="left")
+    return fig
+
+
 def coordinates(raw,smooth):
     centered=raw.astype(float)-raw.mean(0,dtype=float)
     eig,u=np.linalg.eigh(centered@centered.T)
@@ -131,32 +194,6 @@ def episode_plate(images,raw,smooth):
     return fig
 
 
-def angles(features):
-    delta=np.diff(features.astype(float),axis=0);norm=np.linalg.norm(delta,axis=1)
-    unit=np.divide(delta,norm[:,None],out=np.zeros_like(delta),where=norm[:,None]>0)
-    angle=np.degrees(np.arccos(np.clip(np.sum(unit[:-1]*unit[1:],axis=1),-1,1)))
-    angle[(norm[:-1]==0)|(norm[1:]==0)]=np.nan
-    return angle
-
-
-def local_plate(images,features):
-    all_angles=np.stack([angles(x) for x in features]);med=np.nanmedian(all_angles,axis=1)
-    valid=np.isfinite(all_angles).all(axis=0)
-    i=np.argmin(np.where(valid,abs(all_angles[0]-med[0]),np.inf))
-    fig=plate(5.1);axes=fig.subplots(2,3)
-    for j,(ax,name,color) in enumerate(zip(axes[1],["Frozen DINO","Smoothed DINO","INERTIA v1c"],[BLUE,GREEN,GOLD])):
-        upper=axes[0,j];upper.imshow(images[i+j]);upper.axis("off");heading(upper,f"Frame {i+j}")
-        angle=all_angles[j,i];rad=np.deg2rad(angle)
-        ax.set(xlim=(-1.2,1.2),ylim=(-.28,1.2),aspect="equal");ax.axis("off")
-        ax.plot([-1,1],[0,0],ls=":",color=GRID)
-        for tail,head in [((-1,0),(0,0)),((0,0),(np.cos(rad),np.sin(rad)))]:
-            ax.annotate("",head,tail,arrowprops=dict(arrowstyle="-|>",lw=3,color=color,shrinkA=0,shrinkB=0))
-        ax.add_patch(patches.Arc((0,0),.5,.5,theta1=0,theta2=angle,lw=1.3,color=INK))
-        heading(ax,name)
-        ax.text(.5,-.04,f"{angle:.1f}° here   ·   {med[j]:.1f}° episode median",transform=ax.transAxes,ha="center",fontsize=10,color=INK)
-    return fig
-
-
 def mixer_plate(rep,images):
     ids=np.asarray(rep["move"])
     starts=np.flatnonzero(np.r_[True,ids[1:]!=ids[:-1]])
@@ -177,7 +214,7 @@ def save_figure(fig,folder,name):
     folder.mkdir(parents=True,exist_ok=True)
     path=folder/(name+".png")
     fig.savefig(path,dpi=165,facecolor="white")
-    if name=="architecture":
-        fig.savefig(folder/"architecture.pdf",facecolor="white")
+    if name in {"architecture","pipeline"}:
+        fig.savefig(folder/(name+".pdf"),facecolor="white")
     plt.close(fig)
     return "data:image/png;base64,"+base64.b64encode(path.read_bytes()).decode("ascii")

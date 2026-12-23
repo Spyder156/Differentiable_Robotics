@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 from PIL import Image
-from figures import architecture, episode_plate, local_plate, mixer_plate, save_figure
+from figures import architecture, episode_plate, pipeline, mixer_plate, save_figure
 
 ROOT = Path(sys.argv[1])
 DEST = ROOT / 'walkthrough'
@@ -83,7 +83,7 @@ def build():
         plates = {
             'architecture': save_figure(architecture(images),folder,'architecture'),
             'episode': save_figure(episode_plate(images,x,smooth),folder,'episode'),
-            'local': save_figure(local_plate(images,[x,smooth,i['trained']]),folder,'local'),
+            'pipeline': save_figure(pipeline(images),folder,'pipeline'),
         }
         first = result['replays'][0]
         replay_images = [Image.open(io.BytesIO(base64.b64decode(src.split(',',1)[1]))) for src in first['camera']]
