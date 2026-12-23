@@ -102,7 +102,9 @@ def run(args):
         a,b,sa,sb = np.stack(emb).transpose(1,0,2).astype('float64')
         groups = [r['id'].rsplit('_',1)[0] for r in rows]
         probe = paired_probe(a,b,sa,sb,groups)
-        output[name] = dict(pairs=rows,probe=probe)
+        objects = [r['object'] for r in rows]
+        object_probe = paired_probe(a,b,sa,sb,objects)
+        output[name] = dict(pairs=rows,probe=probe,held_out_object=object_probe)
         print(name,len(rows),len(set(groups)),probe,flush=True)
         del model
     args.out.write_text(json.dumps(output,indent=2,allow_nan=False))
