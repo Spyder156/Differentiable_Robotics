@@ -100,6 +100,25 @@ def report(root):
                     subset=[r for r in result['unseen'] if r['task']==t]
                     effects[t].append(avg(subset,'learned')-avg(subset,name))
         interventions.append(['Learned timing',name,interval([np.mean(v) for v in effects.values()])])
+    joint_online=[]
+    joint_trials=0
+    for arm,offline in [('midpoint','midpoint'),('shuffle','shuffled')]:
+        measures=defaultdict(list)
+        all_rows=[]
+        for seed in SEEDS:
+            r=read(root/'models'/f'joint_intervene_{seed}.json')
+            if r:
+                for t in sorted({e['task'] for e in r['unseen']}):
+                    task_rows=[e for e in r['unseen'] if e['task']==t]
+                    measures[t].append(avg(task_rows,'learned')-avg(task_rows,offline))
+            all_rows+=read(root/'joint_interventions'/f'{arm}_{seed}.json') or []
+        interventions.append(['Jointly trained learned timing',offline,interval([np.mean(v) for v in measures.values()])])
+        joint_trials+=len(all_rows)
+        counts=[]
+        for familiar in (True,False):
+            part=[r for r in all_rows if (r['suite']!='10')==familiar]
+            counts.append(f"{sum(r['success'] for r in part)}/{len(part)}" if part else '—')
+        joint_online.append(['Jointly trained · force '+arm,*counts])
     grasp=[]
     for m in FRAME[:3]+ADAPT+[f'inertia_{k}_adapted' for k in ['fixed','credit','detach']]:
         values=[v for s in SEEDS if (v:=read(root/'online'/f'{m}_{s}.grasp.json'))]
@@ -159,7 +178,7 @@ def report(root):
     parts=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frame representation study</title>',
     '<style>body{margin:auto;max-width:1040px;padding:28px 20px 60px;color:#18392e;background:#f8f8f2;font:16px/1.55 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.6rem}h2{margin-top:2em}p{max-width:82ch}.overflow{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid #d4dfd8}th{background:#e3ece4}img{width:100%;max-width:780px}summary{cursor:pointer;font-weight:bold}details{margin:1em 0}</style><main>',
     '<h1>Does a motion representation improve action prediction?</h1>',
-    f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} main-study simulator starts, plus {scale_trials}/144 scale-control starts. Rows with partial coverage are provisional.</p>',
+    f'<p>Measured on the prepared LIBERO RunPod. Snapshot at {now}. Completed {sum(len(s) for s in models.values())}/{len(MODELS)*3} offline model evaluations and {nroll}/{len(ONLINE)*3*16} main-study simulator starts, plus {scale_trials}/144 scale-control starts and {joint_trials}/96 same-weight joint-policy intervention starts. Rows with partial coverage are provisional.</p>',
     '<h2>Per-frame prediction</h2><p>Every visual policy sees the external camera and instruction. A two-layer causal transformer mixes up to 32 observations and predicts seven commands per step. The direction diagnostic substitutes recent measured hand-translation directions for the image. It has privileged simulator information. Smoothed DINO uses an exponential moving average with weight 0.25 on the newest observation. INERTIA v1c uses its native single-frame features.</p>',offline(FRAME),
     '<p>Seeds 11, 22 and 33 use identical 240 training demonstrations and 60-episode familiar and unseen evaluation cohorts. The training loss is normalized command L1. Translation and rotation MAEs are in simulator command units. Gripper accuracy measures command sign. Offline evaluation averages per frame within each seed. DINO and INERTIA require different-sized input projections. INERTIA pretraining saw familiar-suite videos. LIBERO-10 was held out.</p>',
     '<h2>What the camera features contain</h2>',*pics,
@@ -176,6 +195,8 @@ def report(root):
     table(['Policy','Complete seeds / 3','Familiar successes','Unseen successes','Planner calls / 100 steps'],online),
     '<details><summary>Paired success differences by task</summary><p>Positive favors the first arm. Only seeds with complete, identical cohorts enter the calculation. Intervals resample tasks and condition on the trained seeds and fixed starts. The familiar and unseen cohorts contain only three and five tasks respectively.</p>',
     table(['First arm','Comparison','Suite','Paired trials','Success difference [95% interval]'],online_effects),'</details>',
+    '<h2>Switch interventions after pixel adaptation</h2><p>Use the same jointly trained INERTIA boundary-credit weights with either a forced midpoint or an independent stopping time sampled from the familiar validation cohort. Compare with the joint boundary-gradient policy in the preceding table. The offline shuffled intervention permutes the exact realized durations within each episode.</p>',
+    table(['Joint policy','Familiar successes','Unseen successes'],joint_online),
     '<h2>Training-budget control</h2><p>Same unchunked policies and evaluation cohorts, trained on the entire familiar training split for 4,500 updates per seed. Both training data and updates increase, so this measures their combined effect. The scale-control rows are tracked separately from the main study.</p>',
     table(['Policy','Offline seeds','Familiar L1','Unseen L1','Familiar successes','Unseen successes'],scale_rows),
     '<h2>Reference controller</h2><p>The existing language-conditioned fixed-ten controller has a different architecture and training history. The reference gives context for the difficulty of the same starts.</p>',table(['Matched starts','Successes'],ref),

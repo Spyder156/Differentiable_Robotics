@@ -47,7 +47,8 @@ def evaluate(args):
     ck=torch.load(args.weights,weights_only=True)
     norm=ck['norm'];source=ck['source'];mode=ck['mode']
     if args.force=='shuffle' and 'train_cuts' not in ck:
-        ck['train_cuts']=json.loads((args.weights.parent/f"train_cuts_{ck['seed']}.json").read_text())
+        calibration='joint_calibration' if 'adapt' in ck else 'train_cuts'
+        ck['train_cuts']=json.loads((args.weights.parent/f"{calibration}_{ck['seed']}.json").read_text())
     model=FramePolicy(len(norm['xm'])).cuda().eval()
     model.load_state_dict(ck['model'])
     vision=None if source=='direction' else backbone(source)
