@@ -19,6 +19,10 @@ TAG = os.environ.get("OUT_TAG", RUN); TASKS = os.environ.get("TASKS", "all"); FO
 # FULLREC=1: record init 0 of every task in full (cameras, encoder features, mixed embeddings, destinations, moves, actions). PROG>0: progress rule D. TIME_FACTOR: rule E time budget.
 # STALL>0: end the move when the distance to the destination has not improved for STALL frames. REFINE=k>0: re-predict the end of the move in progress every k frames (policy trained with POLICY=refine).
 OUT = os.path.join(ROOT, "sim_eval"); os.makedirs(OUT, exist_ok=True); FR_DIR = os.path.join(OUT, "fullrec_" + TAG); os.makedirs(FR_DIR, exist_ok=True) if FULLREC else None
+PAIR_DIR = os.environ.get("GRIP_PAIRS")
+if PAIR_DIR:
+    os.makedirs(PAIR_DIR, exist_ok=True)
+ZERO_MOVE = os.environ.get("ZERO_MOVE") == "1"
 TEXT = np.load(os.path.join(ROOT, "text_clip.npz")) if cfg.get("lang") else None
 def words_for(task): return {} if TEXT is None else dict(words=torch.from_numpy(TEXT["tokens"][[task]].astype(np.float32)).to(dev), wmask=torch.from_numpy(TEXT["mask"][[task]]).to(dev))
 nz = np.load(os.path.join(RD, "norm.npz")); x_mean, x_std, a_mean, a_std = [torch.from_numpy(nz[k]).to(dev) for k in ["x_mean", "x_std", "a_mean", "a_std"]]
@@ -47,9 +51,15 @@ for suite in SUITES:
             prng = np.random.default_rng(1000 * tid + init); p_start = int(prng.integers(25, 61)); p_dir = prng.standard_normal(2); p_dir /= np.linalg.norm(p_dir)
             fr = dict(img=[], wrist=[], state=[], feat=[], z=[], zend=[], move=[], action=[], arrive=[], eef_px=[], plan_start=[], plan_world=[], plan_px=[]) if (FULLREC and init == 0) else None; k_id = -1
             if fr is not None: scale_m = 0.0126   # metres per unit of commanded delta (least-squares fit on demos, same for every task)
+            captured = False
             s = None; token = None; zend = None; dmin = None; since_best = 0; slot_actions = None; slot_i = 0; rec = dict(frames=[], states=[], actions=[]) if init == 0 else None
             with torch.no_grad():
                 while t < max_steps and not done:
+                    if PAIR_DIR and not captured and t % 4 == 0:
+                        pair = sim.grip_pair()
+                        if pair is not None:
+                            np.savez_compressed(os.path.join(PAIR_DIR, f"{suite}_{tid}_{init}.npz"), **pair)
+                            captured = True
                     f = features(r["img"]); ema = f if ema is None else cfg["alpha"] * f + (1 - cfg["alpha"]) * ema; X.append((ema - x_mean) / x_std)
                     Xt = torch.stack(X)[None]; z = surf(Xt, torch.ones(1, len(X), dtype=torch.bool, device=dev), **words_for(task))[0]; zt = z[-1]
                     if s is None:   # start a new chunk: predict its token from the task, the scene and the past tokens
@@ -68,7 +78,7 @@ for suite in SUITES:
                             for j, (zs_j, tok_j) in enumerate(U): Uk[0, j, :D] = zs_j; Uk[0, j, D:] = tok_j
                             Pr = pol(torch.tensor([task], device=dev), z[0][None], Uk, torch.cat([z[s], zt - z[s]])[None])[0, -1]; token = Pr[:D]; zend = z[s] + token
                             if cfg.get("len_head"): n_hat = int(np.clip(round(math.exp(float(Pr[D]))), 1, MAX_CHUNK))
-                        hq = z[s:][None]; a = dec(hq, zend[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
+                        hq = z[s:][None]; a = dec(hq, (z[s] if ZERO_MOVE else zend)[None], z[s][None], torch.zeros(1, len(hq[0]), dtype=torch.bool, device=dev))[0, -1]
                         d = float((zend - zt).norm()); L = t - s + 1; D0 = float(token.norm()) + 1e-6
                         if PROG > 0: prog = float(torch.dot(zt - z[s], token)) / (D0 * D0); since_best = 0 if prog > pbest + 0.02 else since_best + 1; pbest = max(pbest, prog)
                         else: since_best = 0 if d < dmin - 1e-6 else since_best + 1
@@ -93,7 +103,7 @@ for suite in SUITES:
             if rec is not None: np.savez_compressed(os.path.join(OUT, f"{TAG}_{suite}_t{tid}_ep0.npz"), frames=np.array(rec["frames"]), states=np.array(rec["states"]), actions=np.array(rec["actions"]), chunk_lens=np.array(chunk_lens), success=success)
             print(f"[{suite} task {tid} init {init}] {'SUCCESS' if success else 'fail'} steps {t} chunks {len(chunk_lens)} mean len {np.mean(chunk_lens):.1f}  ({time.time()-t_all:.0f}s)", flush=True)
         results.append(dict(suite=suite, task=tid, task_index=task, n=N_INIT, success=succ / N_INIT, mean_steps=float(np.mean(steps_all)), mean_chunk_len=float(np.mean(lens_all)), chunk_lens=lens_all))
-        json.dump(dict(run=RUN, cfg=cfg, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
+        json.dump(dict(run=RUN, cfg=cfg, zero_move=ZERO_MOVE, arrive=ARRIVE, max_chunk=MAX_CHUNK, stall=STALL, min_chunk=MIN_CHUNK, refine=REFINE, prog=PROG, time_factor=TIME_FACTOR, force_seg=FORCE_SEG, results=results), open(os.path.join(OUT, f"{TAG}.json"), "w"), indent=1)
         print(f"== {suite} task {tid}: success {succ}/{N_INIT}", flush=True)
 sim.close()
 for suite in SUITES: rs = [x for x in results if x["suite"] == suite]; print(f"SUITE {suite}: success {np.mean([x['success'] for x in rs]):.3f} over {len(rs)} tasks x {N_INIT}", flush=True)
