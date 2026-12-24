@@ -8,6 +8,8 @@ Training, calibration and held-out evaluation use disjoint base LIBERO initializ
 
 Every score is defined so that a larger value requests a refresh. `evaluate.py freeze` locks scores, model fingerprints where supplied, and decisions before native intervention results are read. It writes a unique native action list covering both branches on every prefix. Identical decisions across policies reuse one native execution of that branch. This is paired simulation from a shared decision state; the number of policies is not the number of independent episodes. A decision snapshot must include all physics and controller state needed for replay.
 
+The primary contrast compares the multimodal INERTIA geometry ensemble against the free multimodal INERTIA value ensemble at 50% exact allocation. The aperture control tests whether vision and geometry add value beyond the most direct gripper signal. DINO, vision-only, proprio-only, detached-gradient and additional budgets are secondary analyses. All 12 model variants are specified before prospective outcomes. No best-model selection uses this cohort.
+
 Two decision modes are reported.
 
 - **Calibrated threshold** is deployable for one arriving episode. Its threshold and boundary-tie probability come from calibration scores only. Held-out refresh rates can differ. Control cost is reported explicitly.

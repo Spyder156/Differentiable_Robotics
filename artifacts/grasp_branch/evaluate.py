@@ -190,10 +190,16 @@ def analyze(args):
     groups = {r['id']:r['group'] for r in ledger}
     g = np.array([groups[i] for i in ids])
     base = {}
+    fork = {}
     for r in read_rows(args.outcomes):
         key = str(r['id']),checked_bit(r['replan'])
         if key in base:
             raise ValueError(f'Duplicate outcome {key}')
+        if 'verified_fork' in r:
+            if not isinstance(r['verified_fork'],str) or not r['verified_fork']:
+                raise ValueError(f'Unverified native state for {key}')
+            identity = fork.setdefault(key[0],r['verified_fork'])
+            if identity!=r['verified_fork']:raise ValueError(f'Branches did not share native state for {key[0]}')
         base[key] = checked_bit(r['success'])
     if set(base) != {(i,bit) for i in ids for bit in (0,1)}:
         raise ValueError('Unpaired or missing prospective native outcomes')
@@ -210,10 +216,11 @@ def analyze(args):
         calls = int(choice.sum()); rate = calls/len(ids)
         # Analytical expected success of uniformly drawing this same number of replans.
         uniform_success = c + rate*value
+        oracle_at_k=int(c.sum()+np.sort(value)[::-1][:calls].sum())
         method,mode,budget = key
         choices[key]=choice
         results.append(dict(policy=method, mode=mode, budget=budget, trials=len(ids), calls=calls,
-                            successful=int(success.sum()), benefit_captured=int(((value==1)&(choice==1)).sum()),
+                            successful=int(success.sum()), oracle_at_calls=oracle_at_k, regrets=oracle_at_k-int(success.sum()), benefit_captured=int(((value==1)&(choice==1)).sum()),
                             harm_incurred=int(((value==-1)&(choice==1)).sum()), call_rate=rate,
                             mean_success=float(success.mean()), uniform_expected=float(uniform_success.mean()),
                             success_interval=cluster_interval(success,g),

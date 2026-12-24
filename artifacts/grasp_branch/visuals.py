@@ -98,12 +98,22 @@ def build(args):
         body=''
         for r in rows:
             cells=[r['policy'],f"{r['successful']}/{r['trials']}",f"{r['calls']}/{r['trials']}",
-                   str(r['benefit_captured']),str(r['harm_incurred']),display_interval(r['gain_vs_uniform'])]
+                   str(r['benefit_captured']),str(r['harm_incurred']),str(r['oracle_at_calls']),display_interval(r['gain_vs_uniform'])]
             body+='<tr>'+''.join('<td>'+escape(x)+'</td>' for x in cells)+'</tr>'
-        return '<div class="scroll"><table><thead><tr>'+''.join('<th>'+v+'</th>' for v in ['Policy','Native successes','Refreshes','Useful calls','Harmful calls','Gain vs uniform, pp [95%]'])+'</tr></thead><tbody>'+body+'</tbody></table></div>'
+        return '<div class="scroll"><table><thead><tr>'+''.join('<th>'+v+'</th>' for v in ['Policy','Native successes','Refreshes','Useful calls','Harmful calls','Oracle wins at cost','Gain vs uniform, pp [95%]'])+'</tr></thead><tbody>'+body+'</tbody></table></div>'
     s=summary;n=s['trials']
     heading=f'{n} prospective grasp attempts across {s["groups"]} held-out initial scenes'
     meta=dict(examples=examples)
+    label1,label2='inertia_geometry_both','inertia_value_both'
+    primary={r['policy']:r for r in summary['results'] if r['mode']=='exact_budget' and r['budget']==.5}
+    headline=''
+    if label1 in primary and label2 in primary and 'aperture' in primary:
+        geom,free,grip=(primary[name] for name in (label1,label2,'aperture'))
+        pair_key=' minus '.join(sorted([label1,label2],reverse=True))
+        diff=summary['primary_pairs'][pair_key]
+        if pair_key.startswith(label2):diff=[-diff[0],None if diff[2] is None else -diff[2],None if diff[1] is None else -diff[1]]
+        headline=(f"<h2>Primary comparison at equal cost</h2><p>With {geom['calls']} refreshes each, the geometric gate succeeded on <b>{geom['successful']}/{n}</b> attempts, the free value gate on <b>{free['successful']}/{n}</b>, and the measured-aperture rule on <b>{grip['successful']}/{n}</b>. "
+                  f"The geometric gate’s paired gain over the free gate is {display_interval(diff)} percentage points. An oracle with this exact budget can solve {geom['oracle_at_calls']}/{n}.</p>")
     content=f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grasp recovery · prospective interventions</title>
 <style>
@@ -116,7 +126,7 @@ main{{max-width:1100px;margin:0 auto;padding:36px 22px 62px}}h1,h2{{font-family:
 @media(max-width:620px){{.stats{{grid-template-columns:repeat(2,1fr)}}.cams{{gap:5px}}main{{padding:22px 10px}}figcaption{{font-size:12px}}}}
 </style><main><h1>When does refreshing the grasp plan help?</h1><p>{escape(heading)}. Decisions were recorded before evaluating the held-out outcomes. Each prefix contributes two native simulator executions from the same decision state.</p>
 <div class="stats">{''.join(f'<div class="stat"><b>{s[k]}</b>{t}</div>' for k,t in [('benefit','Refresh helped'),('harm','Refresh harmed'),('both_success','Both succeeded'),('both_fail','Both failed')])}</div>
-<p><b>Executor.</b> {escape(args.executor)}</p>
+<p><b>Executor.</b> {escape(args.executor)}</p>{headline}
 <h2>One decision, two physical outcomes</h2><p>The prefix is available to every policy. Continue and refresh share that prefix, then execute independently in LIBERO. Examples are selected by a fixed hash within each observed outcome category.</p>
 <div class="card"><label for="trial">Recorded attempt <select id="trial"></select></label><div id="context"></div><div class="cams" id="cams"></div><div class="control"><button id="play">Play</button><input type="range" min="0" max="100" value="0" id="step" aria-label="Playback phase"><small id="phase"></small></div><p><b>Calibrated policy decisions</b></p><div class="choices" id="choices"></div><small>Percentiles give score ranks among held-out prefixes. Calibrated decisions use thresholds fixed on validation.</small></div>
 <h2>Equal call budget</h2><p>Each scored policy allocates the same number of refreshes to a batch of blinded prefixes. The last column measures success difference from uniform allocation at that policy’s realized budget. Intervals resample base initial scenes. Constant controls show the two endpoints.</p>{table('exact_budget',.5)}
@@ -157,7 +167,7 @@ timer=setInterval(()=>{{el('step').value=+el('step').value+2;draw();if(+el('step
         for i,src in enumerate([e['prefix'][-1],*(b[-1] if b else None for b in e['branches'])]):
             if src:
                 im=Image.open(io.BytesIO(base64.b64decode(src.split(',',1)[1]))).convert('RGB')
-                im.thumbnail((245,176));plate.paste(im,(24+i*260,y))
+                im=im.resize((176,176),Image.Resampling.BICUBIC);plate.paste(im,(24+i*260,y))
         draw.text((804,y+9),e['type'],font=font(20),fill='#18312c')
         draw.text((804,y+50),f"Continue {e['outcome'][0]}  ·  Refresh {e['outcome'][1]}",font=font(15),fill='#324d43')
         draw.text((24,y+178),e['id'],font=font(13),fill='#324d43')
