@@ -64,3 +64,16 @@ A second training run measured all five choices on each of 240 training trials, 
 ## What carries forward
 
 The single-mug and matched-goal studies establish a concrete route for downstream credit to shape the geometry after the mixer. The close task still admits strong gripper-only decisions, and the goal-swap task reaches a ceiling with either visual backbone. Neither study shows an advantage over a full ACT policy. Both initially supply the nominal approach, the plate destination and the low-level plans. General variable-length action tokenization requires learning the actions on each side of the boundary and repeatedly choosing boundaries across tasks.
+
+## Frozen transfer between recovery settings
+
+We swapped policies trained on the single-mug miss and two-mug identity tasks, keeping the shared white-mug instruction and the target setting’s visual recovery controller. The comparison uses identical INERTIA inputs, native branch-ranking supervision and training-seed counts for the turn and free scalar readouts. These are retrospective lookups against recorded native forks. Only the source validation data determine the online decision thresholds.
+
+| Training → evaluation | Equal retry calls | Geometric placements | Direct gate placements | Paired difference, 95% scene bootstrap |
+|---|---:|---:|---:|---:|
+| Single → twin, white goal | 24 | 37/48 | 41/48 | −8.3 pp [−20.8, +4.2] |
+| Twin → single | 48 | 43/96 | 47/96 | −4.2 pp [−14.6, +5.2] |
+| Single → single | 48 | 63/96 | 61/96 | +2.1 pp [−2.1, +6.2] |
+| Twin → twin, white goal | 24 | 48/48 | 48/48 | 0 pp [0, 0] |
+
+Exact-budget results rank the whole evaluation cohort. At the deployable source threshold, the twin-trained geometric policy made zero retries on the single-mug misses. Enforcing equal calls still left a gap to the direct gate. The two settings share a mug-to-plate objective, and the type of failure changes. Transfer to different task families remains unmeasured. Reproduce with [transfer_gate.py](transfer_gate.py) and the prepared study directory.
