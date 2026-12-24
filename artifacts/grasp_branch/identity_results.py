@@ -23,7 +23,7 @@ def collect(root):
     groups=np.array([r['group'] for r in rows])
     policies={k:np.array(bits,bool) for k,bits in lock['policies'].items()}
     policies_secondary=set()
-    for folder in ['matched_ranking','joint']:
+    for folder in ['matched_ranking','pixel_to_turn']:
         for path in sorted((root/folder).glob('*_b50.jsonl')):
             choices=[json.loads(s) for s in path.read_text().splitlines()]
             key=folder+'/'+path.stem.replace('_b50','')

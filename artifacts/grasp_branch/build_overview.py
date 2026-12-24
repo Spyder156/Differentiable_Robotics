@@ -43,7 +43,7 @@ def build(root, template):
             'relation_detached_both':'Object-relative turn without outcome credit','relation_geometry_both':'Object-relative learned turn',
             'relation_value_both':'Object-relative free value gate','always_retry':'Always retry'}
     for k,v in twin['visual']['results'].items():
-        if v['secondary']:names2[k]=k.replace('_',' ').replace('joint/','Joint RGB · ').replace('matched ranking/','Matched loss · ')
+        if v['secondary']:names2[k]=k.replace('_',' ').replace('pixel to turn/','RGB to turn · ').replace('matched ranking/','Matched loss · ')
     lines=[]
     for k,name in names2.items():
         a,b=[twin[s]['results'][k] for s in ['native','visual']]
