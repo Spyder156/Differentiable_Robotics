@@ -60,10 +60,19 @@ def replay(env,archive,uid,init,rep,ctrl,trial_targets,out,private):
         if xy is None:raise ValueError('Missing sealed camera prediction for '+uid)
         ctx=context(env,q[-1],choice,xy)
         if ctrl is None:
-            success=env.execute(None if choice<0 else MUGS[choice],None if choice<0 else xy)
-            frame=np.ascontiguousarray(env.obs['agentview_image'][::-1,::-1])
-            save_npz(out/f'{uid}_{name}.npz',rgb=np.stack([rgb[-1],frame]),**ctx)
-            bits.append(success);results.append(dict(action=name,verified_fork=digest))
+            native=env.step;frames=[rgb[-1]];commands=[];states=[]
+            def record(action):
+                states.append(env.state());commands.append(np.asarray(action,dtype=np.float32))
+                native(action)
+                if len(commands)%12==0:frames.append(np.ascontiguousarray(env.obs['agentview_image'][::-1,::-1]))
+            env.step=record
+            try:
+                success=env.execute(None if choice<0 else MUGS[choice],None if choice<0 else xy)
+            finally:
+                env.step=native
+            if len(commands)%12:frames.append(np.ascontiguousarray(env.obs['agentview_image'][::-1,::-1]))
+            save_npz(out/f'{uid}_{name}.npz',rgb=np.stack(frames),action=np.stack(commands),q=np.stack(states),**ctx)
+            bits.append(success);results.append(dict(action=name,steps=len(commands),verified_fork=digest))
             continue
         ctrl.reset(ctx['decision_q'],ctx['plate'],ctx['target_xy'],bool(ctx['replan']))
         prev=ac[-1];horizon=117 if choice<0 else 230;frames=[rgb[-1]];commands=[];states=[]
