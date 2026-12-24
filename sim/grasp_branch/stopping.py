@@ -114,11 +114,12 @@ class BackwardInduction:
     def fit_reward(self, stage, mask, target):
         mean = target.mean()
         beta = cho_solve(self.factor(stage,mask), target-mean, check_finite=False)
-        return mean, beta
+        return mean, beta, target.min(), target.max()
 
     def predict(self, stage, mask, idx, head):
-        mean, beta = head
-        return mean + self.kernels[stage][np.ix_(idx,self.subset(mask))] @ beta
+        mean, beta, lo, hi = head
+        prediction = mean + self.kernels[stage][np.ix_(idx,self.subset(mask))] @ beta
+        return np.clip(prediction,lo,hi)
 
     def train(self, price):
         @lru_cache(None)
@@ -190,6 +191,7 @@ def fit(root, timing):
         chosen = induction.predict(stage,induction.full,test,fixed) > threshold
         choices['fixed_'+str(step)] = (stage+1)*chosen.astype(int)
         model[f's{stage}_beta'],model[f's{stage}_bias'] = heads[stage][1],heads[stage][0]
+        model[f's{stage}_bounds'] = np.asarray(heads[stage][2:])
     np.savez_compressed(lock/'model.npz',**model)
     records = [dict(policy=name,trial_id=trial,lift_step=(0,*STEPS)[int(arm)])
                for name,arms in choices.items() for trial,arm in zip(test_ids,arms)]
@@ -215,7 +217,8 @@ def score_current(model, stage, prefix, visual):
         d = ((model[key+'_train']-transformed)**2).sum(axis=1)
         component = WEIGHTS[label]*np.exp(-d/(2*model[key+'_bandwidth']))
         kernel = component if kernel is None else kernel+component
-    return float(model[f's{stage}_bias'] + kernel@model[f's{stage}_beta'])
+    score = model[f's{stage}_bias'] + kernel@model[f's{stage}_beta']
+    return float(np.clip(score,*model[f's{stage}_bounds']))
 
 
 if __name__ == '__main__':
