@@ -3,6 +3,7 @@ import argparse
 import base64
 import io
 import json
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -110,8 +111,21 @@ def build(root, template):
     for k,v in slots.items():body=body.replace('@@'+k+'@@',v)
     if '@@' in body:raise ValueError('Unresolved data slot')
     (root/'index.html').write_text(body)
+    return list(links)
+
+
+def package(root, links):
+    output=root/'grasp-study.zip'
+    temporary=output.with_suffix('.partial')
+    with zipfile.ZipFile(temporary,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+        z.write(root/'index.html','index.html')
+        z.write(Path(__file__).with_name('FINDINGS.md'),'FINDINGS.md')
+        for name in links:
+            if (root/name).is_file():z.write(root/name,name)
+    temporary.replace(output)
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);a=p.parse_args()
-    build(a.root,Path(__file__).with_name('overview.html'))
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--bundle',action='store_true');a=p.parse_args()
+    links=build(a.root,Path(__file__).with_name('overview.html'))
+    if a.bundle:package(a.root,links)
