@@ -24,6 +24,10 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def tie_priority(trial):
+    return int.from_bytes(hashlib.sha256(('stopping-tie-'+trial).encode()).digest()[:8],'big')
+
+
 def features(prefix, visual):
     with np.load(prefix) as data:
         end = int(data['decision_idx']) + 1
@@ -182,18 +186,25 @@ def fit(root, timing):
     _,price,heads,calls = best
     choices = {'stopping': induction.choose(heads,test)}
     fixed_thresholds = {}
+    fixed_scores = {}
     for stage, step in enumerate(STEPS):
         fixed = induction.fit_reward(stage,induction.full,rewards[:,stage+1]-rewards[:,0])
         scores = induction.predict(stage,induction.full,cal,fixed)
-        order = np.sort(scores)[::-1]
-        threshold = (order[calls]+order[calls-1])/2 if 0<calls<len(cal) else (order.max()+1 if calls==0 else order.min()-1)
-        fixed_thresholds[str(step)] = float(threshold)
-        chosen = induction.predict(stage,induction.full,test,fixed) > threshold
-        choices['fixed_'+str(step)] = (stage+1)*chosen.astype(int)
+        ranked = sorted(((float(s),tie_priority(i)) for s,i in zip(scores,val_ids)),reverse=True)
+        boundary = ranked[calls-1] if calls else (float(scores.max()+1),0)
+        if sum(pair >= boundary for pair in ranked)!=calls:
+            raise RuntimeError('Fixed-time rate matching failed')
+        fixed_thresholds[str(step)] = list(boundary)
+        test_scores = induction.predict(stage,induction.full,test,fixed)
+        name = 'fixed_'+str(step)
+        fixed_scores[name] = dict(zip(test_ids,map(float,test_scores)))
+        chosen = [(score,tie_priority(tid))>=boundary for score,tid in zip(test_scores,test_ids)]
+        choices[name] = (stage+1)*np.asarray(chosen,dtype=int)
         model[f's{stage}_beta'],model[f's{stage}_bias'] = heads[stage][1],heads[stage][0]
         model[f's{stage}_bounds'] = np.asarray(heads[stage][2:])
     np.savez_compressed(lock/'model.npz',**model)
-    records = [dict(policy=name,trial_id=trial,lift_step=(0,*STEPS)[int(arm)])
+    records = [dict(policy=name,trial_id=trial,lift_step=(0,*STEPS)[int(arm)],
+                    fixed_score=fixed_scores.get(name,{}).get(trial))
                for name,arms in choices.items() for trial,arm in zip(test_ids,arms)]
     (lock/'choices.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in records))
     label_hash = hashlib.sha256()

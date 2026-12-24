@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from stopping import STEPS, digest, read_rows, score_current
+from stopping import STEPS, digest, read_rows, score_current, tie_priority
 
 
 def summary(diff, groups):
@@ -27,8 +27,17 @@ def analyze(root,timing):
         raise ValueError('Incomplete physical evaluation cohort')
     y = np.array([[native[i,t] for t in arms] for i in ids])
     ledgers = {}
+    by_clock = {}
     for row in read_rows(root/'lock/choices.jsonl'):
         ledgers.setdefault(row['policy'],{})[row['trial_id']] = row['lift_step']
+        if row['fixed_score'] is not None:
+            by_clock.setdefault(row['policy'],[]).append((row['fixed_score'],tie_priority(row['trial_id']),row['trial_id']))
+    # Cohort-wide equal-budget sensitivity analysis, separate from deployable validation thresholds.
+    calls = sum(t>0 for t in ledgers['stopping'].values())
+    for name, rows in by_clock.items():
+        selected = {i for _,_,i in sorted(rows,reverse=True)[:calls]}
+        clock = int(name.split('_')[1])
+        ledgers[name+'_exact_test_budget'] = {i:clock if i in selected else 0 for i in ids}
     for row in read_rows(timing/'lock/decisions.jsonl'):
         if row['mode']=='sequential' and row['policy'] in ('inertia_geometry_both','inertia_value_both'):
             ledgers.setdefault('transferred_'+row['policy'],{})[row['trial_id']] = row['lift_step']
