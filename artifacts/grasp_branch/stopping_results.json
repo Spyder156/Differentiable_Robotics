@@ -1,0 +1,317 @@
+{
+  "method": "Nested initial-state cross-fitted backward induction",
+  "trials": 96,
+  "groups": 12,
+  "training_trials": 240,
+  "training_native_branches": 1200,
+  "test_native_branches": 480,
+  "test_is_secondary_reuse": true,
+  "verified_causal_deployment": 96,
+  "price": 0.15000000000000002,
+  "val_calls": 30,
+  "train_clock_sensitive": 54,
+  "test_clock_sensitive": 24,
+  "oracle": 76,
+  "stats": {
+    "stopping": {
+      "successes": 64,
+      "calls": 54,
+      "time_counts": [
+        42,
+        6,
+        20,
+        1,
+        27
+      ],
+      "mean_postclosure_native_steps": 181.11458333333334,
+      "mean_gate_evaluations": 3.3854166666666665,
+      "stopping_minus_policy": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.1238064236111111,
+        0.07486979166666666,
+        0.17480740017361107
+      ]
+    },
+    "fixed_1": {
+      "successes": 57,
+      "calls": 44,
+      "time_counts": [
+        52,
+        44,
+        0,
+        0,
+        0
+      ],
+      "mean_postclosure_native_steps": 168.375,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        0.07291666666666667,
+        0.020833333333333332,
+        0.11458333333333333
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.10633680555555557,
+        0.056857638888888916,
+        0.15277777777777776
+      ]
+    },
+    "fixed_3": {
+      "successes": 62,
+      "calls": 56,
+      "time_counts": [
+        40,
+        0,
+        56,
+        0,
+        0
+      ],
+      "mean_postclosure_native_steps": 181.91666666666666,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        0.020833333333333332,
+        -0.041666666666666664,
+        0.08333333333333333
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.12413194444444442,
+        0.08506944444444443,
+        0.16406249999999997
+      ]
+    },
+    "fixed_5": {
+      "successes": 62,
+      "calls": 54,
+      "time_counts": [
+        42,
+        0,
+        0,
+        54,
+        0
+      ],
+      "mean_postclosure_native_steps": 180.9375,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        0.020833333333333332,
+        -0.052083333333333336,
+        0.08333333333333333
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.11653645833333333,
+        0.06575520833333333,
+        0.16861979166666666
+      ]
+    },
+    "fixed_8": {
+      "successes": 68,
+      "calls": 48,
+      "time_counts": [
+        48,
+        0,
+        0,
+        0,
+        48
+      ],
+      "mean_postclosure_native_steps": 176.0,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        -0.041666666666666664,
+        -0.07291666666666667,
+        -0.010416666666666666
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.15625,
+        0.11458333333333333,
+        0.203125
+      ]
+    },
+    "fixed_1_exact_test_budget": {
+      "successes": 58,
+      "calls": 54,
+      "time_counts": [
+        42,
+        54,
+        0,
+        0,
+        0
+      ],
+      "mean_postclosure_native_steps": 178.6875,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        0.0625,
+        0.03125,
+        0.09375
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.09830729166666667,
+        0.07161458333333333,
+        0.130859375
+      ]
+    },
+    "fixed_3_exact_test_budget": {
+      "successes": 62,
+      "calls": 54,
+      "time_counts": [
+        42,
+        0,
+        54,
+        0,
+        0
+      ],
+      "mean_postclosure_native_steps": 179.8125,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        0.020833333333333332,
+        -0.041666666666666664,
+        0.08333333333333333
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.12825520833333334,
+        0.08984375,
+        0.16796875
+      ]
+    },
+    "fixed_5_exact_test_budget": {
+      "successes": 62,
+      "calls": 54,
+      "time_counts": [
+        42,
+        0,
+        0,
+        54,
+        0
+      ],
+      "mean_postclosure_native_steps": 180.9375,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        0.020833333333333332,
+        -0.052083333333333336,
+        0.08333333333333333
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.11653645833333333,
+        0.06575520833333333,
+        0.16861979166666666
+      ]
+    },
+    "fixed_8_exact_test_budget": {
+      "successes": 70,
+      "calls": 54,
+      "time_counts": [
+        42,
+        0,
+        0,
+        0,
+        54
+      ],
+      "mean_postclosure_native_steps": 182.625,
+      "mean_gate_evaluations": 1.0,
+      "stopping_minus_policy": [
+        -0.0625,
+        -0.11458333333333333,
+        -0.020833333333333332
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.15885416666666666,
+        0.12825520833333334,
+        0.1875
+      ]
+    },
+    "transferred_inertia_geometry_both": {
+      "successes": 56,
+      "calls": 45,
+      "time_counts": [
+        51,
+        25,
+        15,
+        1,
+        4
+      ],
+      "mean_postclosure_native_steps": 170.05208333333334,
+      "mean_gate_evaluations": 2.8958333333333335,
+      "stopping_minus_policy": [
+        0.08333333333333333,
+        0.020833333333333332,
+        0.14583333333333334
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.08561197916666667,
+        0.03927951388888889,
+        0.12956000434027776
+      ]
+    },
+    "transferred_inertia_value_both": {
+      "successes": 55,
+      "calls": 46,
+      "time_counts": [
+        50,
+        25,
+        9,
+        7,
+        5
+      ],
+      "mean_postclosure_native_steps": 171.28125,
+      "mean_gate_evaluations": 2.9583333333333335,
+      "stopping_minus_policy": [
+        0.09375,
+        0.041666666666666664,
+        0.13541666666666666
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.0708550347222222,
+        0.02549913194444443,
+        0.11881510416666663
+      ]
+    },
+    "never": {
+      "successes": 39,
+      "calls": 0,
+      "time_counts": [
+        96,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mean_postclosure_native_steps": 123.0,
+      "mean_gate_evaluations": 0.0,
+      "stopping_minus_policy": [
+        0.2604166666666667,
+        0.19791666666666666,
+        0.3229166666666667
+      ],
+      "benefit_vs_random_matched_clock": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "stopping_minus_same_ids_at_fixed_time": {
+    "1": [
+      0.0625,
+      0.03125,
+      0.09375
+    ],
+    "3": [
+      0.020833333333333332,
+      -0.03125,
+      0.08333333333333333
+    ],
+    "5": [
+      0.020833333333333332,
+      -0.041666666666666664,
+      0.08333333333333333
+    ],
+    "8": [
+      -0.041666666666666664,
+      -0.07291666666666667,
+      -0.010416666666666666
+    ]
+  },
+  "freeze_sha256": "275e12a4442467be77cdf177e1da968daa8be2ab41bc18d99a81db7774bd368f",
+  "native_sha256": "853b64fb490d17a071c62d2e5cc40189ffd46e22230cf08bc9122f100d155287"
+}
