@@ -36,6 +36,7 @@ def stopping_section(root):
             f"validation. This policy placed {gate['successes']}/96 with {gate['calls']} calls on the previously used "
             "timing cohort. The comparisons below hold the chosen episodes fixed and change only the moment of reacquisition.</p>"
             +table(['Force retry at lift step','Learned timing gain (pp)','95% scene interval (pp)'],lines))
+    text+='<p>Perfect trial selection at fixed step 8 already solves 72/96. Choosing the best trial and time raises that ceiling to 76/96. This instrument has four additional placements available from ideal variable timing.</p>'
     secondary=root/'stopping/learned_turn/native_results.json'
     if secondary.exists():
         methods=read(secondary)['policies']
