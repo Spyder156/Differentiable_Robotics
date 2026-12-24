@@ -19,7 +19,8 @@ def analyze(root,timing):
     reg = json.loads((root/'lock/freeze.json').read_text())
     if digest(root/'lock/choices.jsonl')!=reg['choices_sha256'] or digest(root/'lock/model.npz')!=reg['model_sha256']:
         raise ValueError('Stopping lock verification failed')
-    native = {(r['trial_id'],int(r['lift_step'])):int(r['success']) for r in read_rows(timing/'native_outcomes.jsonl')}
+    physical = {(r['trial_id'],int(r['lift_step'])):r for r in read_rows(timing/'native_outcomes.jsonl')}
+    native = {key:int(row['success']) for key,row in physical.items()}
     ids = sorted({i for i,t in native})
     groups = np.array([int(i[1:4]) for i in ids])
     arms = (0,*STEPS)
@@ -63,7 +64,11 @@ def analyze(root,timing):
     for name,ts in choices.items():
         z = chosen[name]
         time_counts = np.array([(ts==t).sum() for t in arms])
+        sequential = name=='stopping' or name.startswith('transferred_')
+        checks = np.array([STEPS.index(t)+1 if t else len(STEPS) for t in ts]) if sequential else np.full(len(ts),int(name!='never'))
+        native_steps = [physical[i,t]['steps_from_closure'] for i,t in zip(ids,ts)]
         stats[name] = dict(successes=int(z.sum()),calls=int((ts>0).sum()),time_counts=time_counts.tolist(),
+                           mean_postclosure_native_steps=float(np.mean(native_steps)),mean_gate_evaluations=float(checks.mean()),
                            stopping_minus_policy=summary(stopping-z,groups),
                            benefit_vs_random_matched_clock=summary(z-y@(time_counts/len(ids)),groups))
     matched = {str(t):summary(stopping-np.where(picked,y[:,j+1],y[:,0]),groups) for j,t in enumerate(STEPS)}
