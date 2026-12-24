@@ -103,8 +103,7 @@ class Twin(MugTask):
             self.move(np.r_[self.obs['robot0_eef_pos'][:2],point[2]+.006],1,12)
             self.move(self.obs['robot0_eef_pos'].copy(),-1,9)
             self.move(self.obs['robot0_eef_pos']+[0,0,.15],-1,20)
-            moving=chosen;point=self.target(moving)
-            if override_xy is not None:point[:2]=override_xy
+            point = self.target(chosen) if override_xy is None else np.r_[override_xy, self.nominal[2]]
             self.approach(point)
         self.move(point+[0,0,.15],1,26)
         dest=np.r_[self.plate[:2]+self.nominal[:2]-self.mug0[:2],self.nominal[2]+.16]

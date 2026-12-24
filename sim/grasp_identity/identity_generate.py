@@ -67,10 +67,11 @@ def make(folder,split,shard,shards):
     finally:env.env.close()
 
 
-def replay(folder, choices, out,shard,shards):
+def replay(folder, choices, out,shard,shards,visual=False):
     if not choices.is_file():raise FileNotFoundError(choices)
     lock=json.loads(choices.read_text())
     base=sorted({r['id'].rsplit('_',1)[0] for r in lock['rows']})
+    targets={r['id']:r['retry_xy'] for r in lock['targets']} if visual else {}
     out.mkdir(exist_ok=True,parents=True)
     env=Twin(folder)
     try:
@@ -83,11 +84,12 @@ def replay(folder, choices, out,shard,shards):
             for action in [None,*MUGS]:
                 rgb,_,_,_,_=restore(env,meta['init'],meta['rep'],meta['digest'])
                 env.record=False
-                result=env.execute(action)
+                xy = None if not visual or action is None else targets[uid + ('_white' if action == MUGS[0] else '_red')]
+                result=env.execute(action,xy)
                 image.append(np.ascontiguousarray(env.obs['agentview_image'][::-1,::-1]))
                 results.append(result)
             save_npz(out/(uid+'.npz'),rgb=np.stack([rgb[-1],*image]))
-            write_json(dest,dict(prefix=uid,states_verified=3,success=results))
+            write_json(dest,dict(prefix=uid,states_verified=3,success=results,verified_fork=meta['digest'],visual=visual))
             print('physical branches',uid,results,flush=True)
     finally:env.env.close()
 
@@ -95,7 +97,7 @@ def replay(folder, choices, out,shard,shards):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--split',choices=SPLITS)
     p.add_argument('--shard',type=int,default=0);p.add_argument('--shards',type=int,default=1)
-    p.add_argument('--lock',type=Path);p.add_argument('--out',type=Path)
+    p.add_argument('--visual',action='store_true');p.add_argument('--lock',type=Path);p.add_argument('--out',type=Path)
     args=p.parse_args()
     if args.split:make(args.root,args.split,args.shard,args.shards)
-    else:replay(args.root,args.lock,args.out,args.shard,args.shards)
+    else:replay(args.root,args.lock,args.out,args.shard,args.shards,args.visual)
