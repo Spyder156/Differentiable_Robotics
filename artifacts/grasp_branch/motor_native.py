@@ -1,8 +1,6 @@
 """Record continuous twin-mug teacher actions and replace them with an independently trained motor model."""
 import argparse
-import hashlib
 import json
-import os
 from pathlib import Path
 import sys
 
@@ -50,8 +48,8 @@ def collect(env, archive, uid, init, rep, split):
     print('teacher',split,uid,flush=True)
 
 
-def replay(env,archive,uid,init,rep,ctrl,trial_targets,out):
-    meta=json.loads((archive/'private'/(uid+'.json')).read_text())
+def replay(env,archive,uid,init,rep,ctrl,trial_targets,out,private):
+    meta=json.loads((private/(uid+'.json')).read_text())
     final=out/(uid+'.json')
     if final.exists():return
     bits=[];results=[]
@@ -61,6 +59,12 @@ def replay(env,archive,uid,init,rep,ctrl,trial_targets,out):
         xy=trial_targets.get(uid+'_'+name) if choice>=0 else q[-1,:2]
         if xy is None:raise ValueError('Missing sealed camera prediction for '+uid)
         ctx=context(env,q[-1],choice,xy)
+        if ctrl is None:
+            success=env.execute(None if choice<0 else MUGS[choice],None if choice<0 else xy)
+            frame=np.ascontiguousarray(env.obs['agentview_image'][::-1,::-1])
+            save_npz(out/f'{uid}_{name}.npz',rgb=np.stack([rgb[-1],frame]),**ctx)
+            bits.append(success);results.append(dict(action=name,verified_fork=digest))
+            continue
         ctrl.reset(ctx['decision_q'],ctx['plate'],ctx['target_xy'],bool(ctx['replan']))
         prev=ac[-1];horizon=117 if choice<0 else 230;frames=[rgb[-1]];commands=[];states=[]
         for t in range(horizon):
@@ -80,25 +84,36 @@ def replay(env,archive,uid,init,rep,ctrl,trial_targets,out):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('root',type=Path);p.add_argument('stage',choices=('collect','replay'))
+    p.add_argument('root',type=Path);p.add_argument('stage',choices=('collect','replay','prefix'))
     p.add_argument('--split',choices=SPLITS,required=True);p.add_argument('--shard',type=int,default=0);p.add_argument('--shards',type=int,default=1)
     p.add_argument('--checkpoint',type=Path);p.add_argument('--targets',type=Path);p.add_argument('--out',type=Path)
-    p.add_argument('--model-code',type=Path);a=p.parse_args()
+    p.add_argument('--model-code',type=Path);p.add_argument('--scripted',action='store_true')
+    p.add_argument('--private',type=Path);p.add_argument('--reps',type=int,nargs='+',default=[0,1,2,3]);a=p.parse_args()
     if a.stage=='collect' and a.split=='test':raise ValueError('Held-out scene collection cannot be used for teacher fitting')
     if a.stage=='replay':
-        sys.path.insert(0,str(a.model_code.resolve()))
-        from motor import make_controller
-        ctrl=make_controller(a.checkpoint)
+        ctrl=None
+        if not a.scripted:
+            sys.path.insert(0,str(a.model_code.resolve()))
+            from motor_policy import make_controller
+            ctrl=make_controller(a.checkpoint)
         targets={r['id']:r['retry_xy'] for r in json.loads(a.targets.read_text())['targets']}
         a.out.mkdir(exist_ok=True,parents=True)
     env=Twin(a.root)
     try:
         for init in SPLITS[a.split]:
-            for rep in range(4):
-                if (init*4+rep)%a.shards!=a.shard:continue
+            for k,rep in enumerate(a.reps):
+                if (init*len(a.reps)+k)%a.shards!=a.shard:continue
                 uid=f'i{init:03d}_s{rep:02d}'
                 if a.stage=='collect':collect(env,a.root,uid,init,rep,a.split)
-                else:replay(env,a.root,uid,init,rep,ctrl,targets,a.out)
+                elif a.stage=='replay':replay(env,a.root,uid,init,rep,ctrl,targets,a.out,a.private or a.root/'private')
+                else:
+                    for folder in ('prefixes','private','rows'):(a.out/folder).mkdir(exist_ok=True,parents=True)
+                    final=a.out/'rows'/(uid+'.json')
+                    if final.exists():continue
+                    rgb,q,ac,_,digest=restore(env,init,rep)
+                    save_npz(a.out/'prefixes'/(uid+'.npz'),rgb=rgb,proprio=q,prev_action=ac,decision_idx=np.int32(len(rgb)-1))
+                    write_json(a.out/'private'/(uid+'.json'),dict(init=init,rep=rep,digest=digest))
+                    write_json(final,[dict(id=uid+'_'+color,group=init,split=a.split,instruction=goal,path='prefixes/'+uid+'.npz',init=init,seed=rep) for color,goal in zip(('white','red'),GOALS)])
     finally:
         env.env.close()
 
