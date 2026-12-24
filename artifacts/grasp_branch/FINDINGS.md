@@ -45,9 +45,19 @@ The visual geometric policies reversed their action on all 48 instruction pairs.
 
 As a secondary diagnostic, we shifted each decision frame independently by up to three pixels horizontally and vertically, with two deterministic noise draws on the same held-out goal-swap trials. Thresholds, robot state, recovery target and native outcomes remained fixed. From a clean 48 calls and 96 placements, the INERTIA geometric policy moved to 78/79 calls and 92/93 placements. Raw DINO moved to 56/60 calls and 96/94 placements. Larger movement relative to the clean path can occur when the natural motion signal is small. Under this particular perturbation the current INERTIA checkpoint did not protect the policy from visual jitter.
 
+We then trained a visual adapter and causal mixer together. The objective combines physical branch ranking with a penalty for changing a clean frame representation or its temporal difference under independent pixel jitter. The visual backbone is frozen. On two new ±3-pixel draws, the paired-view INERTIA gate solved 96/96 using 48 calls both times, with no decision changes from clean. An identical INERTIA adapter and mixer trained for the same number of clean-only updates solved 84/96 both times. Raw DINO with extra clean-only training already solved 96/96 on both draws. This supports learning robustness in the joint system without establishing an exclusive advantage for INERTIA.
+
+## Learned low-level actions
+
+We replaced the post-grasp motion primitive with a model fitted to successful arm and gripper demonstrations. It learns temporal phases, goal-conditioned Cartesian references and closed-loop feedback. Two candidates tied at 22 successful validations out of 24. A prespecified tie-break selected the affine controller. Training used 69,240 executed expert commands. The visual target and supplied plate location guide execution, and the initial grasp remains scripted.
+
+On 48 fresh physical layouts, the object-relative and jointly trained pixel turn gates each placed 95/96 instructed mugs with 47 retries. The same motor controller placed 72/96 with 48 retries allocated on alternating trials, 48/96 when always continuing, and 96/96 with 96 retries. On the original layouts the two gates placed 94/96 with 47 retries. The alternating control tests which trials receive a retry. It does not provide an ACT comparison or test arbitrary chunk lengths.
+
 ## Four chances to retry
 
 We evaluated 96 new perturbation trials at four causal lift steps, measuring 480 native endpoints. Changing the retry time changed success on 24 trials. Continuing placed 39 mugs, and the hindsight ceiling was 76. The transferred INERTIA geometric rule placed 56 with 45 retries. Applying those same retries to those same trials at lift step 5 placed 57. The one-placement difference corresponds to −1.0 percentage point, with paired scene-bootstrap interval −5.2 to +3.1. The evidence for selecting *which* trials to retry is stronger than the evidence for selecting *when*.
+
+A second training run measured all five choices on each of 240 training trials, yielding 1,200 native returns. Backward induction compared the payoff from an immediate retry with waiting for another observation. On the reused 96-trial timing cohort, the learned stopping gate placed 64 with 54 calls. A step-8 gate with the same 54-call budget placed 70. Moving exactly the stopping gate’s chosen trials to step 8 placed 68, four more than the adaptive timing rule did (paired difference −4.2 points, interval −7.3 to −1.0). A separately trained geometric mixer placed 59 with 44 calls, and a matched free readout placed 60 with 47. The geometric mixer did use all four decision times. It still did not establish a timing-specific advantage.
 
 ## What carries forward
 

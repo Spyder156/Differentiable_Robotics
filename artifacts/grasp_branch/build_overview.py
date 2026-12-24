@@ -31,11 +31,18 @@ def stopping_section(root):
     j=read(path);gate=j['stats']['stopping']
     effects=j['stopping_minus_same_ids_at_fixed_time']
     lines=[[str(t),f"{100*mid:+.1f}",f"{100*lo:+.1f} to {100*hi:+.1f}"] for t,(mid,lo,hi) in effects.items()]
-    return (f"<h3>Training the decision to wait</h3><p>Backward induction uses the {j['training_native_branches']:,} training "
+    text=(f"<h3>Training the decision to wait</h3><p>Backward induction uses the {j['training_native_branches']:,} training "
             f"forks to estimate the payoff from waiting for the next observation. A call price was calibrated on "
             f"validation. This policy placed {gate['successes']}/96 with {gate['calls']} calls on the previously used "
             "timing cohort. The comparisons below hold the chosen episodes fixed and change only the moment of reacquisition.</p>"
             +table(['Force retry at lift step','Learned timing gain (pp)','95% scene interval (pp)'],lines))
+    secondary=root/'stopping/learned_turn/native_results.json'
+    if secondary.exists():
+        methods=read(secondary)['policies']
+        text+="<h3>Training the mixer on the value of waiting</h3><p>The learned geometric mixer and free readout use the same downstream target. "
+        text+="Every model is evaluated against the same measured endpoints. Test data here are reused for this secondary comparison.</p>"
+        text+=table(['Trained policy','Calls','Placements / 96'],[[k.replace('_',' '),r['calls'],r['successes']] for k,r in methods.items()])
+    return text
 
 
 def jitter_section(root):
@@ -94,7 +101,7 @@ def motor_section(root):
     out=('<section><h2>Can a learned controller execute the decision?</h2><p>We trained a low-level controller on '
          'successful simulator demonstrations. It learns phase durations, target positions, feedback gains and gripper commands. '
          'At every physics control tick it receives measured arm and finger state, previous action, the elapsed time, '
-         'a camera-estimated reacquisition target and a supplied plate position. Both the affine feedback policy and a '
+         'a camera-estimated reacquisition target and a supplied plate position. The initial approach is scripted, and the demonstration family uses fixed wrist orientation. Both the affine feedback policy and a '
          'neural-residual variant placed 22/24 in validation. A prespecified tie rule selected the affine controller. '
          'The table uses 48 fresh physical histories with two instructions each, from the same held-out base scenes.</p>')
     directory=motor/'fresh/learned'
