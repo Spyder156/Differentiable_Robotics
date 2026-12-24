@@ -190,7 +190,7 @@ def analyze(args):
     groups = {r['id']:r['group'] for r in ledger}
     g = np.array([groups[i] for i in ids])
     base = {}
-    fork = {}
+    fork = {}; effort = {}
     for r in read_rows(args.outcomes):
         key = str(r['id']),checked_bit(r['replan'])
         if key in base:
@@ -200,6 +200,9 @@ def analyze(args):
                 raise ValueError(f'Unverified native state for {key}')
             identity = fork.setdefault(key[0],r['verified_fork'])
             if identity!=r['verified_fork']:raise ValueError(f'Branches did not share native state for {key[0]}')
+        if 'steps' in r:
+            if int(r['steps'])<1:raise ValueError(f'Invalid physical branch length at {key}')
+            effort[key]=int(r['steps'])
         base[key] = checked_bit(r['success'])
     if set(base) != {(i,bit) for i in ids for bit in (0,1)}:
         raise ValueError('Unpaired or missing prospective native outcomes')
@@ -220,6 +223,7 @@ def analyze(args):
         method,mode,budget = key
         choices[key]=choice
         results.append(dict(policy=method, mode=mode, budget=budget, trials=len(ids), calls=calls,
+                            mean_postdecision_steps=float(np.mean([effort[k,int(bit)] for k,bit in zip(ids,choice)])) if len(effort)==len(base) else None,
                             successful=int(success.sum()), oracle_at_calls=oracle_at_k, regrets=oracle_at_k-int(success.sum()), benefit_captured=int(((value==1)&(choice==1)).sum()),
                             harm_incurred=int(((value==-1)&(choice==1)).sum()), call_rate=rate,
                             mean_success=float(success.mean()), uniform_expected=float(uniform_success.mean()),
