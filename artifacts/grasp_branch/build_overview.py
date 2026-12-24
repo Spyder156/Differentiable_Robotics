@@ -57,6 +57,34 @@ def jitter_section(root):
             "A policy can still place the mug after an unnecessary retry, so the call count reveals sensitivity that success alone conceals.</p></section>")
 
 
+def view_section(root):
+    archive=root/'identity/view_training'
+    if not (archive/'results.json').exists():return ''
+    outcomes=read(archive/'results.json');lines=[]
+    for src in ('raw','inertia'):
+        for name in ('base','clean','paired'):
+            rows=[r for r in outcomes if r['source']==src and r['training']==name and r['noise_seed']]
+            lines.append([('DINO' if src=='raw' else 'INERTIA'),{'base':'Original','clean':'Extra clean training','paired':'Paired-view training'}[name],
+                          *[' / '.join(str(r[k]) for r in rows) for k in ('placed','calls','flips')]])
+    text=("<section><h2>Learning a representation that keeps the same decision under camera jitter</h2>"
+          "<p>We initialized from each geometric policy and trained a visual adapter before the mixer. A second view of the "
+          "same history received an independent shift of up to three pixels per frame. Native branch outcomes train the turn, while "
+          "the adapter learns to recover the clean visual state and its frame-to-frame change. The backbone weights stay frozen. "
+          "The clean-only control uses the same adapter, optimization steps, and three seeds. Online thresholds are calibrated on clean validation.</p>"
+          +table(['Backbone','Training','Placed / 96','Retry calls','Decision flips'],lines)+
+          "<p>Each pair of numbers corresponds to two fresh jitter draws on the 96 original instructed trials. "
+          "All six policies solve 96/96 with 48 calls on clean images. Extra clean training also stabilizes DINO in this test. "
+          "For INERTIA the paired-view objective makes a substantial difference.</p>")
+    if (archive/'fresh_results.json').exists():
+        rows=read(archive/'fresh_results.json')
+        text+="<h3>Transfer to a fresh layout cohort</h3><p>These 48 additional physical histories use independent layout jitter within the same held-out scene groups. "
+        text+="Every decision is evaluated against the actual native paths of the learned motor controller. Five pixels is beyond the training jitter radius.</p>"
+        text+=table(['Shift','Backbone','Training','Calls','Learned placements / 96','Flips vs clean'],[
+            [f"±{r['radius']} px",r['source'].replace('raw','DINO').replace('inertia','INERTIA'),r['training'],r['calls'],r['placed']['learned'],r['flips']]
+            for r in rows if r['radius']])
+    return text+'</section>'
+
+
 def motor_section(root):
     motor=root/'identity/motor';path=motor/'outcomes.json'
     if not path.exists():return ''
@@ -130,7 +158,7 @@ def build(root, template):
     for p in sorted((root/'timing/report').glob('*.html')):links[str(p.relative_to(root))]='Four-opportunity native playback'
     sections=[f'<a href="{p}">{s} ↗</a>' for p,s in links.items() if (root/p).is_file()]
     body=template.read_text()
-    slots=dict(STOPPING=stopping_section(root),JITTER=jitter_section(root),MOTOR=motor_section(root),SINGLE=native,IDENTITY=identity_table,TIMING=tr,CLOCKCOUNT=str(timing['refresh_time_changes_outcome']),
+    slots=dict(STOPPING=stopping_section(root),JITTER=jitter_section(root)+view_section(root),MOTOR=motor_section(root),SINGLE=native,IDENTITY=identity_table,TIMING=tr,CLOCKCOUNT=str(timing['refresh_time_changes_outcome']),
                CLOCKCEILING=str(timing['best_unconstrained']),CLOCKCONT=str(timing['never']),
                CEILING=str(twin['visual']['upper_bound']),GALLERY=json.dumps(trials,separators=(',',':')),
                MANIFOLD=json.dumps(read(identity/'trajectory_display.json'),separators=(',',':')),LINKS=' &nbsp; '.join(sections))
