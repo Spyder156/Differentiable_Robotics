@@ -58,7 +58,7 @@ def images_tensor(rgb,device):
 
 
 def train(args):
-    files=sorted(args.aux.glob('*.npz'))
+    files=sorted(p for directory in args.aux for p in directory.glob('*.npz'))
     if not files:raise ValueError('No auxiliary train-pose images')
     xs=[];ys=[];groups=[]
     for f in files:
@@ -146,6 +146,6 @@ def extract(args):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
-    t=sub.add_parser('train');t.add_argument('--aux',type=Path,required=True);t.add_argument('--out',type=Path,required=True);t.add_argument('--steps',type=int,default=700)
+    t=sub.add_parser('train');t.add_argument('--aux',type=Path,nargs='+',required=True);t.add_argument('--out',type=Path,required=True);t.add_argument('--steps',type=int,default=700)
     e=sub.add_parser('extract');e.add_argument('--weights',type=Path,required=True);e.add_argument('--prefixes',type=Path,required=True);e.add_argument('--out',type=Path,required=True)
     args=p.parse_args();(train if args.command=='train' else extract)(args)

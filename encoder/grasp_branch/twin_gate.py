@@ -36,7 +36,7 @@ def configs():
 
 
 def run(args):
-    root=args.root;dataset=root/'dataset';models=root/'models';scores=root/'scores';decisions=root/'decisions'
+    root=args.root;dataset=root;models=root/'models';scores=root/'scores';decisions=root/'decisions'
     for p in [models,scores,decisions]:p.mkdir(parents=True,exist_ok=True)
     train_path=dataset/'train.jsonl'
     for src,method,sensors in configs():
