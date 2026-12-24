@@ -202,6 +202,13 @@ def fit(root, timing):
         choices[name] = (stage+1)*np.asarray(chosen,dtype=int)
         model[f's{stage}_beta'],model[f's{stage}_bias'] = heads[stage][1],heads[stage][0]
         model[f's{stage}_bounds'] = np.asarray(heads[stage][2:])
+    scores_file = lock/'scores.jsonl'
+    with scores_file.open('w') as out:
+        for stage, step in enumerate(STEPS):
+            scores = induction.predict(stage,induction.full,test,heads[stage])
+            for trial,score in zip(test_ids,scores):
+                row = dict(id=f'{trial}_t{step:02d}',trial_id=trial,lift_step=step,score=float(score))
+                out.write(json.dumps(row)+'\n')
     np.savez_compressed(lock/'model.npz',**model)
     records = [dict(policy=name,trial_id=trial,lift_step=(0,*STEPS)[int(arm)],
                     fixed_score=fixed_scores.get(name,{}).get(trial))
@@ -213,7 +220,7 @@ def fit(root, timing):
     freeze = dict(utc=datetime.now(timezone.utc).isoformat(),train_trials=len(rewards),val_trials=len(cal),test_trials=len(test),
                   selected_price=float(price),calibration_calls=calls,validation_price_grid=grid,fixed_thresholds=fixed_thresholds,
                   train_payoff_sha256=label_hash.hexdigest(),script_sha256=digest(Path(__file__)),
-                  choices_sha256=digest(lock/'choices.jsonl'),model_sha256=digest(lock/'model.npz'),
+                  choices_sha256=digest(lock/'choices.jsonl'),scores_sha256=digest(scores_file),model_sha256=digest(lock/'model.npz'),
                   test_manifest_sha256=digest(timing/'test.jsonl'))
     (lock/'freeze.json').write_text(json.dumps(freeze,indent=2))
     print('Sealed:',len(records),'decisions, price',price,'validation refreshes',calls,flush=True)

@@ -31,3 +31,13 @@ Run the native scripts with the prepared LIBERO simulator interpreter, `/workspa
 2. `generate.py --choices choices.jsonl --out outcomes --shard 0 --shards 1` executes deduplicated one-shot native branches. Choice rows specify `id`, `replan` and optionally `retry_xy`. This command is run only after evaluation choices are frozen.
 3. `timing.py --split validation` and `timing.py --split test` produce the four causal candidate prefixes per trial. The native test code generates no outcome at this stage. `timing_features.py timing` uses the project's DINO and INERTIA extractors under the main GPU Python runtime.
 4. `bash code/run_timing_outcomes.sh 4` executes the frozen 480-path temporal protocol, verifies every requested result key and frame artifact, and writes `timing/native_outcomes.jsonl`.
+
+## Learning the value of waiting
+
+A secondary study collects the complete five-way payoff matrix on 240 additional training perturbations. Each training trial contributes the native success of continuing and of reacquiring at each eligible step. Initial-state IDs stay disjoint across train, validation, and test.
+
+At step 8 the model regresses the observed utility difference between reacquiring and continuing. At earlier steps its target compares reacquiring now with the realized success of running a trained policy from the next opportunity onward. A refresh incurs a single price in success-probability units. The policy that supplies a waiting target excludes the entire initial-state fold of that target, recursively throughout induction. On deployment the gate sees the current causal INERTIA embedding history, finger positions, end-effector motion and issued commands.
+
+The model uses three radial basis kernels (weights 0.5 for the fingers, 0.2 for end-effector and command history, 0.3 for INERTIA). The model fits its bandwidth and scaling from training data. A 41-point price grid spanning zero to one is calibrated against a half-call budget on the 64 label-free validation trials. Each of four separately trained fixed-time gates is calibrated to the resulting validation call count. A second comparison uses its frozen scores and the exact realized test call budget; that comparison requires knowledge of the cohort size and call count.
+
+Run four shards of `timing_train.py stopping SHARD 4`, followed by `timing_train_features.py stopping` and `bash code/run_stopping_fit.sh`. The runner seals the trained model, every candidate advantage and each policy choice in `stopping/lock/` before joining previous native timing outcomes. This is a secondary experiment on the same test perturbations as the first-crossing study. The committed model can score one causal prefix using `score_current` in `stopping.py`.
