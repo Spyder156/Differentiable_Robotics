@@ -12,6 +12,18 @@
   "train_clock_sensitive": 54,
   "test_clock_sensitive": 24,
   "oracle": 76,
+  "always_refresh_by_step": {
+    "1": 56,
+    "3": 58,
+    "5": 60,
+    "8": 67
+  },
+  "best_selection_by_single_step": {
+    "1": 61,
+    "3": 64,
+    "5": 65,
+    "8": 72
+  },
   "stats": {
     "stopping": {
       "successes": 64,
