@@ -131,6 +131,9 @@ def analyze():
         for key,chosen in returns.items():
             comp[key]['learned_minus_alternating']=cluster_interval(chosen['learned']-returns['fixed_alternating']['learned'],g)
             comp[key]['learned_minus_continue']=cluster_interval(chosen['learned']-returns['continue']['learned'],g)
+            rate=comp[key]['calls']/len(ids)
+            baseline=returns['continue']['learned']+rate*(returns['fixed_lift5_retry']['learned']-returns['continue']['learned'])
+            comp[key]['learned_minus_uniform_at_calls']=cluster_interval(chosen['learned']-baseline,g)
         report[label]=dict(episodes=48,instructions=len(ids),groups=len(np.unique(g)),results=comp)
     write_json(MOTOR/'outcomes.json',dict(model=lock['model'],model_sha256=lock['model_sha256'],lock_sha256=digest(MOTOR/'motor_lock.json'),cohorts=report))
 
