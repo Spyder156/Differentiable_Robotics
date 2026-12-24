@@ -24,6 +24,38 @@ def table(headers, lines):
         '<tr>'+''.join('<td>'+str(x)+'</td>' for x in line)+'</tr>' for line in lines)+'</tbody></table>'
 
 
+def stopping_section(root):
+    path=root/'stopping/results.json'
+    if not path.exists():return ''
+    j=read(path);gate=j['stats']['stopping']
+    effects=j['stopping_minus_same_ids_at_fixed_time']
+    lines=[[str(t),f"{100*mid:+.1f}",f"{100*lo:+.1f} to {100*hi:+.1f}"] for t,(mid,lo,hi) in effects.items()]
+    return (f"<h3>Training the decision to wait</h3><p>Backward induction uses the {j['training_native_branches']:,} training "
+            f"forks to estimate the payoff from waiting for the next observation. A call price was calibrated on "
+            f"validation. This policy placed {gate['successes']}/96 with {gate['calls']} calls on the previously used "
+            "timing cohort. The comparisons below hold the chosen episodes fixed and change only the moment of reacquisition.</p>"
+            +table(['Force retry at lift step','Learned timing gain (pp)','95% scene interval (pp)'],lines))
+
+
+def jitter_section(root):
+    path=root/'identity/camera_jitter/scores.json'
+    if not path.exists():return ''
+    j=read(path);lines=[]
+    for radius in (1,3):
+        for key in ('raw_geometry_both','inertia_geometry_both','raw_value_both','inertia_value_both'):
+            records=[r for r in j if (r['radius'],r['policy'])==(radius,key)]
+            assert len(records)==2
+            view=lambda k:' / '.join(str(r[k]) for r in records)
+            lines.append([f'±{radius} px',key.replace('_both','').replace('raw','DINO').replace('inertia','INERTIA').replace('_',' '),view('placed'),view('calls'),view('flipped')])
+    return ("<section><h2>How much camera motion changes a decision</h2><p>Both visual policies reached the ceiling on clean goal swaps. "
+            "We shifted each decision frame independently by up to one or three pixels in each axis, with reflected borders. "
+            "We held the weights, validation thresholds, robot state and camera-targeted recovery fixed. "
+            "The two numbers per cell are two draws of jitter on the same 96 instructed trials. This secondary stress test isolates the decision camera.</p>"
+            +table(['Jitter','Policy','Placed / 96','Calls','Decisions changed'],lines)+
+            "<p>At three pixels the INERTIA turn rule spent 78–79 retries, up from 48. DINO spent 56–60. "
+            "A policy can still place the mug after an unnecessary retry, so the call count reveals sensitivity that success alone conceals.</p></section>")
+
+
 def build(root, template):
     identity=root/'identity'
     twin=read(identity/'results.json')
@@ -71,7 +103,7 @@ def build(root, template):
     for p in sorted((root/'timing/report').glob('*.html')):links[str(p.relative_to(root))]='Four-opportunity native playback'
     sections=[f'<a href="{p}">{s} ↗</a>' for p,s in links.items() if (root/p).is_file()]
     body=template.read_text()
-    slots=dict(SINGLE=native,IDENTITY=identity_table,TIMING=tr,CLOCKCOUNT=str(timing['refresh_time_changes_outcome']),
+    slots=dict(STOPPING=stopping_section(root),JITTER=jitter_section(root),MOTOR='',SINGLE=native,IDENTITY=identity_table,TIMING=tr,CLOCKCOUNT=str(timing['refresh_time_changes_outcome']),
                CLOCKCEILING=str(timing['best_unconstrained']),CLOCKCONT=str(timing['never']),
                CEILING=str(twin['visual']['upper_bound']),GALLERY=json.dumps(trials,separators=(',',':')),
                MANIFOLD=json.dumps(read(identity/'trajectory_display.json'),separators=(',',':')),LINKS=' &nbsp; '.join(sections))

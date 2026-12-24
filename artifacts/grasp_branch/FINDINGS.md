@@ -24,7 +24,7 @@ For the native-coordinate controller, credit improved the INERTIA turn by 17.7 p
 
 ## Identical grasp, different instruction
 
-We built a two-mug derivative of the LIBERO scene. Each of the 48 held-out mechanical histories appears once with a white-mug instruction and once with a red-mug instruction. Mug identity, physical slot and initially attempted slot are counterbalanced. Rows use thresholds fixed on validation. Both the rectangular policy budget and paired placement criterion can be inspected in the interactive report.
+We built a two-mug derivative of the LIBERO scene. Each of the 48 held-out mechanical histories appears once with a white-mug instruction and once with a red-mug instruction. Mug identity, physical slot and initially attempted slot are counterbalanced. Rows use thresholds fixed on validation. The interactive report includes equal-call comparisons and a per-history check of both instructions.
 
 | Decision rule | Retry calls | Placed with camera target / 96 | Both goals placed / 48 |
 |---|---:|---:|---:|
@@ -40,6 +40,10 @@ We built a two-mug derivative of the LIBERO scene. Each of the 48 held-out mecha
 | Always reacquire instructed mug | 96 | 93 | 45 |
 
 The visual geometric policies reversed their action on all 48 instruction pairs. The proprioceptive gate never reversed its action across the same pairs. This demonstrates contextual interpretation of a grasp in this instrument. Both visual backbones and both readouts can solve it. A separately trained joint RGB model delivered measurable branch-ranking gradients to its first convolution and heatmap head. Fine-tuning the tracker gave the geometric gate the same 95 placements as freezing it.
+
+## Sensitivity to camera jitter
+
+As a secondary diagnostic, we shifted each decision frame independently by up to three pixels horizontally and vertically, with two deterministic noise draws on the same held-out goal-swap trials. Thresholds, robot state, recovery target and native outcomes remained fixed. From a clean 48 calls and 96 placements, the INERTIA geometric policy moved to 78/79 calls and 92/93 placements. Raw DINO moved to 56/60 calls and 96/94 placements. Larger movement relative to the clean path can occur when the natural motion signal is small. Under this particular perturbation the current INERTIA checkpoint did not protect the policy from visual jitter.
 
 ## Four chances to retry
 
