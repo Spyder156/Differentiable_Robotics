@@ -1,5 +1,6 @@
 """Freeze twelve predeclared ensembles, execute paired native actions, and build the portable report."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import json
 import os
@@ -44,21 +45,15 @@ def main(args):
         (dst/'logs').mkdir(exist_ok=True)
         with (dst/'native.lock').open('a') as owner:
             fcntl.flock(owner,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            workers=[]
-            try:
-                for shard in range(args.shards):
-                    log=(dst/'logs'/f'native_{shard}.log').open('a')
-                    command=['/workspace/sim/venv/bin/python','-u',str(root/'code/generate.py'),
-                             '--root',str(dataset),'--choices',str(frozen/'native_actions.jsonl'),'--out',str(dst/'native'),
-                             '--shard',str(shard),'--shards',str(args.shards)]
-                    workers.append((subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,
-                                    env={**os.environ,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}),log))
-                codes=[p.wait() for p,_ in workers]
-                if any(codes):raise RuntimeError(f'Native worker failure {codes}')
-            finally:
-                for p,log in workers:
-                    if p.poll() is None:p.terminate()
-                    log.close()
+            def execute_shard(shard):
+                command=['/workspace/sim/venv/bin/python','-u',str(root/'code/generate.py'),
+                         '--root',str(dataset),'--choices',str(frozen/'native_actions.jsonl'),'--out',str(dst/'native'),
+                         '--shard',str(shard),'--shards',str(args.shards)]
+                with (dst/'logs'/f'native_{shard}.log').open('a') as log:
+                    subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,
+                                   env={**os.environ,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
+            with ThreadPoolExecutor(max_workers=min(args.workers,args.shards)) as pool:
+                list(pool.map(execute_shard,range(args.shards)))
         return
     rows=[json.loads(f.read_text()) for f in sorted((dst/'native/rows').glob('*.json'))]
     if any(r.get('retry_xy') is not None or r.get('steps',0)<1 or len(r.get('verified_fork',''))!=64 for r in rows):
@@ -73,4 +68,4 @@ def main(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['freeze','execute','report'])
     p.add_argument('--root',type=Path,default=ROOT);p.add_argument('--target-lock',type=Path)
-    p.add_argument('--shards',type=int,default=6);main(p.parse_args())
+    p.add_argument('--shards',type=int,default=6);p.add_argument('--workers',type=int,default=4);main(p.parse_args())
