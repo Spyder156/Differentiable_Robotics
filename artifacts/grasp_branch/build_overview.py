@@ -57,6 +57,32 @@ def jitter_section(root):
             "A policy can still place the mug after an unnecessary retry, so the call count reveals sensitivity that success alone conceals.</p></section>")
 
 
+def motor_section(root):
+    motor=root/'identity/motor';path=motor/'outcomes.json'
+    if not path.exists():return ''
+    data=read(path)['cohorts']['fresh'];lines=[]
+    for name,r in data['results'].items():
+        lines.append([name.replace('_',' '),r['calls'],r['successes']['learned'],r['successes']['scripted']])
+    out=('<section><h2>Can a learned controller execute the decision?</h2><p>We trained a low-level controller on '
+         'successful simulator demonstrations. It learns phase durations, target positions, feedback gains and gripper commands. '
+         'At every physics control tick it receives measured arm and finger state, previous action, the elapsed time, '
+         'a camera-estimated reacquisition target and a supplied plate position. Both the affine feedback policy and a '
+         'neural-residual variant placed 22/24 in validation. A prespecified tie rule selected the affine controller. '
+         'The table uses 48 fresh physical histories with two instructions each, from the same held-out base scenes.</p>')
+    directory=motor/'fresh/learned'
+    uid=sorted(directory.glob('*.json'))[0].stem
+    visuals=[]
+    for a in ['continue','white','red']:
+        with np.load(directory/(uid+'_'+a+'.npz')) as z:
+            frames=[Image.fromarray(x) for x in z['rgb']]
+        buffer=io.BytesIO()
+        frames[0].save(buffer,format='WEBP',save_all=True,append_images=frames[1:],duration=230,loop=0,quality=88)
+        src='data:image/webp;base64,'+base64.b64encode(buffer.getvalue()).decode()
+        visuals.append('<div class="tile"><b>'+('Continue' if a=='continue' else 'Reacquire '+a)+'</b><p><img alt="Learned control sequence" src="'+src+'"></p></div>')
+    out+=table(['Gate','Retry calls','Learned control / 96','Scripted control / 96'],lines)
+    return out+'<figure><div class="tiles">'+''.join(visuals)+'</div><figcaption>Learned arm and gripper commands, first fresh scene '+uid+'. All three clips start from the identical physical state.</figcaption></figure></section>'
+
+
 def build(root, template):
     identity=root/'identity'
     twin=read(identity/'results.json')
@@ -104,7 +130,7 @@ def build(root, template):
     for p in sorted((root/'timing/report').glob('*.html')):links[str(p.relative_to(root))]='Four-opportunity native playback'
     sections=[f'<a href="{p}">{s} ↗</a>' for p,s in links.items() if (root/p).is_file()]
     body=template.read_text()
-    slots=dict(STOPPING=stopping_section(root),JITTER=jitter_section(root),MOTOR='',SINGLE=native,IDENTITY=identity_table,TIMING=tr,CLOCKCOUNT=str(timing['refresh_time_changes_outcome']),
+    slots=dict(STOPPING=stopping_section(root),JITTER=jitter_section(root),MOTOR=motor_section(root),SINGLE=native,IDENTITY=identity_table,TIMING=tr,CLOCKCOUNT=str(timing['refresh_time_changes_outcome']),
                CLOCKCEILING=str(timing['best_unconstrained']),CLOCKCONT=str(timing['never']),
                CEILING=str(twin['visual']['upper_bound']),GALLERY=json.dumps(trials,separators=(',',':')),
                MANIFOLD=json.dumps(read(identity/'trajectory_display.json'),separators=(',',':')),LINKS=' &nbsp; '.join(sections))
