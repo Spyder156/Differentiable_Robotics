@@ -1,9 +1,8 @@
 # Differentiable Robotics: motion tokens from a time-differentiable image embedding
 
-Robot policies encode frames with image encoders whose output is not differentiable in time, and predict actions in
-fixed-length chunks. This project trains an encoder whose embedding path is smooth and proportional to the motion
-(Inertia), cuts the path where the motion changes, uses each piece as a token (a displacement on the manifold), and
-decodes actions from the current embedding and the remaining displacement. Data: LIBERO, third-person camera only.
+This project asks whether a robot can learn a smooth visual representation whose changes in direction identify when it is worth choosing a new action plan. The original tokenizer encodes third-person video, represents a segment by its displacement in embedding space, and decodes actions from the current state and the remaining displacement.
+
+The grasp experiments add measured gripper and arm state, the previous command and the instruction before temporal mixing. Paired physics rollouts teach the mixer which decisions change final placement success. The [grasp study](artifacts/grasp_branch/FINDINGS.md) covers the single-mug recovery task, a two-instruction matched-grasp task, and the free-timing evaluation. On the work machine, open the [interactive report](</media/raghav/HardDrive1/ActionTokenisation/grasp_branch/index.html>) to inspect the physical rollouts and latent trajectories.
 
 Layout
 - `METHOD_v0.md`, `METHOD_v0.1_patch.md`: method write-up and corrections.
