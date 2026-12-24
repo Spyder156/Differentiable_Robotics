@@ -78,6 +78,8 @@ def analyze(root,timing):
                   test_is_secondary_reuse=True,verified_causal_deployment=verified,price=reg['selected_price'],
                   val_calls=reg['calibration_calls'],train_clock_sensitive=int((np.ptp(train[:,1:],axis=1)>0).sum()),
                   test_clock_sensitive=int((np.ptp(y[:,1:],axis=1)>0).sum()),oracle=int(y.max(axis=1).sum()),
+                  always_refresh_by_step={str(t):int(y[:,j+1].sum()) for j,t in enumerate(STEPS)},
+                  best_selection_by_single_step={str(t):int(np.maximum(y[:,0],y[:,j+1]).sum()) for j,t in enumerate(STEPS)},
                   stats=stats,stopping_minus_same_ids_at_fixed_time=matched,freeze_sha256=digest(root/'lock/freeze.json'),
                   native_sha256=digest(timing/'native_outcomes.jsonl'))
     (root/'results.json').write_text(json.dumps(result,indent=2))
