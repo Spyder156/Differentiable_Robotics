@@ -69,10 +69,10 @@ def manifest(folder,split):
         tmp.replace(folder/(split+'.jsonl'))
 
 
-def branch(env,choice,xy=None):
+def branch(env,choice,xy=None,before_reacquire=None):
     env.frames=[];env.states=[];env.actions=[];env.record=True
     before=env.step_count
-    success=env.finish(choice,xy)
+    success=env.finish(choice,xy,before_reacquire)
     env.record=False
     idx=np.linspace(0,len(env.frames)-1,12,dtype=int)
     frames=np.stack([env.frames[i] for i in idx])

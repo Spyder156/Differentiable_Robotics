@@ -101,14 +101,27 @@ class MugTask:
         self.record=False
         return (np.asarray(self.frames,dtype='uint8'),np.asarray(self.states),np.asarray(self.actions,dtype='float32'))
 
-    def finish(self,replan,retry_xy=None):
+    def finish(self,replan,retry_xy=None,before_reacquire=None):
         if replan:
-            point=self.grasp_target() if retry_xy is None else np.r_[retry_xy,self.nominal[2]]
+            if before_reacquire is not None:
+                point=self.nominal.copy()
+            else:
+                point=self.grasp_target() if retry_xy is None else np.r_[retry_xy,self.nominal[2]]
             point[2]=self.nominal[2]
             # Put down any partially lifted mug before opening and reacquiring it.
             self.move(np.r_[self.obs['robot0_eef_pos'][:2],self.nominal[2]+.005],1,10)
             self.move(self.obs['robot0_eef_pos'].copy(),-1,8)
+            recording=self.record
+            if before_reacquire is not None:
+                self.record=True
             self.move(self.obs['robot0_eef_pos']+[0,0,.13],-1,16)
+            self.record=recording
+            if before_reacquire is not None:
+                viewed=np.stack(self.frames[-8:])
+                measured=np.asarray(before_reacquire(viewed),dtype=float)
+                if measured.shape!=(2,) or not np.isfinite(measured).all():
+                    raise ValueError('Fresh-view localizer must return finite world XY')
+                point[:2]=measured
             self.approach(point)
         else:
             point=self.nominal
