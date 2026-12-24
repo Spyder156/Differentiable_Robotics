@@ -17,6 +17,7 @@ class BranchScorer:
             model=BranchPolicy(**self.meta['config']).to(device)
             model.load_state_dict(weights);self.models.append(model.eval())
         self.vision=None
+        self.tracker_path=Path(checkpoint).parent/'landmarks.pt'
 
     @torch.inference_mode()
     def score_feature_batch(self,histories,goals):
@@ -32,6 +33,13 @@ class BranchScorer:
         source=self.meta['source']
         if source=='none':
             v=np.empty((len(rgb[-CONTEXT:]),0),dtype='float32')
+        elif source=='relation':
+            from landmarks import LandmarkTracker
+            from relation import relation_features
+            if self.vision is None:
+                self.vision=LandmarkTracker(self.tracker_path,self.device)
+            uv,confidence=self.vision(rgb[-CONTEXT:])
+            v=relation_features(uv,confidence,rgb.shape[1:3],goal)
         else:
             if self.vision is None:
                 from grasp_branch_features import BranchFeatures

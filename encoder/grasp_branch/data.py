@@ -42,9 +42,14 @@ def load_history(row, dataset, feature_dir, source):
         visual = np.empty((end-start,0), dtype='float32')
     else:
         with np.load(Path(feature_dir)/path.name) as cache:
-            if len(cache[source]) < end:
+            if source == 'relation':
+                from relation import relation_features
+                features=relation_features(cache['uv'],cache['confidence'],cache['hw'],row['instruction'])
+            else:
+                features=cache[source]
+            if len(features) < end:
                 raise ValueError(f'Feature history ends before the decision in {path}')
-            visual = cache[source][start:end].copy()
+            visual = features[start:end].copy()
     return visual, proprio, actions
 
 

@@ -64,7 +64,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--manifest',type=Path,required=True);p.add_argument('--dataset',type=Path,required=True)
     p.add_argument('--features',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--source',choices=['raw','inertia'],default='inertia')
+    p.add_argument('--source',choices=['raw','inertia','relation'],default='inertia')
     p.add_argument('--sensors',choices=['both','vision','proprio'],default='both')
     p.add_argument('--method',choices=['geometry','value','detached'],required=True)
     p.add_argument('--rank',type=int,default=24);p.add_argument('--steps',type=int,default=320)
