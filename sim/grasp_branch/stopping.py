@@ -125,7 +125,7 @@ class BackwardInduction:
         prediction = mean + self.kernels[stage][np.ix_(idx,self.subset(mask))] @ beta
         return np.clip(prediction,lo,hi)
 
-    def train(self, price):
+    def train(self, price, targets=None):
         @lru_cache(None)
         def head(stage, mask):
             idx = self.subset(mask)
@@ -141,6 +141,8 @@ class BackwardInduction:
                     chosen = choose(stage+1,other,held)
                     wait[local] = self.labels[held,chosen] - price*(chosen>0)
             target = self.labels[idx,stage+1] - price - wait
+            if targets is not None and mask==self.full:
+                targets[:,stage] = target
             return self.fit_reward(stage,mask,target)
 
         def choose(start, mask, idx):
@@ -184,6 +186,10 @@ def fit(root, timing):
         if best is None or criterion < best[0]:
             best = criterion,price,heads,calls
     _,price,heads,calls = best
+    targets = np.empty((len(rewards),len(STEPS)))
+    induction.train(price,targets=targets)
+    train_ids = [p.stem for p in sorted((root/'train_rewards').glob('*.json'))]
+    np.savez_compressed(lock/'targets.npz',advantage=targets,trial_id=np.asarray(train_ids),price=price)
     choices = {'stopping': induction.choose(heads,test)}
     fixed_thresholds = {}
     fixed_scores = {}
@@ -219,7 +225,7 @@ def fit(root, timing):
         label_hash.update(f.read_bytes())
     freeze = dict(utc=datetime.now(timezone.utc).isoformat(),train_trials=len(rewards),val_trials=len(cal),test_trials=len(test),
                   selected_price=float(price),calibration_calls=calls,validation_price_grid=grid,fixed_thresholds=fixed_thresholds,
-                  train_payoff_sha256=label_hash.hexdigest(),script_sha256=digest(Path(__file__)),
+                  train_payoff_sha256=label_hash.hexdigest(),targets_sha256=digest(lock/'targets.npz'),script_sha256=digest(Path(__file__)),
                   choices_sha256=digest(lock/'choices.jsonl'),scores_sha256=digest(scores_file),model_sha256=digest(lock/'model.npz'),
                   test_manifest_sha256=digest(timing/'test.jsonl'))
     (lock/'freeze.json').write_text(json.dumps(freeze,indent=2))
