@@ -66,7 +66,7 @@ if __name__=='__main__':
     p.add_argument('--features',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--source',choices=['raw','inertia','relation'],default='inertia')
     p.add_argument('--sensors',choices=['both','vision','proprio'],default='both')
-    p.add_argument('--method',choices=['geometry','value','detached'],required=True)
+    p.add_argument('--method',choices=['geometry','value','detached','ranked'],required=True)
     p.add_argument('--rank',type=int,default=24);p.add_argument('--steps',type=int,default=320)
     p.add_argument('--seeds',type=int,nargs='+',default=[11,22,33]);p.add_argument('--device',default='cuda')
     fit(p.parse_args())

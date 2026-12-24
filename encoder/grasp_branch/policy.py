@@ -56,6 +56,8 @@ class BranchPolicy(nn.Module):
         self.read_delta = nn.Sequential(nn.Linear(hidden+7, hidden), nn.GELU(), nn.Linear(hidden, target_dim))
         if method == 'value':
             self.branch_values = nn.Sequential(nn.Linear(hidden, hidden), nn.GELU(), nn.Linear(hidden, 2))
+        elif method == 'ranked':
+            self.free_score = nn.Sequential(nn.Linear(hidden, hidden), nn.GELU(), nn.Linear(hidden, 1))
 
     def forward(self, vision, robot, actions, lengths, goal_ids):
         input_parts, target_parts = [], []
@@ -82,6 +84,9 @@ class BranchPolicy(nn.Module):
             logits = self.branch_values(end)
             values = logits.sigmoid()
             score = values[:, 1]-values[:, 0]
+        elif self.method == 'ranked':
+            logits = None
+            score = self.free_score(end).squeeze(-1).sigmoid()
         else:
             logits = None
             score = geometric_turn(h, lengths)
