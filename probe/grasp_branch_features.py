@@ -1,5 +1,6 @@
 """Extract aligned, causal single-frame observations for grasp-branch policies."""
 import argparse
+import time
 from pathlib import Path
 
 import numpy as np
@@ -66,8 +67,17 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('samples', type=Path, help='Root containing grasp history NPZ files')
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--expected', type=int, help='Wait for this many atomically published histories')
     args = parser.parse_args()
-    paths = sorted(args.samples.rglob('*.npz'))
-    if len({p.stem for p in paths}) != len(paths):
-        raise ValueError('Sample names must be unique across the dataset')
-    extract(paths, args.out, BranchFeatures())
+    model = BranchFeatures()
+    processed = set()
+    while True:
+        paths = sorted(args.samples.glob('i[0-9][0-9][0-9]_s[0-9][0-9].npz'))
+        pending = [p for p in paths if p not in processed]
+        if pending:
+            extract(pending, args.out, model)
+            processed.update(pending)
+            print('feature histories ready',len(processed),flush=True)
+        if args.expected is None or len(processed) >= args.expected:
+            break
+        time.sleep(4)
