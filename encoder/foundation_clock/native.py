@@ -75,7 +75,7 @@ def evaluate(root,official,sock,port,loader=load_heads,scheduler=Scheduler,head_
     lock.write_text(encoded)
     sims=[]
     try:
-        for j in range(3):
+        for j in range(len(modes)):
             sims.append(Sim(port=port+j,server=str(official/'code/sim_server.py'),log=str(root/'logs'/f'engine{j}.log')))
         with Client(sock,family='AF_UNIX') as conn, ThreadPoolExecutor(max_workers=3) as pool:
             for case in proto['native_panel']:
@@ -92,7 +92,7 @@ def evaluate(root,official,sock,port,loader=load_heads,scheduler=Scheduler,head_
                     for t in range(obs['max_steps']):
                         if t%12==0:
                             frames.append(obs['img'][::2,::2].copy());wrist.append(obs['wrist'][::2,::2].copy());frame_times.append(t)
-                        if mode=='fixed8':z=torch.zeros(256,device='cuda')
+                        if mode=='fixed8' or not getattr(clock,'needs_scene',True):z=torch.zeros(256,device='cuda')
                         else:z=state.observe(assets.vision_batch([obs['img']])[0])
                         cut,score=clock.tick(t,z,obs['state'],prev);scores.append(score)
                         if cut:
