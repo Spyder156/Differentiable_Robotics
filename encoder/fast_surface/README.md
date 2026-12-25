@@ -39,7 +39,7 @@ the existing boundary rule separately.
 The held suite contains **379 demonstrations, 101,469 frames and 6,169 complete
 16-command blocks**. Each block spends exactly two planner calls. Forty windows
 have all five counterfactual cut costs from actual released π0.5 plans with common
-noise. These target tasks were excluded from these students and gate fitting.
+noise. Offline comparisons replay the same expert images, measured state and previous commands for every policy. These target tasks were excluded from these students and gate fitting.
 The teacher and released foundation motor have their own training provenance.
 
 | Inference path | Standardized state error ↓ | Original geometric decision | Original free decision | Camera ms/control |
