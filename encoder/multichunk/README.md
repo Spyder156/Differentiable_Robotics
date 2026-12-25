@@ -52,3 +52,5 @@ HF_HOME=/workspace/aktok/hf python code/pixel_train.py . --steps 140
 ```
 
 For online inference, compute the original language-conditioned Surface embedding from the current external image and preceding frames. `DestinationController(checkpoint).step(zt, measured_state, previous_command, inertia=optional_vector)` returns a normalized action and timing information. Apply the anchor's action normalization in reverse and threshold the gripper sign using the original simulator convention. A new episode requires `reset(task_id)`. `fork()` creates new mutable episode state and shares immutable network weights within the process.
+
+`pixel_verify.py` checks the restored full-image encoder against cached last-layer inputs on a real validation prefix, and differentiates its gate score and feedback output with respect to a camera observation. `pixel_offline.py` compares the two sealed continuations on every task-held-out demonstration. `pooled_rank.py` reports global and episode-centered covariance spectra to distinguish concentration within a single episode from shared directions across episodes.
