@@ -33,11 +33,11 @@ def stop_watches(root):
     for f in Path('/proc').glob('[0-9]*'):
         try:v=[b.decode() for b in (f/'cmdline').read_bytes().split(b'\0') if b]
         except (OSError,UnicodeDecodeError):continue
-        if v and Path(v[0]).name.startswith('python') and str(root) in v and (set(v)&studies):os.kill(int(f.name),signal.SIGTERM)
+        if v and Path(v[0]).name.startswith('python') and ({str(root),str(root/'analysis')}&set(v)) and (set(v)&studies):os.kill(int(f.name),signal.SIGTERM)
 
 
 def finish(root,node,key,deadline):
-    while time.time()<deadline+2:time.sleep(min(5,deadline+2-time.time()))
+    while time.time()<deadline+2:time.sleep(max(0,min(5,deadline+2-time.time())))
     stop_watches(root);base=root/'devices/b';area=root/'analysis';dst=root/'native/test'
     with (root/'.mirror.mutex').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
