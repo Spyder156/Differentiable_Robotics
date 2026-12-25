@@ -86,7 +86,13 @@ def build(root):
             f"The observed minus permuted difference was {random['mean']:+.5f}, task interval [{random['task_95'][0]:+.5f}, {random['task_95'][1]:+.5f}]. "
             f"Joint direct showed a small real-camera benefit relative to the same-task donors, {don['mean']:+.5f} [{don['task_95'][0]:+.5f}, {don['task_95'][1]:+.5f}]. "
             "The constant and permutation comparisons were added after the original outcome analysis.")
-    doc=doc.replace('@@DIAG@@',diagline).replace('@@TIMING@@',timing).replace('@@DATA@@',json.dumps(entries,separators=(',',':')).replace('</','<\\/'))
+    channels=json.loads((root/'results/channels.json').read_text());g=channels['channels']['geometry'];r=channels['rank']['geometry']
+    grip=(f"Exchanging just the finger positions and previous applied gripper command between same-instruction demonstrations changed {g['gripper']['changed']}/200 geometric cuts. "
+          f"Finger positions alone changed {g['proprio_gripper']['changed']}; the previous gripper command alone changed {g['command_gripper']['changed']}. Camera exchange changed {g['camera']['changed']}. "
+          f"Within-window effective rank was {r['camera']['within_window']['effective_rank_participation']:.1f} in the 64-D camera feature and {r['mixed']['within_window']['effective_rank_participation']:.1f} in the 32-D mixed state. "
+          f"The top three components accounted for {100*r['camera']['within_window']['top3']:.1f}% and {100*r['mixed']['within_window']['top3']:.1f}% of their respective within-window variance. "
+          "These post-fit interventions measure sensitivity. Rank is the participation ratio of the covariance eigenvalues after subtracting each window’s mean.")
+    doc=doc.replace('@@GRIP@@',grip).replace('@@DIAG@@',diagline).replace('@@TIMING@@',timing).replace('@@DATA@@',json.dumps(entries,separators=(',',':')).replace('</','<\\/'))
     (out/'index.html').write_text(doc)
     print('portable windows',len(entries),'bytes',(out/'index.html').stat().st_size)
 
