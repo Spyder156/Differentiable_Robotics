@@ -37,15 +37,14 @@ original 200 decisions.
   the three genuine initial proposals and three replacement families on these
   same expert observations. Estimate how much timing preference variance
   comes from the already sampled initial plan versus the uncertain
-  replacement. Keep the temporal prefix/suffix decomposition exact. This
-  analysis concerns command prediction on expert frames, not closed-loop
-  deployment.
+  replacement. Keep the temporal prefix/suffix decomposition exact. These
+  comparisons measure command prediction on the recorded expert frames.
 
 Inference intervals resample the ten target tasks and retain all paired
 windows and draws. The original single-draw oracle gain is .009104 in mean
 normalized command error, with fixed eight at .070664 and hindsight .061560.
 The original best tick distribution is 70/31/31/23/45 for ticks 6–10.
-These figures alone do not establish stability under new noise.
+The independent draws quantify how much of that advantage survives new noise.
 
 ## Entry points and archive
 
