@@ -106,7 +106,7 @@ def bundle(archive,out):
     relational=archive/'inertia_relations'
     for rel in ('results/summary.json','protocol.json','probe_freeze.json','freeze.json'):
         if (relational/rel).is_file():members['evidence/inertia_relations/'+rel]=relational/rel
-    for rel in ('foundation/protocol.json','foundation/analysis/metrics.json','foundation/analysis/evidence.json'):
+    for rel in ('foundation/protocol.json','foundation/analysis/metrics.json','foundation/analysis/evidence.json','foundation/reference5/metrics.json','foundation/donor_clock/metrics.json','foundation/donor_clock/protocol.json','foundation_outcomes/physics_diag/wrist17/report.json'):
         if (base/rel).is_file():members['evidence/multichunk/'+rel]=base/rel
     for rel in ('foundation_clock/protocol.json','foundation_clock/heads/lock.json','foundation_clock/heads/test.json',
                 'foundation_clock/outcomes.json','foundation_outcomes/protocol.json','foundation_outcomes/heads/paired.json',
