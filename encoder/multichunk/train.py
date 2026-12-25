@@ -12,12 +12,17 @@ from anchor import BASE,D,components
 from multichunk import MAX_AGE,MIN_AGE,Mixer,logits
 
 
-def read_episodes(cache,rows):
+def read_episodes(cache,rows,inertia=False,min_length=64):
     result=[]
     for row in rows:
         with np.load(cache/'episodes'/row['file']) as z:
-            if len(z['a'])<64:continue
-            result.append(dict(**row,**{k:torch.from_numpy(z[k]).cuda().float() for k in ('z','q','a','anchor')}))
+            if len(z['a'])<min_length:continue
+            episode=dict(**row,**{k:torch.from_numpy(z[k]).cuda().float() for k in ('z','q','a','anchor')})
+            if inertia:
+                with np.load(BASE.parent.parent/'encoder_v1c/features_all'/row['file']) as visual:
+                    if int(visual['episode_index'])!=row['id'] or not np.array_equal(visual['actions'],z['a']):raise ValueError('Misaligned INERTIA features')
+                    episode['inertia']=torch.from_numpy(visual['trained']).cuda().half()
+            result.append(episode)
     return result
 
 
@@ -25,7 +30,8 @@ def window_batch(model,episodes,starts,length):
     zs=pad_sequence([e['z'][:s+length] for e,s in zip(episodes,starts)],batch_first=True)
     qs=pad_sequence([e['q'][:s+length] for e,s in zip(episodes,starts)],batch_first=True)
     acts=pad_sequence([e['a'][:s+length] for e,s in zip(episodes,starts)],batch_first=True)
-    prev=F.pad(acts[:,:-1],(0,0,1,0));h,_=model.sequence(zs,qs,prev)
+    inertia=pad_sequence([e['inertia'][:s+length] for e,s in zip(episodes,starts)],batch_first=True) if model.inertia_dim else None
+    prev=F.pad(acts[:,:-1],(0,0,1,0));h,_=model.sequence(zs,qs,prev,inertia=inertia)
     idx=torch.as_tensor(starts,device=zs.device)[:,None]+torch.arange(length,device=zs.device)[None];row=torch.arange(len(episodes),device=zs.device)[:,None]
     return zs[row,idx],h,row,idx,acts[row,idx]
 
@@ -110,7 +116,8 @@ def calibrate(model,val,mode):
     sequences=[]
     for i in range(0,len(val),16):
         part=val[i:i+16];zs,qs,acts=[pad_sequence([e[k] for e in part],batch_first=True) for k in ('z','q','a')]
-        h,_=model.sequence(zs,qs,F.pad(acts[:,:-1],(0,0,1,0)));scores=model.scores(h,mode).cpu().numpy()
+        inertia=pad_sequence([e['inertia'] for e in part],batch_first=True) if model.inertia_dim else None
+        h,_=model.sequence(zs,qs,F.pad(acts[:,:-1],(0,0,1,0)),inertia=inertia);scores=model.scores(h,mode).cpu().numpy()
         sequences.extend(s[:len(e['z'])] for s,e in zip(scores,part))
     n=len(sequences);long=max(map(len,sequences));S=np.zeros((n,long));lens=np.array(list(map(len,sequences)))
     for i,s in enumerate(sequences):S[i,:len(s)]=s
@@ -122,13 +129,17 @@ def calibrate(model,val,mode):
 
 
 def run(args):
-    cache=args.root/'cache';manifest=json.loads((cache/'manifest.json').read_text());train=read_episodes(cache,manifest['splits']['train']);val=read_episodes(cache,manifest['splits']['validation']);out=args.root/'models';out.mkdir(exist_ok=True)
+    cache=args.root/'cache';manifest=json.loads((cache/'manifest.json').read_text());train=read_episodes(cache,manifest['splits']['train'],args.inertia);val=read_episodes(cache,manifest['splits']['validation'],args.inertia);out=args.root/('inertia_models' if args.inertia else 'models');out.mkdir(exist_ok=True)
+    if args.inertia:
+        sample=torch.cat([e['inertia'][::7] for e in train]).float();imean=sample.mean(0);istd=sample.std(0).clamp_min(.01);del sample
     pol,dec=components('cuda');norm={k:torch.tensor(v,device='cuda',dtype=torch.float32) for k,v in dict(np.load(BASE/'norm.npz')).items()};torch.set_float32_matmul_precision('high')
     for seed in args.seeds:
         for mode in args.modes:
             dest=out/f'{mode}_s{seed}.pt'
             if dest.exists():continue
-            torch.manual_seed(seed);model=Mixer().cuda();rng=np.random.default_rng(seed);opt=torch.optim.AdamW(model.parameters(),lr=.00025,weight_decay=.005);start=time.time();history=[]
+            torch.manual_seed(seed);model=Mixer(2304 if args.inertia else 0).cuda()
+            if args.inertia:model.imu_mean.copy_(imean);model.imu_std.copy_(istd)
+            rng=np.random.default_rng(seed);opt=torch.optim.AdamW(model.parameters(),lr=.00025,weight_decay=.005);start=time.time();history=[]
             for step in range(1,args.steps+1):
                 episodes=[train[i] for i in rng.integers(len(train),size=args.batch)];starts=[10*int(rng.integers((len(e['a'])-args.length)//10+1)) for e in episodes]
                 # Identical data sampling for all arms: policy-rollout randomness has its own stream.
@@ -136,10 +147,10 @@ def run(args):
                 if not torch.isfinite(loss):raise ValueError((mode,seed,step,'nonfinite objective'))
                 opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),1.);opt.step()
                 if step%50==0 or step==1:history.append([step,*stats]);print(mode,seed,step,stats,'sec',round(time.time()-start,1),flush=True)
-            model.eval();threshold,cal=calibrate(model,val,mode);ck=dict(model=model.state_dict(),seed=seed,mode=mode,threshold=threshold,calibration=cal,steps=args.steps,window=args.length,copies=args.copies,anchor=manifest['anchor'])
+            model.eval();threshold,cal=calibrate(model,val,mode);ck=dict(model=model.state_dict(),inertia_dim=model.inertia_dim,seed=seed,mode=mode,threshold=threshold,calibration=cal,steps=args.steps,window=args.length,copies=args.copies,anchor=manifest['anchor'])
             tmp=dest.with_suffix('.part');torch.save(ck,tmp);tmp.replace(dest)
             (out/f'{mode}_s{seed}.json').write_text(json.dumps(dict(seed=seed,mode=mode,threshold=threshold,calibration=cal,steps=args.steps,batch=args.batch,copies=args.copies,history=history,sha256=sha256(dest.read_bytes()).hexdigest(),manifest_sha256=sha256((cache/'manifest.json').read_bytes()).hexdigest()),indent=2));print('sealed',dest,threshold,cal,flush=True)
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--steps',type=int,default=600);p.add_argument('--batch',type=int,default=6);p.add_argument('--length',type=int,default=60);p.add_argument('--copies',type=int,default=3);p.add_argument('--seeds',type=int,nargs='+',default=[11,22,33]);p.add_argument('--modes',nargs='+',choices=['fixed','geometry','free'],default=['geometry','fixed','free']);run(p.parse_args())
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--inertia',action='store_true');p.add_argument('--steps',type=int,default=600);p.add_argument('--batch',type=int,default=6);p.add_argument('--length',type=int,default=60);p.add_argument('--copies',type=int,default=3);p.add_argument('--seeds',type=int,nargs='+',default=[11,22,33]);p.add_argument('--modes',nargs='+',choices=['fixed','geometry','free'],default=['geometry','fixed','free']);run(p.parse_args())
