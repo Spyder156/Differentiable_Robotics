@@ -58,7 +58,7 @@ class Episode:
         if policy is not None:
             policy.reset(self.task_id,seed=self.clock_seed)
         self.previous=np.zeros(7,np.float32)
-        self.actions=[];self.states=[];self.starts=[];self.scores=[];self.z=[]
+        self.actions=[];self.states=[];self.starts=[];self.scores=[];self.z=[];self.enriched=[]
         self.destinations=[];self.moves=[];self.rgb=[];self.frame_steps=[]
         self.success=False;self.done=False
         self.shadow_error=[];self.logits=[];self.thresholds=[];self.ages=[]
@@ -77,6 +77,7 @@ class Episode:
             prior=torch.as_tensor(self.previous,device=z.device,dtype=torch.float32)
             extra={} if inertia_encoder is None else {'inertia':inertia_encoder(self.obs['img'])}
             normalized,info=self.policy.step(z,state,prior,**extra)
+            self.enriched.append(as_array(self.policy.local[-1]).astype(np.float16))
         action=assets.native_action(normalized).reshape(7)
         if args.shadow_anchor:
             old,_=self.anchor_state.command()
@@ -119,7 +120,7 @@ class Episode:
             np.savez_compressed(out,rgb=np.stack(self.rgb),frame_steps=self.frame_steps,state=self.states,
                                 action=self.actions,chunk_start=starts,cut_steps=self.starts,
                                 cut_score=np.array(self.scores,dtype='float32'),cut_logit=self.logits,threshold=self.thresholds,
-                                age=self.ages,shadow_error=self.shadow_error,z=self.z,destination=self.destinations,
+                                age=self.ages,shadow_error=self.shadow_error,z=self.z,enriched=self.enriched,destination=self.destinations,
                                 move=self.moves,end_state=self.obs['state'],success=self.success)
         tmp.replace(trace)
         row=dict(self.spec,model=args.model,seed=args.seed,kind=args.kind,schedule=args.schedule,
