@@ -55,6 +55,8 @@ def report(study):
                      f'Trained-camera geometry completed {arms["geometry"]["success"]}/10 tasks and its frozen-camera control completed {arms["frozen_geometry"]["success"]}/10. '
                      f'The corresponding direct heads completed {arms["direct"]["success"]}/10 and {arms["frozen_direct"]["success"]}/10, and fixed eight completed {arms["fixed8"]["success"]}/10. '
                      'Each full 16-control block received two genuine motor queries.')
+        same=sum(all(r['same'].values()) for r in pixel['canonical_fixed8'])
+        parts.append(f'On {same}/10 starts the independent fixed-eight run reproduced the reference in every checked command, state and camera frame. All original outcomes remain in the reported totals.')
     fast=load(study.parent/'fast_surface/native_summary.json')
     if fast.get('complete'):
         a=fast['table']

@@ -55,6 +55,8 @@ def create(archive,out):
         for n in ('index.html','evidence.js','fast_camera.pdf','summary.json','native_summary.json'):shutil.copyfile(fast/n,target/n)
     pixel=study/'pixel_clock/display'
     if (pixel/'index.html').is_file():shutil.copyfile(pixel/'index.html',out/'pixel-credit.html')
+    if (study/'pixel_native/viewer.html').is_file():
+        shutil.copyfile(study/'pixel_native/viewer.html',out/'pixel-rollouts.html')
     redraw=archive/'foundation_redraw'
     redraw_files=('index.html','evidence.js','noise_audit.pdf','registration.json','results.json','crossed_results.json')
     if all((redraw/n).is_file() for n in redraw_files):
@@ -108,6 +110,12 @@ def create(archive,out):
                 ftext+='<p><a href="motor-noise/index.html">See whether the best boundary survives a new draw from the motor, on each of 200 histories →</a></p>'
             correction=expected_replacement(archive)
             if correction:ftext+='<h3>Can a less noisy training target teach better boundaries?</h3><p>'+html.escape(correction)+'</p>'
+            native_pixels=study/'pixel_native/outcomes.json'
+            if native_pixels.is_file() and (out/'pixel-rollouts.html').is_file():
+                p=json.loads(native_pixels.read_text())
+                if p.get('n')==10:
+                    a=p['arms']
+                    ftext+=f'<p>On ten long-task starts, the pixel-trained turns solved {a["geometry"]["success"]}/10, the frozen-image turn model solved {a["frozen_geometry"]["success"]}/10, and fixed eight solved {a["fixed8"]["success"]}/10. The direct gate solved {a["direct"]["success"]}/10 with a trained camera and {a["frozen_direct"]["success"]}/10 with a frozen one. <a href="pixel-rollouts.html">Replay all five controllers from each shared start →</a></p>'
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
             if fork_count:
