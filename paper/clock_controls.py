@@ -47,6 +47,8 @@ def report(study):
     if fast.get('complete'):
         a=fast['table']
         parts.append(f'With the cheaper camera update deployed online, geometry completed {a["geometry"]["success"]}/10 and the direct gate {a["free"]["success"]}/10 long-horizon tasks. The corresponding dense-camera controllers completed {a["geometry"]["dense_success"]}/10 and {a["free"]["dense_success"]}/10 on these same starts. The fixed-eight motor control completed {a["fixed8"]["success"]}/10.')
+        g=a['geometry'];f=a['free']
+        parts.append(f'The geometric camera and clock together took {sum(g["mean_ms"][:2]):.2f} ms per control, compared with {sum(g["shadow_dense_camera_clock_ms"]):.2f} ms for the dense camera replayed on the same physical history. They agreed on {100*g["shadow_clock_agreement"]:.1f}\\% of block decisions. Active time including the motor and simulation was {g["mean_ms"][-1]:.2f} ms per control for geometry, {f["mean_ms"][-1]:.2f} for direct gating and {a["fixed8"]["mean_ms"][-1]:.2f} for fixed eight.')
     regular=patterns(study/'foundation_clock')
     outcomes=patterns(study/'foundation_outcomes')
     if regular:
