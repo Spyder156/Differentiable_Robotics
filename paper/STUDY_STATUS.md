@@ -1,0 +1,24 @@
+# December 25 study handoff
+
+The five-hour experiment began at approximately 12:37 UTC and ends at 17:37 UTC on December 25, 2026 (23:07 IST). The deliverables are trained multi-token controllers, paired native evaluation, visual traces, and an internal manuscript. No external submission has been authorized.
+
+## Study directories
+
+| Experiment | Source | Data and final artifacts on the HDD under /media/raghav/HardDrive1/ActionTokenisation |
+|---|---|---|
+| Primary causal destination tokenizer and pixel continuation | encoder/multichunk, sim/multichunk, artifacts/full_chunks | multichunk |
+| Independent single-boundary physical intervention | sim/token_forks | full_chunks_dec25/token_forks_singleton |
+| Anticipated destination and duration | encoder/forecast_token | full_chunks_dec25/forecast |
+| Manuscript and physical figures | paper | full_chunks_dec25/paper |
+
+The full controller was trained on 1,183 demonstrations. The 131 source-task validation demonstrations determine the thresholds. Ten task instructions (379 demonstrations) are omitted from controller training. Evaluate complete, paired, native cohorts from the recorded protocol, separating source and omitted tasks. The complete cohorts take precedence over any partial favorable result.
+
+## Operations
+
+- The prepared 4090 is the existing shared work pod. Keep it intact. The local tracker contains receipts for the three temporary 5090 workers under full_chunks_dec25/worker, full_chunks_dec25/secondary and full_chunks_dec25/vision. Only the individually receipted workers belong to this study.
+- The main 4090 and worker B execute the primary arms in counterbalanced native-initialization partitions. Worker C runs the separately locked shadow controls, including same-device duplicates of their reference policy. Worker D runs the matched image-to-action and INERTIA tests and the anticipation study. See artifacts/full_chunks/PROTOCOL.md and the actual cohort and deployment locks on the HDD.
+- Coordinate with the running models, simulator, and evaluation workers before launching jobs. The evaluation worker owns the A/B/C/D native locks, cohort manifest handling, integration with the simulator worker, archival of primary and image-controller traces, and official summary and uncertainty calculation.
+- The root-owned single-boundary experiment is the original work pod's /dev/shm/token_forks_singleton with independent single-image processing in each branch. The earlier /dev/shm/token_forks_20261225 results used a batch shape dependent on sibling activity and are exploratory engineering diagnostics. Use the independent rerun for scientific claims.
+- The forecast training directory on the original work pod is /dev/shm/token_forecast. Native forecast evaluation runs on D with independently frozen checkpoints; use matching starts for every arm. Check completed per-arm counts before evaluating a wave. Archive all outputs through the local HDD.
+- Render the paper with python paper/render.py /media/raghav/HardDrive1/ActionTokenisation. Check the sections against the scored native JSON and inspect the PDF. Keep independent studies, earlier mug experiments, and held-out imitation errors distinct. Place measured limitations in the abstract and discussion.
+- At study end, collect final traces, logs and checked results. The per-worker deadline guards in artifacts/full_chunks/finish_worker.py archive native outputs and terminate their own receipted worker. Verify the three pods are absent via the authorized GraphQL helper and record each termination in the HDD ledger. Preserve the shared work pod, stop any study-specific work there after archival, and avoid launching new paid jobs beyond the window.
