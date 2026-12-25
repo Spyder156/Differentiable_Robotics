@@ -12,7 +12,8 @@ def inspect(data, totals, age_stats):
     actions=data['action']
     for j,t in enumerate(cuts):
         stop=cuts[j+1] if j+1<len(cuts) else len(actions)
-        if not np.array_equal(plan_slice:=plans[j,:stop-t],actions[t:stop]):
+        plan_slice = plans[j,:stop-t]
+        if not np.array_equal(plan_slice, actions[t:stop]):
             raise ValueError(f'Native control differs from stored plan prefix of length {len(plan_slice)}')
         if not j: continue
         age=int(t-cuts[j-1])
@@ -60,7 +61,8 @@ def summarize(root):
                     for age,values in bins.items()} for arm,bins in stats.items()},
                 interpretation='At genuine refreshes before the prior ten-action plan expires, compare its unexecuted next action to the new plan first action. New plan uses new visual evidence and new query-ordinal flow noise. Stratify by prior duration.')
     (root/'analysis').mkdir(exist_ok=True)
-    (root/'analysis/evidence.json').write_text(json.dumps(report,indent=2))
+    path=root/'analysis/evidence.json'
+    tmp=path.with_suffix('.part');tmp.write_text(json.dumps(report,indent=2));tmp.replace(path)
     print('Audited',common,'fully paired foundation starts')
 
 

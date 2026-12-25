@@ -13,6 +13,12 @@ from PIL import Image
 ARMS = ['fixed10','fixed8','geometry','free','gripper']
 
 
+def publish(path, content):
+    temporary = path.with_suffix(path.suffix + '.part')
+    temporary.write_text(content)
+    temporary.replace(path)
+
+
 def binom_p(w, l):
     n = w+l
     return min(1., 2 * sum(comb(n,i) for i in range(min(w,l)+1))/2**n)
@@ -88,7 +94,7 @@ def viewer(panel, root, out):
     function render(){rows.replaceChildren();const ep=episodes[+task.value];t.max=Math.max(...Object.values(ep.record).map(x=>x.steps));const time=+t.value;document.querySelector('#tick').textContent=time;
     for(const [arm,r] of Object.entries(ep.record)){let k=0;while(k+1<r.frames.length&&r.frames[k+1]<=time)k++;let d=document.createElement('article');let h=document.createElement('b');h.textContent=labels[arm];d.append(h);for(const camera of ['cam','wrist']){const img=document.createElement('img');img.src=r[camera][k];img.alt=camera+' at step '+r.frames[k];d.append(img)}let s=document.createElement('small');let last=r.cut.filter(x=>x<=time);s.textContent=(time>=r.steps?(r.success?'Goal reached':'Horizon reached'):'Executing')+' · frame '+r.frames[k]+' · '+last.length+' plan calls · last launch '+last.at(-1);d.append(s);rows.append(d)}}
     task.onchange=()=>{t.value=0;render()};t.oninput=render;if(episodes.length)render();</script></html>"""
-    (out/'viewer.html').write_text(html.replace('const episodes=DATA','const episodes='+json.dumps(examples)))
+    publish(out/'viewer.html', html.replace('const episodes=DATA','const episodes='+json.dumps(examples)))
 
 
 def main():
@@ -124,7 +130,7 @@ def main():
     metrics['geometry_minus_free'] = {key:dict(n=len(subset), **paired(subset, 'free')['geometry'])
                                       for key,subset in families.items()}
     metrics['geometry_minus_free_note'] = 'Secondary on registered arms. Positive success difference favors geometry. Exact paired test uses discordant starts; percentile intervals resample entire instruction clusters.'
-    (out/'metrics.json').write_text(json.dumps(metrics,indent=2))
+    publish(out/'metrics.json', json.dumps(metrics,indent=2))
     if paired_rows and args.viewer:viewer(paired_rows,root,out)
     print('Validation',sum(r['success'] for r in val),'/',len(val),'paired',len(paired_rows),
           {arm:int(m['successes']) for arm,m in metrics['overall'].items()})
