@@ -54,6 +54,18 @@ On a separate full-demonstration replay of the 379 omitted-task demonstrations, 
             body+='\n\n'+desc+'.'
     else:
         body+='\n\nThe native scoreboard has not yet reached a complete paired cohort at this revision.'
+    placebo=root/'ablations/profile_placebo/summary.json'
+    if placebo.exists():
+        doc=load(placebo)
+        body+=r"""\paragraph{Does the current observation change the placement of useful cuts?} We retain each controller's weights and the exact four-launch quota, then replace its segment lengths with complete duration patterns drawn from validation demonstrations. This preserves possible chunk durations and the budget while removing the current episode's choice of timing. The comparison uses identical observed expert histories. Lower normalized command error is better."""
+        names={'models_credit':'Anchor, full credit','models_blocked':'Anchor, stop boundary credit',
+               'inertia_models_credit':'INERTIA, full credit','inertia_models_blocked':'INERTIA, stop boundary credit'}
+        vals=[]
+        for k,title in names.items():
+            d=doc[k]['stats']
+            vals.append([title]+[f"{d[n]['action_mae']:.5f}" for n in ('own','donor_mean','gripper_analytic','fixed10')])
+        body+='\n'+table(['Encoder and learning rule','Own timing','Transplant','Gripper','Ten'],vals)
+        body+='\nOn the plain anchor the fully credited model gained 0.0029 in normalized command error from adapting its timing. Suppressing direct gradients from the boundary objectives improved its overall command prediction by a larger margin and retained almost all of the gain with fixed timing. Adding INERTIA reversed the ordering between the training objectives. These exploratory diagnostics separate how a controller learns its token content from where its deployment clock places each boundary.'
     for study_name,title in [('shadow/placement_three_seeds','Within-checkpoint schedule and content interventions'),
                               ('fusion','Frozen INERTIA fusion and input masking'),('pixel','End-to-end visual adaptation')]:
         path=analysis/study_name/'outcomes.json'
