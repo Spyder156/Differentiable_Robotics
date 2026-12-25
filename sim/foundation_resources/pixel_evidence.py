@@ -1,5 +1,6 @@
 """Audit the motor, images, action budget and paired outcomes of the native pixel panel."""
 import argparse
+from itertools import combinations
 import json
 from math import comb
 from pathlib import Path
@@ -58,21 +59,24 @@ def main():
             fields=['steps','success','sim_digest','camera_digest','cuts','plans','action','q','rgb','wrist','frame_times']
             same={k:np.array_equal(fixed[k],final[k]) for k in fields}
         canonical.append(dict(case=name,same=same))
-        for m,r in allm.items():
-            n=min(len(r['action']),len(fixed['action']))
-            ra,rb=set(r['cuts']),set(fixed['cuts'])
+        for first,second in combinations(spec['modes'],2):
+            r,other=allm[first],allm[second]
+            n=min(len(r['action']),len(other['action']))
+            ra,rb=set(r['cuts']),set(other['cuts'])
             fork=next((t for t in range(n) if (t in ra)!=(t in rb)),n)
             obs_end=min(fork+1,n);qa=len([t for t in rb if t<fork])
-            fr=np.intersect1d(r['frame_times'][r['frame_times']<=fork],fixed['frame_times'][fixed['frame_times']<=fork])
-            i=np.searchsorted(r['frame_times'],fr);j=np.searchsorted(fixed['frame_times'],fr)
-            same=dict(sim=np.array_equal(r['sim_digest'],fixed['sim_digest']),
-                      cameras_at_reset=np.array_equal(r['camera_digest'],fixed['camera_digest']),
-                      plans=np.array_equal(r['plans'][:qa],fixed['plans'][:qa]),
-                      commands=np.array_equal(r['action'][:fork],fixed['action'][:fork]),
-                      measured_state=np.array_equal(r['q'][:obs_end],fixed['q'][:obs_end]),
-                      rgb=np.array_equal(r['rgb'][i],fixed['rgb'][j]),
-                      wrist=np.array_equal(r['wrist'][i],fixed['wrist'][j]))
-            prefixes.append(dict(case=name,mode=m,fork=fork,plans=qa,sampled_frames=len(fr),same=same))
+            fr=np.intersect1d(r['frame_times'][r['frame_times']<=fork],other['frame_times'][other['frame_times']<=fork])
+            i=np.searchsorted(r['frame_times'],fr);j=np.searchsorted(other['frame_times'],fr)
+            same=dict(sim=np.array_equal(r['sim_digest'],other['sim_digest']),
+                      cameras_at_reset=np.array_equal(r['camera_digest'],other['camera_digest']),
+                      plans=np.array_equal(r['plans'][:qa],other['plans'][:qa]),
+                      commands=np.array_equal(r['action'][:fork],other['action'][:fork]),
+                      measured_state=np.array_equal(r['q'][:obs_end],other['q'][:obs_end]),
+                      rgb=np.array_equal(r['rgb'][i],other['rgb'][j]),
+                      wrist=np.array_equal(r['wrist'][i],other['wrist'][j]),
+                      terminal_if_same_schedule=bool(fork<n or (int(r['steps'])==int(other['steps']) and
+                                                        bool(r['success'])==bool(other['success']))))
+            prefixes.append(dict(case=name,mode=first,other=second,fork=fork,plans=qa,sampled_frames=len(fr),same=same))
         rows.append(record);cases.append(dict(case=c,outcomes=record))
     if not rows:return
     a,d=metrics(rows);report=dict(n=len(rows),arms=a,contrasts=d,cases=cases,
