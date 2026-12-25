@@ -154,7 +154,7 @@ def bundle(archive,out):
         f=archive/'foundation_redraw'/name
         if f.exists():members['evidence/foundation_redraw/'+name]=f
     for name in ('static_cadence/protocol.json','static_cadence/reference.json','static_cadence/results.json',
-                 'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json'):
+                 'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json','contact_forks/prefix_audit.json'):
         if (study/name).exists():members['evidence/'+name]=study/name
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[

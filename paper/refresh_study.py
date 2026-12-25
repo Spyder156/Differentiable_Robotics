@@ -76,6 +76,9 @@ def refresh(archive):
         head=study/heads/'heads/test.json';out=study/heads/'placement.json'
         if head.is_file() and (not out.exists() or out.stat().st_mtime<head.stat().st_mtime):
             command('encoder/foundation_clock/placement.py',study/data,head,out)
+    contact_audit=study/'contact_forks/prefix_audit.json'
+    if not contact_audit.exists() and (study/'contact_forks/heads/paired.json').exists():
+        command('sim/contact_forks/prefix_audit.py',study)
     command('paper/render.py',archive)
 
 
