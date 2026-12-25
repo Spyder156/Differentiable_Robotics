@@ -71,7 +71,10 @@ def train():
     normalized=(tr['c']-tr['c'].amin(1,keepdim=True))/scale
     hashes={}
     for mode,router in routes.items():
-        for head,_ in router:head.requires_grad_(False)
+        for head,_ in router:
+            head.requires_grad_(False)
+            # This single-layer GRU has zero dropout. cuDNN requires training mode to retain input gradients.
+            head.rnn.train()
         reference=truth(router,tr)
         for seed in SEEDS:
             for credit in ('blocked','credited'):
