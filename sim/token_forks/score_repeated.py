@@ -26,7 +26,7 @@ def run(root):
                     raise ValueError('Unequal planning budget in '+path.name)
             records.setdefault(key, {})[mode] = dict(success=int(z['success']),steps=steps,
                     calls=len(cuts), blocks=int(((cuts>0)&(cuts%20==0)).sum()),
-                    early=int(((cuts>0)&(cuts%20==0)&(lengths==5)).sum()), start=str(z['start_digest']))
+                    early=int(((cuts>0)&(cuts%20==0)&(lengths==5)).sum()), start=(str(z['start_digest']),str(z['sim_digest'])))
     completed = []
     for start in sorted({row[2] for row in spec['cases']}):
         cases = [tuple(row) for row in spec['cases'] if row[2] == start]

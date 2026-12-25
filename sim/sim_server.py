@@ -83,7 +83,13 @@ while True:
         name = SUITES[m["suite"]]
         if name not in suite_obj: suite_obj[name] = bench[name]()
         ts = suite_obj[name]; task = ts.get_task(m["task_id"]); key = (name, m["task_id"])
-        if cur != key:
+        if m.get("fresh", False):
+            # Some LIBERO XML material choices persist for the life of the scene.
+            # Reconstruct explicitly for independent policy arms in a paired study.
+            import random
+            random.seed(0)
+            np.random.seed(0)
+        if cur != key or m.get("fresh", False):
             if env is not None: env.close()
             env = OffScreenRenderEnv(bddl_file_name=os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file), camera_heights=RES, camera_widths=RES); cur = key
         env.seed(0); env.reset(); init = ts.get_task_init_states(m["task_id"]); obs = env.set_init_state(init[m["init_id"] % len(init)])

@@ -18,7 +18,7 @@ def run(root):
             if name not in NAMES or not (len(z['action'])==len(z['q'])==steps):raise ValueError(path)
             assert all(np.count_nonzero((cuts>=20*i)&(cuts<20*i+20))==2 for i in range(steps//20))
             assert name not in bank.setdefault(key,{})
-            bank[key][name]=(bool(z['success']),len(cuts),steps,str(z['start_hash']))
+            bank[key][name]=(bool(z['success']),len(cuts),steps,(str(z['start_hash']),str(z['sim_digest'])))
     result=[]
     for seed,init in sorted({k[:2] for k in bank}):
         keys=[(seed,init,s,t) for s in ('spatial','object','goal','10') for t in (0,2,4,6,8)]

@@ -21,6 +21,8 @@ class Sim:
         size = struct.unpack("!I", header)[0]
         return pickle.loads(self._read_exact(size))
     def reset(self, suite, task_id, init_id): self._send(dict(cmd="reset", suite=suite, task_id=task_id, init_id=init_id)); return self._recv()
+    def fresh_reset(self, suite, task_id, init_id):
+        self._send(dict(cmd="reset", fresh=True, suite=suite, task_id=task_id, init_id=init_id)); return self._recv()
     def step(self, action): self._send(dict(cmd="step", action=np.asarray(action, np.float64).tolist())); return self._recv()   # plain list: the server runs numpy 1.22 and cannot unpickle numpy-2 arrays
     def fingerprint(self):
         self._send(dict(cmd="fingerprint")); return self._recv()

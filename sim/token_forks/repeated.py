@@ -75,7 +75,7 @@ def evaluate(root, trained, ports, server):
     (root / 'logs').mkdir(exist_ok=True)
     source = Path(__file__).parent
     spec = dict(methods=MODES, cases=list(cases()), router_lock=sha(trained / 'lock.json'),
-                assets={name:sha(source/name) for name in ('compare.py','repeated.py','native_anchor.py')},
+                assets={name:sha(source/name) for name in ('compare.py','repeated.py','native_anchor.py','sim_client.py','sim_server.py')},
                 task_inputs='Causal latent scene, measured robot and gripper state, prior motor action',
                 schedule='Fixed ten until control 20, then 5+15 or 15+5 within each 20-control block')
     lock = root / 'lock.json'
@@ -83,6 +83,7 @@ def evaluate(root, trained, ports, server):
     if lock.exists() and lock.read_text() != encoded:
         raise ValueError('Repeated-deployment lock differs')
     lock.write_text(encoded)
+    if len(ports)!=len(MODES):raise ValueError('Each router requires a dedicated simulator')
     sims = []
     try:
         for port in ports:
@@ -91,9 +92,12 @@ def evaluate(root, trained, ports, server):
             for suite, tid, start, group in cases():
                 prefix = f'{suite}_{tid:02d}_{start:02d}'
                 need = [mode for mode in MODES if not (out / (prefix+'_'+mode+'.npz')).exists()]
+                if need and len(need)!=len(sims):need=list(MODES)
                 for lower in range(0, len(need), len(sims)):
                     modes = need[lower:lower+len(sims)]
-                    obs = list(pool.map(lambda sim:sim.reset(suite, tid, start), sims[:len(modes)]))
+                    obs = list(pool.map(lambda sim:sim.fresh_reset(suite, tid, start), sims[:len(modes)]))
+                    digests=list(pool.map(lambda sim:sim.fingerprint(),sims))
+                    if len(set(digests))!=1:raise ValueError(f'Native start mismatch BEFORE {prefix}: {digests}')
                     actors = [assets.state(assets.task_id(r['task'])) for r in obs]
                     traces = [dict(history=[], shots=[r['img'][::2,::2].copy()], q=[], action=[], cuts=[],
                                    durations=[], previous=np.zeros(7, np.float32), first=10,
@@ -132,7 +136,7 @@ def evaluate(root, trained, ports, server):
                             save(out/(prefix+'_'+modes[j]+'.npz'),dict(
                                 suite=suite,task=tid,init=start,group=group,mode=modes[j],instruction=obs[j]['task'],
                                 success=bool(response['success']),steps=t+1,cuts=h['cuts'],durations=h['durations'],
-                                actions=np.stack(h['action']),q=np.stack(h['q']),start_digest=h['digest'],
+                                actions=np.stack(h['action']),q=np.stack(h['q']),start_digest=h['digest'],sim_digest=digests[j],
                                 rgb=np.stack(h['shots']+[response['img'][::2,::2].copy()])))
                         alive = pending
                         if not alive:
@@ -149,6 +153,6 @@ if __name__=='__main__':
     parser.add_argument('trained',type=Path)
     parser.add_argument('--server',type=Path,required=True)
     parser.add_argument('--port',type=int,default=17400)
-    parser.add_argument('--engines',type=int,default=4)
+    parser.add_argument('--engines',type=int,default=6)
     args=parser.parse_args()
     evaluate(args.root,args.trained,range(args.port,args.port+args.engines),args.server)

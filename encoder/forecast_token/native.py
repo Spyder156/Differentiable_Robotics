@@ -45,16 +45,17 @@ def evaluate(root,devices,port):
     active_seed=None
     lock=root/'native_lock.json'
     spec=dict(configs=CONFIGS,trials=selection,enc_sha256=hashlib.sha256((root/'code/native_anchor.py').read_bytes()).hexdigest(),
-              sources={s:hashlib.sha256((root/'code'/s).read_bytes()).hexdigest() for s in ('model.py','native.py','forecast_fit.py')},
+              sources={s:hashlib.sha256((root/'code'/s).read_bytes()).hexdigest() for s in ('model.py','native.py','forecast_fit.py','sim_server.py','sim_client.py')},
               weights={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(models.glob('*.pt'))})
     if len(spec['weights'])!=9:raise ValueError('All nine models must be frozen before native evaluation')
     if lock.exists():
         if lock.read_text()!=json.dumps(spec,sort_keys=True):raise RuntimeError('Locked forecast benchmark changed')
     else:lock.write_text(json.dumps(spec,sort_keys=True))
+    if devices!=len(CONFIGS):raise ValueError('Each forecast arm requires a dedicated simulation engine')
     sims=[]
     try:
         for i in range(devices):
-            sims.append(Sim(port=port+i,server='/workspace/sim/sim_server.py',log=str(root/f'logs/engine{port+i}.log')))
+            sims.append(Sim(port=port+i,server=str(root/'code/sim_server.py'),log=str(root/f'logs/engine{port+i}.log')))
         with ThreadPoolExecutor(max_workers=devices) as pool:
             for seed,suite,tid,init in selection:
                 if seed!=active_seed:
@@ -62,9 +63,12 @@ def evaluate(root,devices,port):
                     active_seed=seed
                 uid=f'{seed}_{suite}_{tid}_{init}'
                 remaining=[k for k in CONFIGS if not (out/(uid+'_'+k+'.npz')).exists()]
+                if remaining and len(remaining)!=devices:remaining=list(CONFIGS)
                 for off in range(0,len(remaining),devices):
                     names=remaining[off:off+devices]
-                    obs=list(pool.map(lambda s:s.reset(suite,tid,init),sims[:len(names)]))
+                    obs=list(pool.map(lambda s:s.fresh_reset(suite,tid,init),sims[:len(names)]))
+                    digests=list(pool.map(lambda s:s.fingerprint(),sims))
+                    if len(set(digests))!=1:raise ValueError(f'Native start mismatch BEFORE {uid}: {digests}')
                     actors=[];policies=[];histories=[]
                     for name,r in zip(names,obs):
                         actors.append(assets.state(assets.task_id(r['task'])))
@@ -100,7 +104,7 @@ def evaluate(root,devices,port):
                                     raise ValueError('Planning quota violated')
                             save(out/(uid+'_'+names[j]+'.npz'),seed=seed,suite=suite,task=tid,init=init,name=names[j],
                                  success=bool(r['success']),steps=steps,cuts=cuts,q=np.stack(h['q']),action=np.stack(h['commands']),
-                                 rgb=np.stack(h['images']+[r['img'][::2,::2].copy()]),start_hash=h['initial'])
+                                 rgb=np.stack(h['images']+[r['img'][::2,::2].copy()]),start_hash=h['initial'],sim_digest=digests[j])
                         active=pending
                         if not active:break
                     print(uid,names,flush=True)
@@ -109,5 +113,5 @@ def evaluate(root,devices,port):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--port',type=int,default=17340);p.add_argument('--engines',type=int,default=4)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--port',type=int,default=17340);p.add_argument('--engines',type=int,default=5)
     a=p.parse_args();evaluate(a.root,a.engines,a.port)
