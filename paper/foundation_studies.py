@@ -1,5 +1,6 @@
 """Summarize prospective geometry studies on the released motor from complete paired waves."""
 import json
+from clock_controls import report as clock_controls
 
 
 def read(path):
@@ -102,7 +103,7 @@ def paper_section(study, table):
         channels=read(study/'pixel_clock/results/channels.json')
         if channels:
             swaps=channels['channels']['geometry'];rank=channels['rank']['geometry']
-            pieces.append(f'Donating finger positions and the previous gripper command together changed {swaps["gripper"]["changed"]}/{n} geometric cuts. Donating measured fingers alone changed {swaps["proprio_gripper"]["changed"]}, and donating only the preceding gripper command changed {swaps["command_gripper"]["changed"]}. The first three principal components carried {100*rank["camera"]["within_window"]["top3"]:.1f}\% of within-window camera feature variance and {100*rank["mixed"]["within_window"]["top3"]:.1f}\% of within-window mixed-state variance. These component fractions measure local variance concentration.')
+            pieces.append(rf'Donating finger positions and the previous gripper command together changed {swaps["gripper"]["changed"]}/{n} geometric cuts. Donating measured fingers alone changed {swaps["proprio_gripper"]["changed"]}, and donating only the preceding gripper command changed {swaps["command_gripper"]["changed"]}. The first three principal components carried {100*rank["camera"]["within_window"]["top3"]:.1f}\% of within-window camera feature variance and {100*rank["mixed"]["within_window"]["top3"]:.1f}\% of within-window mixed-state variance. These component fractions measure local variance concentration.')
     scale=read(study/'foundation_scale/heads/test.json')
     if scale:
         pieces.append(r'\paragraph{Scaling downstream credit.} '
@@ -135,6 +136,9 @@ def paper_section(study, table):
             a=v['totals'];n=v['paired_starts'];same=v['same_fixed_success']
             lo,hi=v['sensitivity']['geometry']
             pieces.append(f'On {n} {cohort} starts the two independent fixed-eight replays matched completely on {v["exact_controls"]}, with identical success flags on {same}. This cohort missed the registered exact-repeat criterion for the cross-size inferential test. As descriptive counts, the small and large geometric heads solved {a["small_geometry"][0]} and {a["large_geometry"][0]}, the direct heads {a["small_free"][0]} and {a["large_free"][0]}, and the two fixed references {a["small_fixed8"][0]} and {a["large_fixed8"][0]}. Allowing either success difference on every flagged start gives a geometric scale effect bounded between {100*lo:+.1f} and {100*hi:+.1f} percentage points on this panel.')
+    controls=clock_controls(study)
+    if controls:
+        pieces.append(r'\paragraph{What the deployed timing rule actually did.} '+' '.join(controls))
     return '\n\n'.join(pieces)
 
 

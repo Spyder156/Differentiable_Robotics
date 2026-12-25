@@ -140,7 +140,7 @@ def bundle(archive,out):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
-    for p in (source/'build_figures.py',source/'architecture.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
+    for p in (source/'build_figures.py',source/'architecture.py',source/'clock_controls.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
     for folder in ('motor-studies','paired-cameras','fast-camera'):
         for p in (out/folder).glob('*'):
@@ -150,6 +150,12 @@ def bundle(archive,out):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for rel in ('inertia_multiview/plan.json','inertia_multiview/freeze.json','inertia_multiview/probe_freeze.json','geometry_distill/freeze.json','geometry_distill/results/summary.json','geometry_distill/decision_distillation.pdf'):
         if (archive/rel).is_file():members['evidence/'+rel]=archive/rel
+    for name in ('registration.json','crossed_registration.json','results.json','crossed_results.json'):
+        f=archive/'foundation_redraw'/name
+        if f.exists():members['evidence/foundation_redraw/'+name]=f
+    for name in ('static_cadence/protocol.json','static_cadence/reference.json','static_cadence/results.json',
+                 'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json'):
+        if (study/name).exists():members['evidence/'+name]=study/name
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[
             grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',

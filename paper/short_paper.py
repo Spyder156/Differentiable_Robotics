@@ -1,6 +1,7 @@
 """Render the focused paper and its paired visual result from the frozen evidence."""
 import json
 from pathlib import Path
+from clock_controls import patterns
 import subprocess
 import textwrap
 
@@ -75,6 +76,13 @@ def create(archive,out):
             f'Moving the query changed success on {g["early_only"]+g["late_only"]}/{g["n"]} held-out source-suite starts and '
             f'{long["early_only"]+long["late_only"]}/{long["n"]} long-horizon starts. The geometry and scalar heads trained on graded return each '
             f'completed {long["arms"]["geometry_utility"]["success"]}/{long["n"]} in the long-horizon branch lookup.' if long['arms']['geometry_utility']['success']==long['arms']['free_utility']['success'] else '')
+    clocks=patterns(study/'foundation_outcomes')
+    if clocks and clocks['identical']==clocks['n']:
+        terminal+=f' On {clocks["n"]} subsequent full native rollouts, both outcome-trained heads chose exactly the same schedules; following the first block each always waited until ten. A perfect score on this particular panel can therefore be attained with a constant asymmetric clock.'
+    cad=read(study/'static_cadence/results.json')
+    if cad and cad['n']==72:
+        x=cad['arms']
+        detailed+=f' On the first starting state of every instruction, constant nine then seven and ten then six completed {x["first9"]["success"]}/72 and {x["first10"]["success"]}/72, respectively. Learned turns completed {x["geometry"]["success"]}/72 on those same starts.'
     pixel=read(study/'pixel_clock/results/deployment.json')
     rgb=''
     if pixel:
