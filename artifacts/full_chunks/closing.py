@@ -22,7 +22,10 @@ def summarize(root):
                 tag=('shadow_' if shadow else '')+condition('geometry',seed,*METHODS[method])
                 for r in rows:
                     stem=f"{r['suite']}_t{r['task']:02d}_i{r['init']:02d}";d=root/'native/test'/tag
-                    if (d/'rows'/(stem+'.json')).is_file() and (d/'traces'/(stem+'.npz')).is_file():values.add(unit(r))
+                    record=d/'rows'/(stem+'.json')
+                    if record.is_file():
+                        meta=json.loads(record.read_text())
+                        if (root/meta['trace_path']).is_file():values.add(unit(r))
     per_seed={s:set.intersection(*v.values()) for s,v in available.items()}
     complete=[label for label in ('control_pilot','whole_control_s11','whole_control_s11_s22','whole_control_panel')
               if (analysis/label/'outcomes.json').is_file()]
