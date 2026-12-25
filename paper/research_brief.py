@@ -168,6 +168,8 @@ def bundle(archive,out):
         if (study/name).exists():members['evidence/'+name]=study/name
     pilot=base/'foundation/analysis/common_prefix_audit.json'
     if pilot.is_file():members['evidence/multichunk/foundation/analysis/common_prefix_audit.json']=pilot
+    donor=base/'foundation/donor_clock/prefix_audit.json'
+    if donor.is_file():members['evidence/multichunk/foundation/donor_clock/prefix_audit.json']=donor
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[
             grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',

@@ -239,8 +239,12 @@ def foundation(archive):
     if donor.is_file():
         d=load(donor)
         if d.get('n')==32:
-            a=d['totals'];c=d['contrasts']['geometry_minus_donor']['all']
-            body+=f" Donating the entire geometric schedule from the other initial state of the same instruction solved {a['donor']['success']}/32. The live geometric clock solved {a['geometry']['success']}/32 at the same four-query quota. The first motor proposal and the applied prefix before schedule divergence were independently verified on every paired start."
+            a=d['totals']
+            body+=f" Donating the geometric schedule from the other initial state of the same instruction solved {a['donor']['success']}/32. The live geometric clock solved {a['geometry']['success']}/32 at the same four-query quota."
+            audit=folder/'donor_clock/prefix_audit.json'
+            if audit.exists():
+                v=load(audit);n=v['units']['physical_starts_checked'];f=len(v['failures'])
+                body+=f" Of {n} paired donor comparisons against live geometry or fixed eight, {n-f} matched exactly in reset signatures, sampled cameras, applied controls, measured states, noise and plans through the shared prefix."
     return body
 
 def conclusion(archive):
