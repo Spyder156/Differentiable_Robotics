@@ -40,7 +40,8 @@ def summarize(values, tasks, seeds, starts, rng):
     for j in range(len(seeds)):
         v=values[resample_seeds[:,j,None,None],resample_tasks[:,:,None],sample]
         variable+=v.mean(axis=(1,2))/len(seeds)
-    return dict(estimate=float(values.mean()),named_tasks_fixed_weights_95=interval(fixed) if count>1 else None,
+    return dict(estimate=float(values.mean()),constant_observed_outcome=bool(values.min()==values.max()),
+                named_tasks_fixed_weights_95=interval(fixed) if count>1 else None,
                 task_and_seed_95=interval(variable) if len(tasks)>1 and len(seeds)>1 else None,
                 per_seed={str(s):float(values[i].mean()) for i,s in enumerate(seeds)})
 
