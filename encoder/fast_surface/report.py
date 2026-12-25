@@ -77,6 +77,16 @@ def native(root):
                            dense_steps=sum(r['reference_steps'] for r in bins),paired_wins=win,paired_losses=loss,byte_identical_initial_plans=sum(r['parity']['first_plan_byte_identical'] for r in bins),
                            exact_trajectories=sum(r['parity']['entire_trajectory_same'] for r in bins),mean_ms=timing.mean(0).tolist(),tick_p95_ms=np.percentile(timing,95,axis=0).tolist(),
                            shadow_dense_camera_clock_ms=np.concatenate(shadows).mean(0).tolist() if shadows else None,shadow_clock_agreement=float(np.mean(flags)) if flags else None)
+        delta=np.array([int(r['success'])-int(r['reference_success']) for r in bins],dtype=float)
+        bootstrap=np.random.default_rng(64391).choice(delta,(10000,len(delta))).mean(1)
+        summary[mode].update(success_delta=float(delta.mean()),paired_ten_task95=np.percentile(bootstrap,[2.5,97.5]).tolist(),
+                             calls_per_100_commands=100*sum(r['calls'] for r in bins)/sum(r['steps'] for r in bins))
+        if shadows:
+            dense_shadow=np.concatenate(shadows).sum(1)
+            summary[mode].update(shadow_dense_clock_including_camera_ms=float(dense_shadow.mean()),
+                                 candidate_clock_including_camera_ms=float(timing[:,:2].sum(1).mean()),
+                                 mean_shadow_state_raw_mae=float(np.average([r['parity']['shadow_dense_state_mae'] for r in bins],weights=[r['steps'] for r in bins])),
+                                 matched_trajectory_dense_total_time_estimate_ms=float(np.mean(timing[:,4]-timing[:,:2].sum(1)+dense_shadow)))
     for mode in ('geometry','free'):
         key=f't00_i14_{mode}'
         with np.load(source/'native'/f'{key}.npz') as f,np.load(source/'reference'/f'{key}.npz') as ref:
