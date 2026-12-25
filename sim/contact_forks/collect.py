@@ -141,6 +141,10 @@ def run(root,official,stage,socket):
         for j in range(2):
             sims.append(Sim(port=17910+j,server=str(official/'code/sim_server.py'),log=str(root/'logs'/f'engine{j}.log')))
         with Client(socket,family='AF_UNIX') as conn, ThreadPoolExecutor(max_workers=2) as pool:
+            audit=root/'query_audit'
+            if stage=='source' and (audit/'inputs.json').exists() and not (audit/'model_replay.json').exists():
+                from query_replay import replay
+                replay(audit,conn)
             for row in spec['pairs']:
                 dest=out/(row['key']+'.npz')
                 if row['split'] not in take or dest.exists():continue
