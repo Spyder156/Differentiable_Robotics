@@ -6,7 +6,6 @@ import time
 from types import SimpleNamespace
 
 from analyze import analyze,read,unit
-from cohorts import TEST
 from mirror import main as mirror
 from supervise import PRIMARY,SEEDS,condition
 
@@ -33,15 +32,17 @@ def publish(root):
     controls={'adaptive':('geometry','quota40','normal'),'fixed':('geometry','fixed10','normal'),
               'exogenous':('geometry','phase_random','normal'),'natural':('geometry','native','normal'),
               'zero':('geometry','fixed10','zero'),'previous':('geometry','fixed10','previous')}
-    for wave in ('wave1','pilot','test'):
-        manifest=root/'protocol'/(wave+'.jsonl')
+    for wave in ('wave1','pilot','test','shadow'):
+        manifest=root/'protocol'/('shadow/all.jsonl' if wave=='shadow' else wave+'.jsonl')
         units={unit(r) for r in read(manifest)};packs={}
         for group,modes,comps in [('primary',methods,{'geometry_minus_fixed':['geometry','fixed'],'geometry_minus_free':['geometry','free']}),
                                   ('placement',controls,{'quota_minus_same_weight_fixed':['adaptive','fixed'],
                                     'natural_minus_exogenous':['natural','exogenous'],'fixed_normal_minus_zero':['fixed','zero'],
                                     'fixed_normal_minus_previous':['fixed','previous']})]:
+            if (wave=='shadow')!=(group=='placement'):continue
             for seed_group,seeds in [('s11',(11,)),('three_seeds',SEEDS)]:
                 arms=arm_names(modes,seeds);name=group+'_'+seed_group
+                if group=='placement':arms={label:{s:'shadow_'+n for s,n in ds.items()} for label,ds in arms.items()}
                 coverage={ident:len(boundaries(root,ident,units)) for bank in arms.values() for ident in bank.values()}
                 packs[name]=dict(required_per_arm=len(units),achieved=coverage)
                 if min(coverage.values())!=len(units):continue
@@ -51,11 +52,11 @@ def publish(root):
                     write(plan,dict(arms=arms,comparisons=comps))
                     analyze(SimpleNamespace(root=root,manifest=manifest,plan=plan,out=summary,verify_traces=True))
                 if seed_group=='three_seeds':
-                    compare=('geometry_s11_native','fixed_s11_native') if group=='primary' else ('geometry_s11_quota40','geometry_s11_fixed10')
+                    compare=('geometry_s11_native','fixed_s11_native') if group=='primary' else ('shadow_geometry_s11_quota40','shadow_geometry_s11_fixed10')
                     if not (output/'native-rollouts.html').exists():
                         visualize(SimpleNamespace(root=root,manifest=manifest,out=output,first=compare[0],second=compare[1]))
                 ready.append(str(summary.relative_to(root)))
-                if seed_group=='three_seeds' and wave=='test':finished.add(group)
+                if seed_group=='three_seeds' and wave in ('test','shadow'):finished.add(group)
         status[wave]=packs
     write(root/'analysis/status.json',dict(coverage=status,completed_comparisons=ready))
     return len(finished)==2
@@ -63,7 +64,7 @@ def publish(root):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--primary',required=True);p.add_argument('--worker',required=True)
-    p.add_argument('--key',type=Path,required=True);p.add_argument('--archive',type=Path,required=True)
+    p.add_argument('--shadow');p.add_argument('--key',type=Path,required=True);p.add_argument('--archive',type=Path,required=True)
     p.add_argument('--every',type=int,default=180);p.add_argument('--once',action='store_true');a=p.parse_args();a.include_native=True
     while True:
         try:

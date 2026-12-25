@@ -18,23 +18,27 @@ def address(node):
 
 
 def copy(source,destination,node,key,extra=()):
-    subprocess.run(['rsync','-aq','--safe-links','--delay-updates','--timeout=75',*extra,'-e',transport(node,key),source,destination],check=True)
+    subprocess.run(['rsync','-rtq','--safe-links','--delay-updates','--timeout=75',*extra,'-e',transport(node,key),source,destination],check=True)
 
 
 def main(a):
     a.archive.mkdir(parents=True,exist_ok=True)
-    first=address(a.primary);second=address(a.worker)
+    first=address(a.primary)
+    workers=[a.worker]+([a.shadow] if getattr(a,'shadow',None) else [])
     # Fitted models, cohort hashes and evaluation scripts are authorized project data.
     # No broader home directory, account configuration or authentication file is archived.
     for d in ('models','protocol','evaluation_code'):
         target=a.archive/d;target.mkdir(exist_ok=True)
         copy(f'{first}:{REMOTE}/{d}/',str(target)+'/',a.primary,a.key,('--exclude=__pycache__','--exclude=*.part'))
-        copy(str(target)+'/',f'{second}:{REMOTE}/{d}/',a.worker,a.key,('--exclude=__pycache__','--exclude=*.part'))
+        for worker in workers:
+            copy(str(target)+'/',f'{address(worker)}:{REMOTE}/{d}/',worker,a.key,('--exclude=__pycache__','--exclude=*.part'))
     cache=a.archive/'cache';cache.mkdir(exist_ok=True)
     copy(f'{first}:{REMOTE}/cache/manifest.json',str(cache)+'/',a.primary,a.key)
-    copy(str(cache/'manifest.json'),f'{second}:{REMOTE}/cache/',a.worker,a.key)
+    for worker in workers:
+        copy(str(cache/'manifest.json'),f'{address(worker)}:{REMOTE}/cache/',worker,a.key)
     if a.include_native:
-        for letter,node,host in [('a',a.primary,first),('b',a.worker,second)]:
+        for letter,node in zip(('a','b','c'),[a.primary,*workers]):
+            host=address(node)
             local=a.archive/'devices'/letter;local.mkdir(parents=True,exist_ok=True)
             copy(f'{host}:{REMOTE}/native/',str(local)+'/',node,a.key,('--exclude=*.tmp','--exclude=*.mutex','--exclude=*.part'))
             if (local/'test').is_dir():
@@ -45,4 +49,4 @@ def main(a):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--primary',required=True,help='SSH user@host:port')
     p.add_argument('--worker',required=True,help='SSH user@host:port');p.add_argument('--key',type=Path,required=True)
-    p.add_argument('--archive',type=Path,required=True);p.add_argument('--include-native',action='store_true');main(p.parse_args())
+    p.add_argument('--archive',type=Path,required=True);p.add_argument('--include-native',action='store_true');p.add_argument('--shadow');main(p.parse_args())
