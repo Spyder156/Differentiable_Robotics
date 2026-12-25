@@ -9,6 +9,7 @@ import zipfile
 from transfer_evidence import export as export_transfer
 from fork_viewer import build_foundation
 from foundation_studies import brief_rows, content_control
+from clock_controls import expected_replacement
 from strong_replays import build as motor_replays
 
 
@@ -105,6 +106,8 @@ def create(archive,out):
                 ftext+=f'<p><a href="transfer.html">Explore all 72 new instructions and replay any of the {transfer_count} paired starts →</a></p>'
             if (out/'motor-noise/index.html').is_file():
                 ftext+='<p><a href="motor-noise/index.html">See whether the best boundary survives a new draw from the motor, on each of 200 histories →</a></p>'
+            correction=expected_replacement(archive)
+            if correction:ftext+='<h3>Can a less noisy training target teach better boundaries?</h3><p>'+html.escape(correction)+'</p>'
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
             if fork_count:
@@ -168,6 +171,9 @@ def bundle(archive,out):
     for name in ('registration.json','crossed_registration.json','results.json','crossed_results.json'):
         f=archive/'foundation_redraw'/name
         if f.exists():members['evidence/foundation_redraw/'+name]=f
+    for name in ('registration.json','heads/lock.json','results.json'):
+        f=archive/'expected_replacement'/name
+        if f.exists():members['evidence/expected_replacement/'+name]=f
     for name in ('static_cadence/protocol.json','static_cadence/reference.json','static_cadence/results.json',
                  'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json','contact_forks/prefix_audit.json','contact_forks/logs/wrist-stops.tsv'):
         if (study/name).exists():members['evidence/'+name]=study/name

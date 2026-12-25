@@ -1,7 +1,7 @@
 """Render the focused paper and its paired visual result from the frozen evidence."""
 import json
 from pathlib import Path
-from clock_controls import patterns
+from clock_controls import patterns, expected_replacement
 from foundation_studies import content_control
 import subprocess
 import textwrap
@@ -124,7 +124,9 @@ def create(archive,out):
         if crossed:
             component=crossed['initial_share_of_preference_noise']['estimate']
             stochastic+=(f'Crossing the first and replacement plans attributed {100*(1-component):.1f}\\% of the variance in relative cut preferences to the replacement draw. '
-                         'At deployment that plan has yet to be sampled when the robot decides to replan. Averaging over replacement draws during training is a concrete way to target its expected value.')
+                         'At deployment that plan has yet to be sampled when the robot decides to replan.')
+    correction=expected_replacement(archive)
+    if correction:stochastic+='\n\n'+correction
     text=Path(__file__).with_name('short_paper.tex').read_text()
     for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted,BORROWED=borrowed,CONTENT=content_control(archive),NOISE=stochastic).items():
         text=text.replace('[['+key+']]',value)

@@ -6,6 +6,18 @@ import numpy as np
 def load(path):
     return json.loads(path.read_text()) if path.is_file() else {}
 
+def expected_replacement(archive):
+    r=load(archive/'expected_replacement/results.json')
+    if not r:return ''
+    g=r['costs'];d=r['contrasts']['geometry_expected_vs_single'];lo,hi=d['task95']
+    return (f'After the noise audit, we registered a corrective experiment using 240 source histories. '
+            f'For each candidate cut we kept the first plan fixed and averaged three possible replacement plans. '
+            f'We locked both trained stopping rules before scoring {r["windows"]} fresh windows from {r["episodes"]} demonstrations under two independent motor draws. '
+            f'Geometric timing scored {g["expected_geometry"]["mean"]:.5f} normalized action error after averaging, versus {g["single_geometry"]["mean"]:.5f} with single-draw training. '
+            f'The estimated reduction was {d["mean"]:+.5f} (95 percent task interval {lo:+.5f} to {hi:+.5f}). '
+            f'At the same 3,840 source motor calls, spending them on 640 different single-draw histories yielded {g["breadth_geometry"]["mean"]:.5f}. '
+            f'The direct gate trained with averaged costs scored {g["expected_free"]["mean"]:.5f}, and fixed eight scored {g["fixed8"]["mean"]:.5f}.')
+
 
 def patterns(root):
     results=load(root/'outcomes.json')
@@ -80,4 +92,6 @@ def report(study):
         if crossed:
             f=crossed['initial_share_of_preference_noise']
             parts.append(f'Crossing the three initial proposals with the three replacement draws attributed {100*f["estimate"]:.1f}\\% of variation in relative split preferences to the initial draw.')
+    correction=expected_replacement(study.parent)
+    if correction:parts.append(correction)
     return parts
