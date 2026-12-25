@@ -9,9 +9,7 @@ import time
 from types import SimpleNamespace
 from analyze import read,analyze
 from cohorts import store
-from evidence import report
 from lock import seal,sha
-from monitor import write
 from supervise import SEEDS
 
 MODES={'geometry':SEEDS,'free':SEEDS,'fixed':(11,)}
@@ -66,6 +64,8 @@ def execute(root,study,port,parallel):
 
 
 def publish(root):
+    from evidence import report
+    from monitor import write
     manifest=root/'protocol/dense/test.jsonl';out=root/'analysis/dense'
     if not manifest.is_file():return False
     arms={mode:{str(s):name(mode,s) for s in seeds} for mode,seeds in MODES.items()}
