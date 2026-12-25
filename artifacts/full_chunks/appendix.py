@@ -92,7 +92,7 @@ def build(root):
                       f'in LIBERO control units. The gripper changed sign between interventions in {f["opposite_gripper_sign_count"]}/{exact} at this decision. '
                       'This describes the first physical consequence. Each trajectory’s reported success also depends on its later decisions.</p>')
         links=[]
-        for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('paired-task-seed.csv','Per-task and per-seed paired wins and losses (CSV)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments'),('destination-first-fork.csv','All paired first-boundary command measurements (CSV)'),('destination-first-fork.json','First-boundary mechanism audit by suite')]:
+        for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('paired-task-seed.csv','Per-task and per-seed paired wins and losses (CSV)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments'),('destination-first-fork.html','See the first destination replacement on every pilot instruction'),('destination-first-fork.csv','All paired first-boundary command measurements (CSV)'),('destination-first-fork.json','First-boundary mechanism audit by suite')]:
             p=folder/asset
             if p.is_file():
                 rel=p.relative_to(root).as_posix();files.append((p,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
