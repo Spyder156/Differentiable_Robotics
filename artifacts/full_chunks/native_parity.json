@@ -1,0 +1,187 @@
+{
+  "original_4090": [
+    {
+      "suite": "spatial",
+      "task": 0,
+      "init": 0,
+      "legacy_steps": 78,
+      "native_steps": 78,
+      "zero_steps": 79,
+      "legacy_success": true,
+      "adapter_success": true,
+      "zero_success": true,
+      "identical_actions": true,
+      "identical_states": true,
+      "identical_frames": true,
+      "zero_same_observation_action_max": 2.384185791015625e-07,
+      "zero_same_observation_action_mean": 2.5712207474271054e-08
+    },
+    {
+      "suite": "object",
+      "task": 0,
+      "init": 0,
+      "legacy_steps": 280,
+      "native_steps": 280,
+      "zero_steps": 280,
+      "legacy_success": false,
+      "adapter_success": false,
+      "zero_success": false,
+      "identical_actions": true,
+      "identical_states": true,
+      "identical_frames": true,
+      "zero_same_observation_action_max": 2.384185791015625e-07,
+      "zero_same_observation_action_mean": 1.8512471555709453e-08
+    },
+    {
+      "suite": "goal",
+      "task": 0,
+      "init": 0,
+      "legacy_steps": 127,
+      "native_steps": 127,
+      "zero_steps": 127,
+      "legacy_success": true,
+      "adapter_success": true,
+      "zero_success": true,
+      "identical_actions": true,
+      "identical_states": true,
+      "identical_frames": true,
+      "zero_same_observation_action_max": 1.7881393432617188e-07,
+      "zero_same_observation_action_mean": 1.7616034853062956e-08
+    }
+  ],
+  "stock_vs_adapter_same_5090": [
+    {
+      "suite": "spatial",
+      "steps": 78,
+      "actions_equal": true,
+      "states_equal": true,
+      "camera_equal": true
+    },
+    {
+      "suite": "object",
+      "steps": 280,
+      "actions_equal": true,
+      "states_equal": true,
+      "camera_equal": true
+    },
+    {
+      "suite": "goal",
+      "steps": 127,
+      "actions_equal": true,
+      "states_equal": true,
+      "camera_equal": true
+    }
+  ],
+  "source_4090_to_5090": [
+    {
+      "suite": "spatial",
+      "task": 0,
+      "init": 0,
+      "device": [
+        "NVIDIA GeForce RTX 4090",
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "success": [
+        true,
+        true
+      ],
+      "steps": [
+        78,
+        78
+      ],
+      "initial_state_linf": 0.0,
+      "initial_camera_mae": 0.0,
+      "initial_camera_equal": true,
+      "first_action_linf": 0.0015313774347305298
+    },
+    {
+      "suite": "object",
+      "task": 0,
+      "init": 0,
+      "device": [
+        "NVIDIA GeForce RTX 4090",
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "success": [
+        false,
+        false
+      ],
+      "steps": [
+        280,
+        280
+      ],
+      "initial_state_linf": 0.0,
+      "initial_camera_mae": 0.0,
+      "initial_camera_equal": true,
+      "first_action_linf": 0.0030955374240875244
+    },
+    {
+      "suite": "goal",
+      "task": 0,
+      "init": 0,
+      "device": [
+        "NVIDIA GeForce RTX 4090",
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "success": [
+        true,
+        true
+      ],
+      "steps": [
+        127,
+        127
+      ],
+      "initial_state_linf": 0.0,
+      "initial_camera_mae": 0.0,
+      "initial_camera_equal": true,
+      "first_action_linf": 0.0028448253870010376
+    }
+  ],
+  "two_5090_nodes": [
+    {
+      "suite": "spatial",
+      "steps": [
+        78,
+        78
+      ],
+      "action_equal": true,
+      "state_equal": true,
+      "rgb_equal": true,
+      "cut_steps_equal": true,
+      "end_state_equal": true
+    },
+    {
+      "suite": "object",
+      "steps": [
+        280,
+        280
+      ],
+      "action_equal": true,
+      "state_equal": true,
+      "rgb_equal": true,
+      "cut_steps_equal": true,
+      "end_state_equal": true
+    },
+    {
+      "suite": "goal",
+      "steps": [
+        127,
+        127
+      ],
+      "action_equal": true,
+      "state_equal": true,
+      "rgb_equal": true,
+      "cut_steps_equal": true,
+      "end_state_equal": true
+    }
+  ],
+  "init_table": {
+    "source_torch": "1.11.0+cu113",
+    "other_torch": "1.11.0+cpu",
+    "torch_wheel_sha256": "22997df8f3a3f9faed40ef9e7964d1869cafa0317cc4a5b115bfdf69323e8884",
+    "tasks": 40,
+    "native_states": 2000,
+    "all_shapes_dtypes_values_equal": true,
+    "canonical_table_sha256": "a2ef8c4c644402b3bf47664d4239f3e591ac01ba4c9a3debefd7be758b91f5fd"
+  }
+}
