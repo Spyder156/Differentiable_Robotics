@@ -48,6 +48,19 @@ def aggregate(study):
         return dict(mean=float(np.mean(diff)),geometry_higher=sum(v>0 for v in diff),control_higher=sum(v<0 for v in diff),
                     task_95=interval(by_task),scene_95=interval(by_scene))
     paired={control:{k:contrast(control,k) for k in ('success','steps','calls')} for control in ('free','fixed8')}
+    for control,values in paired.items():
+        scene_net=Counter()
+        for r in rows:scene_net[r['scene']]+=r['geometry']['success']-r[control]['success']
+        counts=Counter({0:1})
+        for net in filter(None,scene_net.values()):
+            nxt=Counter()
+            for total,count in counts.items():
+                nxt[total+net]+=count
+                nxt[total-net]+=count
+            counts=nxt
+        total=abs(sum(scene_net.values()))
+        values['success']['scene_sign_sensitivity']=dict(nonzero=sum(bool(v) for v in scene_net.values()),
+            two_sided_p=sum(k for v,k in counts.items() if abs(v)>=total)/sum(counts.values()),scene_net=dict(scene_net))
     solved=Counter(sum(row[m]['success'] for m in modes) for row in rows)
     agreement=dict(all_solved=solved[3],all_failed=solved[0],mixed=solved[1]+solved[2],
                    any_solved=len(rows)-solved[0])

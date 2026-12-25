@@ -70,6 +70,10 @@ def create(archive,out):
                        f'Only {v["mixed"]}/{n} starts had different terminal outcomes across these three timing policies. '
                        f'Even selecting the best of these three complete rollouts in hindsight gives {v["any_solved"]}/{n}. '
                        'Other timing schedules and other motor policies could change this count.')
+        if 'scene_sign_sensitivity' in fixed:
+            test=fixed['scene_sign_sensitivity']
+            detailed+=(f' Only {test["nonzero"]} of {pooled["scenes"]} physical scenes contributed a nonzero net difference against fixed eight. '
+                       f'A supplementary two-sided sign-flip check on whole-scene differences gave $p={test["two_sided_p"]:.3f}$ under a symmetric null. The registered scene-cluster bootstrap is our primary uncertainty analysis.')
     else:
         result='We registered both starting states for all 72 distinct LIBERO-90 instruction texts excluded from the clock training.'
         claim='The full instruction-transfer panel was still accumulating at this revision.'
