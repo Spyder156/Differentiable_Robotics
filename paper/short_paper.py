@@ -106,6 +106,8 @@ def create(archive,out):
     if cad and cad['n']==72:
         x=cad['arms']
         detailed+=f' On the first starting state of every instruction, constant nine then seven and ten then six completed {x["first9"]["success"]}/72 and {x["first10"]["success"]}/72, respectively. Learned turns completed {x["geometry"]["success"]}/72 on those same starts.'
+        if not any(cad['paired']['first10'][k] for k in ('wins','losses')):
+            detailed+=' The constant ten-then-six rule and learned turns produced the same binary outcome on every one of these 72 starts.'
     pixel=read(study/'pixel_clock/results/deployment.json')
     rgb=''
     if pixel:
