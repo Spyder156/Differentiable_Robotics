@@ -25,6 +25,8 @@ def main(a):
     a.archive.mkdir(parents=True,exist_ok=True)
     first=address(a.primary)
     workers=[a.worker]+([a.shadow] if getattr(a,'shadow',None) else [])
+    supplementary=getattr(a,'supplement',None)
+    if supplementary:workers.append(supplementary)
     # Fitted models, cohort hashes and evaluation scripts are authorized project data.
     # No broader home directory, account configuration or authentication file is archived.
     for d in ('models','protocol','evaluation_code'):
@@ -32,12 +34,17 @@ def main(a):
         copy(f'{first}:{REMOTE}/{d}/',str(target)+'/',a.primary,a.key,('--exclude=__pycache__','--exclude=*.part'))
         for worker in workers:
             copy(str(target)+'/',f'{address(worker)}:{REMOTE}/{d}/',worker,a.key,('--exclude=__pycache__','--exclude=*.part'))
+    if supplementary:
+        for d in ('inertia_models','pixel_models'):
+            target=a.archive/d;target.mkdir(exist_ok=True)
+            copy(f'{first}:{REMOTE}/{d}/',str(target)+'/',a.primary,a.key,('--exclude=*.part',))
+            copy(str(target)+'/',f'{address(supplementary)}:{REMOTE}/{d}/',supplementary,a.key)
     cache=a.archive/'cache';cache.mkdir(exist_ok=True)
     copy(f'{first}:{REMOTE}/cache/manifest.json',str(cache)+'/',a.primary,a.key)
     for worker in workers:
         copy(str(cache/'manifest.json'),f'{address(worker)}:{REMOTE}/cache/',worker,a.key)
     if a.include_native:
-        for letter,node in zip(('a','b','c'),[a.primary,*workers]):
+        for letter,node in zip(('a','b','c','d'),[a.primary,*workers]):
             host=address(node)
             local=a.archive/'devices'/letter;local.mkdir(parents=True,exist_ok=True)
             copy(f'{host}:{REMOTE}/native/',str(local)+'/',node,a.key,('--exclude=*.tmp','--exclude=*.mutex','--exclude=*.part'))
@@ -49,4 +56,4 @@ def main(a):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--primary',required=True,help='SSH user@host:port')
     p.add_argument('--worker',required=True,help='SSH user@host:port');p.add_argument('--key',type=Path,required=True)
-    p.add_argument('--archive',type=Path,required=True);p.add_argument('--include-native',action='store_true');p.add_argument('--shadow');main(p.parse_args())
+    p.add_argument('--archive',type=Path,required=True);p.add_argument('--include-native',action='store_true');p.add_argument('--shadow');p.add_argument('--supplement');main(p.parse_args())

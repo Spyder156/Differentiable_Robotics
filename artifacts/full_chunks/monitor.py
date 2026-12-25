@@ -58,13 +58,30 @@ def publish(root):
                 ready.append(str(summary.relative_to(root)))
                 if seed_group=='three_seeds' and wave in ('test','shadow'):finished.add(group)
         status[wave]=packs
+    for label,manifest,names,contrasts in [
+        ('fusion',root/'protocol/wave1.jsonl',{'geometry':'inertia_geometry_s11_quota40','free':'inertia_free_s11_quota40','masked':'inertia_geometry_s11_quota40_masked'},
+         {'geometry_minus_free':['geometry','free'],'geometry_minus_masked':['geometry','masked']}),
+        ('pixel',root/'protocol/secondary/pixel_test.jsonl',{'frozen':'pixel_frozen_s11_quota40','adapted':'pixel_adapted_s11_quota40'},
+         {'adapted_minus_frozen':['adapted','frozen']})]:
+        keys={unit(r) for r in read(manifest)}
+        coverage={n:len(boundaries(root,n,keys)) for n in names.values()}
+        status[label]=dict(required_per_arm=len(keys),achieved=coverage)
+        if min(coverage.values())==len(keys):
+            dst=root/'analysis'/label;plan=dst/'comparison.json';summary=dst/'outcomes.json'
+            if not summary.exists():
+                write(plan,dict(arms={k:{'11':v} for k,v in names.items()},comparisons=contrasts))
+                analyze(SimpleNamespace(root=root,manifest=manifest,plan=plan,out=summary,verify_traces=True))
+                pair=list(contrasts.values())[0]
+                visualize(SimpleNamespace(root=root,manifest=manifest,out=dst,first=names[pair[0]],second=names[pair[1]]))
+            ready.append(str(summary.relative_to(root)))
+            finished.add(label)
     write(root/'analysis/status.json',dict(coverage=status,completed_comparisons=ready))
-    return len(finished)==2
+    return len(finished)==4
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--primary',required=True);p.add_argument('--worker',required=True)
-    p.add_argument('--shadow');p.add_argument('--key',type=Path,required=True);p.add_argument('--archive',type=Path,required=True)
+    p.add_argument('--shadow');p.add_argument('--supplement');p.add_argument('--key',type=Path,required=True);p.add_argument('--archive',type=Path,required=True)
     p.add_argument('--every',type=int,default=180);p.add_argument('--once',action='store_true');a=p.parse_args();a.include_native=True
     while True:
         try:
