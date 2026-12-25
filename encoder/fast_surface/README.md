@@ -91,10 +91,9 @@ The pure compact cameras failed the prespecified source eligibility criterion.
 It required ≥80% exact agreement for each real motor head, ≤.003 excess mean
 motor cost for each head, and ≥2× measured camera speed. Under the separate
 sparse-study lock, the current-RGB innovation at seed 11 achieved 83.3% for
-both heads on 54 source validation windows and 2.33× the communication-rate
-dense camera speed. Selection occurred before new held-out scoring.
+both heads on 54 source validation windows and 2.33× the dense camera speed. Selection occurred before new held-out scoring.
 
-That sole candidate enters the matched full native comparison on the ten
+That sole candidate completed the matched full native comparison on the ten
 long-horizon tasks, initialization 14. The three arms are the frozen geometric
 gate, frozen direct gate and fixed eight. All call the same official
 π0.5 generator with the same call-index noise as their dense references.
@@ -102,18 +101,32 @@ gate, frozen direct gate and fixed eight. All call the same official
 the original clocks, the one camera and the runtime. The runner preserves raw
 command sequences, initial state and camera fingerprints, full first-proposal
 parity, solver-state evidence, query counts, timings, and same-image dense
-shadow decisions. The independent donor control releases its existing worker
-before this deployment starts.
+shadow decisions. Each dense reference and each accelerated arm succeeded on all ten tasks.
+
+| Clock | Calls, candidate / dense | Candidate camera + clock | Dense camera + clock on same images | Candidate full control |
+| --- | ---: | ---: | ---: | ---: |
+| Geometric | 338 / 328 | 6.22 ms | 12.63 ms | 33.88 ms |
+| Direct | 327 / 339 | 5.44 ms | 12.12 ms | 31.64 ms |
+| Fixed eight | 345 / 345 | .20 ms | — | 26.21 ms |
+
+The cheaper camera preserved 86.6% of geometric and 88.5% of direct cut decisions
+when both paths saw the same rollout images. All 30 initial motor proposals
+were byte-identical to their dense references. One of ten geometric trajectories,
+two direct trajectories, and nine fixed-clock trajectories reproduced their
+entire dense reference exactly. The original dense episodes had no full-control
+timer. The dense timing column measures the dense camera and decision rule on
+actual accelerated-rollout images. One initialization per task and ceiling
+success leave the reliability of placement under harder starts unresolved.
 
 ## Inspect the evidence
 
 The local archive is `/media/raghav/HardDrive1/ActionTokenisation/fast_surface/`.
 Open `index.html` for actual exterior frames, rotatable common-PCA trajectories,
 the real five-way public motor costs, matched timing data and full placement
-replays once collected. `fast_camera.pdf` is the publication figure.
+replays. `fast_camera.pdf` is the publication figure.
 `summary.json` contains the offline metrics and paired task intervals.
 `native_summary.json` records the number of completed registered native trials
-and their results after the entire cohort completes.
+and the results for the full cohort.
 
 Training entry points are `train_student.py`, `refine_cost.py`, and
 `train_bridge.py`. Measurement and scoring use `benchmark.py`,
