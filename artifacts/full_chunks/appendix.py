@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import time
 from zipfile import ZipFile,ZIP_DEFLATED
+from task_table import write_table
 
 STUDIES=[
  ('test/primary_three_seeds','Full 40-task controller comparison','All nine trained policy and seed combinations on four starts per task across four native suites.'),
@@ -52,6 +53,7 @@ def build(root):
     for sub,title,scope in STUDIES:
         folder=root/sub;summary=folder/'outcomes.json'
         if not summary.exists():continue
+        write_table(root,folder)
         d=json.loads(summary.read_text());found.append((sub,title))
         section+=f'<section id="{sub.replace("/","-")}"><h2>{escape(title)}</h2><p>{escape(scope)}</p>'
         for group,name in [('familiar','Instructions seen during policy training'),('heldout','LIBERO-10 instructions withheld from policy training')]:
@@ -60,7 +62,7 @@ def build(root):
             count=next(iter(g['arms'].values()))['unique_initials']
             section+=f'<h3>{name}</h3><small>{g["tasks"]} task names · {count} unique task/start pairs · {len(g["trained_seeds"])} training seed(s)</small>'+comparison(g)
         links=[]
-        for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments')]:
+        for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('paired-task-seed.csv','Per-task and per-seed paired wins and losses (CSV)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments')]:
             p=folder/asset
             if p.is_file():
                 rel=p.relative_to(root).as_posix();files.append((p,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
