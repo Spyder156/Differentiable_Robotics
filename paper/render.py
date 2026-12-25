@@ -108,6 +108,14 @@ def forks(study):
         body+='\n\n'+table(['Split','Trials','Only early','Only late','Turn','Free','Oracle'],lines)
         t=j['test'];n=j['novel_suite']
         body+=f"\n\nOn {t['n']} task-held-out starts in the three suites familiar to the base controller, moving one boundary changed final success in {t['early_only']+t['late_only']} cases. Always choosing the early clock solved {t['early']}, always choosing late solved {t['late']}, and selecting with hindsight could solve {t['oracle']}. Both learned routers solved {t['success']['geometry']}. In the entire LIBERO-10 sample, neither timing solved any of the {n['n']} starts, so this intervention cannot identify better routing on those tasks."
+    replay=study/'fork_repeatability/replay.json'
+    if replay.is_file():
+        trials=load(replay)
+        branches=[b for r in trials for b in r['replicates']]
+        if len(trials)==14:
+            same=sum(b['original_fork_equal'] for b in branches)
+            reproduced=sum(v==b['expected'] for b in branches for v in b['observed'])
+            body+=f" In an independent repeat, all seven discordant cases and seven hash-selected concordant controls were reconstructed. {same} of 28 branch conditions reproduced the original fork state; {reproduced} of 56 independent executions returned their original terminal outcome."
     rep=study/'repeated_outcomes_strict/summary.json'
     body+=r"""\paragraph{Repeated outcome supervision.} We deploy the same two outcome-trained routers throughout fresh episodes without further fitting. Beginning at control 20, each router allocates every twenty-control block between the two complementary durations. The competing clocks always choose early, always choose late, alternate the two assignments, or always choose ten. No controller receives future observations. The base planner and motor decoder are shared. All six controllers run at the same two-plan budget in every complete block. The gates were trained on single interventions at controls 20, 40, 60 and 80; repeated deployment additionally tests policy-induced histories and later stages of the task."""
     if rep.exists():

@@ -37,6 +37,12 @@ def create(archive,out):
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
     timing=f"""Moving one boundary changed final success on <strong>{t['early_only']+t['late_only']} of {t['n']} starts</strong> across twelve tasks omitted from gate fitting. The early schedule alone worked in {t['early_only']} cases, and the late schedule alone worked in {t['late_only']}. Always going early solved {t['early']}, always going late solved {t['late']}, and both learned routers solved {t['success']['geometry']}. Choosing after seeing both futures could solve {t['oracle']}. Neither timing solved any of {unseen['n']} starts on instructions also omitted from the base motor policy."""
+    replay=study/'fork_repeatability/replay.json'
+    if replay.is_file():
+        rows=json.loads(replay.read_text())
+        pairs=[b for r in rows for b in r['replicates']]
+        if len(rows)==14 and all(b['original_fork_equal'] and b['observed']==[b['expected']]*2 for b in pairs):
+            timing+=' We independently reran every case where timing changed success and seven controls. All 56 repeat executions reproduced the original terminal outcome.'
     template=(Path(__file__).parent/'research_brief.html').read_text()
     (out/'index.html').write_text(template.replace('{{NATIVE}}',native(archive)).replace('{{FORK}}',timing))
 
@@ -44,7 +50,7 @@ def create(archive,out):
 def bundle(archive,out):
     source=Path(__file__).parent;study=archive/'full_chunks_dec25'
     members={p.name:p for p in out.glob('*') if p.suffix in ('.tex','.html','.svg','.png','.pdf') and p.is_file() and 'preview' not in p.name}
-    for rel in ('token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast_strict/native_summary.json','forecast_strict/native_lock.json','repeated_outcomes_strict/summary.json','repeated_outcomes_strict/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
+    for rel in ('fork_repeatability/protocol.json','fork_repeatability/replay.json','token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast_strict/native_summary.json','forecast_strict/native_lock.json','repeated_outcomes_strict/summary.json','repeated_outcomes_strict/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
         p=study/rel
         if p.is_file():members['evidence/'+rel]=p
     base=archive/'multichunk'
