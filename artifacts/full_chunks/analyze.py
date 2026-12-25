@@ -75,7 +75,7 @@ def audit(row,registr,base,images):
 def load(root,manifest,arms,images):
     native=root/'native/test';cohort=read(manifest);keys=[unit(r) for r in cohort]
     if len(keys)!=len(set(keys)):raise ValueError('Duplicated native initialization')
-    bank={};digest_by_key={}
+    bank={};digest_by_key={};device_by_key={}
     for label,families in arms.items():
         bank[label]={}
         for s,name in families.items():
@@ -91,6 +91,8 @@ def load(root,manifest,arms,images):
                     raise ValueError('Outcome differs from sealed controller')
                 audit(r,registr,root,images)
                 if digest_by_key.setdefault(key,r['start_digest'])!=r['start_digest']:raise ValueError('Point-matched start differs')
+                if not r.get('gpu_uuid') or device_by_key.setdefault(key,r['gpu_uuid'])!=r['gpu_uuid']:
+                    raise ValueError('Paired native conditions ran on different physical devices')
                 table[key]=r
             if set(table)!=set(keys):raise ValueError(f'{name}: {len(table)}/{len(keys)} requested test initials present')
             bank[label][seed]=table
@@ -116,6 +118,7 @@ def analyze(args):
             y=np.array([r['success'] for r in flat],dtype=int).reshape(len(seeds),len(ts),len(starts))
             chunks=np.concatenate([r['chunk_lengths'] for r in flat]);vals=section['arms'][name]=summarize(y,ts,seeds,starts,np.random.default_rng(251225))
             vals.update(successes=int(y.sum()),rollouts=len(flat),unique_initials=len(ts)*len(starts),
+                gpu_counts={g:sum(r['gpu_uuid']==g for r in flat) for g in sorted({r['gpu_uuid'] for r in flat})},
                 calls=sum(r['planner_calls'] for r in flat),native_steps=sum(r['steps'] for r in flat),
                 calls_per_100_steps=100*sum(r['planner_calls'] for r in flat)/sum(r['steps'] for r in flat),
                 chunk_length_p10_median_p90=np.quantile(chunks,[.1,.5,.9]).tolist(),
