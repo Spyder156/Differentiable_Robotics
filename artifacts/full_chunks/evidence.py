@@ -42,6 +42,9 @@ def panel(ax,im,title):
 def label(name):
     cleaned=name.removeprefix('shadow_')
     if cleaned=='anchor_fixed10':return 'Original fixed-ten policy'
+    if cleaned.startswith('dense_'):
+        router=cleaned.split('_')[1]
+        return {'geometry':'Shared motor · learned geometric split','free':'Shared motor · direct learned split','fixed':'Shared motor · fixed split at ten'}[router]
     if cleaned.startswith('credit_'):
         return {'credited':'Full boundary credit','suppressed':'Destination and action supervision only','fixed':'Trained fixed-ten clock','previous':'Previous-gripper-command clock'}[cleaned.split('_')[1]]
     if cleaned.startswith('frame_'):
