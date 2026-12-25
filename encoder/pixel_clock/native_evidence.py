@@ -61,7 +61,11 @@ def build(root,original,out):
         win=sum(r['arms'][m]['success'] and not r['arms']['fixed8']['success'] for r in rows)
         loss=sum(not r['arms'][m]['success'] and r['arms']['fixed8']['success'] for r in rows)
         table+=f'<tr><td>{MODE_NAMES[m]}</td><td>{total["successes"]}/{len(rows)}</td><td>{win} / {loss}</td><td>{100*total["calls"]/total["steps"]:.2f}</td></tr>'
-    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@AUDIT@@',audit).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
+    differences=''
+    for name,stats in endpoint['contrasts'].items():
+        l,r=name.split('_minus_');lo,hi=stats['task_bootstrap_ci']
+        differences+=f'<tr><td>{MODE_NAMES[l]} versus {MODE_NAMES[r]}</td><td>{100*stats["delta"]:+.0f}</td><td>{stats["wins"]} / {stats["losses"]}</td><td>[{100*lo:+.0f}, {100*hi:+.0f}]</td><td>{stats["exact_p"]:.3g}</td></tr>'
+    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@AUDIT@@',audit).replace('@@CONTRASTS@@',differences).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
     dest=out/'native-rollouts.html';dest.write_text(page);print('Verified',len(rows)*len(modes),'native trajectories',summary,flush=True)
     (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected,repeatability=audit,predecision_exceptions=exceptions),indent=2)+'\n')
 
