@@ -72,8 +72,8 @@ def audit(row,registr,base,images):
             if not np.array_equal(np.flatnonzero(z['chunk_start']),cuts):raise ValueError('Trace disagrees with chunk ledger')
 
 
-def load(root,manifest,arms,images):
-    native=root/'native/test';cohort=read(manifest);keys=[unit(r) for r in cohort]
+def load(root,manifest,arms,images,namespace="test"):
+    native=root/'native'/namespace;cohort=read(manifest);keys=[unit(r) for r in cohort]
     if len(keys)!=len(set(keys)):raise ValueError('Duplicated native initialization')
     bank={};digest_by_key={};device_by_key={}
     for label,families in arms.items():
@@ -89,6 +89,8 @@ def load(root,manifest,arms,images):
                 if key in table or int(r['seed'])!=seed or r['model']!=name:raise ValueError('Duplicate/mismatched physical row')
                 if r.get('weights_sha256')!=registr['weights_sha256'] or r.get('schedule')!=registr['schedule'] or r.get('token')!=registr['token']:
                     raise ValueError('Outcome differs from sealed controller')
+                if bool(r.get('inertia'))!=bool(registr.get('inertia')) or bool(r.get('mask_inertia'))!=bool(registr.get('mask_inertia')):
+                    raise ValueError('Mismatch in registered visual channel or mask')
                 audit(r,registr,root,images)
                 if digest_by_key.setdefault(key,r['start_digest'])!=r['start_digest']:raise ValueError('Point-matched start differs')
                 if not r.get('gpu_uuid') or device_by_key.setdefault(key,r['gpu_uuid'])!=r['gpu_uuid']:
@@ -100,7 +102,7 @@ def load(root,manifest,arms,images):
 
 
 def analyze(args):
-    plan=json.loads(args.plan.read_text());bank=load(args.root,args.manifest,plan['arms'],args.verify_traces)
+    plan=json.loads(args.plan.read_text());bank=load(args.root,args.manifest,plan['arms'],args.verify_traces,getattr(args,'namespace','test'))
     rows=read(args.manifest);tasks=sorted({unit(r)[:2] for r in rows})
     starts=sorted({unit(r)[2] for r in rows})
     seeds=sorted(next(iter(bank.values())))
@@ -141,5 +143,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True)
     p.add_argument('--manifest',type=Path,required=True);p.add_argument('--plan',type=Path,required=True,
         help='JSON arms map label -> {training seed: deployment condition}, comparisons map name -> [A,B]')
-    p.add_argument('--out',type=Path,required=True);p.add_argument('--verify-traces',action='store_true')
+    p.add_argument('--out',type=Path,required=True);p.add_argument('--namespace',choices=('test','val'),default='test');p.add_argument('--verify-traces',action='store_true')
     analyze(p.parse_args())

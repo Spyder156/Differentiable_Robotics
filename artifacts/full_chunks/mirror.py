@@ -55,6 +55,10 @@ def _sync(a):
             host=address(node)
             local=a.archive/'devices'/letter;local.mkdir(parents=True,exist_ok=True)
             copy(f'{host}:{REMOTE}/native/',str(local)+'/',node,a.key,('--exclude=*.tmp','--exclude=*.mutex','--exclude=*.part'))
+            if letter=='d' and (local/'val').is_dir():
+                dst=a.archive/'native/val';dst.mkdir(parents=True,exist_ok=True)
+                for trial in (local/'val').glob('pixel_*'):
+                    subprocess.run(['rsync','-aq','--ignore-existing','--exclude=logs/',str(trial),str(dst)+'/'],check=True)
             if (local/'test').is_dir():
                 dst=a.archive/'native/test';dst.mkdir(parents=True,exist_ok=True)
                 subprocess.run(['rsync','-aq','--ignore-existing','--exclude=logs/',str(local/'test')+'/',str(dst)+'/'],check=True)
