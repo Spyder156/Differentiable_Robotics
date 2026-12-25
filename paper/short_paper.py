@@ -86,6 +86,13 @@ def create(archive,out):
     if clocks and clocks['identical']==clocks['n']:
         terminal+=f' On {clocks["n"]} subsequent full native rollouts, both outcome-trained heads chose exactly the same schedules; following the first block each always waited until ten. A perfect score on this particular panel can therefore be attained with a constant asymmetric clock.'
     cad=read(study/'static_cadence/results.json')
+    donor=read(archive/'multichunk/foundation/donor_clock/metrics.json')
+    borrowed=''
+    if donor.get('n')==32:
+        c=donor['contrasts']['geometry_minus_donor']['all'];lo,hi=c['ci']
+        borrowed=(f' Replaying the entire timing pattern from the other start of the same instruction completed {c["donor_success"]}/32. '
+                  f'Live geometry won {c["wins"]} and lost {c["losses"]} against borrowed timing (task interval {100*lo:.1f} to {100*hi:.1f} percentage points). '
+                  'Borrowed timing also solved the bowl placement missed by fixed eight.')
     if cad and cad['n']==72:
         x=cad['arms']
         detailed+=f' On the first starting state of every instruction, constant nine then seven and ten then six completed {x["first9"]["success"]}/72 and {x["first10"]["success"]}/72, respectively. Learned turns completed {x["geometry"]["success"]}/72 on those same starts.'
@@ -106,7 +113,7 @@ def create(archive,out):
                   f'On the same {v["n"]} source starts, the number of terminal-outcome disagreements changed from '
                   f'{u["early_only"]+u["late_only"]} to {v["early_only"]+v["late_only"]}. Its source split, fallback deadline and held-out panel were registered before collection.')
     text=Path(__file__).with_name('short_paper.tex').read_text()
-    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted).items():
+    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted,BORROWED=borrowed).items():
         text=text.replace('[['+key+']]',value)
     (out/'short-paper.tex').write_text(text)
     for _ in range(2):

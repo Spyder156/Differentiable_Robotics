@@ -82,6 +82,11 @@ def create(archive,out):
             if wave:
                 n=32 if metrics.get('completed')==32 else 16
                 ftext+=f'<p>Across {n} paired starts, learned turns solved <strong>{wave["geometry"]["successes"]}/{n}</strong>, the direct gate solved <strong>{wave["free"]["successes"]}/{n}</strong>, and fixed eight solved <strong>{wave["fixed8"]["successes"]}/{n}</strong>. The previous-gripper clock solved {wave["gripper"]["successes"]}/{n}. The full ten-command plan used a different call budget and solved {wave["fixed10"]["successes"]}/{n}.</p>'
+            donated=foundation.parent/'donor_clock'
+            if (donated/'viewer.html').is_file() and (donated/'metrics.json').is_file():
+                d=json.loads((donated/'metrics.json').read_text())
+                shutil.copyfile(donated/'viewer.html',out/'donated-timing.html')
+                ftext+=f'<p><strong>Does the robot need to choose its own timing on each attempt?</strong> We replayed the timing from a different start of the same instruction. It still solved {d["totals"]["donor"]["success"]}/{d["n"]}, including the cabinet placement pictured below. Live timing gained one placement, putting both moka pots on the stove. This narrows what we can infer from the pilot. <a href="donated-timing.html">Compare the actual online, donated, and fixed-eight rollouts →</a></p>'
             case=foundation/'goal_t04_i39_vs_fixed8.png'
             if case.exists():
                 shutil.copyfile(case,out/'foundation-grasp.png')
