@@ -63,6 +63,12 @@ def create(archive,out):
             f'{a["geometry"]["calls"]:,} real motor queries, the direct gate {a["free"]["calls"]:,}, and fixed eight {a["fixed8"]["calls"]:,}. '
             'The local quota was exact in each complete block. Different episode durations produce different total query counts.')
         cases=picture(study,pooled,out)
+        if 'agreement' in pooled:
+            v=pooled['agreement']
+            detailed+=(f' All three methods succeeded on {v["all_solved"]} starts and all three failed on {v["all_failed"]}. '
+                       f'Only {v["mixed"]}/{n} starts had different terminal outcomes across these three timing policies. '
+                       f'Even selecting the best of these three complete rollouts in hindsight gives {v["any_solved"]}/{n}. '
+                       'Other timing schedules and other motor policies could change this count.')
     else:
         result='We registered both starting states for all 72 distinct LIBERO-90 instruction texts excluded from the clock training.'
         claim='The full instruction-transfer panel was still accumulating at this revision.'

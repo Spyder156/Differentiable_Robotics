@@ -153,6 +153,9 @@ def brief_rows(study):
     if pooled:
         a=pooled['arms'];n=pooled['paired_starts'];d=pooled['contrasts']['free']['success'];lo,hi=d['scene_95']
         summary=f'<p class="outcome"><strong>All 72 new instructions, {n} paired starts.</strong> Learned turns solved {a["geometry"]["success"]}/{n}, the direct gate {a["free"]["success"]}/{n}, and fixed eight {a["fixed8"]["success"]}/{n}. The scene-cluster interval for the geometric advantage over the direct gate is {lo*100:+.1f} to {hi*100:+.1f} percentage points.</p>'
+        if 'agreement' in pooled:
+            v=pooled['agreement']
+            summary+=f'<p>All three timing policies completed the task on {v["all_solved"]} starts. All three failed on {v["all_failed"]}. Their outcomes differed on {v["mixed"]}/{n}. Choosing the best of these three recorded rollouts after seeing the result would solve {v["any_solved"]}/{n}.</p>'
 
     scale=read(study/'foundation_scale/heads/test.json')
     scale_html=''

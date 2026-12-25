@@ -48,8 +48,11 @@ def aggregate(study):
         return dict(mean=float(np.mean(diff)),geometry_higher=sum(v>0 for v in diff),control_higher=sum(v<0 for v in diff),
                     task_95=interval(by_task),scene_95=interval(by_scene))
     paired={control:{k:contrast(control,k) for k in ('success','steps','calls')} for control in ('free','fixed8')}
+    solved=Counter(sum(row[m]['success'] for m in modes) for row in rows)
+    agreement=dict(all_solved=solved[3],all_failed=solved[0],mixed=solved[1]+solved[2],
+                   any_solved=len(rows)-solved[0])
     path=study/'full_transfer/combined.json'
-    write(path,dict(tasks=len(tasks),scenes=len(scenes),starts=sorted(waves),paired_starts=len(rows),arms=arms,contrasts=paired,rows=rows))
+    write(path,dict(tasks=len(tasks),scenes=len(scenes),starts=sorted(waves),paired_starts=len(rows),arms=arms,contrasts=paired,agreement=agreement,rows=rows))
     print(path,sorted(waves),arms,flush=True)
 
 
