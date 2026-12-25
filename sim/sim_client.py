@@ -24,6 +24,8 @@ class Sim:
     def fresh_reset(self, suite, task_id, init_id):
         self._send(dict(cmd="reset", fresh=True, suite=suite, task_id=task_id, init_id=init_id)); return self._recv()
     def step(self, action): self._send(dict(cmd="step", action=np.asarray(action, np.float64).tolist())); return self._recv()   # plain list: the server runs numpy 1.22 and cannot unpickle numpy-2 arrays
+    def replay_goals(self, actions):
+        self._send(dict(cmd="replay_goals", actions=np.asarray(actions,np.float64).tolist())); return self._recv()
     def fingerprint(self):
         self._send(dict(cmd="fingerprint")); return self._recv()
     def grip_pair(self):

@@ -96,6 +96,22 @@ while True:
         for _ in range(10): obs, _, _, _ = env.step([0.0] * 6 + [-1.0])      # settle, as in openpi's eval (10 no-op steps)
         initial = free_objects(env.env) if os.environ.get("GRIP_PAIRS") else {}
         img, state, wrist = obs_pack(obs); send(conn, dict(img=img, wrist=wrist, state=state, task=task.language, max_steps=MAX_STEPS[name], n_init=len(init)))
+    elif m["cmd"] == "replay_goals":
+        # Labels are requested only after a controller has finished and sealed its actions.
+        native = env.env
+        goals = native.parsed_problem["goal_state"]
+        flags = [[bool(native._eval_predicate(clause)) for clause in goals]]
+        observed = hashlib.sha256()
+        done = False
+        for action in m["actions"]:
+            observed.update(np.ascontiguousarray(state).tobytes())
+            obs, _, done, _ = env.step(action)
+            img, state, wrist = obs_pack(obs)
+            flags.append([bool(native._eval_predicate(clause)) for clause in goals])
+            if done:
+                break
+        send(conn, dict(goals=goals, flags=flags, done=bool(done), q_digest=observed.hexdigest(),
+                        terminal_digest=hashlib.sha256(np.ascontiguousarray(img[::2, ::2]).tobytes()).hexdigest()))
     elif m["cmd"] == "fingerprint":
         robot = env.robots[0]
         digest = hashlib.sha256()
