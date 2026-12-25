@@ -8,7 +8,7 @@ import time
 
 ROOT = Path('/media/raghav/HardDrive1/ActionTokenisation')
 STUDY = ROOT / 'full_chunks_dec25'
-RECEIPT = STUDY / 'worker' / 'pod.json'
+WORKERS = {'worker':'aktok-rollouts-dec25','secondary':'aktok-forecast-dec25'}
 SSH = 'ssh -o BatchMode=yes -o ConnectTimeout=10 -i ~/.runpod/ssh/runpodctl-ssh-key'
 
 
@@ -19,10 +19,11 @@ def api(query):
     return doc['data']
 
 
-def finish(wait):
-    state=json.loads(RECEIPT.read_text())
+def finish(wait,worker):
+    folder=STUDY/worker
+    state=json.loads((folder/'pod.json').read_text())
     pod=state['pod'];uid=pod['id']
-    if pod['name']!='aktok-rollouts-dec25' or state['study']!='full_chunks_dec25' or uid=='irm18g4r43vnmm':
+    if pod['name']!=WORKERS[worker] or state['study']!='full_chunks_dec25' or uid=='irm18g4r43vnmm':
         raise RuntimeError('Temporary worker receipt mismatch')
     if wait:
         deadline=datetime.fromisoformat(state['deadline_utc'])
@@ -35,7 +36,7 @@ def finish(wait):
     ports=(owned.get('runtime') or {}).get('ports',[])
     address=next((p for p in ports if p['privatePort']==22 and p['isIpPublic']),None)
     if address:
-        destination=STUDY/'worker'/'final'
+        destination=folder/'final'
         destination.mkdir(parents=True,exist_ok=True)
         subprocess.run(['rsync','-aL','--exclude','cache/','--exclude','*.partial',
                         '-e',SSH+' -p '+str(address['publicPort']),
@@ -53,4 +54,5 @@ def finish(wait):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--at-deadline',action='store_true')
-    finish(p.parse_args().at_deadline)
+    p.add_argument('--worker',choices=WORKERS,default='worker')
+    args=p.parse_args();finish(args.at_deadline,args.worker)
