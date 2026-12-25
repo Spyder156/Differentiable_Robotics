@@ -65,15 +65,20 @@ def viewer(panel, root, out):
     def key(row):
         r=row['fixed8']
         return (r['suite'],r['task'],r['init'])
-    def sign(row):
-        return int(row['geometry']['success'])-int(row['fixed8']['success'])
     ordered=sorted(panel,key=key)
-    selected=[]
-    for val in (1,-1,0):
-        available=[r for r in ordered if sign(r)==val]
-        if available: selected.append(available[0])
+    selected={}
+    for reference,name in [('fixed8','fixed eight'),('free','the free clock')]:
+        for sign,description in [(1,'geometry alone solves'),(-1,'geometry times out')]:
+            subset=[r for r in ordered if int(r['geometry']['success'])-int(r[reference]['success'])==sign]
+            if subset:
+                row=subset[0]
+                selected.setdefault(key(row),[row,[]])[1].append(f'{description} versus {name}')
+    ties=[r for r in ordered if r['geometry']['success']==r['fixed8']['success']==r['free']['success']]
+    if ties:
+        row=ties[0]
+        selected.setdefault(key(row),[row,[]])[1].append('all three clocks tie')
     examples=[]
-    for row in selected:
+    for row,reasons in selected.values():
         rec={}
         for arm in ARMS:
             r=row[arm]
@@ -82,17 +87,17 @@ def viewer(panel, root, out):
                 rec[arm]=dict(success=r['success'],steps=r['steps'],cut=r['cut_steps'],
                               frames=d['frame_steps'].tolist(),cam=[encoded(x) for x in d['rgb']],
                               wrist=[encoded(x) for x in d['wrist']])
-        examples.append(dict(name=row['fixed8']['instruction'],init=row['fixed8']['init'],record=rec))
+        examples.append(dict(name=row['fixed8']['instruction'],init=row['fixed8']['init'],reason=', '.join(reasons),record=rec))
     html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>When should π0.5 request a new action chunk?</title><style>
     body{font:16px/1.5 system-ui;color:#152638;background:#f1f4f6;max-width:1050px;margin:2rem auto;padding:0 1rem}h1{font-size:2rem;line-height:1.16}article{display:grid;grid-template-columns:11rem repeat(2,minmax(72px,150px)) 1fr;align-items:center;background:white;margin:.4rem auto;gap:1rem;padding:.6rem}img{width:100%;border-radius:.25rem}label{display:block;margin:.7rem 0}input{width:min(500px,70%)}small{display:block}button,select{font:inherit}h2{font-size:1.15rem;margin-bottom:.25rem}footer{font-size:.85rem;margin:1.2rem 0} @media(max-width:650px){article{grid-template-columns:5rem repeat(2,1fr);gap:.4rem}article small{grid-column:1/-1}}</style>
     <h1>When should π0.5 request a new action chunk?</h1><p>Five controllers start from identical native LIBERO scenes. They share the released action model and receive the same flow noise at corresponding plan calls. Use the slider to follow both cameras at the same simulator step.</p>
     <label>Episode <select id="task"></select></label><label>Simulator step <input id="t" type="range" min="0" step="1" value="0"> <b id="tick"></b></label><main id="rows"></main>
-    <footer>The two images show the external and wrist cameras. Each frame is the most recent recording at the selected time. Completed episodes hold the terminal frame. Cases are selected by the first sorted geometry win, loss and tie when available.</footer><script>
+    <footer>The two images show the external and wrist cameras. Each frame is the most recent recording at the selected time. Completed episodes hold the terminal frame. The strip shows genuine plan calls over native control time. Cases include the first sorted geometry win and loss against fixed eight and the free clock when available, plus the first tie.</footer><script>
     const episodes=DATA, labels={fixed10:'Fixed 10',fixed8:'Fixed 8',geometry:'Geometry',free:'Free clock',gripper:'Gripper'};
     const task=document.querySelector('#task'),t=document.querySelector('#t'),rows=document.querySelector('#rows');
-    episodes.forEach((e,i)=>task.add(new Option(e.name+' · start '+e.init,i)));
+    episodes.forEach((e,i)=>task.add(new Option(e.name+' · start '+e.init+' · '+e.reason,i)));
     function render(){rows.replaceChildren();const ep=episodes[+task.value];t.max=Math.max(...Object.values(ep.record).map(x=>x.steps));const time=+t.value;document.querySelector('#tick').textContent=time;
-    for(const [arm,r] of Object.entries(ep.record)){let k=0;while(k+1<r.frames.length&&r.frames[k+1]<=time)k++;let d=document.createElement('article');let h=document.createElement('b');h.textContent=labels[arm];d.append(h);for(const camera of ['cam','wrist']){const img=document.createElement('img');img.src=r[camera][k];img.alt=camera+' at step '+r.frames[k];d.append(img)}let s=document.createElement('small');let last=r.cut.filter(x=>x<=time);s.textContent=(time>=r.steps?(r.success?'Goal reached':'Horizon reached'):'Executing')+' · frame '+r.frames[k]+' · '+last.length+' plan calls · last launch '+last.at(-1);d.append(s);rows.append(d)}}
+    for(const [arm,r] of Object.entries(ep.record)){let k=0;while(k+1<r.frames.length&&r.frames[k+1]<=time)k++;let d=document.createElement('article');let h=document.createElement('b');h.textContent=labels[arm];d.append(h);for(const camera of ['cam','wrist']){const img=document.createElement('img');img.src=r[camera][k];img.alt=camera+' at step '+r.frames[k];d.append(img)}let s=document.createElement('small');let last=r.cut.filter(x=>x<=time);s.textContent=(time>=r.steps?(r.success?'Goal reached':'Horizon reached'):'Executing')+' · frame '+r.frames[k]+' · '+last.length+' plan calls · last launch '+last.at(-1);let bar=document.createElement('canvas');bar.width=320;bar.height=18;bar.style.cssText='display:block;width:100%;height:18px;margin-top:5px';let cx=bar.getContext('2d'),scale=320/Number(t.max);cx.fillStyle='#d5dde0';cx.fillRect(0,6,320,6);r.cut.forEach((x,i)=>{let end=i+1<r.cut.length?r.cut[i+1]:r.steps;cx.fillStyle=i%2?'#176865':'#62a997';cx.fillRect(x*scale,4,Math.max(1,(end-x)*scale-1),10)});cx.fillStyle='#172b32';cx.fillRect(Math.min(318,time*scale),0,2,18);s.append(bar);d.append(s);rows.append(d)}}
     task.onchange=()=>{t.value=0;render()};t.oninput=render;if(episodes.length)render();</script></html>"""
     publish(out/'viewer.html', html.replace('const episodes=DATA','const episodes='+json.dumps(examples)))
 
