@@ -35,9 +35,12 @@ def main(root):
         coverage={ident:len(boundaries(root,ident,keys)) for models in arms.values() for ident in models.values()}
         source_specs.append((m,arms,coverage))
     write(second/'coverage.json',{m.stem:dict(required=len(read(m)),recorded=coverage) for m,_,coverage in source_specs})
-    if all(min(c.values())==len(read(m)) for m,_,c in source_specs) and not (second/'outcomes.json').exists():
+    for label,cohort,pieces in [('control_pilot',root/'protocol/pilot.jsonl',source_specs[:2]),('whole_control_panel',manifest,source_specs)]:
+        second=root/'analysis'/label
+        if (second/'outcomes.json').exists() or not all(min(c.values())==len(read(m)) for m,_,c in pieces):continue
+        required={unit(r) for r in read(cohort)}
         joint={name:{seed:{} for seed in SEEDS} for name in base};provenance={}
-        for m,arms,_ in source_specs:
+        for m,arms,_ in pieces:
             piece=load(root,m,arms,True)
             provenance[m.relative_to(root).as_posix()]=dict(manifest_sha256=sha(m),deployments=arms,
                 registration_sha256={ident:sha(root/'protocol/locks'/(ident+'.json')) for arm in arms.values() for ident in arm.values()})
@@ -45,13 +48,13 @@ def main(root):
                 for s in SEEDS:
                     if joint[n][s].keys()&piece[n][s].keys():raise ValueError('Duplicated physical start across control cohorts')
                     joint[n][s].update(piece[n][s])
-        if any(set(r)!=units for bank in joint.values() for r in bank.values()):raise ValueError('Full control panel is incomplete')
+        if any(set(r)!=required for bank in joint.values() for r in bank.values()):raise ValueError('Full control panel is incomplete')
         plan=second/'comparison.json'
         write(plan,dict(arms=base,source_cohorts=provenance,comparisons={'quota_minus_same_weight_fixed':['adaptive','fixed'],
           'natural_minus_exogenous':['natural','exogenous'],'fixed_normal_minus_zero':['fixed','zero'],'fixed_normal_minus_previous':['fixed','previous']}))
-        analyze(SimpleNamespace(root=root,manifest=manifest,plan=plan,out=second/'outcomes.json',verify_traces=True),preloaded=joint)
-        old={f"{r['suite']}_t{r['task']:02d}_i{r['init']:02d}" for r in read(source_specs[0][0])}
-        report(SimpleNamespace(root=root,manifest=manifest,out=second,first='geometry_s11_quota40',second='geometry_s11_fixed10',shadow_ids=old))
+        analyze(SimpleNamespace(root=root,manifest=cohort,plan=plan,out=second/'outcomes.json',verify_traces=True),preloaded=joint)
+        old={f"{r['suite']}_t{r['task']:02d}_i{r['init']:02d}" for r in read(pieces[0][0])}
+        report(SimpleNamespace(root=root,manifest=cohort,out=second,first='geometry_s11_quota40',second='geometry_s11_fixed10',shadow_ids=old))
     return (second/'outcomes.json').exists() and (anchor/'outcomes.json').exists()
 
 
