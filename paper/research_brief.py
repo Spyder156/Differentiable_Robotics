@@ -166,6 +166,9 @@ def bundle(archive,out):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
+    for name in ('destination-first-fork.json','destination-first-fork.csv'):
+        data=base/'analysis/control_pilot'/name
+        if data.is_file():members['evidence/multichunk/analysis/control_pilot/'+name]=data
     for p in (source/'build_figures.py',source/'architecture.py',source/'clock_controls.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
     for folder in ('motor-studies','paired-cameras','fast-camera','motor-noise'):

@@ -35,6 +35,13 @@ def native_studies(study):
 
 def paper_section(study, table):
     pieces = []
+    first=read(study.parent/'multichunk/analysis/control_pilot/destination-first-fork.json')
+    if first:
+        a=first['groups']['familiar'];z=a['translation_at_second_launch']
+        pieces.append(r'\paragraph{What changing the destination does to the command.} '
+            f'At the first fixed-ten replacement, the fresh and reused-destination arms had matching histories across {a["audit"]["exact"]}/{a["pairs"]} familiar start and seed pairs. '
+            f'Reuse increased the immediate change in the translational command on {z["previous_larger"]}/{a["pairs"]} pairs. Median changes in native action units were {z["previous_median"]:.3f} with the previous token and {z["fresh_median"]:.3f} with a fresh one. '
+            'The two gripper commands agreed at this boundary. The observed success advantage for reuse therefore coexisted with larger instantaneous command changes.')
     cost = read(study/'foundation_clock/heads/test.json')
     if cost:
         g, f = cost['geometry'], cost['free']
