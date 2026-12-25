@@ -51,6 +51,12 @@ def refresh(archive):
             command(script,dest)
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
+    for name in ('plan_native_long','plan_native_new'):
+        try:
+            mirror(OUTCOMES,'/workspace/aktok/multichunk/'+name,study/name)
+        except (RuntimeError,subprocess.SubprocessError) as e:
+            print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
+    command('encoder/plan_horizon/compare.py',study)
     stage_transfer_heads(study)
     combine_transfers(study)
     command('paper/render.py',archive)
