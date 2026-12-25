@@ -26,7 +26,8 @@ fi
 git -C upstream fetch --depth 1 origin 215abfb217dbac7d5f1273282331b9b1866c0479
 git -C upstream checkout --detach --quiet FETCH_HEAD
 cd upstream
-/tmp/aktok_openpi_tools/bin/uv sync --frozen --no-dev --python 3.11 --no-install-package gym-aloha --no-install-package mujoco
+/tmp/aktok_openpi_tools/bin/uv python install 3.11.18
+/tmp/aktok_openpi_tools/bin/uv sync --frozen --no-dev --python 3.11.18 --no-install-package gym-aloha --no-install-package mujoco
 git rev-parse HEAD >../runtime.complete
 wait "$asset_pid"
 date -u >../staging.complete

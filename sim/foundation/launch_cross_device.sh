@@ -6,6 +6,7 @@ exec 8>>run.mutex
 flock -n 8 || exit 0
 if [ -s "$root/cross_device_ready.json" ]; then exit 0; fi
 while [ ! -s "$root/staging.complete" ]; do sleep 5; done
+bash "$root/parity/pin_runtime.sh" >pin.log 2>&1
 while [ "$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)" -lt 17500 ]; do sleep 10; done
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export OPENPI_DATA_HOME="$root/assets/openpi-cache" JAX_COMPILATION_CACHE_DIR=/tmp/aktok_jax_compiled XLA_PYTHON_CLIENT_PREALLOCATE=false
