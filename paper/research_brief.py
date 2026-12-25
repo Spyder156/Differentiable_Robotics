@@ -6,6 +6,7 @@ import shutil
 import zipfile
 
 from foundation_studies import brief_rows
+from strong_replays import build as motor_replays
 
 
 def native(archive):
@@ -45,6 +46,7 @@ def create(archive,out):
     encoder=archive/'inertia_relations/index.html'
     if encoder.is_file():shutil.copyfile(encoder,out/'encoder-replay.html')
     foundation=archive/'multichunk/foundation/analysis'
+    replay_count=motor_replays(archive,out)
     ftext=''
     if (foundation/'metrics.json').is_file():
         metrics=json.loads((foundation/'metrics.json').read_text())
@@ -59,7 +61,10 @@ def create(archive,out):
             if wave:
                 n=32 if metrics.get('completed')==32 else 16
                 ftext+=f'<p>Across {n} paired starts, learned turns solved <strong>{wave["geometry"]["successes"]}/{n}</strong>, the direct gate solved <strong>{wave["free"]["successes"]}/{n}</strong>, and fixed eight solved <strong>{wave["fixed8"]["successes"]}/{n}</strong>. The previous-gripper clock solved {wave["gripper"]["successes"]}/{n}. The full ten-command plan used a different call budget and solved {wave["fixed10"]["successes"]}/{n}.</p>'
-            ftext+=brief_rows(study)+'</section>'
+            ftext+=brief_rows(study)
+            if replay_count:
+                ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
+            ftext+='</section>'
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
     timing=f"""Moving one boundary changed final success on <strong>{t['early_only']+t['late_only']} of {t['n']} starts</strong> across twelve tasks omitted from gate fitting. The early schedule alone worked in {t['early_only']} cases, and the late schedule alone worked in {t['late_only']}. Always going early solved {t['early']}, always going late solved {t['late']}, and both learned routers solved {t['success']['geometry']}. Choosing after seeing both futures could solve {t['oracle']}. Neither timing solved any of {unseen['n']} starts on instructions also omitted from the base motor policy."""
@@ -100,8 +105,10 @@ def bundle(archive,out):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
-    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html'):
+    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html'):
         members['source/'+p.name]=p
+    for p in (out/'motor-studies').glob('*'):
+        if p.suffix in ('.html','.js'):members['motor-studies/'+p.name]=p
     dest=out/'research-packet.zip';tmp=dest.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
         for name,p in sorted(members.items()):z.write(p,name)
