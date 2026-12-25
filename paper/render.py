@@ -53,6 +53,13 @@ On a separate full-demonstration replay of the 379 omitted-task demonstrations, 
             if ci is not None:
                 desc+=f" (95\\% task-and-seed bootstrap interval {100*ci[0]:+.1f} to {100*ci[1]:+.1f})"
             body+='\n\n'+desc+'.'
+        if set(('object','spatial','goal')).issubset(doc):
+            subrows=[]
+            for name in ('object','spatial','goal'):
+                g=doc[name];a=g['arms'];diff=g['contrasts']['geometry_minus_fixed']
+                subrows.append([name,a['geometry']['successes'],a['free']['successes'],a['fixed']['successes'],a['geometry']['rollouts'],f"{100*diff['estimate']:+.1f}"])
+            body+='\n'+table(['Suite','Turn','Direct','Fixed','Each','Turn $-$ fixed (pp)'],subrows)
+            body+=' The object suite favors geometric over fixed timing in each training seed. The spatial and goal suites show the reverse ordering. These are subgroup comparisons against the predeclared aggregate.'
     else:
         body+='\n\nThe native scoreboard has not yet reached a complete paired cohort at this revision.'
     placebo=root/'ablations/profile_placebo/summary.json'

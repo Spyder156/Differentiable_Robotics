@@ -42,7 +42,7 @@ def paper_section(study, table):
     studies=list(native_studies(study))
     if studies:
         pieces.append(r'\paragraph{Prospective deployment of the newly trained clocks.} '
-            'Every complete 16-control block uses two actual motor queries. Within each cohort the policies share starting state, camera observations at reset, and noise by planner-call ordinal. New LIBERO-90 instructions were selected across 12 distinct scenes before observing outcomes. Novelty here refers to the project-trained clock. We cannot establish which scenes the public base motor encountered during its full pretraining.')
+            'Every complete 16-control block uses two actual motor queries. Within each cohort the policies share starting state, camera observations at reset, and noise by planner-call ordinal. New LIBERO-90 instructions were selected across 12 distinct scenes before observing outcomes. The public OpenPI finetuning configuration uses the \\href{https://huggingface.co/datasets/physical-intelligence/libero}{four-suite dataset} with 40 instructions. The new instruction strings are absent from that dataset and from training of our clock. Full pretraining exposure of the released motor is unknown.')
         rows=[]
         for target,cohort,r in studies:
             a=r['arms']
