@@ -121,6 +121,12 @@ body{background:#f6f6f1;color:#142c29;margin:0;font:16px/1.5 system-ui,sans-seri
         if sha256(raw_manifest).hexdigest()==info['inventory_sha256']:
             page=page.replace('</footer>',f'<h3>Source recording fingerprints</h3><p>The HDD archive currently contains {info["native_row_trace_pairs"]:,} native test row and trace pairs, including reused reference records. The portable packet contains selected replays. The <a href="native-checksums.jsonl">full recording checksum list</a> gives the relative paths and SHA-256 digests of the underlying camera and action files. <a href="native-inventory.json">Inventory by deployment</a>.</p></footer>')
         else:raw_manifest=raw_description=None
+    closed=root/'closing.json'
+    if closed.is_file():
+        files.append((closed,'closing.json'));meta=json.loads(closed.read_text())
+        counts=', '.join(f"seed {s}: {n} starts" for s,n in meta['complete_six_arm_units_per_seed'].items())
+        page=page.replace('</footer>','<h3>Final matched control coverage</h3><p>All six placement and token controls were observed at '+counts+
+                          '. The <a href="closing.json">archived coverage record</a> lists every deployment and the complete named comparisons.</p></footer>')
     index=root/'index.html';temp=index.with_suffix('.part');temp.write_text(page);temp.replace(index)
     archive=root/'native-evidence.zip';tmp=archive.with_suffix('.part')
     with ZipFile(tmp,'w',ZIP_DEFLATED,compresslevel=5) as z:
