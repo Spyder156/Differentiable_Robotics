@@ -63,9 +63,12 @@ def main(root,cohort):
         arms=info['deployments']
         for line in (root/name).read_text().splitlines():
             scene=json.loads(line)
-            for seed,tag in arms['fixed'].items():rows.append(extract(root,scene,seed,tag,arms['previous'][seed]))
+            for seed,tag in arms['fixed'].items():
+                row=extract(root,scene,seed,tag,arms['previous'][seed]);row['source_manifest']=name;rows.append(row)
     scopes={'all':rows,'familiar':[r for r in rows if r['suite']!='10']}
     scopes.update({suite:[r for r in rows if r['suite']==suite] for suite in ('10','spatial','goal','object')})
+    added=[r for r in rows if Path(r['source_manifest']).stem=='wave3']
+    if added:scopes['expansion_only_new_tasks']=added
     groups={k:stats(v) for k,v in scopes.items()}
     with (folder/'destination-first-fork.csv').open('w') as f:
         writer=csv.DictWriter(f,fieldnames=dict.fromkeys(k for row in rows for k in row));writer.writeheader();writer.writerows(rows)
