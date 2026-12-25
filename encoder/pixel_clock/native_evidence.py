@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from fork_actions import measure
 
 
 MODE_NAMES={'geometry':'Geometric turn · trained camera','direct':'Direct gate · trained camera',
@@ -36,6 +37,14 @@ def build(root,original,out):
         names=', '.join(f"{r['case']} ({MODE_NAMES[r['mode']]} versus {MODE_NAMES[r['other']]})" for r in exceptions)
         audit+='The remaining comparisons showed motor or simulator repeatability differences before the two clocks diverged. '
         audit+='Their durations and outcomes are preserved. A timing-only causal interpretation needs exact shared-prefix replay. Affected comparisons: '+names+'.'
+    forks=measure(root,endpoint)
+    desc=f"{forks['exact_divergent_pairs']}/{len(expected)} geometric and fixed-eight task pairs reached a different query decision after a verified identical physical prefix."
+    if forks['exact_divergent_pairs']:
+        lo,hi=forks['translation_command_l2_range']
+        desc+=(f" At that first disagreement, the two motor commands differed by a median of {forks['median_translation_command_l2']:.3f} "
+               f"in the Euclidean norm of their three translation-control coordinates (range {lo:.3f}–{hi:.3f}). "
+               f"The gripper command changed sign on {forks['opposite_gripper_signs']} of those pairs. "
+               "These values measure applied commands in LIBERO control units. Endpoint success reflects the rest of the rollout.")
     rows=[];summary={m:dict(successes=0,steps=0,calls=0) for m in modes}
     for case in expected:
         task=case['task'];init=case['init'];uid=f't{task:02d}_i{init:02d}'
@@ -65,9 +74,9 @@ def build(root,original,out):
     for name,stats in endpoint['contrasts'].items():
         l,r=name.split('_minus_');lo,hi=stats['task_bootstrap_ci']
         differences+=f'<tr><td>{MODE_NAMES[l]} versus {MODE_NAMES[r]}</td><td>{100*stats["delta"]:+.0f}</td><td>{stats["wins"]} / {stats["losses"]}</td><td>[{100*lo:+.0f}, {100*hi:+.0f}]</td><td>{stats["exact_p"]:.3g}</td></tr>'
-    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@AUDIT@@',audit).replace('@@CONTRASTS@@',differences).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
+    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@AUDIT@@',audit).replace('@@CONTRASTS@@',differences).replace('@@FORKS@@',desc).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
     dest=out/'native-rollouts.html';dest.write_text(page);print('Verified',len(rows)*len(modes),'native trajectories',summary,flush=True)
-    (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected,repeatability=audit,predecision_exceptions=exceptions),indent=2)+'\n')
+    (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected,repeatability=audit,predecision_exceptions=exceptions,first_query_disagreement=forks),indent=2)+'\n')
 
 
 if __name__=='__main__':
