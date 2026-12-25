@@ -8,6 +8,10 @@ import sys
 import time
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(REPO/'sim/full_transfer'))
+from stage_heads import stage as stage_transfer_heads
+from aggregate import aggregate as combine_transfers
+
 STUDY_END = datetime.fromisoformat('2026-12-25T17:37:00+00:00')
 ORIGINAL = ('213.173.110.156', '28201')
 FOUNDATION = ('149.36.0.171','23063')
@@ -38,7 +42,8 @@ def refresh(archive):
             (FOUNDATION,'/workspace/aktok/multichunk/foundation_clock',study/'foundation_clock','encoder/foundation_clock/score.py'),
             (FOUNDATION,'/workspace/aktok/multichunk/foundation_outcomes',study/'foundation_outcomes','encoder/foundation_clock/score.py'),
             (FOUNDATION,'/workspace/aktok/multichunk/unseen_instructions',study/'unseen_instructions','encoder/foundation_clock/score.py'),
-            (FOUNDATION,'/workspace/aktok/multichunk/predictive_token',study/'predictive_token','encoder/foundation_clock/score.py')]
+            (FOUNDATION,'/workspace/aktok/multichunk/predictive_token',study/'predictive_token','encoder/foundation_clock/score.py'),
+            (OUTCOMES,'/workspace/aktok/multichunk/full_transfer',study/'full_transfer','encoder/foundation_clock/score.py')]
     for device,source,dest,script in jobs:
         try:
             mirror(device,source,dest)
@@ -46,6 +51,8 @@ def refresh(archive):
             command(script,dest)
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
+    stage_transfer_heads(study)
+    combine_transfers(study)
     command('paper/render.py',archive)
 
 
