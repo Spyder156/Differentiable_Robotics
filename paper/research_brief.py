@@ -64,6 +64,11 @@ def create(archive,out):
     if all((redraw/n).is_file() for n in redraw_files):
         target=out/'motor-noise';target.mkdir(exist_ok=True)
         for n in redraw_files:shutil.copyfile(redraw/n,target/n)
+    expected=archive/'expected_replacement'
+    expected_files=('index.html','evidence.js','expected_utility.pdf','registration.json','results.json')
+    if all((expected/n).is_file() for n in expected_files):
+        target=out/'expected-plans';target.mkdir(exist_ok=True)
+        for n in expected_files:shutil.copyfile(expected/n,target/n)
     state=archive/'inertia_state/index.html'
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
@@ -112,6 +117,8 @@ def create(archive,out):
                 ftext+='<p><a href="motor-noise/index.html">See whether the best boundary survives a new draw from the motor, on each of 200 histories →</a></p>'
             correction=expected_replacement(archive)
             if correction:ftext+='<h3>Can a less noisy training target teach better boundaries?</h3><p>'+html.escape(correction)+'</p>'
+            if correction and (out/'expected-plans/index.html').is_file():
+                ftext+='<p><a href="expected-plans/index.html">Inspect both independent draws and the locked choices on 80 new histories →</a></p>'
             native_pixels=study/'pixel_native/outcomes.json'
             if native_pixels.is_file() and (out/'pixel-rollouts.html').is_file():
                 p=json.loads(native_pixels.read_text())
@@ -175,7 +182,7 @@ def bundle(archive,out):
         if data.is_file():members['evidence/multichunk/analysis/control_pilot/'+name]=data
     for p in (source/'build_figures.py',source/'architecture.py',source/'clock_controls.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
-    for folder in ('motor-studies','paired-cameras','fast-camera','motor-noise'):
+    for folder in ('motor-studies','paired-cameras','fast-camera','motor-noise','expected-plans'):
         for p in (out/folder).glob('*'):
             if p.suffix in ('.html','.js','.pdf','.json'):members[folder+'/'+p.name]=p
     for rel in ('foundation_clock/placement.json','foundation_scale/placement.json','predictive_token/placement.json','foundation_scale/heads/test.json','foundation_scale/heads/lock.json','foundation_scale/protocol.json','foundation_scale/native_scaling.json','foundation_scale/native_scaling_audit.json','foundation_scale/shared_plan_parity.json','plan_native_new/comparison.json','plan_native_long/comparison.json','full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
@@ -186,7 +193,7 @@ def bundle(archive,out):
     for name in ('registration.json','crossed_registration.json','results.json','crossed_results.json'):
         f=archive/'foundation_redraw'/name
         if f.exists():members['evidence/foundation_redraw/'+name]=f
-    for name in ('registration.json','heads/lock.json','results.json'):
+    for name in ('registration.json','precision_receipt.json','heads/lock.json','results.json'):
         f=archive/'expected_replacement'/name
         if f.exists():members['evidence/expected_replacement/'+name]=f
     for name in ('static_cadence/protocol.json','static_cadence/reference.json','static_cadence/results.json',
