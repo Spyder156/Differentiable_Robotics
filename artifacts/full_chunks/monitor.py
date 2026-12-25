@@ -76,7 +76,7 @@ def publish(root):
             ready.append(str(summary.relative_to(root)))
             finished.add(label)
     write(root/'analysis/status.json',dict(coverage=status,completed_comparisons=ready))
-    extended=('credit','frame_transfer','dense','original_anchor','whole_control_panel')
+    extended=('credit','frame_transfer','dense','metric','original_anchor','whole_control_panel')
     return len(finished)==4 and all((root/'analysis'/d/'outcomes.json').is_file() for d in extended)
 
 

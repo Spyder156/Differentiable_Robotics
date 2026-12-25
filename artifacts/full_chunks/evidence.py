@@ -42,6 +42,9 @@ def panel(ax,im,title):
 def label(name):
     cleaned=name.removeprefix('shadow_')
     if cleaned=='anchor_fixed10':return 'Original fixed-ten policy'
+    if cleaned.startswith('visualmetric_'):
+        _,source,gate,*_=cleaned.split('_')
+        return ('Learned visual metric' if source=='metric' else 'PCA visual projection')+(' · geometric split' if gate=='geometry' else ' · direct split')
     if cleaned.startswith('dense_'):
         router=cleaned.split('_')[1]
         return {'geometry':'Shared motor · learned geometric split','free':'Shared motor · direct learned split','fixed':'Shared motor · fixed split at ten'}[router]
