@@ -39,7 +39,8 @@ def create(archive,out):
         shutil.copyfile(viewer,out/'native-rollouts.html')
         picture=viewer.parent/'paired-rollouts.png'
         if picture.is_file():shutil.copyfile(picture,out/'paired-rollouts.png')
-    appendix=root/'native-evidence.zip'
+    appendix=root/'native-evidence-complete.zip'
+    if not appendix.is_file():appendix=root/'native-evidence.zip'
     if appendix.is_file():shutil.copyfile(appendix,out/'native-evidence.zip')
     diagnostic=archive/'multichunk/reset_audit/reset_drift.png'
     if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
@@ -189,6 +190,9 @@ def bundle(archive,out):
     for name in ('destination-first-fork.json','destination-first-fork.csv'):
         data=base/'analysis/control_pilot'/name
         if data.is_file():members['evidence/multichunk/analysis/control_pilot/'+name]=data
+    for name in ('comparison.json','paired-task-seed.csv'):
+        data=base/'analysis/full_contrasts_three_seeds'/name
+        if data.is_file():members['evidence/multichunk/analysis/full_contrasts_three_seeds/'+name]=data
     for name in ('protocol.json','selection.json','outcomes.json','native_manifest.sha256'):
         data=study/'pixel_prefix'/name
         if data.is_file():members['evidence/pixel_prefix/'+name]=data

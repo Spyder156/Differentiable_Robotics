@@ -7,7 +7,7 @@ def read(path):
     return json.loads(path.read_text()) if path.is_file() else {}
 
 def content_control(archive):
-    for panel in ('whole_control_panel','control_pilot'):
+    for panel in ('full_contrasts_three_seeds','whole_control_panel','control_pilot'):
         result=read(archive/'multichunk/analysis'/panel/'outcomes.json')
         if result:
             a=result['groups']['familiar']['arms'];n=a['fixed']['rollouts']
@@ -49,6 +49,11 @@ def paper_section(study, table):
     if closure:
         s=closure['summary'];full=s['registered_physical_units'];byseed=s['complete_six_arm_units_per_seed']
         pieces.append(f'At the registered optional-control deadline, complete six-arm coverage was {byseed["11"]}/{full}, {byseed["22"]}/{full} and {byseed["33"]}/{full} starts for seeds 11, 22 and 33. The only missing arm was exogenous timing for 24 starts of seed 33. All primary transfer rollouts and all fresh, zero, previous, fixed and adaptive destination arms finished. The independent physical inventory contains {closure["raw_inventory"]:,} recorded trajectory and result pairs across deployments, including references used in multiple comparisons.')
+    full_controls=read(study.parent/'multichunk/analysis/full_contrasts_three_seeds/outcomes.json')
+    if full_controls:
+        f=full_controls['groups']['familiar']['contrasts']['quota_minus_same_weight_fixed']
+        lo,hi=f['task_and_seed_95']
+        pieces.append(content_control(study.parent)+f' The geometric minus fixed-ten success difference was {100*f["estimate"]:+.2f} percentage points with a task-and-seed interval of {100*lo:+.2f} to {100*hi:+.2f}.')
     first=read(study.parent/'multichunk/analysis/control_pilot/destination-first-fork.json')
     if first:
         a=first['groups']['familiar'];z=a['translation_at_second_launch']
