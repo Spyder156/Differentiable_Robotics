@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import time
 
 R='/workspace/aktok/multichunk/foundation'
@@ -23,14 +24,19 @@ def main(archive,donor):
                     '-e',shell,str(archive)+'/',host+':'+dest+'/'],check=True)
     print('Staged sealed camera study on donor-selected worker',h['device'],flush=True)
     while run('test -s '+R+'/donor_clock/complete',check=False).returncode:time.sleep(25)
-    run(f'cd {dest} && (nohup bash launch_native.sh >run.log 2>&1 </dev/null &)')
+    def start():run(f'cd {dest} && (nohup bash launch_native.sh >run.log 2>&1 </dev/null &)')
+    start();tries=1;launched=time.monotonic()
     print('Launched after donor completion',datetime.now(timezone.utc).isoformat(),flush=True)
     while True:
         status=subprocess.run(['rsync','-rt','--delay-updates','--exclude=*.part','--exclude=*.mutex','-e',shell,host+':'+dest+'/',str(archive)+'/'])
         if status.returncode==0 and (archive/'complete').exists():
             receipts=list((archive/'native').glob('*.json'))
             if len(receipts)!=30:raise RuntimeError('Native panel completion marker incomplete')
-            print('Mirrored all 30 native outcomes',flush=True);return
+            subprocess.run([sys.executable,str(Path(__file__).with_name('report.py')),str(archive.parent)],check=True)
+            print('Mirrored all 30 native outcomes and rendered placement evidence',flush=True);return
+        if time.monotonic()-launched>120 and run(f'test -f {dest}/run.mutex && flock -xn {dest}/run.mutex true && test ! -s {dest}/complete',False).returncode==0:
+            if tries>=2:raise RuntimeError('Camera worker exited twice; inspect staged run.log and worker.log before continuing')
+            tries+=1;start();launched=time.monotonic()
         time.sleep(30)
 
 

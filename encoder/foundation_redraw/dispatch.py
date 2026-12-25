@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import time
 
 ROOT='/workspace/aktok/multichunk/foundation'
@@ -29,7 +30,10 @@ def main(out,donor):
                                '-e',transfer,host+':'+dest+'/',str(out)+'/'])
         if status.returncode==0 and (out/'complete').exists() and (out/'results.json').exists():
             if len(list((out/'new_costs').glob('*.npz')))!=400:raise RuntimeError('Incomplete redraw archive')
-            print('All original and independently redrawn plans archived',flush=True);return
+            subprocess.run([sys.executable,str(out/'code/analyze.py'),str(out)],check=True)
+            subprocess.run([sys.executable,str(out/'code/crossed.py'),str(out),'score'],check=True)
+            subprocess.run([sys.executable,str(Path(__file__).with_name('view.py')),str(out)],check=True)
+            print('All independent plans verified; crossed attribution and figures rendered',flush=True);return
         if time.monotonic()-launched>100 and remote(f'test -f {dest}/run.mutex && flock -xn {dest}/run.mutex true && test ! -s {dest}/complete',False).returncode==0:
             if tries>=2:raise RuntimeError('Redraw worker exited twice before completion; inspect archived run.log and worker.log')
             tries+=1;start();launched=time.monotonic()
