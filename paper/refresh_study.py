@@ -37,7 +37,8 @@ def refresh(archive):
             (FORECAST,'/workspace/aktok/multichunk/forecast_strict',study/'forecast_strict','encoder/forecast_token/summarize.py'),
             (FOUNDATION,'/workspace/aktok/multichunk/foundation_clock',study/'foundation_clock','encoder/foundation_clock/score.py'),
             (FOUNDATION,'/workspace/aktok/multichunk/foundation_outcomes',study/'foundation_outcomes','encoder/foundation_clock/score.py'),
-            (FOUNDATION,'/workspace/aktok/multichunk/unseen_instructions',study/'unseen_instructions','encoder/foundation_clock/score.py')]
+            (FOUNDATION,'/workspace/aktok/multichunk/unseen_instructions',study/'unseen_instructions','encoder/foundation_clock/score.py'),
+            (FOUNDATION,'/workspace/aktok/multichunk/predictive_token',study/'predictive_token','encoder/foundation_clock/score.py')]
     for device,source,dest,script in jobs:
         try:
             mirror(device,source,dest)

@@ -11,6 +11,7 @@ def native_studies(study):
         ('foundation_clock', 'Motor imitation cost', 'Long-horizon'),
         ('foundation_outcomes', 'Terminal return', 'Long-horizon'),
         ('unseen_instructions', 'Motor imitation cost', 'New LIBERO-90'),
+        ('predictive_token', 'Plan-conditioned token', 'Long-horizon'),
     ]
     for folder, target, cohort in experiments:
         result = read(study/folder/'outcomes.json')
@@ -33,6 +34,11 @@ def paper_section(study, table):
             r=outcomes[key]
             arms=r['arms']
             pieces.append(f'On {r["n"]} paired starts from {name}, {r["early_only"]} succeeded only under the early cut and {r["late_only"]} only under the late cut. The geometric and direct utility-trained selectors chose successful futures on {arms["geometry_utility"]["success"]} and {arms["free_utility"]["success"]} starts. The best of the two observed futures succeeded on {arms["oracle"]["success"]}.')
+    predictive=read(study/'predictive_token/heads/test.json')
+    if predictive:
+        g,f=predictive['geometry'],predictive['free']
+        pieces.append(r'\paragraph{Giving the tokenizer its own motor plan.} A predictive action token initializes a recurrent forecast from 16 causal observations and the first ten movements proposed by the motor. As real observations arrive, a second mixer compares them with the forecast. Its latent sequence reconstructs the visual state, proprioception and applied controls and provides the stopping score. Both heads started from the same 900-step source pretraining on 1,183 demonstrations. The motor-specific phase updated the tokenizer on 240 source windows with the five possible timing costs and an auxiliary demonstration objective. '
+            f'On {g["n"]} withheld windows the plan-aware geometric error was {g["selected"]:.4f} and the matched scalar error was {f["selected"]:.4f}. The corresponding ordinary heads scored {g["incumbent"]:.4f} and {f["incumbent"]:.4f}. Transplanting an unrelated source plan while keeping the observed scene fixed changed the selected boundary on {g["swapped_changed"]} and {f["swapped_changed"]} windows, respectively.')
     studies=list(native_studies(study))
     if studies:
         pieces.append(r'\paragraph{Prospective deployment of the newly trained clocks.} '
