@@ -67,9 +67,13 @@ def suite_table(groups):
             +''.join(cells)+'</tbody></table></div></details>')
 
 
-def build(root):
+def build(root,with_complete_contrasts=False):
+    studies=list(STUDIES)
+    if with_complete_contrasts:
+        studies.insert(1,('full_contrasts_three_seeds','Matched boundary and destination contrasts on all 160 starts and all three seeds',
+                          'Five arms reached all registered physical starts for every independently trained checkpoint. Three original contrasts have complete evidence. The separate external-clock comparison has 24 missing seed-33 entries.'))
     found=[];files=[];section=''
-    for sub,title,scope in STUDIES:
+    for sub,title,scope in studies:
         folder=root/sub;summary=folder/'outcomes.json'
         if not summary.exists():continue
         write_table(root,folder)
@@ -127,8 +131,8 @@ body{background:#f6f6f1;color:#142c29;margin:0;font:16px/1.5 system-ui,sans-seri
         counts=', '.join(f"seed {s}: {n} starts" for s,n in meta['complete_six_arm_units_per_seed'].items())
         page=page.replace('</footer>','<h3>Final matched control coverage</h3><p>All six placement and token controls were observed at '+counts+
                           '. The <a href="closing.json">archived coverage record</a> lists every deployment and the complete named comparisons.</p></footer>')
-    index=root/'index.html';temp=index.with_suffix('.part');temp.write_text(page);temp.replace(index)
-    archive=root/'native-evidence.zip';tmp=archive.with_suffix('.part')
+    index=root/('index-complete.html' if with_complete_contrasts else 'index.html');temp=index.with_suffix('.part');temp.write_text(page);temp.replace(index)
+    archive=root/('native-evidence-complete.zip' if with_complete_contrasts else 'native-evidence.zip');tmp=archive.with_suffix('.part')
     with ZipFile(tmp,'w',ZIP_DEFLATED,compresslevel=5) as z:
         z.write(index,'index.html')
         if raw_manifest is not None:
@@ -139,12 +143,12 @@ body{background:#f6f6f1;color:#142c29;margin:0;font:16px/1.5 system-ui,sans-seri
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--watch',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--watch',action='store_true');p.add_argument('--with-complete-contrasts',action='store_true');a=p.parse_args()
     previous=None
     while True:
         marks=tuple((str(p),p.stat().st_mtime_ns) for sub,_,_ in STUDIES for p in sorted((a.root/sub).rglob('*')) if p.suffix in ('.json','.html','.png','.pdf'))
         record=a.root/'native-inventory.json'
         if record.is_file():marks+=((str(record),record.stat().st_mtime_ns),)
-        if marks!=previous:print('Packaged',build(a.root),'complete studies',flush=True);previous=marks
+        if marks!=previous:print('Packaged',build(a.root,a.with_complete_contrasts),'complete studies',flush=True);previous=marks
         if not a.watch:break
         time.sleep(60)
