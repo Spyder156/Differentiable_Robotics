@@ -52,10 +52,12 @@ class Forecast(nn.Module):
 
 
 class ForecastController:
-    def __init__(self,file,device='cuda'):
+    def __init__(self,file,device='cuda',schedule='learned',content='matched'):
         ck=torch.load(file,map_location=device,weights_only=True)
         self.device=device;self.pol,self.dec=components(device);self.net=Forecast().to(device).eval()
         self.net.load_state_dict(ck['model']);self.mode=ck['mode']
+        self.schedule=schedule;self.content=content
+        if schedule not in ('learned','alternating','fixed') or content not in ('matched','ten'):raise ValueError('Unknown intervention')
         self.reset(0)
 
     def fork(self):
@@ -80,10 +82,12 @@ class ForecastController:
             if self.t%20==0:
                 logits=self.net.scores(path,context,self.mode)[0]
                 duration=10 if self.mode=='fixed' else HORIZONS[int(logits.argmax())]
+                if self.schedule=='alternating':duration=6 if self.t%40==0 else 14
+                if self.schedule=='fixed':duration=10
                 self.second=20-duration;score=float(logits.max())
             else:
                 duration=self.second
-            self.move=path[0,duration];self.next=self.t+duration;self.chunk=[]
+            self.move=path[0,duration if self.content=='matched' else 10];self.next=self.t+duration;self.chunk=[]
         self.chunk.append(z);self.t+=1
         obs=torch.stack(self.chunk)[None];dest=self.chunk[0]+self.move
         pad=torch.zeros(obs.shape[:2],dtype=torch.bool,device=self.device)
