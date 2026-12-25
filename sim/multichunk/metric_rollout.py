@@ -5,6 +5,7 @@ from pathlib import Path
 import runpy
 import sys
 
+import dense_rollout
 import multichunk
 import native_anchor
 from rollout import digest
@@ -16,6 +17,8 @@ def main():
     p.add_argument('--motor-weights',type=Path,required=True)
     p.add_argument('--projection-weights',type=Path,required=True)
     arg,rest=p.parse_known_args()
+    if '--schedule' not in rest or rest[rest.index('--schedule')+1]!='quota40':
+        raise ValueError('Matched two-launch-per-twenty evaluation requires the registered budget')
     if '--inertia' in rest or '--mask-inertia' in rest or '--vision-batch' in rest:
         raise ValueError('Metric protocol requires singleton DINO and the external projection')
     sys.path.insert(0,str(arg.metric_runtime.resolve().parent))
@@ -25,7 +28,7 @@ def main():
     if '--lock' in rest:
         record=json.loads(Path(rest[rest.index('--lock')+1]).read_text())
         sources={Path(k).resolve():v for k,v in record['source_sha256'].items()}
-        for path in (Path(__file__),arg.metric_runtime,arg.motor_weights,arg.projection_weights):
+        for path in (Path(__file__),Path(dense_rollout.__file__),arg.metric_runtime,arg.motor_weights,arg.projection_weights):
             if sources.get(path.resolve())!=digest(path):
                 raise ValueError(f'Missing native metric registration for {path}')
 
@@ -65,8 +68,9 @@ def main():
     def build(checkpoint,**options):
         if Path(checkpoint).resolve()==arg.motor_weights.resolve():
             return original(checkpoint,**options)
+        options.pop('schedule',None)
         controller=metric_router.MetricController(checkpoint,arg.motor_weights,arg.projection_weights,**options)
-        return NativeMetric(controller)
+        return NativeMetric(dense_rollout.CheckedController(controller))
     multichunk.DestinationController=build
     entry=Path(__file__).with_name('rollout.py')
     sys.argv=[str(entry),*rest]
