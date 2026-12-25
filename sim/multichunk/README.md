@@ -2,7 +2,7 @@
 
 A real LIBERO episode supplies one external RGB frame per action, the instruction, the eight proprioceptive values and the previous seven applied control values. The language-conditioned anchor surface sees the complete causal image history. The learned policy updates its enriched state, decides whether to ask the planner for a destination, and uses destination-conditioned motor feedback to produce the next action. Its initial planner call counts. Each recorded start is the index of the first action executed under the new token.
 
-The native server resets the task to an official LIBERO initial state and settles for ten steps. The episode ends on the environment's success signal or its suite horizon: 220 steps for Spatial, 280 for Object, 300 for Goal and 520 for LIBERO-10. Task IDs are zero-based. The thirty Spatial, Object and Goal instructions appeared in policy training. The ten LIBERO-10 task instructions were excluded from policy training; their visual observations and actions remain untouched until test execution.
+The native server resets the task to an official LIBERO initial state and settles for ten steps. The episode ends on the environment's success signal or its suite horizon: 220 steps for Spatial, 280 for Object, 300 for Goal and 520 for LIBERO-10. Task IDs are zero-based. The thirty Spatial, Object and Goal instructions appeared in policy training. The ten LIBERO-10 task instructions were excluded from policy fitting and calibration. Prior project work has reported results on this suite. The current native trial definitions and evaluation rules are frozen for each checkpoint.
 
 ## Anchoring the motor policy
 
