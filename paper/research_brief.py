@@ -54,6 +54,11 @@ def create(archive,out):
         for n in ('index.html','evidence.js','fast_camera.pdf','summary.json','native_summary.json'):shutil.copyfile(fast/n,target/n)
     pixel=study/'pixel_clock/display'
     if (pixel/'index.html').is_file():shutil.copyfile(pixel/'index.html',out/'pixel-credit.html')
+    redraw=archive/'foundation_redraw'
+    redraw_files=('index.html','evidence.js','noise_audit.pdf','registration.json','results.json','crossed_results.json')
+    if all((redraw/n).is_file() for n in redraw_files):
+        target=out/'motor-noise';target.mkdir(exist_ok=True)
+        for n in redraw_files:shutil.copyfile(redraw/n,target/n)
     state=archive/'inertia_state/index.html'
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
@@ -92,6 +97,8 @@ def create(archive,out):
 
             if transfer_count:
                 ftext+=f'<p><a href="transfer.html">Explore all 72 new instructions and replay any of the {transfer_count} paired starts →</a></p>'
+            if (out/'motor-noise/index.html').is_file():
+                ftext+='<p><a href="motor-noise/index.html">See whether the best boundary survives a new draw from the motor, on each of 200 histories →</a></p>'
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
             if fork_count:
@@ -142,7 +149,7 @@ def bundle(archive,out):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
     for p in (source/'build_figures.py',source/'architecture.py',source/'clock_controls.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
-    for folder in ('motor-studies','paired-cameras','fast-camera'):
+    for folder in ('motor-studies','paired-cameras','fast-camera','motor-noise'):
         for p in (out/folder).glob('*'):
             if p.suffix in ('.html','.js','.pdf','.json'):members[folder+'/'+p.name]=p
     for rel in ('foundation_clock/placement.json','foundation_scale/placement.json','predictive_token/placement.json','foundation_scale/heads/test.json','foundation_scale/heads/lock.json','foundation_scale/protocol.json','foundation_scale/native_scaling.json','foundation_scale/native_scaling_audit.json','foundation_scale/shared_plan_parity.json','plan_native_new/comparison.json','plan_native_long/comparison.json','full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
@@ -156,6 +163,8 @@ def bundle(archive,out):
     for name in ('static_cadence/protocol.json','static_cadence/reference.json','static_cadence/results.json',
                  'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json','contact_forks/prefix_audit.json'):
         if (study/name).exists():members['evidence/'+name]=study/name
+    pilot=base/'foundation/analysis/common_prefix_audit.json'
+    if pilot.is_file():members['evidence/multichunk/foundation/analysis/common_prefix_audit.json']=pilot
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[
             grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',

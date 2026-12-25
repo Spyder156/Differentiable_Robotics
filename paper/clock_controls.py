@@ -28,6 +28,25 @@ def patterns(root):
 
 def report(study):
     parts=[]
+    pilot=load(study.parent/'multichunk/foundation/analysis/common_prefix_audit.json')
+    if pilot and not pilot['failures']:
+        parts.append(f'In the original 32-start pilot, each pair of controllers shared an identical physical history until their query times first diverged. Across {pilot["pairs"]} pair comparisons, all {pilot["raw_controls"]:,} applied actions, {pilot["complete_plans"]} complete motor proposals and {pilot["sampled_camera_pairs"]} sampled camera pairs matched exactly. This verifies the starting conditions for the pilot comparisons.')
+    replay=load(study/'contact_forks/query_audit/model_replay.json')
+    if replay:
+        rows=replay['results']
+        if len({r['state'] for r in rows})==len({r['external'] for r in rows})==1:
+            parts.append(f'A separate fixed-eight repeat exposed a renderer limitation. We replayed the identical {replay["control"]}-command history {len(rows)} times. At the next query the exterior image and measured state were identical throughout, while the wrist camera produced {len({r["wrist"] for r in rows})} distinct images. Passing those observations to the same motor with the same noise changed its predicted actions. {sum(r["small_match"] or r["large_match"] for r in rows)} of the {len(rows)} fresh predictions exactly reproduced either of the two original proposals. The scaling audit reports the affected episode explicitly.')
+    pixel=load(study/'pixel_native/outcomes.json')
+    if pixel.get('n')==10:
+        arms=pixel['arms']
+        parts.append('We deployed the five raw-image controllers on the same ten long-task starts. '
+                     f'Trained-camera geometry completed {arms["geometry"]["success"]}/10 tasks and its frozen-camera control completed {arms["frozen_geometry"]["success"]}/10. '
+                     f'The corresponding direct heads completed {arms["direct"]["success"]}/10 and {arms["frozen_direct"]["success"]}/10, and fixed eight completed {arms["fixed8"]["success"]}/10. '
+                     'Each full 16-control block received two genuine motor queries.')
+    fast=load(study.parent/'fast_surface/native_summary.json')
+    if fast.get('complete'):
+        a=fast['table']
+        parts.append(f'With the cheaper camera update deployed online, geometry completed {a["geometry"]["success"]}/10 and the direct gate {a["free"]["success"]}/10 long-horizon tasks. The corresponding dense-camera controllers completed {a["geometry"]["dense_success"]}/10 and {a["free"]["dense_success"]}/10 on these same starts. The fixed-eight motor control completed {a["fixed8"]["success"]}/10.')
     regular=patterns(study/'foundation_clock')
     outcomes=patterns(study/'foundation_outcomes')
     if regular:
