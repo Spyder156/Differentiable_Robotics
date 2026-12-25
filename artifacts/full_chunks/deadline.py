@@ -1,5 +1,6 @@
 """Capacity-registered native schedule: all primary arms across 40 tasks and complete paired shadow controls."""
 import argparse
+from contextlib import ExitStack
 import fcntl
 import json
 import os
@@ -74,7 +75,9 @@ def run(a):
     for name,manifest,wave,reuse in schedule(root,a.block):
         lock=root/'protocol/locks'/(name+'.json')
         while not lock.exists():time.sleep(3)
-        reg=json.loads(lock.read_text());rows=read(manifest)
+        reg=json.loads(lock.read_text())
+        if reg['seed'] not in a.seeds:continue
+        rows=read(manifest)
         if sha(manifest) not in reg['manifest_sha256s']:raise ValueError('Native work outside registered cohort')
         marker=path/f'{wave}-{name}.complete';log=path/f'{wave}-{name}.log'
         if marker.is_file() and marker.read_text().strip()==str(len(rows)):continue
@@ -100,11 +103,14 @@ def run(a):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=('cohorts','seal','run'))
     p.add_argument('--root',type=Path,default=Path('/workspace/aktok/multichunk'));p.add_argument('--block',choices=('a','b','c'),default='a')
-    p.add_argument('--parallel',type=int,default=4);p.add_argument('--port',type=int,default=17200);a=p.parse_args()
+    p.add_argument('--seeds',type=int,nargs='+',choices=SEEDS,default=SEEDS);p.add_argument('--parallel',type=int,default=4);p.add_argument('--port',type=int,default=17200);a=p.parse_args()
     if a.stage=='cohorts':cohorts(a.root)
     elif a.stage=='seal':
         for seed in SEEDS:
             for cfg in SHADOW:print(shadow_lock(a.root,*cfg[:1],seed,*cfg[1:]),flush=True)
     else:
-        with (a.root/'native'/('worker_'+a.block+'.mutex')).open('a') as f:
-            fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);run(a)
+        with ExitStack() as stack:
+            for seed in sorted(set(a.seeds)):
+                f=stack.enter_context((a.root/'native'/f'worker_{a.block}.seed{seed}.mutex').open('a'))
+                fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            run(a)
