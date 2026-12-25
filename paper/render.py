@@ -25,27 +25,44 @@ def primary(archive):
     body=r"""The principal native comparison starts each episode from reset and repeatedly predicts actions until task completion or the suite horizon. It includes 30 familiar instruction names and ten LIBERO-10 instructions excluded from controller training. Physical starts are paired across methods and seeds. The native decision rule and the exact-quota intervention are separate deployments. The anchor reference on three sentinel starts reproduced 485 archived applied control commands, pre-action states and sampled camera images exactly. At the same observations, the zero-adaptation streaming controller differed by at most $2.38\times10^{-7}$ in native action units.
 
 On a separate full-demonstration replay of the 379 omitted-task demonstrations, the unmodified anchor had normalized action MAE 0.8254. The matched fixed, geometric and free policies achieved 0.7832, 0.7934, and 0.8015. With the same quota the geometric and free policies achieved 0.7922 and 0.8030, respectively. These are imitation errors with observed histories. They do not measure native episode completion."""
-    complete=[]
-    for p in (root/'analysis').rglob('*.json'):
-        j=load(p)
-        if 'groups' not in j:continue
-        for group,g in j['groups'].items():
-            if not isinstance(g,dict) or not g.get('arms'):continue
-            arms=g['arms']
-            if set(arms)!={'fixed','geometry','free'}:continue
-            if group.lower() not in ('familiar','seen','unseen','held_out','heldout','10','all','trained','omitted'):continue
-            sample=min(x['rollouts'] for x in arms.values())
-            complete.append((sample,group,arms,p.name))
-    if complete:
-        lines=[];used={}
-        for n,group,arms,name in sorted(complete,key=lambda x:-x[0]):
-            if group in used:continue
-            used[group]=name
-            for arm in ('fixed','geometry','free'):
-                a=arms[arm];lines.append([group,arm,a['successes'],a['rollouts'],f"{a.get('calls_per_100',a.get('calls_per_100_steps',0)):.2f}"])
-        body+='\n\nComplete matched native waves available at rendering time are reported below.\n'
-        body+=table(['Cohort','Policy','Solved','Rollouts','Calls/100'],lines)
-    else:body+='\n\nThe preregistered native scoreboard is still accumulating complete paired cohorts at this revision.'
+    analysis=root/'analysis'
+    # Wave 1 and the pilot are nested in the full cohort. Use one complete
+    # three-seed cohort in preference to a larger single-seed diagnostic.
+    candidates=[analysis/wave/arm/'outcomes.json'
+                for arm in ('primary_three_seeds','primary_s11')
+                for wave in ('test','pilot','wave1')]
+    best=next((p for p in candidates if p.is_file()),None)
+    if best:
+        doc=load(best)['groups']
+        lines=[]
+        for group in ('familiar','heldout'):
+            section=doc[group]
+            for name in ('fixed','geometry','free'):
+                arm=section['arms'][name]
+                lines.append([group,name,arm['unique_initials'],len(section['trained_seeds']),
+                              arm['successes'],arm['rollouts'],f"{arm['calls_per_100_steps']:.2f}"])
+        body+='\n\n'+table(['Cohort','Policy','Starts','Seeds','Solved','Runs','Calls/100'],lines)
+        for group in ('familiar','heldout'):
+            contrast=doc[group]['contrasts']['geometry_minus_free']
+            desc=f"On {group} tasks the paired geometry minus direct-gate success difference was {100*contrast['estimate']:+.1f} percentage points"
+            ci=contrast['task_and_seed_95']
+            if ci is not None:
+                desc+=f" (95\\% task-and-seed bootstrap interval {100*ci[0]:+.1f} to {100*ci[1]:+.1f})"
+            body+='\n\n'+desc+'.'
+    else:
+        body+='\n\nThe native scoreboard has not yet reached a complete paired cohort at this revision.'
+    for study_name,title in [('shadow/placement_three_seeds','Within-checkpoint schedule and content interventions'),
+                              ('fusion','Frozen INERTIA fusion and input masking'),('pixel','End-to-end visual adaptation')]:
+        path=analysis/study_name/'outcomes.json'
+        if not path.exists():continue
+        doc=load(path)['groups']
+        records=[]
+        for group in ('familiar','heldout'):
+            if group not in doc:continue
+            for name,stats in doc[group]['arms'].items():
+                records.append([group,name,stats['successes'],stats['rollouts'],
+                                f"{stats['calls_per_100_steps']:.2f}"])
+        body+='\n\n'+r'\paragraph{'+title+'} '+table(['Cohort','Policy','Solved','Runs','Calls/100'],records)
     return body
 
 
@@ -63,11 +80,18 @@ def anticipation(study):
         body+=table(['Planner','Own schedule','Force 10','Hindsight'],lines)
     path=study/'forecast/native_summary.json'
     if path.exists():
-        result=load(path);lines=[]
+        result=load(path)
+        totals={}
         for stage in result.get('complete',[]):
             for mode,stats in stage['arms'].items():
-                lines.append([stage['seed'],stage['init'],stage['cohort'],mode,stats['success'],stats['n']])
-        if lines:body+='\n\n'+table(['Seed','Start','Task set','Arm','Solved','Trials'],lines[:40])
+                entry=totals.setdefault((stage['cohort'],mode),[0,0,0,0])
+                for i,field in enumerate(('success','n','calls','steps')):
+                    entry[i]+=stats[field]
+        if totals:
+            body+='\n\nComplete five-arm waves are aggregated below. Each seed and start wave includes the same twenty tasks.\n'
+            lines=[[group,mode,wins,n,f"{100*calls/steps:.2f}"] for
+                   (group,mode),(wins,n,calls,steps) in sorted(totals.items())]
+            body+=table(['Cohort','Planner and content','Solved','Runs','Calls/100'],lines)
     return body
 
 

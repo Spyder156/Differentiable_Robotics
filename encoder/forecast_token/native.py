@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from model import ForecastController
 from native_anchor import AnchorAssets
 from sim_client import Sim
 
@@ -39,7 +38,11 @@ def save(p,**data):
 @torch.inference_mode()
 def evaluate(root,devices,port):
     assets=AnchorAssets();models=root/'models';out=root/'native';out.mkdir(parents=True,exist_ok=True)
+    # AnchorAssets configures the historical language model before its first import.
+    from model import ForecastController
     selection=[tuple(t) for t in trials()]
+    templates={}
+    active_seed=None
     lock=root/'native_lock.json'
     spec=dict(configs=CONFIGS,trials=selection,enc_sha256=hashlib.sha256((root/'code/native_anchor.py').read_bytes()).hexdigest(),
               sources={s:hashlib.sha256((root/'code'/s).read_bytes()).hexdigest() for s in ('model.py','native.py','forecast_fit.py')},
@@ -54,6 +57,9 @@ def evaluate(root,devices,port):
             sims.append(Sim(port=port+i,server='/workspace/sim/sim_server.py',log=str(root/f'logs/engine{port+i}.log')))
         with ThreadPoolExecutor(max_workers=devices) as pool:
             for seed,suite,tid,init in selection:
+                if seed!=active_seed:
+                    templates.clear()
+                    active_seed=seed
                 uid=f'{seed}_{suite}_{tid}_{init}'
                 remaining=[k for k in CONFIGS if not (out/(uid+'_'+k+'.npz')).exists()]
                 for off in range(0,len(remaining),devices):
@@ -63,7 +69,11 @@ def evaluate(root,devices,port):
                     for name,r in zip(names,obs):
                         actors.append(assets.state(assets.task_id(r['task'])))
                         mode,schedule,content=CONFIGS[name]
-                        p=ForecastController(models/f'{mode}_{seed}.pt',schedule=schedule,content=content)
+                        if mode not in templates:
+                            templates[mode]=ForecastController(models/f'{mode}_{seed}.pt')
+                        p=templates[mode].fork()
+                        p.schedule=schedule
+                        p.content=content
                         p.reset(assets.task_id(r['task']));policies.append(p)
                         histories.append(dict(cuts=[],commands=[],images=[r['img'][::2,::2].copy()],q=[],previous=np.zeros(7,np.float32),
                                               initial=hashlib.sha256(r['img'].tobytes()+r['state'].tobytes()).hexdigest()))
