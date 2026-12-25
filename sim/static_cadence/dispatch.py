@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -30,6 +31,10 @@ def sync(i,files,remote,upload=True):
 
 def worker(study,i):
     root=study/'static_cadence'
+    spec=json.loads((root/'protocol.json').read_text())
+    expected=[root/'native'/f't{r["task"]:02d}_i17_first{d}.npz'
+              for r in spec['cases'] if r['shard']==i for d in spec['modes']]
+    if all(p.is_file() for p in expected):return
     shell(i,f'mkdir -p {DST}/code {DST}/logs {DST}/native')
     sync(i,[str(root/'code')+'/'],'code/')
     sync(i,[root/'protocol.json'],'')
@@ -42,8 +47,7 @@ def worker(study,i):
             sync(i,[root/'native'],'native/',False)
             status=root/('worker'+str(i));status.mkdir(exist_ok=True)
             sync(i,[status],'logs/',False)
-            ready=sum(p.name.endswith('.npz') for p in (root/'native').glob('*.npz'))
-            if ready==144:return
+            if all(p.is_file() for p in expected):return
         except (subprocess.SubprocessError,OSError) as e:print('worker',i,type(e).__name__,flush=True)
         time.sleep(37)
 
