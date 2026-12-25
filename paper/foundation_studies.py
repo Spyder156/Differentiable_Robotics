@@ -27,6 +27,10 @@ def paper_section(study, table):
         g, f = cost['geometry'], cost['free']
         pieces.append(r'\paragraph{Learning when to query the released motor.} '
             f'We compared five interior boundaries in 16-control windows. In each demonstration window the same released motor supplied the first plan and a fresh second plan at every candidate boundary. The mixer learned from the resulting expert-action errors on 240 source windows and used 54 separate windows for calibration. On {g["n"]} windows covering {g["tasks"]} withheld instructions, the errors of geometric, direct, fixed-eight and hindsight choices were {g["selected"]:.4f}, {f["selected"]:.4f}, {g["fixed8"]:.4f} and {g["oracle"]:.4f}, respectively. In deployment both rules must decide using the observed prefix.')
+    placement=read(study/'foundation_clock/placement.json')
+    if placement:
+        geom=placement['models']['original']['geometry'];direct=placement['models']['original']['free'];lo,hi=geom['task_95']
+        pieces.append(f'Geometry chose the maximum first duration for {geom["durations"][-1]}/{placement["n"]} expert windows. To distinguish the preferred duration from its placement, we donated each boundary from a different demonstration of the same instruction, averaging all eligible donors. The geometric error was {geom["own"]:.5f} on its own cuts and {geom["donated_same_instruction"]:.5f} on donated cuts (paired task interval for own minus donated {lo:+.5f} to {hi:+.5f}). For the direct head these errors were {direct["own"]:.5f} and {direct["donated_same_instruction"]:.5f}. Among five constant schedules, source calibration selected {placement["validation_fixed_duration"]} controls for the first token, which scored {placement["validation_selected_cost"]:.5f} on the same held-out windows. Uniform random timing has exact expected error {placement["uniform_expected"]:.5f}.')
     outcomes = read(study/'foundation_outcomes/heads/paired.json')
     if outcomes:
         pieces.append(r'\paragraph{Learning from native terminal returns.} '

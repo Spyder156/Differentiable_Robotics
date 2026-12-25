@@ -68,6 +68,10 @@ def refresh(archive):
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
     stage_transfer_heads(study)
     combine_transfers(study)
+    for data,heads in [('foundation_clock','foundation_clock'),('foundation_clock','predictive_token'),('foundation_scale','foundation_scale')]:
+        head=study/heads/'heads/test.json';out=study/heads/'placement.json'
+        if head.is_file() and (not out.exists() or out.stat().st_mtime<head.stat().st_mtime):
+            command('encoder/foundation_clock/placement.py',study/data,head,out)
     command('paper/render.py',archive)
 
 
