@@ -43,6 +43,8 @@ def create(archive,out):
     if appendix.is_file():shutil.copyfile(appendix,out/'native-evidence.zip')
     diagnostic=archive/'multichunk/reset_audit/reset_drift.png'
     if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
+    first=archive/'multichunk/analysis/control_pilot/destination-first-fork.html'
+    if first.is_file():shutil.copyfile(first,out/'destination-change.html')
     for rel,name in [('inertia_metric/index.html','visual-metric.html'),('dense_cut/index.html','dense-timing.html'),('metric_router/index.html','router-trajectory.html')]:
         if (archive/rel).is_file():shutil.copyfile(archive/rel,out/name)
     wrist=archive/'inertia_multiview'
@@ -133,7 +135,9 @@ def create(archive,out):
         if len(rows)==14 and all(b['original_fork_equal'] and b['observed']==[b['expected']]*2 for b in pairs):
             timing+=' We independently reran every case where timing changed success and seven controls. All 56 repeat executions reproduced the original terminal outcome.'
     template=(Path(__file__).parent/'research_brief.html').read_text()
-    (out/'index.html').write_text(template.replace('{{NATIVE}}',native(archive)).replace('{{FORK}}',timing).replace('{{FOUNDATION}}',ftext))
+    content=native(archive)
+    if first.is_file():content+='<p><a href="destination-change.html">Inspect the camera frame and robot command when a new destination replaces the previous one →</a></p>'
+    (out/'index.html').write_text(template.replace('{{NATIVE}}',content).replace('{{FORK}}',timing).replace('{{FOUNDATION}}',ftext))
 
 
 def bundle(archive,out):
