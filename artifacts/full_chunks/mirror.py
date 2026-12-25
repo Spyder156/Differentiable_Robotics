@@ -31,9 +31,16 @@ def main(a):
 
 def _sync(a):
     first=address(a.primary)
-    workers=[a.worker]+([a.shadow] if getattr(a,'shadow',None) else [])
+    endpoints={'a':a.primary,'b':a.worker}
+    shadow=getattr(a,'shadow',None)
+    # C exists for the 30-start native shadow. D exists for signed supplements.
+    # Other projects continue to use these devices after our files pass audit.
+    if shadow and not (a.archive/'analysis/shadow/placement_three_seeds/outcomes.json').is_file():
+        endpoints['c']=shadow
     supplementary=getattr(a,'supplement',None)
-    if supplementary:workers.append(supplementary)
+    completed_d=all((a.archive/'analysis'/study/'outcomes.json').is_file() for study in ('pixel','fusion','credit','frame_transfer','dense','metric'))
+    if supplementary and not completed_d:endpoints['d']=supplementary
+    workers=[node for key,node in endpoints.items() if key!='a']
     # Fitted models, cohort hashes and evaluation scripts are authorized project data.
     # No broader home directory, account configuration or authentication file is archived.
     for d in ('models','protocol','evaluation_code'):
@@ -41,7 +48,7 @@ def _sync(a):
         copy(f'{first}:{REMOTE}/{d}/',str(target)+'/',a.primary,a.key,('--exclude=__pycache__','--exclude=*.part'))
         for worker in workers:
             copy(str(target)+'/',f'{address(worker)}:{REMOTE}/{d}/',worker,a.key,('--exclude=__pycache__','--exclude=*.part'))
-    if supplementary:
+    if 'd' in endpoints:
         for d in ('inertia_models','pixel_models'):
             target=a.archive/d;target.mkdir(exist_ok=True)
             copy(f'{first}:{REMOTE}/{d}/',str(target)+'/',a.primary,a.key,('--exclude=*.part',))
@@ -51,7 +58,7 @@ def _sync(a):
     for worker in workers:
         copy(str(cache/'manifest.json'),f'{address(worker)}:{REMOTE}/cache/',worker,a.key)
     if a.include_native:
-        for letter,node in zip(('a','b','c','d'),[a.primary,*workers]):
+        for letter,node in endpoints.items():
             host=address(node)
             local=a.archive/'devices'/letter;local.mkdir(parents=True,exist_ok=True)
             copy(f'{host}:{REMOTE}/native/',str(local)+'/',node,a.key,('--exclude=*.tmp','--exclude=*.mutex','--exclude=*.part'))
