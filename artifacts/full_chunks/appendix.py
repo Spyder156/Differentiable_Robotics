@@ -83,7 +83,7 @@ def build(root):
             if p.is_file():
                 rel=p.relative_to(root).as_posix();files.append((p,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
         for extra in sorted(folder.glob('*/native-rollouts.html')):
-            lbl={'masked-channel':'Replay the INERTIA masking intervention','zero-token':'Replay the zero-token intervention','previous-token':'Replay the previous-token intervention'}.get(extra.parent.name)
+            lbl={'gripper-clock':'Replay the previous-gripper-command clock','masked-channel':'Replay the INERTIA masking intervention','zero-token':'Replay the zero-token intervention','previous-token':'Replay the previous-token intervention'}.get(extra.parent.name)
             if lbl:
                 rel=extra.relative_to(root).as_posix();files.append((extra,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
                 for figure in extra.parent.glob('paired-rollouts.*'):files.append((figure,figure.relative_to(root).as_posix()))
