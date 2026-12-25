@@ -169,7 +169,7 @@ def bundle(archive,out):
         f=archive/'foundation_redraw'/name
         if f.exists():members['evidence/foundation_redraw/'+name]=f
     for name in ('static_cadence/protocol.json','static_cadence/reference.json','static_cadence/results.json',
-                 'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json','contact_forks/prefix_audit.json'):
+                 'shared_prefix/protocol.json','shared_prefix/selection.json','shared_prefix/results.json','contact_forks/query_audit/model_replay.json','contact_forks/prefix_audit.json','contact_forks/logs/wrist-stops.tsv'):
         if (study/name).exists():members['evidence/'+name]=study/name
     pilot=base/'foundation/analysis/common_prefix_audit.json'
     if pilot.is_file():members['evidence/multichunk/foundation/analysis/common_prefix_audit.json']=pilot

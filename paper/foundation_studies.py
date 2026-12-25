@@ -49,8 +49,11 @@ def paper_section(study, table):
     event=read(study/'contact_forks/sampling.json')
     if event:
         pieces.append(r'\paragraph{Collecting decisions around predicted grasps and releases.} After observing sparse binary rewards on the source starts, we registered an exploratory follow-up. Between controls 16 and 96 we chose the first block for which the already sampled motor plan predicted a gripper sign change. If no plan qualified, we used control 96. All arms retained the same two queries, initialization and paired noise. We separately fitted the same two types of stopping rule on the new source outcomes.')
-        if (study/'contact_forks/logs/first-wrist-stop.log').is_file():
-            pieces.append('One source-calibration episode initially failed the wrist-camera equality check at control eight, before any intervention or terminal label. We retained the failure log and repeated the identical assignment in fresh simulation engines. The repeat passed the original byte-exact equality checks, with the same motor seed and scoring rule.')
+        stops=study/'contact_forks/logs/wrist-stops.tsv'
+        if stops.is_file():
+            errors=[line.split('\t')[-1].rsplit(' ',1)[-1] for line in stops.read_text().splitlines() if line.strip()]
+            cases={e.split('/')[0] for e in errors}
+            pieces.append(f'During collection, {len(errors)} attempted prefixes across {len(cases)} assigned episodes failed the byte-exact wrist-camera check before a terminal label was observed. We retained each failure log and repeated the identical assignment in fresh simulation engines. The accepted repeats passed the original camera and physics checks with the same motor seed and scoring rule.')
         for split,label in [('train','source'),('gate_heldout','withheld source-suite'),('motor_known_long','long-horizon')]:
             x=event[split];v=x['event'];u=x['uniform'];paired=x['paired'];n=v['n']
             pieces.append(f'On {n} {label} starts, the targeting rule found a transition on {paired["triggered"]}. Final success depended on timing for {v["early_only"]+v["late_only"]} targeted pairs and {u["early_only"]+u["late_only"]} originally assigned pairs. The median absolute change in completion or timeout time was {v["median_abs_step_change"]:.1f} versus {u["median_abs_step_change"]:.1f} controls. On the targeted forks, the cost-of-time-trained turn selector succeeded on {v["selected"]["event_geometry"]["success"]} and its equally trained direct counterpart on {v["selected"]["event_free"]["success"]}.')
