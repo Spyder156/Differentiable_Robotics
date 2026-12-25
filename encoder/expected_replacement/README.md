@@ -48,6 +48,41 @@ ensemble prediction vectors are hashed and locked. Test choice uses causal
 prefixes, one possible boundary at a time; independent prefix/full-sequence
 numerical comparisons check that future observations cannot change it.
 
+## Results
+
+| Supervision | Geometric command error | Direct command error |
+| --- | ---: | ---: |
+| One replacement draw | .07144 | .07249 |
+| Three replacement draws, same windows | .07124 | .07150 |
+| One draw, more distinct source windows | .07108 | .07014 |
+| Fixed eight | .06966 | .06966 |
+
+Averaging three source replacements improved the geometric point estimate
+on each independent test draw. Its overall gain was .00020, with a paired
+95% task interval of [−.00027,+.00070]. The direct-head gain was .00099
+[−.00062,+.00316]. Against the equal-query expansion in source examples,
+the gains for repeated sampling were −.00016 [−.00085,+.00051] for
+geometry and −.00135 [−.00714,+.00331] for the direct head.
+
+The three-draw geometric ensemble changed the one-draw choice on only
+11 of 80 windows. It waited until the mandatory final tick on 71.
+The direct ensemble changed 20 choices and waited until the final tick
+on 77. The realized per-draw hindsight minimum averaged .06119. This
+cohort supports the earlier diagnosis of replacement noise and leaves
+the effectiveness of source-label averaging unresolved. Fixed eight
+had the lowest observed error among the prospective choices.
+
+The initial source fit stopped at its strict continuous-score prefix test:
+the accelerator's default TensorFloat32 path produced a maximum difference
+of .00116 on one geometric seed; all of its discrete cut choices agreed.
+Full float32 resolved the discrepancy while preserving the original code,
+threshold, optimizer and source data. All 18 models were trained again in
+this precision before independent target costs were delivered to the fitting
+worker. The final maximum over all models was .000023. The initial diagnostic,
+precision receipt and the frozen blind-choices hash
+`c5aca4e39c0226994d67521a2f39112bf658f25a9d9920b9d723b3c44f14aba2`
+are preserved in the archive.
+
 ## Files
 
 - `prepare_test.py` verifies camera, action, task and frame alignment before packaging the fresh expert windows.
