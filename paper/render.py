@@ -10,6 +10,7 @@ import subprocess
 from build_figures import build
 from research_brief import create, bundle
 from foundation_studies import paper_section
+from proposal import create as create_proposal
 
 
 def load(p):
@@ -214,6 +215,7 @@ def foundation(archive):
         if contrast and contrast.get('delta_ci_task_bootstrap'):
             lo,hi=contrast['delta_ci_task_bootstrap']
             body+=f" Across all 32 paired starts, the learned-turn versus free-clock difference had a task-cluster interval of {100*lo:+.1f} to {100*hi:+.1f} percentage points."
+        body+=" Relative to fixed eight, geometry gained one success and lost none (exact paired two-sided $p=1.00$). Relative to the scalar gate it gained three and lost none ($p=0.25$). Geometry solved all 20 long-horizon starts, versus 17 for the direct gate and 20 for fixed eight. Among the 31 starts both geometry and fixed eight solved, the median difference was two additional controls under geometry. Measured warm active rollout time, including simulator stepping and rendering, was 44.8 ms per control for each learned clock and 31.2 ms for fixed eight. The extra per-control visual encoder matters when comparing system cost."
     return body
 
 def conclusion(archive):
@@ -259,6 +261,7 @@ def main(archive):
 
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
+    create_proposal(archive,out)
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
     for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)+foundation(archive)+"\n"+paper_section(study,table)),('conclusion',conclusion(archive))]:
         (out/f'{name}_results.tex').write_text(body+'\n')

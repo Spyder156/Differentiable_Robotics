@@ -105,7 +105,7 @@ def bundle(archive,out):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
-    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html'):
+    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
     for p in (out/'motor-studies').glob('*'):
         if p.suffix in ('.html','.js'):members['motor-studies/'+p.name]=p

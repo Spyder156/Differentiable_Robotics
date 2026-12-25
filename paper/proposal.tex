@@ -1,0 +1,23 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,top=18mm,bottom=16mm,left=21mm,right=21mm]{geometry}
+\usepackage[T1]{fontenc}\usepackage{lmodern,microtype,booktabs,xcolor,hyperref}
+\definecolor{forest}{HTML}{245246}\hypersetup{colorlinks=true,urlcolor=forest,linkcolor=forest}
+\pagestyle{empty}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\heading}[1]{\vspace{5pt}{\large\bfseries\color{forest} #1}\par}
+\begin{document}
+{\small\sffamily MECKA \hfill INTERNAL RESEARCH PROPOSAL \hfill DECEMBER 2026}\par
+\vspace{7pt}{\huge\bfseries Can the geometry of a robot's internal state\\ tell it when to replan?}\par
+\vspace{4pt}A robot might need one plan for a long reach and several choices during a nearly stationary grasp. We propose learning a continuous representation whose segments encode intended movements and whose turns trigger new plans. The turn calculation stays fixed. Task outcomes train the representation upstream of it.
+\heading{The mechanism we can verify}
+After a grasp, we ran two possible futures from the same physical state in simulation. A geometric router trained with final task success placed \textbf{69 of 96} mugs, versus \textbf{51 of 96} when its boundary-specific outcome gradient was blocked. Both conditions issued 48 retries. The 18.8-point gain had a 95\% held-out-scene interval of 10.4 to 26.0 points. A separate experiment moved one boundary during a full manipulation trajectory. Success changed on 7 of 60 paired starts; all 56 independent reruns of the discordant cases and matched controls reproduced their terminal outcomes.
+\heading{Can this help an entire policy?}
+\textbf{On our own motor.} Across 30 familiar LIBERO tasks, three training seeds and four physical starts per task, learned turns completed 187/360 runs, direct gating 199/360 and fixed timing 198/360. Geometry led fixed timing on the object suite (55 to 38) and trailed on spatial and goal tasks. All three models reached a zero-success floor on ten held-out instructions. This small motor limited the transfer test.
+ 
+[[PILOT]]
+\heading{What the encoder contributes}
+INERTIA made a few millimeters of sideways arm motion easier to distinguish from a one-pixel camera shift. The lateral-motion-to-jitter ratio was 1.27 for INERTIA and 0.60 for raw DINO, and the finding replicated on fresh physical starts (1.25 and 0.60). The first encoder lost sensitivity to jaw closure. Both representations retained mug identity on 48/48 goal-free held-out examples.
+\heading{The decision for Mecka}
+[[TRANSFER]]
+
+\textbf{Proposed decision.} [[DECISION]] A collaboration could combine synchronized robot video and action recordings with independent, instrumented manipulation trials. Freeze both timing rules before testing new objects, instructions and camera placements. Measure native task completion, calls to the motor, and total computation. 
+\vfill {\small The detailed methods, exact paired counts and interactive front/wrist camera replays accompany this proposal. \href{https://github.com/Spyder156/Differentiable_Robotics}{Project source}}\end{document}
