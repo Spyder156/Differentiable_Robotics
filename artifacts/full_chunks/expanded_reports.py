@@ -35,22 +35,30 @@ def main(root):
         coverage={ident:len(boundaries(root,ident,keys)) for models in arms.values() for ident in models.values()}
         source_specs.append((m,arms,coverage))
     write(second/'coverage.json',{m.stem:dict(required=len(read(m)),recorded=coverage) for m,_,coverage in source_specs})
-    for label,cohort,pieces in [('control_pilot',root/'protocol/pilot.jsonl',source_specs[:2]),('whole_control_panel',manifest,source_specs)]:
+    groups=[('control_pilot',root/'protocol/pilot.jsonl',source_specs[:2],SEEDS),
+            ('whole_control_s11',manifest,source_specs,(11,)),('whole_control_panel',manifest,source_specs,SEEDS)]
+    for label,cohort,original,seeds in groups:
         second=root/'analysis'/label
-        if (second/'outcomes.json').exists() or not all(min(c.values())==len(read(m)) for m,_,c in pieces):continue
+        if (second/'outcomes.json').exists():continue
+        pieces=[]
+        for m,all_arms,coverage in original:
+            arms={k:{str(s):bank[str(s)] for s in seeds} for k,bank in all_arms.items()}
+            ready=all(coverage[n]==len(read(m)) for bank in arms.values() for n in bank.values())
+            pieces.append((m,arms,ready))
+        if not all(ready for _,_,ready in pieces):continue
         required={unit(r) for r in read(cohort)}
-        joint={name:{seed:{} for seed in SEEDS} for name in base};provenance={}
+        joint={name:{seed:{} for seed in seeds} for name in base};provenance={}
         for m,arms,_ in pieces:
             piece=load(root,m,arms,True)
             provenance[m.relative_to(root).as_posix()]=dict(manifest_sha256=sha(m),deployments=arms,
                 registration_sha256={ident:sha(root/'protocol/locks'/(ident+'.json')) for arm in arms.values() for ident in arm.values()})
             for n in joint:
-                for s in SEEDS:
+                for s in seeds:
                     if joint[n][s].keys()&piece[n][s].keys():raise ValueError('Duplicated physical start across control cohorts')
                     joint[n][s].update(piece[n][s])
         if any(set(r)!=required for bank in joint.values() for r in bank.values()):raise ValueError('Full control panel is incomplete')
         plan=second/'comparison.json'
-        write(plan,dict(arms=base,source_cohorts=provenance,comparisons={'quota_minus_same_weight_fixed':['adaptive','fixed'],
+        write(plan,dict(arms={k:{str(s):v[str(s)] for s in seeds} for k,v in base.items()},source_cohorts=provenance,comparisons={'quota_minus_same_weight_fixed':['adaptive','fixed'],
           'natural_minus_exogenous':['natural','exogenous'],'fixed_normal_minus_zero':['fixed','zero'],'fixed_normal_minus_previous':['fixed','previous']}))
         analyze(SimpleNamespace(root=root,manifest=cohort,plan=plan,out=second/'outcomes.json',verify_traces=True),preloaded=joint)
         old={f"{r['suite']}_t{r['task']:02d}_i{r['init']:02d}" for r in read(pieces[0][0])}
