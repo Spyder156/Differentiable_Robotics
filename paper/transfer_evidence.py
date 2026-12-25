@@ -30,24 +30,59 @@ def trace(path, mode):
                     trace_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def common_prefix(left,right):
+    with np.load(left,allow_pickle=False) as a,np.load(right,allow_pickle=False) as b:
+        n=min(int(a['steps']),int(b['steps']))
+        different=set(a['cuts'].tolist()).symmetric_difference(b['cuts'].tolist())
+        first=min((t for t in different if t<n),default=n)
+        x,y=a['action'][:first],b['action'][:first]
+        changes=np.flatnonzero(np.any(x!=y,axis=1))
+        return dict(first_different_schedule=first if first<n else None,common_controls=first,
+                    exact_actions=not len(changes),first_action_difference=int(changes[0]) if len(changes) else None,
+                    max_action_difference=float(np.abs(x-y).max()) if first else 0.,
+                    exact_measured_state=bool(np.array_equal(a['q'][:first],b['q'][:first])))
+
+
 def export(study, out):
     score = study/'full_transfer/combined.json'
     if not score.is_file():
         return 0
     data = json.loads(score.read_text())
     dest = out/'transfer-traces.jsonl'
-    if not dest.exists() or dest.stat().st_mtime < score.stat().st_mtime:
+    auditfile = out/'transfer-control-audit.json'
+    if not dest.exists() or not auditfile.exists() or dest.stat().st_mtime < score.stat().st_mtime:
         rows = []
+        prefix_rows=[]
+        durations={m:[0]*5 for m in ('geometry','free','fixed8')}
         for r in data['rows']:
+            paths={}
             for mode in ('geometry','free','fixed8'):
                 filename = f't{r["task"]:02d}_i{r["init"]:02d}_{mode}.npz'
                 path = study/r['worker']/'native'/filename
+                paths[mode]=path
                 rec = trace(path, mode)
+                cuts=rec['cuts']
+                for block in range(rec['steps']//16):
+                    durations[mode][cuts[2*block+1]-16*block-6]+=1
                 expected = r[mode]
                 if (rec['task'],rec['init'],rec['success'],rec['steps'],len(rec['cuts'])) != (
                         r['task'],r['init'],expected['success'],expected['steps'],expected['calls']):
                     raise ValueError(f'Result disagreement at {path}')
                 rows.append(dict(worker=r['worker'],instruction=r['instruction'],scene=r['scene'],**rec))
+            for control in ('free','fixed8'):
+                prefix_rows.append(dict(task=r['task'],init=r['init'],worker=r['worker'],control=control,success_delta=r['geometry']['success']-r[control]['success'],
+                                        **common_prefix(paths['geometry'],paths[control])))
+        summaries={}
+        for m in ('free','fixed8'):
+            cases=[r for r in prefix_rows if r['control']==m]
+            exact=[r for r in cases if r['exact_actions']]
+            uncertain=len(cases)-len(exact);known=sum(r['success_delta'] for r in exact)
+            summaries[m]=dict(n=len(cases),exact_before_schedule=len(exact),ever_different_schedule=sum(r['first_different_schedule'] is not None for r in cases),
+                observed_delta=sum(r['success_delta'] for r in cases)/len(cases),
+                bounded_if_flagged_unknown=[(known-uncertain)/len(cases),(known+uncertain)/len(cases)])
+        audit=dict(durations=durations,first_durations=[6,7,8,9,10],pairs=prefix_rows,comparisons=summaries)
+        tmp=auditfile.with_suffix('.part')
+        tmp.write_text(json.dumps(audit,indent=2));tmp.replace(auditfile)
         tmp = dest.with_suffix('.part')
         tmp.write_text(''.join(json.dumps(r,separators=(',',':'))+'\n' for r in rows))
         tmp.replace(dest)

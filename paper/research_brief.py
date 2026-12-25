@@ -157,6 +157,7 @@ def bundle(archive,out):
         members['evidence/grasp/'+path.name]=path
     if (out/'transfer-traces.jsonl').exists():
         members['evidence/full_transfer/traces.jsonl']=out/'transfer-traces.jsonl'
+        members['evidence/full_transfer/control_audit.json']=out/'transfer-control-audit.json'
     for p in (source/'transfer_evidence.py',source/'transfer_evidence.html',source/'short_paper.py',source/'short_paper.tex'):
         members['source/'+p.name]=p
     for name in ('freeze.json','decisions.jsonl'):
