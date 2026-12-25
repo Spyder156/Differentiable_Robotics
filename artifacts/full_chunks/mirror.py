@@ -1,5 +1,6 @@
 """Relay only research artifacts over SSH and merge disjoint native rows into the HDD archive."""
 import argparse
+import fcntl
 from pathlib import Path
 import shlex
 import subprocess
@@ -18,11 +19,17 @@ def address(node):
 
 
 def copy(source,destination,node,key,extra=()):
-    subprocess.run(['rsync','-rtq','--safe-links','--delay-updates','--timeout=75',*extra,'-e',transport(node,key),source,destination],check=True)
+    subprocess.run(['rsync','-rtq','--safe-links','--omit-dir-times','--timeout=75',*extra,'-e',transport(node,key),source,destination],check=True)
 
 
 def main(a):
     a.archive.mkdir(parents=True,exist_ok=True)
+    with (a.archive/'.mirror.mutex').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        _sync(a)
+
+
+def _sync(a):
     first=address(a.primary)
     workers=[a.worker]+([a.shadow] if getattr(a,'shadow',None) else [])
     supplementary=getattr(a,'supplement',None)
