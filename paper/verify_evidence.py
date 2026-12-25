@@ -34,10 +34,12 @@ def verify_transfer(root):
         raise ValueError('Transfer cohort incomplete')
     totals={mode:{'steps':0,'calls':0,'success':0} for mode in modes}
     wins={mode:[0,0] for mode in ('free','fixed8')}
+    distribution=[0,0,0,0]
     for pair in pairs.values():
         if set(pair)!=set(modes) or any(len({r[k] for r in pair.values()})!=1
                                         for k in ('first_plan','reset','observation','worker','task','scene')):
             raise ValueError('Common reset, motor plan or comparison arm differs')
+        distribution[sum(int(r['success']) for r in pair.values())]+=1
         for mode,r in pair.items():
             totals[mode]['steps']+=r['steps']
             totals[mode]['calls']+=len(r['cuts'])
@@ -48,6 +50,10 @@ def verify_transfer(root):
                 wins[mode][1]+=int(d<0)
     if totals!=combined['arms']:
         raise ValueError('Headline transfer totals differ from trace ledger')
+    if 'agreement' in combined:
+        a,b,c,d=distribution
+        if combined['agreement']!=dict(all_failed=a,all_solved=d,mixed=b+c,any_solved=b+c+d):
+            raise ValueError('Three-policy terminal agreement differs from individual traces')
     for mode,pair in wins.items():
         c=combined['contrasts'][mode]['success']
         if pair!=[c['geometry_higher'],c['control_higher']]:
