@@ -64,6 +64,7 @@ def refresh(archive):
             for panel in ('small_long','large_long','small_new','large_new'):
                 if (scaling/panel/'native').is_dir():command('encoder/foundation_clock/score.py',scaling/panel)
             command('encoder/foundation_scale/compare.py',scaling)
+            if not (scaling/'shared_plan_parity.json').exists():command('encoder/foundation_scale/verify_shared.py',study)
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
     stage_transfer_heads(study)
