@@ -1,0 +1,48 @@
+"""Relay only research artifacts over SSH and merge disjoint native rows into the HDD archive."""
+import argparse
+from pathlib import Path
+import shlex
+import subprocess
+
+REMOTE='/workspace/aktok/multichunk'
+
+
+def transport(node,key):
+    return shlex.join(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','-i',str(key),'-p',node.rsplit(':',1)[1]])
+
+
+def address(node):
+    address,port=node.rsplit(':',1)
+    if not port.isdigit():raise ValueError('Expected SSH target host:port')
+    return address
+
+
+def copy(source,destination,node,key,extra=()):
+    subprocess.run(['rsync','-aq','--safe-links','--delay-updates','--timeout=75',*extra,'-e',transport(node,key),source,destination],check=True)
+
+
+def main(a):
+    a.archive.mkdir(parents=True,exist_ok=True)
+    first=address(a.primary);second=address(a.worker)
+    # Fitted models, cohort hashes and evaluation scripts are authorized project data.
+    # No broader home directory, account configuration or authentication file is archived.
+    for d in ('models','protocol','evaluation_code'):
+        target=a.archive/d;target.mkdir(exist_ok=True)
+        copy(f'{first}:{REMOTE}/{d}/',str(target)+'/',a.primary,a.key,('--exclude=__pycache__','--exclude=*.part'))
+        copy(str(target)+'/',f'{second}:{REMOTE}/{d}/',a.worker,a.key,('--exclude=__pycache__','--exclude=*.part'))
+    cache=a.archive/'cache';cache.mkdir(exist_ok=True)
+    copy(f'{first}:{REMOTE}/cache/manifest.json',str(cache)+'/',a.primary,a.key)
+    copy(str(cache/'manifest.json'),f'{second}:{REMOTE}/cache/',a.worker,a.key)
+    if a.include_native:
+        for letter,node,host in [('a',a.primary,first),('b',a.worker,second)]:
+            local=a.archive/'devices'/letter;local.mkdir(parents=True,exist_ok=True)
+            copy(f'{host}:{REMOTE}/native/',str(local)+'/',node,a.key,('--exclude=*.tmp','--exclude=*.mutex','--exclude=*.part'))
+            if (local/'test').is_dir():
+                dst=a.archive/'native/test';dst.mkdir(parents=True,exist_ok=True)
+                subprocess.run(['rsync','-aq','--ignore-existing','--exclude=logs/',str(local/'test')+'/',str(dst)+'/'],check=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--primary',required=True,help='SSH user@host:port')
+    p.add_argument('--worker',required=True,help='SSH user@host:port');p.add_argument('--key',type=Path,required=True)
+    p.add_argument('--archive',type=Path,required=True);p.add_argument('--include-native',action='store_true');main(p.parse_args())
