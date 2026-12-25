@@ -5,7 +5,7 @@ requests: {"cmd": "reset", "suite": str, "task_id": int, "init_id": int}  -> {"i
           {"cmd": "close"}
 state = [eef xyz (3), eef axis-angle (3), gripper qpos (2)] as in the dataset.
 env: OffScreenRenderEnv at 256x256, seeded 0 before every reset (openpi: the seed affects object positions)."""
-import os, sys, socket, pickle, struct, math, numpy as np
+import os, sys, socket, pickle, struct, math, hashlib, numpy as np
 os.environ.setdefault("MUJOCO_GL", "egl"); os.environ.setdefault("PYOPENGL_PLATFORM", "egl"); os.environ.setdefault("LIBERO_CONFIG_PATH", "/workspace/sim/cfg")
 sys.path.insert(0, "/workspace/sim/LIBERO")
 from libero.libero import benchmark, get_libero_path
@@ -90,6 +90,14 @@ while True:
         for _ in range(10): obs, _, _, _ = env.step([0.0] * 6 + [-1.0])      # settle, as in openpi's eval (10 no-op steps)
         initial = free_objects(env.env) if os.environ.get("GRIP_PAIRS") else {}
         img, state, wrist = obs_pack(obs); send(conn, dict(img=img, wrist=wrist, state=state, task=task.language, max_steps=MAX_STEPS[name], n_init=len(init)))
+    elif m["cmd"] == "fingerprint":
+        robot = env.robots[0]
+        digest = hashlib.sha256()
+        for value in (env.get_sim_state(), env.sim.data.qacc_warmstart, env.sim.data.ctrl,
+                      robot.gripper.current_action, robot.controller.goal_pos,
+                      robot.controller.goal_ori, img, state):
+            digest.update(np.ascontiguousarray(value).tobytes())
+        send(conn, digest.hexdigest())
     elif m["cmd"] == "grip_pair":
         send(conn, grip_pair(env.env, initial, img))
     elif m["cmd"] == "project":   # world points (N,3) -> pixel (row, col) in the ROTATED 256x256 agentview image
