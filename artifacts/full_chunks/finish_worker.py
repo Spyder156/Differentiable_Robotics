@@ -43,7 +43,7 @@ def archive(folder, address, timeout):
         'root@'+address['ip']+':/workspace/aktok/multichunk/',str(destination)+'/'],check=True,timeout=timeout)
 
 
-def finish(wait,worker):
+def finish(wait,worker,archive_only=False):
     folder=STUDY/worker;receipt=json.loads((folder/'pod.json').read_text())
     pod=receipt['pod'];uid=pod['id']
     if pod['name']!=WORKERS[worker] or receipt['study']!='full_chunks_dec25' or uid=='irm18g4r43vnmm':
@@ -66,6 +66,10 @@ def finish(wait,worker):
                 status.append(str(exc))
             with (folder/'retirement.log').open('a') as f:
                 f.write(datetime.now(timezone.utc).isoformat()+' archive '+status[-1]+'\n')
+        if archive_only:
+            capture(300)
+            if status[-1]!='ok':raise RuntimeError('Incremental archive did not finish')
+            return
         if wait:
             capture(275);delay_until(deadline-30);capture(30);delay_until(deadline)
         else:
@@ -85,6 +89,6 @@ def finish(wait,worker):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--at-deadline',action='store_true')
+    p=argparse.ArgumentParser(description=__doc__);g=p.add_mutually_exclusive_group();g.add_argument('--at-deadline',action='store_true');g.add_argument('--archive-only',action='store_true')
     p.add_argument('--worker',choices=WORKERS,default='worker')
-    args=p.parse_args();finish(args.at_deadline,args.worker)
+    args=p.parse_args();finish(args.at_deadline,args.worker,args.archive_only)
