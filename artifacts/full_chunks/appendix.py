@@ -66,6 +66,11 @@ def build(root):
             p=folder/asset
             if p.is_file():
                 rel=p.relative_to(root).as_posix();files.append((p,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
+        for extra in sorted(folder.glob('*/native-rollouts.html')):
+            lbl={'masked-channel':'Replay the INERTIA masking intervention','zero-token':'Replay the zero-token intervention','previous-token':'Replay the previous-token intervention'}.get(extra.parent.name)
+            if lbl:
+                rel=extra.relative_to(root).as_posix();files.append((extra,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
+                for figure in extra.parent.glob('paired-rollouts.*'):files.append((figure,figure.relative_to(root).as_posix()))
         section+='<p class="links">'+' · '.join(links)+'</p></section>'
     contents=''.join(f'<a href="#{sub.replace("/","-")}">{escape(name)}</a>' for sub,name in found)
     hero=''
@@ -92,7 +97,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--watch',action='store_true');a=p.parse_args()
     previous=None
     while True:
-        marks=tuple((str(p),p.stat().st_mtime_ns) for sub,_,_ in STUDIES for p in sorted((a.root/sub).glob('*')) if p.suffix in ('.json','.html','.png','.pdf'))
+        marks=tuple((str(p),p.stat().st_mtime_ns) for sub,_,_ in STUDIES for p in sorted((a.root/sub).rglob('*')) if p.suffix in ('.json','.html','.png','.pdf'))
         if marks!=previous:print('Packaged',build(a.root),'complete studies',flush=True);previous=marks
         if not a.watch:break
         time.sleep(60)

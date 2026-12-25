@@ -57,6 +57,8 @@ def label(name):
     if cleaned.startswith('fixed_'):return 'Fixed-ten controller'
     if cleaned.startswith('free_'):return 'Direct learned gate'
     if 'quota40' in cleaned:return 'Geometric placement, four calls per block'
+    if cleaned.endswith('fixed10_zero'):return 'Fixed ten · zero destination move'
+    if cleaned.endswith('fixed10_previous'):return 'Fixed ten · previous destination move'
     if 'fixed10' in cleaned:return 'Geometric weights, forced fixed ten'
     return 'Learned geometric clock'
 
