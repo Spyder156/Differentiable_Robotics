@@ -36,6 +36,8 @@ def create(archive,out):
     if appendix.is_file():shutil.copyfile(appendix,out/'native-evidence.zip')
     diagnostic=archive/'multichunk/reset_audit/reset_drift.png'
     if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
+    for rel,name in [('inertia_metric/index.html','visual-metric.html'),('dense_cut/index.html','dense-timing.html')]:
+        if (archive/rel).is_file():shutil.copyfile(archive/rel,out/name)
     state=archive/'inertia_state/index.html'
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
@@ -67,6 +69,8 @@ def bundle(archive,out):
     temporal=archive/'inertia_state'
     for rel in ('results/summary.json','freeze.json','physical/plan.json','physical/analysis/summary.json','physical/analysis/test.json'):
         if (temporal/rel).is_file():members['evidence/inertia_state/'+rel]=temporal/rel
+    for rel in ('dense_cut/results/summary.json','dense_cut/parity.json','inertia_metric/results/summary.json','inertia_metric/native_example.pdf'):
+        if (archive/rel).is_file():members['evidence/'+rel]=archive/rel
     relational=archive/'inertia_relations'
     for rel in ('results/summary.json','protocol.json','probe_freeze.json','freeze.json'):
         if (relational/rel).is_file():members['evidence/inertia_relations/'+rel]=relational/rel
