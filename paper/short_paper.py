@@ -74,6 +74,11 @@ def create(archive,out):
             test=fixed['scene_sign_sensitivity']
             detailed+=(f' Only {test["nonzero"]} of {pooled["scenes"]} physical scenes contributed a nonzero net difference against fixed eight. '
                        f'A supplementary two-sided sign-flip check on whole-scene differences gave $p={test["two_sided_p"]:.3f}$ under a symmetric null. The registered scene-cluster bootstrap is our primary uncertainty analysis.')
+        audit=read(study/'paper/transfer-control-audit.json')
+        if audit and audit['comparisons']['free']['n']==n:
+            g=audit['durations']['geometry'];f=audit['durations']['free']
+            detailed+=(f' The learned turn waited until the final permitted cut on {g[-1]:,}/{sum(g):,} complete blocks. The direct gate did so on {f[-1]:,}/{sum(f):,}. '
+                       f'Their schedules differed somewhere in {audit["comparisons"]["free"]["ever_different_schedule"]}/{n} rollouts.')
     else:
         result='We registered both starting states for all 72 distinct LIBERO-90 instruction texts excluded from the clock training.'
         claim='The full instruction-transfer panel was still accumulating at this revision.'
