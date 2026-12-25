@@ -42,7 +42,7 @@ def create(archive,out):
 def bundle(archive,out):
     source=Path(__file__).parent;study=archive/'full_chunks_dec25'
     members={p.name:p for p in out.glob('*') if p.suffix in ('.tex','.html','.svg','.png','.pdf') and p.is_file() and 'preview' not in p.name}
-    for rel in ('token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast/native_summary.json','forecast/native_lock.json','repeated_outcomes/summary.json','repeated_outcomes/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
+    for rel in ('token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast_strict/native_summary.json','forecast_strict/native_lock.json','repeated_outcomes_strict/summary.json','repeated_outcomes_strict/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
         p=study/rel
         if p.is_file():members['evidence/'+rel]=p
     base=archive/'multichunk'

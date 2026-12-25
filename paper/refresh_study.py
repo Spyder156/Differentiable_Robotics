@@ -30,9 +30,9 @@ def command(script,*args):
 
 def refresh(archive):
     study=archive/'full_chunks_dec25'
-    jobs = [(ORIGINAL,'/dev/shm/repeated_outcomes',study/'repeated_outcomes','sim/token_forks/score_repeated.py'),
+    jobs = [(ORIGINAL,'/dev/shm/repeated_outcomes_strict',study/'repeated_outcomes_strict','sim/token_forks/score_repeated.py'),
             (ORIGINAL,'/workspace/aktok/motor_transfer',study/'motor_transfer','encoder/motor_transfer/score.py'),
-            (FORECAST,'/workspace/aktok/multichunk/forecast',study/'forecast','encoder/forecast_token/summarize.py')]
+            (FORECAST,'/workspace/aktok/multichunk/forecast_strict',study/'forecast_strict','encoder/forecast_token/summarize.py')]
     for device,source,dest,script in jobs:
         try:
             mirror(device,source,dest)

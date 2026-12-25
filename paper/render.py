@@ -81,7 +81,7 @@ def anticipation(study):
             lines.append([mode,f"{mean('normalized_action_l1'):.4f}",f"{mean('fixed10_l1'):.4f}",f"{mean('hindsight_l1'):.4f}"])
         body+='\n\nThe following normalized imitation errors average three seeds on 240 sampled held-out windows per seed. Hindsight selects the lowest-cost candidate after observing the expert controls.\n'
         body+=table(['Planner','Own schedule','Force 10','Hindsight'],lines)
-    path=study/'forecast/native_summary.json'
+    path=study/'forecast_strict/native_summary.json'
     if path.exists():
         result=load(path)
         totals={}
@@ -108,7 +108,7 @@ def forks(study):
         body+='\n\n'+table(['Split','Trials','Only early','Only late','Turn','Free','Oracle'],lines)
         t=j['test'];n=j['novel_suite']
         body+=f"\n\nOn {t['n']} task-held-out starts in the three suites familiar to the base controller, moving one boundary changed final success in {t['early_only']+t['late_only']} cases. Always choosing the early clock solved {t['early']}, always choosing late solved {t['late']}, and selecting with hindsight could solve {t['oracle']}. Both learned routers solved {t['success']['geometry']}. In the entire LIBERO-10 sample, neither timing solved any of the {n['n']} starts, so this intervention cannot identify better routing on those tasks."
-    rep=study/'repeated_outcomes/summary.json'
+    rep=study/'repeated_outcomes_strict/summary.json'
     body+=r"""\paragraph{Repeated outcome supervision.} We deploy the same two outcome-trained routers throughout fresh episodes without further fitting. Beginning at control 20, each router allocates every twenty-control block between the two complementary durations. The competing clocks always choose early, always choose late, alternate the two assignments, or always choose ten. No controller receives future observations. The base planner and motor decoder are shared. All six controllers run at the same two-plan budget in every complete block. The gates were trained on single interventions at controls 20, 40, 60 and 80; repeated deployment additionally tests policy-induced histories and later stages of the task."""
     if rep.exists():
         result=load(rep)
