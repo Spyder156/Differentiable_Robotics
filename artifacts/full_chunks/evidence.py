@@ -39,6 +39,20 @@ def panel(ax,im,title):
     ax.imshow(im);ax.axis('off');ax.set_title(title,fontsize=9)
 
 
+def label(name):
+    cleaned=name.removeprefix('shadow_')
+    if cleaned.startswith('pixel_adapted'):return 'Action-tuned INERTIA, geometric quota'
+    if cleaned.startswith('pixel_frozen'):return 'Frozen INERTIA, geometric quota'
+    if cleaned.startswith('inertia_'):
+        if cleaned.endswith('masked'):return 'INERTIA input masked, geometric quota'
+        return 'INERTIA '+('geometric quota' if 'geometry' in cleaned else 'free gate, matched quota')
+    if cleaned.startswith('fixed_'):return 'Fixed-ten controller'
+    if cleaned.startswith('free_'):return 'Direct learned gate'
+    if 'quota40' in cleaned:return 'Geometric placement, four calls per block'
+    if 'fixed10' in cleaned:return 'Geometric weights, forced fixed ten'
+    return 'Learned geometric clock'
+
+
 def report(a):
     cohort=read(a.manifest);dest=a.out;dest.mkdir(parents=True,exist_ok=True)
     records=defaultdict(list)
@@ -84,7 +98,7 @@ def report(a):
         cls=('A succeeds' if key==(1,0) else 'B succeeds' if key==(0,1) else 'Both succeed' if key==(1,1) else 'Both fail')
         payload.append(dict(id=sid,group=cls+' · '+str(count)+' matching starts',instruction=arm[0]['instruction'],arms=saved,
                            trajectory=points.round(3).tolist(),cuts=cuts.tolist(),latent=latent,variance=round(var,3)))
-    fig.suptitle('Paired native rollouts, learned representations and action boundaries',fontsize=15)
+    fig.suptitle('Paired native rollouts, learned representations and action boundaries\n'+f'A   {label(a.first)}       B   {label(a.second)}',fontsize=13)
     for ext in ('png','pdf'):fig.savefig(dest/('paired-rollouts.'+ext),dpi=180)
     plt.close(fig)
     archive=json.dumps(payload,separators=(',',':')).replace('<','\\u003c')
@@ -102,7 +116,7 @@ bank.forEach((e,j)=>idx.add(new Option(e.group+' · '+e.id,j)));
 function draw(){const e=bank[Number(idx.value)],t=Number(step.value);els('task').textContent=e.instruction;for(const [i,k] of ['a','b'].entries()){const r=e.arms[i],s=Math.min(t,r.steps),j=Math.max(0,r.t.findLastIndex(v=>v<=s)),n=r.cuts.filter(x=>x<=s).length;els('i'+k).src=r.frames[j];els('d'+k).textContent='Step '+s+' · '+n+' of '+r.calls+' launches · terminal '+(r.success?'success':'failure');}
 const ctx=c.getContext('2d'),p=e.trajectory.map(([x,y,z])=>{let a=x*Math.cos(yaw)-z*Math.sin(yaw),b=x*Math.sin(yaw)+z*Math.cos(yaw);return [a,y*Math.cos(pitch)-b*Math.sin(pitch)]});const w=440,h=310,xs=p.map(d=>d[0]),ys=p.map(d=>d[1]),lo=[Math.min(...xs),Math.min(...ys)],hi=[Math.max(...xs),Math.max(...ys)],sc=Math.min((w-48)/(hi[0]-lo[0]||1),(h-42)/(hi[1]-lo[1]||1)),P=p.map(([x,y])=>[w/2+(x-(hi[0]+lo[0])/2)*sc,h/2-(y-(hi[1]+lo[1])/2)*sc]);ctx.clearRect(0,0,w,h);ctx.beginPath();P.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.strokeStyle='#748b8f';ctx.stroke();const dot=(i,r,col)=>{let v=P[i];ctx.fillStyle=col;ctx.beginPath();ctx.arc(...v,r,0,Math.PI*2);ctx.fill()};e.cuts.forEach(i=>dot(i,2,'#1b735c'));dot(Math.min(t,P.length-1),5,'#d15939');els('cap').textContent='A · '+e.latent+' PCA · '+Math.round(e.variance*100)+'% of variance';els('time').textContent='Native action step '+t;}
 function pick(){step.max=Math.max(...bank[Number(idx.value)].arms.map(a=>a.steps));step.value=0;draw()}idx.onchange=pick;step.oninput=draw;c.onpointerdown=e=>{hold=true;last=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(hold){yaw+=(e.clientX-last[0])*.011;pitch+=(e.clientY-last[1])*.011;last=[e.clientX,e.clientY];draw()}};c.onpointerup=()=>hold=false;els('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;els('play').textContent='Play'}else{els('play').textContent='Pause';timer=setInterval(()=>{step.value=(Number(step.value)+2)%(Number(step.max)+1);draw()},85)}};pick()</script></html>'''
-    (dest/'native-rollouts.html').write_text(page.replace('FIRST',escape(a.first)).replace('SECOND',escape(a.second)).replace('DATA',archive))
+    (dest/'native-rollouts.html').write_text(page.replace('FIRST',escape(label(a.first)+' ('+a.first+')')).replace('SECOND',escape(label(a.second)+' ('+a.second+')')).replace('DATA',archive))
 
 
 if __name__=='__main__':
