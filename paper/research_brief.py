@@ -59,6 +59,8 @@ def create(archive,out):
     if (pixel/'index.html').is_file():shutil.copyfile(pixel/'index.html',out/'pixel-credit.html')
     if (study/'pixel_native/viewer.html').is_file():
         shutil.copyfile(study/'pixel_native/viewer.html',out/'pixel-rollouts.html')
+    if (study/'pixel_prefix/viewer.html').is_file():
+        shutil.copyfile(study/'pixel_prefix/viewer.html',out/'pixel-repeat.html')
     redraw=archive/'foundation_redraw'
     redraw_files=('index.html','evidence.js','noise_audit.pdf','registration.json','results.json','crossed_results.json')
     if all((redraw/n).is_file() for n in redraw_files):
@@ -125,6 +127,8 @@ def create(archive,out):
                 if p.get('n')==10:
                     a=p['arms']
                     ftext+=f'<p>On ten long-task starts, the pixel-trained turns solved {a["geometry"]["success"]}/10, the frozen-image turn model solved {a["frozen_geometry"]["success"]}/10, and fixed eight solved {a["fixed8"]["success"]}/10. The direct gate solved {a["direct"]["success"]}/10 with a trained camera and {a["frozen_direct"]["success"]}/10 with a frozen one. <a href="pixel-rollouts.html">Replay all five controllers from each shared start →</a></p>'
+                    if (out/'pixel-repeat.html').is_file():
+                        ftext+='<p><a href="pixel-repeat.html">Inspect the single-pixel wrist-camera discrepancy and the rerun with a shared motor proposal →</a></p>'
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
             if fork_count:
@@ -180,6 +184,9 @@ def bundle(archive,out):
     for name in ('destination-first-fork.json','destination-first-fork.csv'):
         data=base/'analysis/control_pilot'/name
         if data.is_file():members['evidence/multichunk/analysis/control_pilot/'+name]=data
+    for name in ('protocol.json','selection.json','outcomes.json','native_manifest.sha256'):
+        data=study/'pixel_prefix'/name
+        if data.is_file():members['evidence/pixel_prefix/'+name]=data
     for p in (source/'build_figures.py',source/'architecture.py',source/'clock_controls.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
     for folder in ('motor-studies','paired-cameras','fast-camera','motor-noise','expected-plans'):

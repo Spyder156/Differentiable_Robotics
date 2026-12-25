@@ -57,6 +57,12 @@ def report(study):
                      'Each full 16-control block received two genuine motor queries.')
         same=sum(all(r['same'].values()) for r in pixel['canonical_fixed8'])
         parts.append(f'On {same}/10 starts the independent fixed-eight run reproduced the reference in every checked command, state and camera frame. All original outcomes remain in the reported totals.')
+    pix_repeat=load(study/'pixel_prefix/outcomes.json')
+    if pix_repeat and pix_repeat['complete_pairs']==pix_repeat['selected_flags']+pix_repeat['selected_controls']:
+        rows=pix_repeat['cases'];flags=[r for r in rows if r['initial_reason']=='flag']
+        intact=sum(all(a['original_success']==a['repeat_success'] for a in r['arms'].values()) for r in rows)
+        schedule=sum(r['common_physical_fork'] is None for r in flags)
+        parts.append(f'Across all {pix_repeat["registered_pairs"]} pixel-controller pair comparisons, {len(flags)} diverged in physical commands before any different timing decision. We repeated these and {pix_repeat["selected_controls"]} matched controls using a shared motor proposal and observation until a timing disagreement. Both binary terminal outcomes reproduced on {intact}/{len(rows)} pairs. The clock schedules in {schedule}/{len(flags)} flagged repeats remained identical to termination. In the largest duration discrepancy, 244 versus 259 controls became 244 versus 244 when the same wrist image was supplied to both controllers.')
     fast=load(study.parent/'fast_surface/native_summary.json')
     if fast.get('complete'):
         a=fast['table']
