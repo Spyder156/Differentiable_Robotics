@@ -42,6 +42,10 @@ def create(archive,out):
     if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
     for rel,name in [('inertia_metric/index.html','visual-metric.html'),('dense_cut/index.html','dense-timing.html'),('metric_router/index.html','router-trajectory.html')]:
         if (archive/rel).is_file():shutil.copyfile(archive/rel,out/name)
+    wrist=archive/'inertia_multiview'
+    if all((wrist/n).is_file() for n in ('index.html','viewer.js','paired_camera.pdf')):
+        target=out/'paired-cameras';target.mkdir(exist_ok=True)
+        for name in ('index.html','viewer.js','paired_camera.pdf'):shutil.copyfile(wrist/name,target/name)
     state=archive/'inertia_state/index.html'
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
@@ -112,11 +116,14 @@ def bundle(archive,out):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
     for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
-    for p in (out/'motor-studies').glob('*'):
-        if p.suffix in ('.html','.js'):members['motor-studies/'+p.name]=p
+    for folder in ('motor-studies','paired-cameras'):
+        for p in (out/folder).glob('*'):
+            if p.suffix in ('.html','.js','.pdf'):members[folder+'/'+p.name]=p
     for rel in ('foundation_scale/heads/test.json','foundation_scale/heads/lock.json','foundation_scale/protocol.json','foundation_scale/native_scaling.json','plan_native_new/comparison.json','plan_native_long/comparison.json','full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
                 'predictive_token/heads/test.json','predictive_token/heads/prefix_audit.json','foundation_clock/heads/prefix_audit.json','plan_horizon/test.json','plan_horizon/protocol.json','plan_horizon/lock.json','predictive_token/heads/lock.json','predictive_token/pretrain.json','predictive_token/outcomes.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
+    for rel in ('inertia_multiview/plan.json','inertia_multiview/freeze.json','inertia_multiview/probe_freeze.json','geometry_distill/freeze.json','geometry_distill/results/summary.json','geometry_distill/decision_distillation.pdf'):
+        if (archive/rel).is_file():members['evidence/'+rel]=archive/rel
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[
             grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',
