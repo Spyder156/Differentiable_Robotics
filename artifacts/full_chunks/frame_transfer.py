@@ -42,11 +42,11 @@ def freeze(root,study,frame_code,model_code):
 def run(root,study,frame_code,model_code,port,parallel):
     logs=root/'native/worker_d';manifest=root/'protocol/frame_transfer/test.jsonl'
     while not (logs/'credit_previous_command_s11.complete').is_file():time.sleep(15)
-    env={**os.environ,'PYTHONPATH':f'{root}/code:{frame_code.parent}:{model_code.parent}:/workspace/encoder:/workspace/sim',
+    env={**os.environ,'PYTHONPATH':f'{model_code.parent}:{frame_code.parent}:{root}/code:/workspace/encoder:/workspace/sim',
          'HF_HOME':str(root.parent/'hf'),'HF_HUB_OFFLINE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
     for source,mode in PAIRS:
         key=name(source,mode);lock=root/'protocol/locks'/(key+'.json');reg=json.loads(lock.read_text())
-        cmd=[sys.executable,'-u',str(root/'code/frame_feature_rollout.py'),'--encoder-study',str(study),'--frame-source',source,'--inertia',
+        cmd=[sys.executable,'-P','-u',str(root/'code/frame_feature_rollout.py'),'--encoder-study',str(study),'--frame-source',source,'--inertia',
              '--manifest',str(manifest),'--kind','learned','--model',key,'--weights',reg['weights'],'--schedule','quota40','--token','normal',
              '--seed','11','--lock',str(lock),'--parallel',str(parallel),'--port',str(port),'--frame-stride','8']
         with (logs/(key+'.log')).open('a') as f:
