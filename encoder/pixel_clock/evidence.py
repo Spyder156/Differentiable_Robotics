@@ -2,6 +2,7 @@
 import argparse
 import base64
 import io
+from html import escape
 import json
 from pathlib import Path
 import numpy as np
@@ -93,6 +94,15 @@ def build(root,foundation_scale=None):
           f"The top three components accounted for {100*r['camera']['within_window']['top3']:.1f}% and {100*r['mixed']['within_window']['top3']:.1f}% of their respective within-window variance. "
           "These post-fit interventions measure sensitivity. Rank is the participation ratio of the covariance eigenvalues after subtracting each window’s mean.")
     doc=doc.replace('@@GRIP@@',grip).replace('@@DIAG@@',diagline).replace('@@TIMING@@',timing).replace('@@DATA@@',json.dumps(entries,separators=(',',':')).replace('</','<\\/'))
+    footage=out/'native-rollouts.html';native_summary=out/'native-summary.json'
+    native=''
+    if footage.is_file() and native_summary.is_file():
+        scores=json.loads(native_summary.read_text());physical=scores['arms'];n=scores['physical_starts']
+        items=''.join(f'<tr><td>{label}</td><td>{physical[key]["successes"]}/{n}</td><td>{100*physical[key]["calls"]/physical[key]["steps"]:.2f}</td></tr>' for key,label in [('geometry','Joint geometry'),('direct','Joint direct'),('frozen_geometry','Frozen-image geometry'),('frozen_direct','Frozen-image direct'),('fixed8','Fixed eight')])
+        native=(f'<h2>Native policy rollouts</h2><p>All five policies ran on the same {n} LIBERO-10 initial scenes. Each used the unchanged π0.5 motor, common query-ordinal noise and two calls in every complete 16-action block. The prespecified seed-11 eightfold-source checkpoint drove every learned clock.</p>'
+            '<div class="data"><table><thead><tr><th>Clock</th><th>Goal successes</th><th>Calls per 100 actions</th></tr></thead><tbody>'+items+'</tbody></table></div>'
+            '<details><summary>Inspect all actual external and wrist-camera rollouts</summary><iframe title="Complete physical action replay browser" style="width:100%;height:780px;border:1px solid #c4d3c4" loading="lazy" srcdoc="'+escape(footage.read_text(),quote=True)+'"></iframe></details>')
+    doc=doc.replace('@@NATIVE@@',native)
     (out/'index.html').write_text(doc)
     print('portable windows',len(entries),'bytes',(out/'index.html').stat().st_size)
 
