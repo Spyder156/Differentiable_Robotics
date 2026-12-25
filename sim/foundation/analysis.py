@@ -96,8 +96,12 @@ def main():
     args=p.parse_args();root=args.root;out=root/'analysis';out.mkdir(exist_ok=True)
     records=defaultdict(dict)
     val=[]
+    latencies = defaultdict(list)
     for file in sorted((root/'native').glob('*/*/*.json')):
         r=json.loads(file.read_text())
+        with np.load(file.with_suffix('.npz')) as tr:
+            # Exclude the first planner request of each episode from the steady estimate.
+            latencies[r['arm']].extend(tr['latency_s'][1:].tolist())
         if '/validation/' in file.as_posix(): val.append(r)
         else: records[r['suite'],r['task'],r['init']][r['arm']]=r
     paired_rows=[r for r in records.values() if set(r)==set(ARMS)]
@@ -112,6 +116,8 @@ def main():
     for init in [13,39]:
         subset=[r for r in paired_rows if r['fixed8']['init']==init]
         if subset: metrics['subgroups'][f'init{init}']=dict(n=len(subset),arms=paired(subset))
+    metrics['steady_planner_latency_ms'] = {arm:dict(n=len(x),median=float(1000*np.median(x)),
+        p90=float(1000*np.quantile(x,.90))) for arm,x in latencies.items() if x}
     families = {'all':paired_rows,
                 'long':[r for r in paired_rows if r['geometry']['suite']=='10'],
                 'familiar':[r for r in paired_rows if r['geometry']['suite']!='10']}
