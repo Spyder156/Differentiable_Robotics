@@ -1,0 +1,100 @@
+"""Render the focused paper and its paired visual result from the frozen evidence."""
+import json
+from pathlib import Path
+import subprocess
+import textwrap
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+def read(p):
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def picture(study,pooled,out):
+    if not pooled:return ''
+    rows=sorted(pooled['rows'],key=lambda r:(r['scene'],r['instruction'],r['init']))
+    pos=next((r for r in rows if r['geometry']['success']>r['free']['success']),None)
+    neg=next((r for r in rows if r['geometry']['success']<r['free']['success']),None)
+    cases=[r for r in (pos,neg) if r is not None]
+    if not cases:cases=rows[:1]
+    fig,axes=plt.subplots(len(cases),4,figsize=(7.2,2.08*len(cases)),squeeze=False)
+    labels=['Common reset','Learned turn','Direct gate','Fixed eight']
+    for row,axs in zip(cases,axes):
+        stem=f't{row["task"]:02d}_i{row["init"]:02d}_'
+        for j,(ax,mode) in enumerate(zip(axs,['geometry','geometry','free','fixed8'])):
+            with np.load(study/row['worker']/'native'/(stem+mode+'.npz')) as z:
+                t=0 if j==0 else -1
+                ax.imshow(z['rgb'][t]);ax.set_xticks([]);ax.set_yticks([])
+                if j==0:ax.set_xlabel('Start '+str(row['init']),fontsize=8)
+                else:ax.set_xlabel(('Solved' if z['success'] else 'Timed out')+' · '+str(int(z['steps']))+' controls',fontsize=8)
+            for spine in ax.spines.values():spine.set_visible(False)
+            if row is cases[0]:ax.set_title(labels[j],fontsize=9)
+        axs[0].set_ylabel('\n'.join(textwrap.wrap(row['scene'].replace('_',' '),16)),fontsize=8)
+    fig.tight_layout(pad=.5)
+    fig.savefig(out/'new-instruction-episodes.pdf',bbox_inches='tight')
+    plt.close(fig)
+    instructions=' '.join(f'Row {i+1}: {r["instruction"]}.' for i,r in enumerate(cases))
+    return (r'\begin{figure}[!ht]\centering\includegraphics[width=.97\linewidth]{new-instruction-episodes.pdf}'
+            r'\caption{Front-camera resets and actual terminal frames on held-out instructions. '
+            +instructions+' Within each available direction of disagreement, we selected the first case by scene, instruction and start index. If every outcome agrees, the first case is shown. The interactive supplement contains both cameras for every start.}'+r'\end{figure}')
+
+
+def create(archive,out):
+    study=archive/'full_chunks_dec25'
+    pooled=read(study/'full_transfer/combined.json')
+    if pooled:
+        modes=['geometry','free','fixed8'];n=pooled['paired_starts'];a=pooled['arms']
+        counts=[a[m]['success'] for m in modes]
+        d=pooled['contrasts']['free']['success'];lo,hi=d['scene_95'];fixed=pooled['contrasts']['fixed8']['success']
+        result=(f'Across {pooled["tasks"]} new instruction texts and {n} paired simulator starts, the learned turn completed '
+                f'{counts[0]}, the direct gate {counts[1]}, and fixed eight {counts[2]}. The difference between learned turns and the direct gate was '
+                f'{100*d["mean"]:+.1f} percentage points (95\\% scene-cluster interval {100*lo:+.1f} to {100*hi:+.1f}).')
+        if lo>0:claim='The geometric readout transferred better than its matched scalar comparator in this simulation panel.'
+        elif hi<0:claim='The direct gate transferred better than the geometric readout in this simulation panel.'
+        else:claim='This experiment leaves their relative transfer performance unresolved.'
+        detailed=(f'The {n} paired starts covered {pooled["scenes"]} physical scenes. Learned turns won {d["geometry_higher"]} and lost '
+            f'{d["control_higher"]} starts to the scalar gate. Against fixed eight the corresponding counts were '
+            f'{fixed["geometry_higher"]} and {fixed["control_higher"]}. Across the same starts geometry executed '
+            f'{a["geometry"]["calls"]:,} real motor queries, the direct gate {a["free"]["calls"]:,}, and fixed eight {a["fixed8"]["calls"]:,}. '
+            'The local quota was exact in each complete block. Different episode durations produce different total query counts.')
+        cases=picture(study,pooled,out)
+    else:
+        result='We registered both starting states for all 72 distinct LIBERO-90 instruction texts excluded from the clock training.'
+        claim='The full instruction-transfer panel was still accumulating at this revision.'
+        detailed='The instruction-transfer table will be generated from a complete matched wave.'
+        cases=''
+    graded=read(study/'foundation_outcomes/heads/paired.json')
+    terminal=''
+    if graded:
+        t=graded['train'];long=graded['motor_known_long'];g=graded['gate_heldout']
+        terminal=(f'Only {t["early_only"]+t["late_only"]} of {t["n"]} source pairs supplied a preference about final success. '
+            f'Moving the query changed success on {g["early_only"]+g["late_only"]}/{g["n"]} held-out source-suite starts and '
+            f'{long["early_only"]+long["late_only"]}/{long["n"]} long-horizon starts. The geometry and scalar heads trained on graded return each '
+            f'completed {long["arms"]["geometry_utility"]["success"]}/{long["n"]} in the long-horizon branch lookup.' if long['arms']['geometry_utility']['success']==long['arms']['free_utility']['success'] else '')
+    pixel=read(study/'pixel_clock/results/deployment.json')
+    rgb=''
+    if pixel:
+        a=pixel['levels']['8']['arms']
+        rgb=(f'We also trained a raw-image encoder jointly with the mixer using 1,920 source cost windows. On '
+            f'{pixel["n"]} untouched expert histories, swapping the external RGB sequence with one from another demonstration of the same instruction changed '
+            f'{a["geometry"]["donor_changed"]} geometric choices. With the real RGB, the learned-turn error was {a["geometry"]["cost"]:.5f}, '
+            f'the direct-gate error {a["direct"]["cost"]:.5f}, and fixed-eight error {pixel["fixed8"]:.5f}. '
+            'A gradient into the camera and a change in decisions establish that the image path participates in learning. The expert-action endpoint tests whether its placement helps.')
+    event=read(study/'contact_forks/sampling.json')
+    targeted=''
+    if event:
+        ep=event['train'];v=ep['event'];u=ep['uniform']
+        targeted=(f'An exploratory paired collection concentrated on the first block where the current motor plan predicted a gripper sign change. '
+                  f'On the same {v["n"]} source starts, the number of terminal-outcome disagreements changed from '
+                  f'{u["early_only"]+u["late_only"]} to {v["early_only"]+v["late_only"]}. Its source split, fallback deadline and held-out panel were registered before collection.')
+    text=Path(__file__).with_name('short_paper.tex').read_text()
+    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted).items():
+        text=text.replace('[['+key+']]',value)
+    (out/'short-paper.tex').write_text(text)
+    for _ in range(2):
+        run=subprocess.run(['pdflatex','-halt-on-error','-interaction=nonstopmode','short-paper.tex'],cwd=out,capture_output=True)
+        if run.returncode:raise RuntimeError(run.stdout.decode(errors='replace')[-2000:])

@@ -91,6 +91,18 @@ def paper_section(study, table):
             pieces.append(f'On {n} {title} native starts, the velocity valley, directional turn, plan-only predictor and fixed-eight reference completed {a["valley"]["success"]}, {a["direction"]["success"]}, {a["plan_only"]["success"]}, and {a["fixed8"]["success"]} episodes. The comparison used the same actual motor over two queries per complete 16 actions.')
             if panel['all_fixed8_parity']:
                 pieces.append(f'The independently repeated fixed-eight control matched the original commands and both camera trajectories exactly. On these paired starts the observation-trained turn and direct gate completed {a["geometry"]["success"]} and {a["free"]["success"]} episodes.')
+    pixel=read(study/'pixel_clock/results/deployment.json')
+    if pixel:
+        bank=pixel['levels']['8']['arms'];g=bank['geometry'];f=bank['direct'];n=pixel['n']
+        diff=read(study/'pixel_clock/results/report.json')['levels']['8']['comparisons']['geometry_minus_direct']
+        dl,dh=diff['task_95']
+        pieces.append(r'\paragraph{Downstream credit into raw pixels.} '
+            f'We trained a compact external-image encoder jointly with the temporal mixer under the actual five released-motor candidate costs. The image branch received a causal sequence of images alongside the prior task-conditioned scene representation, arm and gripper. Equal-width frozen-image and unconstrained-gate controls used the same inputs. The 1,920, 54, and {n} training, calibration, and test windows had disjoint episode identities. On the {n} target windows, the joint geometric, joint direct, frozen-image geometric and frozen-image direct errors were {g["cost"]:.5f}, {f["cost"]:.5f}, {bank["frozen_geometry"]["cost"]:.5f}, and {bank["frozen_direct"]["cost"]:.5f}. Geometry minus direct was {diff["mean"]:+.5f} (task interval {dl:+.5f} to {dh:+.5f}).')
+        pieces.append(f'Swapping raw exterior pixels with a different episode of the same task, while retaining the actual task-conditioned scene and measured state, changed {g["donor_changed"]} geometric and {f["donor_changed"]} direct decisions. The donated-camera errors were {g["donor_cost"]:.5f} for geometry and {f["donor_cost"]:.5f} for the direct readout.')
+        channels=read(study/'pixel_clock/results/channels.json')
+        if channels:
+            swaps=channels['channels']['geometry'];rank=channels['rank']['geometry']
+            pieces.append(f'Donating finger positions and the previous gripper command together changed {swaps["gripper"]["changed"]}/{n} geometric cuts. Donating measured fingers alone changed {swaps["proprio_gripper"]["changed"]}, and donating only the preceding gripper command changed {swaps["command_gripper"]["changed"]}. The first three principal components carried {100*rank["camera"]["within_window"]["top3"]:.1f}\% of within-window camera feature variance and {100*rank["mixed"]["within_window"]["top3"]:.1f}\% of within-window mixed-state variance. These component fractions measure local variance concentration.')
     scale=read(study/'foundation_scale/heads/test.json')
     if scale:
         pieces.append(r'\paragraph{Scaling downstream credit.} '
@@ -117,6 +129,12 @@ def paper_section(study, table):
                 rr.append([suite,v['paired_starts'],*[arms[k][0] for k in ('small_geometry','large_geometry','small_free','large_free','small_fixed8')],f'{100*lo:+.0f} to {100*hi:+.0f}'])
             pieces.append(table(['Test','Starts','Turn 1x','Turn 8x','Direct 1x','Direct 8x','Fixed','Interaction (pp)'],rr))
             pieces.append('The interaction subtracts the change in direct-gate success from the change in turn-based success when adding data. Fixed-eight trajectories were verified identical across model sizes.')
+        audit=read(study/'foundation_scale/native_scaling_audit.json')
+        for cohort,v in audit.items():
+            if v['fixed8_exact']:continue
+            a=v['totals'];n=v['paired_starts'];same=v['same_fixed_success']
+            lo,hi=v['sensitivity']['geometry']
+            pieces.append(f'On {n} {cohort} starts the two independent fixed-eight replays matched completely on {v["exact_controls"]}, with identical success flags on {same}. This cohort missed the registered exact-repeat criterion for the cross-size inferential test. As descriptive counts, the small and large geometric heads solved {a["small_geometry"][0]} and {a["large_geometry"][0]}, the direct heads {a["small_free"][0]} and {a["large_free"][0]}, and the two fixed references {a["small_fixed8"][0]} and {a["large_fixed8"][0]}. Allowing either success difference on every flagged start gives a geometric scale effect bounded between {100*lo:+.1f} and {100*hi:+.1f} percentage points on this panel.')
     return '\n\n'.join(pieces)
 
 
@@ -143,10 +161,10 @@ def brief_rows(study):
         scale_html=('<h3>What changed with eight times the training data?</h3><p>Each row uses the same optimization budget and the same 200 previously unused movements. A lower error means the two motor plans more closely reproduce the expert commands. The last column counts how often the learned turns waited until the latest allowed cut.</p>'
             '<div class="rows"><table><thead><tr><th>Training windows</th><th>Turn error</th><th>Direct error</th><th>Chose ten controls</th></tr></thead><tbody>'+''.join(cells)+'</tbody></table></div>'
             f'<p>Fixed eight gave {scale["fixed8"]:.5f}. Choosing after observing every candidate outcome gave {scale["oracle"]:.5f}. The turn model changed its durations substantially while its action error stayed nearly level.</p>')
-        nat=read(study/'foundation_scale/native_scaling.json')
+        nat=read(study/'foundation_scale/native_scaling_audit.json')
         if nat:
             for cohort,v in nat.items():
                 a=v['totals'];n=v['paired_starts']
                 title={'new':'new instructions','long':'long-horizon instructions'}.get(cohort,cohort)
-                scale_html+=f'<p>On {n} simulated starts for {title}, increasing training data from 240 to 1,920 changed success from {a["small_geometry"][0]} to {a["large_geometry"][0]} for the learned turns and {a["small_free"][0]} to {a["large_free"][0]} for the direct gate. Fixed eight solved {a["small_fixed8"][0]}.</p>'
+                scale_html+=f'<p>On {n} simulated starts for {title}, increasing training data from 240 to 1,920 changed success from {a["small_geometry"][0]} to {a["large_geometry"][0]} for the learned turns and {a["small_free"][0]} to {a["large_free"][0]} for the direct gate. Fixed eight solved {a["small_fixed8"][0]}. Of {n} fixed-schedule replays, {v["exact_controls"]} were identical in every checked command, state and sampled frame.</p>'
     return (summary+'<h3>What happens after training the clock for this motor?</h3><p>The robot receives two fresh π0.5 plans per complete 16 steps. The first study trains on which cut best reproduces expert controls. The second trains on which cut leads to a completed task. The fresh instruction test reuses the first study’s weights unchanged.</p><div class="rows"><table><thead><tr><th>Training signal</th><th>Test set</th><th>Learned turns</th><th>Direct gate</th><th>Fixed eight</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'+scale_html)

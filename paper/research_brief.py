@@ -52,6 +52,8 @@ def create(archive,out):
     if all((fast/n).is_file() for n in ('index.html','evidence.js','fast_camera.pdf','summary.json','native_summary.json')):
         target=out/'fast-camera';target.mkdir(exist_ok=True)
         for n in ('index.html','evidence.js','fast_camera.pdf','summary.json','native_summary.json'):shutil.copyfile(fast/n,target/n)
+    pixel=study/'pixel_clock/display'
+    if (pixel/'index.html').is_file():shutil.copyfile(pixel/'index.html',out/'pixel-credit.html')
     state=archive/'inertia_state/index.html'
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
@@ -83,6 +85,11 @@ def create(archive,out):
                 shutil.copyfile(annotated,out/'grasp-decisions.pdf')
                 ftext+='<p><a href="grasp-decisions.pdf">Inspect each requested and compulsory query in the native grasp</a>. The learned score requested new plans at controls 38 and 44. The ten-action limit required the next query at 54.</p>'
             ftext+=brief_rows(study)
+            pixels=study/'pixel_clock/results/deployment.json'
+            if pixels.is_file():
+                v=json.loads(pixels.read_text());a=v['levels']['8']['arms'];g=a['geometry'];d=a['direct']
+                ftext+=(f'<h3>Does giving the camera direct task credit fix the cuts?</h3><p>We backpropagated the actual action cost into the camera encoder and mixer. At 1,920 training windows, replacing the camera stream with one from another episode of the same instruction changed {g["donor_changed"]}/{v["n"]} geometric decisions. On the real images the learned-turn error was {g["cost"]:.5f}, the direct gate {d["cost"]:.5f}, and fixed eight {v["fixed8"]:.5f}. Lower is better. The model uses the images, but the changed timing did not reduce average motor error.</p><p><a href="pixel-credit.html">Scrub the robot images, pixel gradients and learned trajectories on all 200 examples →</a></p>')
+
             if transfer_count:
                 ftext+=f'<p><a href="transfer.html">Explore all 72 new instructions and replay any of the {transfer_count} paired starts →</a></p>'
             if replay_count:
@@ -129,7 +136,7 @@ def bundle(archive,out):
                 'foundation_outcomes/heads/lock.json','foundation_outcomes/observation_audit_addendum.json','foundation_outcomes/outcomes.json','unseen_instructions/protocol.json','unseen_instructions/outcomes.json','unseen_instructions/language_parity.json','motor_transfer/goals/summary.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for rel in ('contact_forks/protocol.json','contact_forks/sampling.json','contact_forks/heads/paired.json','contact_forks/heads/lock.json','contact_forks/outcomes.json',
-                'pixel_native/protocol.json','pixel_native/outcomes.json','pixel_clock/protocol.json','pixel_clock/results/summary.json'):
+                'pixel_native/protocol.json','pixel_native/outcomes.json','pixel_clock/protocol.json','pixel_clock/results/report.json','pixel_clock/results/deployment.json','pixel_clock/results/placement_diagnostic.json','pixel_clock/results/channels.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
@@ -138,7 +145,7 @@ def bundle(archive,out):
     for folder in ('motor-studies','paired-cameras','fast-camera'):
         for p in (out/folder).glob('*'):
             if p.suffix in ('.html','.js','.pdf','.json'):members[folder+'/'+p.name]=p
-    for rel in ('foundation_clock/placement.json','foundation_scale/placement.json','predictive_token/placement.json','foundation_scale/heads/test.json','foundation_scale/heads/lock.json','foundation_scale/protocol.json','foundation_scale/native_scaling.json','foundation_scale/shared_plan_parity.json','plan_native_new/comparison.json','plan_native_long/comparison.json','full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
+    for rel in ('foundation_clock/placement.json','foundation_scale/placement.json','predictive_token/placement.json','foundation_scale/heads/test.json','foundation_scale/heads/lock.json','foundation_scale/protocol.json','foundation_scale/native_scaling.json','foundation_scale/native_scaling_audit.json','foundation_scale/shared_plan_parity.json','plan_native_new/comparison.json','plan_native_long/comparison.json','full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
                 'predictive_token/heads/test.json','predictive_token/heads/prefix_audit.json','foundation_clock/heads/prefix_audit.json','plan_horizon/test.json','plan_horizon/protocol.json','plan_horizon/lock.json','predictive_token/heads/lock.json','predictive_token/pretrain.json','predictive_token/outcomes.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for rel in ('inertia_multiview/plan.json','inertia_multiview/freeze.json','inertia_multiview/probe_freeze.json','geometry_distill/freeze.json','geometry_distill/results/summary.json','geometry_distill/decision_distillation.pdf'):
@@ -150,7 +157,7 @@ def bundle(archive,out):
         members['evidence/grasp/'+path.name]=path
     if (out/'transfer-traces.jsonl').exists():
         members['evidence/full_transfer/traces.jsonl']=out/'transfer-traces.jsonl'
-    for p in (source/'transfer_evidence.py',source/'transfer_evidence.html'):
+    for p in (source/'transfer_evidence.py',source/'transfer_evidence.html',source/'short_paper.py',source/'short_paper.tex'):
         members['source/'+p.name]=p
     for name in ('freeze.json','decisions.jsonl'):
         members['evidence/grasp/'+name]=grasp/'evaluation/lock'/name

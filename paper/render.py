@@ -9,6 +9,7 @@ import subprocess
 
 from build_figures import build
 from research_brief import create, bundle
+from short_paper import create as create_short
 from foundation_studies import paper_section
 from proposal import create as create_proposal
 
@@ -290,6 +291,7 @@ def main(archive):
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
     create_proposal(archive,out)
+    create_short(archive,out)
     example=archive/'multichunk/foundation/analysis/goal_t04_i39_vs_fixed8.png'
     if example.is_file():shutil.copyfile(example,out/'foundation-grasp.png')
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
