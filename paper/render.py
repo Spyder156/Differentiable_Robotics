@@ -63,6 +63,9 @@ On a separate full-demonstration replay of the 379 omitted-task demonstrations, 
             body+=' The object suite favors geometric over fixed timing in each training seed. The spatial and goal suites show the reverse ordering. These are subgroup comparisons against the predeclared aggregate.'
     else:
         body+='\n\nThe native scoreboard has not yet reached a complete paired cohort at this revision.'
+    anchor=analysis/'original_anchor/comparison.json'
+    if anchor.is_file():
+        body+=r"\paragraph{Untouched fixed-ten motor.} The original checkpoint ran once on each physical start. It completed 70 of 120 familiar starts and none of 40 held-out starts. On the object suite it completed 20/40 (50.0\%); geometry and the direct gate completed 55/120 each (45.8\% over three seed-trained policies), and the retrained fixed arm completed 38/120 (31.7\%). Geometry's object-suite lead over the retrained fixed arm therefore does not exceed the original fixed-ten checkpoint. On spatial and goal tasks the original checkpoint completed 29/40 and 21/40, respectively."
     placebo=root/'ablations/profile_placebo/summary.json'
     if placebo.exists():
         doc=load(placebo)
@@ -76,7 +79,7 @@ On a separate full-demonstration replay of the 379 omitted-task demonstrations, 
         body+='\n'+table(['Encoder and learning rule','Own timing','Transplant','Gripper','Ten'],vals)
         body+='\nOn the plain anchor the fully credited model gained 0.0029 in normalized command error from adapting its timing. Suppressing direct gradients from the boundary objectives improved its overall command prediction by a larger margin and retained almost all of the gain with fixed timing. Adding INERTIA reversed the ordering between the training objectives. These exploratory diagnostics separate how a controller learns its token content from where its deployment clock places each boundary.'
     for study_name,title in [('shadow/placement_three_seeds','Within-checkpoint schedule and content interventions'),
-                              ('fusion','Frozen INERTIA fusion and input masking'),('pixel','End-to-end visual adaptation')]:
+                              ('fusion','Frozen INERTIA fusion and input masking'),('pixel','End-to-end visual adaptation'),('credit','Direct boundary-credit intervention'),('frame_transfer','Relational versus PCA vision transfer'),('dense','Dense motor costs and held-out placement'),('metric','Physical visual metric as the timing input')]:
         path=analysis/study_name/'outcomes.json'
         if not path.exists():continue
         doc=load(path)['groups']
@@ -116,6 +119,12 @@ def anticipation(study):
             lines=[[group,mode,wins,n,f"{100*calls/steps:.2f}"] for
                    (group,mode),(wins,n,calls,steps) in sorted(totals.items())]
             body+=table(['Cohort','Planner and content','Solved','Runs','Calls/100'],lines)
+    paired=study/'forecast_strict/native_summary.json'
+    if paired.is_file():
+        summary=load(paired);group=summary.get('paired',{}).get('familiar',{})
+        contrast=group.get('comparisons',{}).get('alternate_matched_minus_alternate_ten',{})
+        if contrast and summary.get('total_files')==600:
+            body+=" Under exactly the same alternating schedule, matching the destination to its true duration completed 59/90 familiar runs versus 47/90 when using the ten-step destination for every segment. There were 24 matched-destination-only wins and 12 ten-step-only wins. The task-and-seed interval for the 13.3-point difference was $[-8.9,35.6]$ points."
     return body
 
 

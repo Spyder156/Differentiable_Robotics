@@ -68,6 +68,31 @@ def paper_section(study, table):
     if plan:
         pieces.append(r'\paragraph{Reading the physical motor plan alone.} '
             f'At the first query, one can select a future cut before receiving another image. On the same {plan["fixed8"]["n"]} demonstration windows, a source-calibrated translational speed-valley rule scored {plan["valley"]["mean"]:.4f}, an angular change of the predicted Cartesian motion scored {plan["direction"]["mean"]:.4f}, and a learned plan-only cost predictor scored {plan["plan_only"]["mean"]:.4f}. Fixed eight scored {plan["fixed8"]["mean"]:.4f}. These kinematic rules use released Cartesian deltas. The published PACE implementation uses absolute joint positions.')
+    for folder,title in [('plan_native_long','long-horizon'),('plan_native_new','new LIBERO-90')]:
+        panel=read(study/folder/'comparison.json')
+        if panel:
+            a=panel['arms'];n=panel['n']
+            pieces.append(f'On {n} {title} native starts, the velocity valley, directional turn, plan-only predictor and fixed-eight reference completed {a["valley"]["success"]}, {a["direction"]["success"]}, {a["plan_only"]["success"]}, and {a["fixed8"]["success"]} episodes. The comparison used the same actual motor over two queries per complete 16 actions.')
+            if panel['all_fixed8_parity']:
+                pieces.append(f'The independently repeated fixed-eight control matched the original commands and both camera trajectories exactly. On these paired starts the observation-trained turn and direct gate completed {a["geometry"]["success"]} and {a["free"]["success"]} episodes.')
+    scale=read(study/'foundation_scale/heads/test.json')
+    if scale:
+        pieces.append(r'\paragraph{Scaling downstream credit.} '
+            f'We increased source motor-cost windows from eight to 32 to 64 per instruction, holding 30 source instructions and 54 calibration windows fixed. Each cost window uses six real foundation queries. After freezing three seeds for each readout and data size we queried {scale["n"]} previously unused windows from ten excluded instructions. The target demonstrations were excluded from the earlier cost benchmark. Fixed-eight error was {scale["fixed8"]:.5f}; choosing each split after seeing the expert actions gave {scale["oracle"]:.5f}.')
+        rr=[]
+        for key,label in [('matched','Same update budget'),('exposure','Same sample exposure')]:
+            for size in ('240','960','1920'):
+                rec=scale['results'][key][size]
+                rr.append([label,size,f"{rec['geometry']['mean']:.5f}",f"{rec['free']['mean']:.5f}"])
+        pieces.append(table(['Optimization','Source windows','Turn error','Direct error'],rr))
+        native=read(study/'foundation_scale/native_scaling.json')
+        if native:
+            rr=[]
+            for suite,v in native.items():
+                arms=v['totals'];d=v['interaction'];lo,hi=d['task_95']
+                rr.append([suite,v['paired_starts'],*[arms[k][0] for k in ('small_geometry','large_geometry','small_free','large_free','small_fixed8')],f'{100*lo:+.0f} to {100*hi:+.0f}'])
+            pieces.append(table(['Test','Starts','Turn 1x','Turn 8x','Direct 1x','Direct 8x','Fixed','Interaction (pp)'],rr))
+            pieces.append('The interaction subtracts the change in direct-gate success from the change in turn-based success when adding data. Fixed-eight trajectories were verified identical across model sizes.')
     return '\n\n'.join(pieces)
 
 

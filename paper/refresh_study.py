@@ -19,11 +19,11 @@ OUTCOMES = ('176.124.69.197', '16928')
 FORECAST = ('149.36.1.7', '24387')
 
 
-def mirror(device, source, destination):
+def mirror(device, source, destination, extra_excludes=()):
     host, port = device
     destination.mkdir(parents=True,exist_ok=True)
     run = subprocess.run(['rsync','-rtq','--safe-links','--delay-updates','--timeout=45',
-        '--exclude=*.partial','--exclude=*.part','--exclude=__pycache__','-e',
+        '--exclude=*.partial','--exclude=*.part','--exclude=__pycache__',*extra_excludes,'-e',
         f'ssh -o BatchMode=yes -o ConnectTimeout=10 -i ~/.runpod/ssh/runpodctl-ssh-key -p {port}',
         f'root@{host}:{source}/', str(destination)+'/'],timeout=150)
     if run.returncode not in (0,24):
@@ -57,6 +57,15 @@ def refresh(archive):
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
     command('encoder/plan_horizon/compare.py',study)
+    scaling=study/'foundation_scale'
+    if (scaling/'protocol.json').is_file():
+        try:
+            mirror(FORECAST,'/workspace/aktok/multichunk/foundation_scale',scaling,('--exclude=windows/',))
+            for panel in ('small_long','large_long','small_new','large_new'):
+                if (scaling/panel/'native').is_dir():command('encoder/foundation_clock/score.py',scaling/panel)
+            command('encoder/foundation_scale/compare.py',scaling)
+        except (RuntimeError,subprocess.SubprocessError) as e:
+            print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
     stage_transfer_heads(study)
     combine_transfers(study)
     command('paper/render.py',archive)

@@ -110,7 +110,7 @@ def bundle(archive,out):
         members['source/'+p.name]=p
     for p in (out/'motor-studies').glob('*'):
         if p.suffix in ('.html','.js'):members['motor-studies/'+p.name]=p
-    for rel in ('full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
+    for rel in ('foundation_scale/heads/test.json','foundation_scale/heads/lock.json','foundation_scale/protocol.json','foundation_scale/native_scaling.json','plan_native_new/comparison.json','plan_native_long/comparison.json','full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
                 'predictive_token/heads/test.json','predictive_token/heads/prefix_audit.json','foundation_clock/heads/prefix_audit.json','plan_horizon/test.json','plan_horizon/protocol.json','plan_horizon/lock.json','predictive_token/heads/lock.json','predictive_token/pretrain.json','predictive_token/outcomes.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     grasp=archive/'grasp_branch'
