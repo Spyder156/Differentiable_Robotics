@@ -17,6 +17,7 @@ ORIGINAL = ('213.173.110.156', '28201')
 FOUNDATION = ('149.36.0.171','23063')
 OUTCOMES = ('176.124.69.197', '16928')
 FORECAST = ('149.36.1.7', '24387')
+CONTACT = ('176.124.69.197', '10318')
 
 
 def mirror(device, source, destination, extra_excludes=()):
@@ -44,6 +45,8 @@ def refresh(archive):
             (FOUNDATION,'/workspace/aktok/multichunk/unseen_instructions',study/'unseen_instructions','encoder/foundation_clock/score.py'),
             (FOUNDATION,'/workspace/aktok/multichunk/predictive_token',study/'predictive_token','encoder/foundation_clock/score.py'),
             (OUTCOMES,'/workspace/aktok/multichunk/full_transfer',study/'full_transfer','encoder/foundation_clock/score.py')]
+    if (study/'contact_worker/pod.json').is_file() and not (study/'contact_worker/terminated.json').is_file():
+        jobs.append((CONTACT,'/workspace/aktok/multichunk/contact_forks',study/'contact_forks','encoder/foundation_clock/score.py'))
     for device,source,dest,script in jobs:
         try:
             mirror(device,source,dest)

@@ -230,6 +230,16 @@ def foundation(archive):
         if (folder/'analysis/goal_t04_i39_vs_fixed8.png').exists():
             body+=r"""\begin{figure}[t]\centering\includegraphics[width=.94\linewidth]{foundation-grasp.png}
 \caption{The only geometric-versus-fixed-eight success disagreement in the foundation pilot, selected after measuring that difference. Both arms issued a close-gripper command at step 31. The geometric arm solved the cabinet placement at 76; fixed eight timed out at 300. Both show the same initial scene and use the same frozen motor. Images after native termination retain the final recorded view.}\end{figure}"""
+    reference=folder/'reference5/metrics.json'
+    if reference.exists():
+        f=load(reference);a=f['overall']
+        body+=f" The upstream five-control cadence solved {a['success']}/{a['n']} on these same starts at {f['calls_per_100_steps']:.2f} queries per 100 controls. It used an explicitly different planning budget."
+    donor=folder/'donor_clock/metrics.json'
+    if donor.is_file():
+        d=load(donor)
+        if d.get('n')==32:
+            a=d['totals'];c=d['contrasts']['geometry_minus_donor']['all']
+            body+=f" Donating the entire geometric schedule from the other initial state of the same instruction solved {a['donor']['success']}/32. The live geometric clock solved {a['geometry']['success']}/32 at the same four-query quota. The first motor proposal and the applied prefix before schedule divergence were independently verified on every paired start."
     return body
 
 def conclusion(archive):

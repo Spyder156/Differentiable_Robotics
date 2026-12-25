@@ -13,6 +13,7 @@ def native_studies(study):
         ('unseen_instructions', 'Motor imitation cost', 'New LIBERO-90'),
         ('full_transfer', 'Motor imitation cost', 'Other LIBERO-90'),
         ('predictive_token', 'Plan-conditioned token', 'Long-horizon'),
+        ('contact_forks', 'Contact-sampled return', 'New LIBERO-90'),
     ]
     for folder, target, cohort in experiments:
         result = read(study/folder/'outcomes.json')
@@ -35,6 +36,8 @@ def paper_section(study, table):
     if outcomes:
         pieces.append(r'\paragraph{Learning from native terminal returns.} '
             'We changed an interior block between six then ten and ten then six real motor commands. Each branch made two calls. The rest of the episode used a fixed-eight clock. Training and calibration used source physical outcomes. The utility objective added a completion-speed bonus to terminal success. We froze both outcome-trained ensembles before testing.')
+        train=outcomes['train'];cal=outcomes['calibration']
+        pieces.append(f'Of {train["n"]} source pairs, {train["early_only"]+train["late_only"]} had a different binary outcome under the two timings. All other pairs supplied zero preference to the pure success objective. In calibration {cal["early_only"]+cal["late_only"]} of {cal["n"]} changed success. Completion-time differences supplied additional supervision to the graded objective.')
         receipt=read(study/'foundation_outcomes/observation_audit_addendum.json')
         if receipt:
             pieces.append('During collection two independent renderers occasionally produced different wrist-camera pixels on a common control where the motor was never queried. The audit amendment retains and logs these differences, requires byte-identical external camera and measured-state histories throughout the prefix, and requires an identical wrist image at every motor query and at the actual fork. The actuator commands, full fork physics fingerprint, all task assignments and paired outcomes remain checked. The evidence packet contains the dated amendment.')
@@ -42,6 +45,12 @@ def paper_section(study, table):
             r=outcomes[key]
             arms=r['arms']
             pieces.append(f'On {r["n"]} paired starts from {name}, {r["early_only"]} succeeded only under the early cut and {r["late_only"]} only under the late cut. The geometric and direct utility-trained selectors chose successful futures on {arms["geometry_utility"]["success"]} and {arms["free_utility"]["success"]} starts. The best of the two observed futures succeeded on {arms["oracle"]["success"]}.')
+    event=read(study/'contact_forks/sampling.json')
+    if event:
+        pieces.append(r'\paragraph{Collecting decisions around predicted grasps and releases.} After observing sparse binary rewards on the source starts, we registered an exploratory follow-up. Between controls 16 and 96 we chose the first block for which the already sampled motor plan predicted a gripper sign change. If no plan qualified, we used control 96. All arms retained the same two queries, initialization and paired noise. We separately fitted the same two types of stopping rule on the new source outcomes.')
+        for split,label in [('train','source'),('gate_heldout','withheld source-suite'),('motor_known_long','long-horizon')]:
+            x=event[split];v=x['event'];u=x['uniform'];paired=x['paired'];n=v['n']
+            pieces.append(f'On {n} {label} starts, the targeting rule found a transition on {paired["triggered"]}. Final success depended on timing for {v["early_only"]+v["late_only"]} targeted pairs and {u["early_only"]+u["late_only"]} originally assigned pairs. The median absolute change in completion or timeout time was {v["median_abs_step_change"]:.1f} versus {u["median_abs_step_change"]:.1f} controls. On the targeted forks, the cost-of-time-trained turn selector succeeded on {v["selected"]["event_geometry"]["success"]} and its equally trained direct counterpart on {v["selected"]["event_free"]["success"]}.')
     predictive=read(study/'predictive_token/heads/test.json')
     if predictive:
         g,f=predictive['geometry'],predictive['free']
@@ -92,6 +101,14 @@ def paper_section(study, table):
                 rec=scale['results'][key][size]
                 rr.append([label,size,f"{rec['geometry']['mean']:.5f}",f"{rec['free']['mean']:.5f}"])
         pieces.append(table(['Optimization','Source windows','Turn error','Direct error'],rr))
+        matched=scale['results']['matched']
+        small,large=(matched[size]['geometry'] for size in ('240','1920'))
+        dl,dh=matched['large_vs_small']['geometry']['task_95']
+        pieces.append(f'With the same update budget, increasing data reduced the number of maximum-duration choices from {small["durations"][-1]} to {large["durations"][-1]} of {scale["n"]}. Mean error changed from {small["mean"]:.5f} to {large["mean"]:.5f} (task-bootstrap interval on the difference {dl:+.5f} to {dh:+.5f}).')
+        place=read(study/'foundation_scale/placement.json')
+        if place:
+            g=place['models']['matched_1920']['geometry'];lo,hi=g['task_95']
+            pieces.append(f'At 1,920 source windows, donating boundaries from other episodes of the same held-out instruction gave geometric error {g["donated_same_instruction"]:.5f}, versus {g["own"]:.5f} using each recorded history (paired task interval {lo:+.5f} to {hi:+.5f}). The constant duration selected on source validation, {place["validation_fixed_duration"]} then {16-place["validation_fixed_duration"]}, gave {place["validation_selected_cost"]:.5f}.')
         native=read(study/'foundation_scale/native_scaling.json')
         if native:
             rr=[]
@@ -115,4 +132,21 @@ def brief_rows(study):
         a=pooled['arms'];n=pooled['paired_starts'];d=pooled['contrasts']['free']['success'];lo,hi=d['scene_95']
         summary=f'<p class="outcome"><strong>All 72 new instructions, {n} paired starts.</strong> Learned turns solved {a["geometry"]["success"]}/{n}, the direct gate {a["free"]["success"]}/{n}, and fixed eight {a["fixed8"]["success"]}/{n}. The scene-cluster interval for the geometric advantage over the direct gate is {lo*100:+.1f} to {hi*100:+.1f} percentage points.</p>'
 
-    return (summary+'<h3>What happens after training the clock for this motor?</h3><p>The robot receives two fresh π0.5 plans per complete 16 steps. The first study trains on which cut best reproduces expert controls. The second trains on which cut leads to a completed task. The fresh instruction test reuses the first study’s weights unchanged.</p><div class="rows"><table><thead><tr><th>Training signal</th><th>Test set</th><th>Learned turns</th><th>Direct gate</th><th>Fixed eight</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>')
+    scale=read(study/'foundation_scale/heads/test.json')
+    scale_html=''
+    if scale:
+        d=scale['results']['matched']
+        cells=[]
+        for size in ('240','960','1920'):
+            g,f=d[size]['geometry'],d[size]['free']
+            cells.append(f'<tr><th>{int(size):,}</th><td>{g["mean"]:.5f}</td><td>{f["mean"]:.5f}</td><td>{g["durations"][-1]} / {scale["n"]}</td></tr>')
+        scale_html=('<h3>What changed with eight times the training data?</h3><p>Each row uses the same optimization budget and the same 200 previously unused movements. A lower error means the two motor plans more closely reproduce the expert commands. The last column counts how often the learned turns waited until the latest allowed cut.</p>'
+            '<div class="rows"><table><thead><tr><th>Training windows</th><th>Turn error</th><th>Direct error</th><th>Chose ten controls</th></tr></thead><tbody>'+''.join(cells)+'</tbody></table></div>'
+            f'<p>Fixed eight gave {scale["fixed8"]:.5f}. Choosing after observing every candidate outcome gave {scale["oracle"]:.5f}. The turn model changed its durations substantially while its action error stayed nearly level.</p>')
+        nat=read(study/'foundation_scale/native_scaling.json')
+        if nat:
+            for cohort,v in nat.items():
+                a=v['totals'];n=v['paired_starts']
+                title={'new':'new instructions','long':'long-horizon instructions'}.get(cohort,cohort)
+                scale_html+=f'<p>On {n} simulated starts for {title}, increasing training data from 240 to 1,920 changed success from {a["small_geometry"][0]} to {a["large_geometry"][0]} for the learned turns and {a["small_free"][0]} to {a["large_free"][0]} for the direct gate. Fixed eight solved {a["small_fixed8"][0]}.</p>'
+    return (summary+'<h3>What happens after training the clock for this motor?</h3><p>The robot receives two fresh π0.5 plans per complete 16 steps. The first study trains on which cut best reproduces expert controls. The second trains on which cut leads to a completed task. The fresh instruction test reuses the first study’s weights unchanged.</p><div class="rows"><table><thead><tr><th>Training signal</th><th>Test set</th><th>Learned turns</th><th>Direct gate</th><th>Fixed eight</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'+scale_html)
