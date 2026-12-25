@@ -35,6 +35,9 @@ def paper_section(study, table):
     if outcomes:
         pieces.append(r'\paragraph{Learning from native terminal returns.} '
             'We changed an interior block between six then ten and ten then six real motor commands. Each branch made two calls. The rest of the episode used a fixed-eight clock. Training and calibration used source physical outcomes. The utility objective added a completion-speed bonus to terminal success. We froze both outcome-trained ensembles before testing.')
+        receipt=read(study/'foundation_outcomes/observation_audit_addendum.json')
+        if receipt:
+            pieces.append('During collection two independent renderers occasionally produced different wrist-camera pixels on a common control where the motor was never queried. The audit amendment retains and logs these differences, requires byte-identical external camera and measured-state histories throughout the prefix, and requires an identical wrist image at every motor query and at the actual fork. The actuator commands, full fork physics fingerprint, all task assignments and paired outcomes remain checked. The evidence packet contains the dated amendment.')
         for key,name in [('gate_heldout','source-motor instructions withheld from gate fitting'),('motor_known_long','the long-horizon instructions')]:
             r=outcomes[key]
             arms=r['arms']

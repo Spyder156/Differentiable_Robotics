@@ -110,7 +110,7 @@ def bundle(archive,out):
         if (base/rel).is_file():members['evidence/multichunk/'+rel]=base/rel
     for rel in ('foundation_clock/protocol.json','foundation_clock/heads/lock.json','foundation_clock/heads/test.json',
                 'foundation_clock/outcomes.json','foundation_outcomes/protocol.json','foundation_outcomes/heads/paired.json',
-                'foundation_outcomes/heads/lock.json','foundation_outcomes/outcomes.json','unseen_instructions/protocol.json','unseen_instructions/outcomes.json','unseen_instructions/language_parity.json','motor_transfer/goals/summary.json'):
+                'foundation_outcomes/heads/lock.json','foundation_outcomes/observation_audit_addendum.json','foundation_outcomes/outcomes.json','unseen_instructions/protocol.json','unseen_instructions/outcomes.json','unseen_instructions/language_parity.json','motor_transfer/goals/summary.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
