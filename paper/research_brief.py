@@ -122,7 +122,7 @@ def create(archive,out):
 
 def bundle(archive,out):
     source=Path(__file__).parent;study=archive/'full_chunks_dec25'
-    members={p.name:p for p in out.glob('*') if p.suffix in ('.tex','.html','.svg','.png','.pdf') and p.is_file() and 'preview' not in p.name}
+    members={p.name:p for p in out.glob('*') if p.suffix in ('.tex','.html','.svg','.png','.pdf') and p.is_file() and 'preview' not in p.name and not p.name.startswith('review_')}
     if (out/'native-evidence.zip').is_file():members['native-evidence.zip']=out/'native-evidence.zip'
     for rel in ('fork_repeatability/protocol.json','fork_repeatability/replay.json','token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast_strict/native_summary.json','forecast_strict/native_lock.json','repeated_outcomes_strict/summary.json','repeated_outcomes_strict/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
         p=study/rel
@@ -170,6 +170,8 @@ def bundle(archive,out):
     if pilot.is_file():members['evidence/multichunk/foundation/analysis/common_prefix_audit.json']=pilot
     donor=base/'foundation/donor_clock/prefix_audit.json'
     if donor.is_file():members['evidence/multichunk/foundation/donor_clock/prefix_audit.json']=donor
+    five=base/'foundation/reference5/prefix_audit.json'
+    if five.is_file():members['evidence/multichunk/foundation/reference5/prefix_audit.json']=five
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[
             grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',

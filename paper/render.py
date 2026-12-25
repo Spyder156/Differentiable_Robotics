@@ -234,7 +234,12 @@ def foundation(archive):
     reference=folder/'reference5/metrics.json'
     if reference.exists():
         f=load(reference);a=f['overall']
-        body+=f" The upstream five-control cadence solved {a['success']}/{a['n']} on these same starts at {f['calls_per_100_steps']:.2f} queries per 100 controls. It used an explicitly different planning budget."
+        body+=f" The upstream five-control cadence solved {a['success']}/{a['n']} on these same starts at {f['calls_per_100_steps']:.2f} queries per 100 controls ({a['calls']:,} calls)."
+        parity=folder/'reference5/prefix_audit.json'
+        if parity.exists():
+            e=load(parity);r=e['geometry_minus_five'];lo,hi=r['task_bootstrap_ci']
+            goals={x['instruction'] for x in r['discordant']}
+            body+=f" The two policies had different results on {len(r['discordant'])} starts spanning {len(goals)} instruction(s). The task-cluster interval for the advantage was {100*lo:+.1f} to {100*hi:+.1f} percentage points. Fixed five took {e['active_wall_ms_per_control']:.1f} ms per control including simulation. The additional vision calls made geometry slower per control even though it queried the motor fewer times."
     donor=folder/'donor_clock/metrics.json'
     if donor.is_file():
         d=load(donor)
