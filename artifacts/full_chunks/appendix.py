@@ -48,6 +48,20 @@ def comparison(g):
     return table
 
 
+def suite_table(groups):
+    cells=[]
+    for suite,title in [('spatial','Spatial'),('object','Object'),('goal','Goal'),('10','LIBERO-10')]:
+        group=groups.get(suite)
+        if not group:continue
+        for name,arm in group['arms'].items():
+            seeds=arm['per_seed'];n=arm['rollouts']//len(seeds)
+            per=' · '.join(f'{seed}: {round(float(rate)*n)}/{n}' for seed,rate in seeds.items())
+            cells.append(f'<tr><td>{title}</td><td>{escape(label(name))}</td><td>{arm["successes"]}/{arm["rollouts"]}</td><td>{per}</td></tr>')
+    return ('<details><summary>Successes by suite and training seed</summary><div class="scroll"><table>'
+            '<thead><tr><th>Suite</th><th>Controller</th><th>Successes</th><th>Each trained seed</th></tr></thead><tbody>'
+            +''.join(cells)+'</tbody></table></div></details>')
+
+
 def build(root):
     found=[];files=[];section=''
     for sub,title,scope in STUDIES:
@@ -61,6 +75,7 @@ def build(root):
             if not g:continue
             count=next(iter(g['arms'].values()))['unique_initials']
             section+=f'<h3>{name}</h3><small>{g["tasks"]} task names · {count} unique task/start pairs · {len(g["trained_seeds"])} training seed(s)</small>'+comparison(g)
+        section+=suite_table(d['groups'])
         links=[]
         for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('paired-task-seed.csv','Per-task and per-seed paired wins and losses (CSV)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments')]:
             p=folder/asset
