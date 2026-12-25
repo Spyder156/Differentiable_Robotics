@@ -26,7 +26,7 @@ def score(root):
                     if len(b)!=2 or b[0]!=16*i or b[1]-b[0] not in range(6,11):raise ValueError('Different planner budget')
                 if m=='fixed8' and not np.array_equal(cuts,np.arange(0,n,8)):raise ValueError('Wrong fixed control')
                 bank.setdefault(key,{})[m]=dict(won=int(z['success']),n=n,starts=len(cuts),world=str(z['sim_digest']),image=str(z['camera_digest']))
-    starts=[start for start in (14,41) if all(set(bank.get((t,start),{}))==set(modes) for t in range(10))]
+    starts=[start for start in sorted({c['init'] for c in proto['native_panel']}) if all(set(bank.get((t,start),{}))==set(modes) for t in range(10))]
     keys=[(t,i) for t in range(10) for i in starts]
     for k in keys:
         if len({(v['world'],v['image']) for v in bank[k].values()})!=1:raise ValueError('Paired worlds differ')

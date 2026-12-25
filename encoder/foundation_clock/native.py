@@ -9,12 +9,12 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from fit import Head
 from native_anchor import AnchorAssets
 from sim_client import Sim
 
 
 def load_heads(root):
+    from fit import Head
     lock=json.loads((root/'heads/lock.json').read_text());result={}
     for mode in ('geometry','free'):
         bank=[]
@@ -49,13 +49,13 @@ class Scheduler:
 
 
 @torch.inference_mode()
-def evaluate(root,official,sock,port):
-    proto=json.loads((root/'protocol.json').read_text());bank=load_heads(root)
+def evaluate(root,official,sock,port,loader=load_heads,scheduler=Scheduler,head_source='fit.py'):
+    proto=json.loads((root/'protocol.json').read_text());bank=loader(root)
     assets=AnchorAssets();out=root/'native';out.mkdir(exist_ok=True)
     modes=proto['modes']
     contract={name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in
         [('heads',root/'heads/lock.json'),('windows',root/'protocol.json'),('design',root/'code/README.md'),
-         ('official',official/'protocol.json'),('inference',Path(__file__)),('heads_source',root/'code/fit.py')]}
+         ('official',official/'protocol.json'),('inference',Path(__file__)),('heads_source',root/'code'/head_source)]}
     lock=out/'lock.json';encoded=json.dumps(contract,sort_keys=True)
     if lock.exists() and lock.read_text()!=encoded:raise ValueError('Foundation timing deployment changed')
     lock.write_text(encoded)
@@ -73,7 +73,7 @@ def evaluate(root,official,sock,port):
                 if len(set(sig))!=1 or len(set(camera))!=1:raise ValueError('Unequal native worlds or cameras')
                 for j,mode in enumerate(modes):
                     obs=observations[j];state=assets.state(assets.task_id(obs['task']))
-                    clock=Scheduler(mode,bank.get(mode,[]))
+                    clock=scheduler(mode,bank.get(mode,[]))
                     prev=np.zeros(7,np.float32);starts=[];plans=[];actions=[];qs=[];scores=[];frames=[];wrist=[];frame_times=[]
                     for t in range(obs['max_steps']):
                         if t%12==0:
