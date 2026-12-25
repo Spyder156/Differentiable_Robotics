@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime,timezone
 from html import escape
+from hashlib import sha256
 import json
 from pathlib import Path
 import time
@@ -101,10 +102,19 @@ body{background:#f6f6f1;color:#142c29;margin:0;font:16px/1.5 system-ui,sans-seri
 <p class="hint">Rollout counts include repeated training seeds. Unique task/start pairs indicate how many physical initializations were tested. An early success shortens an episode and may lower its number of calls. Matched-quota arms use identical counts in each complete 40-action block.</p>SECTIONS
 <footer><h3>How to read the intervals</h3><p>Paired success differences are reported in percentage points (pp). The named-task interval resamples initializations within each task, holding trained weights and task names fixed. The second interval also resamples task names within suites and training seeds. A zero-width empirical interval can occur when every observed pair ties, especially at a native success floor. Individual points and task-level counts are available in the linked data files.</p><p>All physical comparisons use the same GPU for each paired start. The timed report archives its registered primary and secondary cohorts separately.</p></footer></main></html>'''
     page=page.replace('CONTENTS',contents).replace('HERO',hero).replace('SECTIONS',section)
+    raw_manifest=None;raw_description=None
+    ledger=root/'native-checksums.jsonl';descriptor=root/'native-inventory.json'
+    if ledger.exists() and descriptor.exists():
+        raw_description=descriptor.read_bytes();info=json.loads(raw_description);raw_manifest=ledger.read_bytes()
+        if sha256(raw_manifest).hexdigest()==info['inventory_sha256']:
+            page=page.replace('</footer>',f'<h3>Source recording fingerprints</h3><p>The HDD archive currently contains {info["native_row_trace_pairs"]:,} native test row and trace pairs, including reused reference records. The portable packet contains selected replays. The <a href="native-checksums.jsonl">full recording checksum list</a> gives the relative paths and SHA-256 digests of the underlying camera and action files. <a href="native-inventory.json">Inventory by deployment</a>.</p></footer>')
+        else:raw_manifest=raw_description=None
     index=root/'index.html';temp=index.with_suffix('.part');temp.write_text(page);temp.replace(index)
     archive=root/'native-evidence.zip';tmp=archive.with_suffix('.part')
     with ZipFile(tmp,'w',ZIP_DEFLATED,compresslevel=5) as z:
         z.write(index,'index.html')
+        if raw_manifest is not None:
+            z.writestr('native-checksums.jsonl',raw_manifest);z.writestr('native-inventory.json',raw_description)
         for f,name in files:z.write(f,name)
     tmp.replace(archive)
     return len(found)
@@ -115,6 +125,8 @@ if __name__=='__main__':
     previous=None
     while True:
         marks=tuple((str(p),p.stat().st_mtime_ns) for sub,_,_ in STUDIES for p in sorted((a.root/sub).rglob('*')) if p.suffix in ('.json','.html','.png','.pdf'))
+        record=a.root/'native-inventory.json'
+        if record.is_file():marks+=((str(record),record.stat().st_mtime_ns),)
         if marks!=previous:print('Packaged',build(a.root),'complete studies',flush=True);previous=marks
         if not a.watch:break
         time.sleep(60)
