@@ -46,6 +46,10 @@ def execute(root,study,dense,port,parallel):
     while not (logs/'dense_free_s33_two20.complete').is_file():time.sleep(10)
     env={**os.environ,'PYTHONPATH':f'{dense}/code:{root}/code:/workspace/encoder:/workspace/sim','HF_HOME':str(root.parent/'hf'),
         'HF_HUB_OFFLINE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
+    # Wrappers may import the legacy tokenizer before native AnchorAssets configures it.
+    # Use the original checkpoint configuration before Python import in either path.
+    cfg=json.loads((root.parent/'tokenizer5/tok7_lang_fixed10/log.json').read_text())['cfg']
+    env.update(USE_LANG=str(cfg['lang']),TASK_EMB=str(cfg['task_emb']),DEC_LAYERS=str(cfg['dec_layers']))
     for source,mode in PAIRS:
         key=name(source,mode);lock=root/'protocol/locks'/(key+'.json');reg=json.loads(lock.read_text())
         args=[sys.executable,'-u',str(root/'code/metric_rollout.py'),'--metric-runtime',str(study/'code/metric_router.py'),'--motor-weights',str(root/'models/geometry_s11.pt'),

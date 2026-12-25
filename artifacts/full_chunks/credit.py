@@ -40,6 +40,10 @@ def deploy(root,port,parallel,wrapper):
     manifest=root/'protocol/credit/test.jsonl'
     env={**os.environ,'PYTHONPATH':f'{root}/code:/workspace/encoder:/workspace/sim','HF_HOME':str(root.parent/'hf'),
          'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','HF_HUB_OFFLINE':'1'}
+    # Wrappers may import the legacy tokenizer before native AnchorAssets configures it.
+    # Use the original checkpoint configuration before Python import in either path.
+    cfg=json.loads((root.parent/'tokenizer5/tok7_lang_fixed10/log.json').read_text())['cfg']
+    env.update(USE_LANG=str(cfg['lang']),TASK_EMB=str(cfg['task_emb']),DEC_LAYERS=str(cfg['dec_layers']))
     for mode in NAMES:
         name='credit_'+mode+'_s11';lock=root/'protocol/locks'/(name+'.json')
         reg=json.loads(lock.read_text());file=wrapper if mode=='previous_command' else 'rollout.py'

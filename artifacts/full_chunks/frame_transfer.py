@@ -44,6 +44,10 @@ def run(root,study,frame_code,model_code,port,parallel):
     while not (logs/'credit_previous_command_s11.complete').is_file():time.sleep(15)
     env={**os.environ,'PYTHONPATH':f'{model_code.parent}:{frame_code.parent}:{root}/code:/workspace/encoder:/workspace/sim',
          'HF_HOME':str(root.parent/'hf'),'HF_HUB_OFFLINE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
+    # Wrappers may import the legacy tokenizer before native AnchorAssets configures it.
+    # Use the original checkpoint configuration before Python import in either path.
+    cfg=json.loads((root.parent/'tokenizer5/tok7_lang_fixed10/log.json').read_text())['cfg']
+    env.update(USE_LANG=str(cfg['lang']),TASK_EMB=str(cfg['task_emb']),DEC_LAYERS=str(cfg['dec_layers']))
     for source,mode in PAIRS:
         key=name(source,mode);lock=root/'protocol/locks'/(key+'.json');reg=json.loads(lock.read_text())
         cmd=[sys.executable,'-P','-u',str(root/'code/frame_feature_rollout.py'),'--encoder-study',str(study),'--frame-source',source,'--inertia',

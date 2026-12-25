@@ -48,6 +48,10 @@ def execute(root,study,port,parallel):
     while not (logs/'frame_pca_anchor_free_s11_quota40.complete').is_file():time.sleep(12)
     env={**os.environ,'PYTHONPATH':f'{root}/code:/workspace/encoder:/workspace/sim','HF_HOME':str(root.parent/'hf'),
          'HF_HUB_OFFLINE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
+    # Wrappers may import the legacy tokenizer before native AnchorAssets configures it.
+    # Use the original checkpoint configuration before Python import in either path.
+    cfg=json.loads((root.parent/'tokenizer5/tok7_lang_fixed10/log.json').read_text())['cfg']
+    env.update(USE_LANG=str(cfg['lang']),TASK_EMB=str(cfg['task_emb']),DEC_LAYERS=str(cfg['dec_layers']))
     for seed in SEEDS:
         for mode,seeds in MODES.items():
             if seed not in seeds:continue
