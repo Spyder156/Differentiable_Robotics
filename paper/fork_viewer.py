@@ -24,8 +24,8 @@ def write_view(rows, destination, description, splits):
     destination.write_text(page.replace('/*ROWS*/[]', json.dumps(rows).replace('<', r'\u003c')))
 
 
-def build_foundation(study, archive, destination):
-    root = study / 'foundation_outcomes'
+def build_foundation(study, archive, destination, contact=False):
+    root = study / ('contact_forks' if contact else 'foundation_outcomes')
     report_path = root / 'heads/paired.json'
     if not report_path.is_file():
         return 0
@@ -55,6 +55,13 @@ def build_foundation(study, archive, destination):
                                  frame=end, reached=reached, times=[end-8,end-4,end][:len(z['before'])],
                                  before=[thumbnail(a) for a in z['before']], ends=[thumbnail(a) for a in z['terminal']],
                                  solved=solved, steps=z['steps'].tolist(), calls=[len(z['cuts0']),len(z['cuts1'])], choices=choices))
+                if contact:
+                    rows[-1]['trigger']=str(z['trigger'])
+                    rows[-1]['plan_base']=int(z['base'])
+                    rows[-1]['first_change']=int(z['transition_index'])
+                    rows[-1]['counterpart']='foundation-forks.html'
+                elif (study/'contact_forks/heads/paired.json').is_file():
+                    rows[-1]['counterpart']='gripper-forks.html'
         if any(totals[m] != cohort['arms'][m+'_utility']['success'] for m in totals):
             raise ValueError('Camera outcomes do not reproduce the locked policy selections')
     description = ('The released π0.5 motor begins each episode on a fixed eight-control clock. In one preassigned '
@@ -62,6 +69,11 @@ def build_foundation(study, archive, destination):
         'resume the original clock. The common camera frames end at the first decision. The last two frames show the '
         'actual outcome of each choice. Each trained selector saw only the common past. Episodes that finished '
         'before the planned intervention count in the totals.')
+    if contact:
+        description=('On the same physical starts as the original timing experiment, we target a block where the current '
+                     'motor plan predicts the gripper command will change sign. Two copies replan after six and ten '
+                     'commands respectively. If the motor has predicted no transition by control 96, we use that block. '
+                     'Each copy then resumes fixed-eight timing. The task set and assigned starts are unchanged.')
     write_view(rows, destination, description, splits)
     return len(rows)
 

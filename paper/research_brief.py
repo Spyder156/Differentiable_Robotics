@@ -67,6 +67,7 @@ def create(archive,out):
     replay_count=motor_replays(archive,out)
     transfer_count=export_transfer(study,out)
     fork_count=build_foundation(study,archive,out/'foundation-forks.html')
+    contact_count=build_foundation(study,archive,out/'gripper-forks.html',contact=True)
     ftext=''
     if (foundation/'metrics.json').is_file():
         metrics=json.loads((foundation/'metrics.json').read_text())
@@ -103,6 +104,8 @@ def create(archive,out):
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
             if fork_count:
                 ftext+=f'<p><a href="foundation-forks.html">Inspect both outcomes of changing one π0.5 replan on all {fork_count} held-out starts →</a></p>'
+            if contact_count:
+                ftext+=f'<p><a href="gripper-forks.html">Compare the original intervention with a replan near a predicted gripper event on the same {contact_count} starts →</a></p>'
             ftext+='</section>'
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
