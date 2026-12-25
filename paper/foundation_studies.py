@@ -45,6 +45,10 @@ def paper_section(study, table):
                 f'Keeping fixed-ten timing, zero displacement completed {a["zero"]["successes"]}/{n} and the previous destination completed {a["previous"]["successes"]}/{n}. '
                 f'All six arms failed on the {h} withheld-task runs. This expansion overlaps the separately reported three-seed, 100-start panel.')
             break
+    closure=read(study.parent/'multichunk/analysis/closure-verified.json')
+    if closure:
+        s=closure['summary'];full=s['registered_physical_units'];byseed=s['complete_six_arm_units_per_seed']
+        pieces.append(f'At the registered optional-control deadline, complete six-arm coverage was {byseed["11"]}/{full}, {byseed["22"]}/{full} and {byseed["33"]}/{full} starts for seeds 11, 22 and 33. The only missing arm was exogenous timing for 24 starts of seed 33. All primary transfer rollouts and all fresh, zero, previous, fixed and adaptive destination arms finished. The independent physical inventory contains {closure["raw_inventory"]:,} recorded trajectory and result pairs across deployments, including references used in multiple comparisons.')
     first=read(study.parent/'multichunk/analysis/control_pilot/destination-first-fork.json')
     if first:
         a=first['groups']['familiar'];z=a['translation_at_second_launch']

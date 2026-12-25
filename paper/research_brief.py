@@ -162,6 +162,8 @@ def bundle(archive,out):
         p=study/rel
         if p.is_file():members['evidence/'+rel]=p
     base=archive/'multichunk'
+    closed=base/'analysis/closure-verified.json'
+    if closed.is_file():members['evidence/multichunk/analysis/closure-verified.json']=closed
     for rel in ('offline/summary.json','identity_probe.json','gripper_timing.json','ablations/summary.json','ablations/profile_placebo/summary.json','pooled_rank.json','protocol/PROTOCOL.md','analysis/status.json'):
         p=base/rel
         if p.is_file():members['evidence/multichunk/'+rel]=p
