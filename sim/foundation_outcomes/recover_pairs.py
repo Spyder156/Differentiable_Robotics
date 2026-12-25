@@ -19,6 +19,7 @@ class TraceSim(pairs.Sim):
 
     def record(self,obs):
         self.observed.append(obs['state'].copy());self.done.append(bool(obs.get('done',False)))
+        self.last_front=obs['img'].copy();self.last_wrist=obs['wrist'].copy()
         self.images.append(hashlib.sha256(obs['img'].tobytes()).hexdigest())
         self.wrists.append(hashlib.sha256(obs['wrist'].tobytes()).hexdigest())
 
@@ -29,7 +30,7 @@ class TraceSim(pairs.Sim):
         if sys.exc_info()[0] and getattr(self,'observed',None):
             directory=self.target/'debug';directory.mkdir(exist_ok=True)
             path=directory/f'{self.trial}_{self.proc.pid}_{time.time_ns()}.npz'
-            np.savez_compressed(path,q=self.observed,actions=self.actions,front=self.images,wrist=self.wrists,done=self.done,final_fingerprint=self.fingerprint())
+            np.savez_compressed(path,q=self.observed,actions=self.actions,front=self.images,wrist=self.wrists,done=self.done,last_front=self.last_front,last_wrist=self.last_wrist,final_fingerprint=self.fingerprint())
         super().close()
 
 
