@@ -34,3 +34,21 @@ The work pod paths are under `/workspace/aktok/multichunk/foundation`. The HDD a
 4. Run `analysis.py <study> --viewer` and `evidence.py <study>` on the archived native traces. `analysis/metrics.json` reports paired wins and losses, cumulative calls, task-cluster bootstrap intervals and exact paired tests. `analysis/viewer.html` follows each arm's native front and wrist cameras at matched simulator times. `analysis/evidence.json` verifies shared action prefixes and records how closely the new plans agree with the suffix discarded at each refresh.
 
 The primary comparison is geometry versus fixed eight on native goal success. The shared foundation motor tests how well a learned clock transfers to a stronger LIBERO policy. Training the foundation motor and clock jointly would require a separate experiment.
+
+## Frozen-clock result
+
+The official fixed-ten motor solved all ten validation instructions. The prospective panel covered 16 instructions at two new initial states. Every one of the 32 paired starts passed physical, two-camera, shared-noise and common-action-prefix checks.
+
+| Clock | Native goals / 32 | Planner calls | Executed controls |
+| --- | ---: | ---: | ---: |
+| Fixed ten | 27 | 754 | 7,421 |
+| Fixed eight | 31 | 842 | 6,608 |
+| Geometry | 32 | 849 | 6,698 |
+| Free scalar | 29 | 941 | 7,415 |
+| Previous gripper command | 29 | 862 | 6,763 |
+
+Geometry beat fixed eight on one start and lost on zero. The instruction-cluster bootstrap interval for the success difference was 0 to +9.375 percentage points, with exact paired *p* = 1.00. Against the free scalar, geometry gained three starts and lost on zero, an interval of 0 to +25 points and *p* = .25. All three discordances occurred on long-horizon tasks. Geometry and fixed eight took a median difference of two controls among their common successes, with geometry taking longer. The full prospective rollout averaged 44.8 ms per executed control for geometry and 31.2 ms for fixed eight, including simulation, inference, transport and trace writes. A held-out task panel can test whether the observed success difference persists across instructions.
+
+The six-to-ten-action variation was genuine. Of 817 finished geometric chunks followed by another plan, 691 had a duration other than eight, including 133 five-action chunks. The gripper, free, geometric and fixed-eight policies made the same four calls in every completed 32-control interval. Total calls also reflect episode length and the partially executed final interval.
+
+Open the [local camera replay](</media/raghav/HardDrive1/ActionTokenisation/multichunk/foundation/analysis/viewer.html>) for the full outcome table, real external and wrist frames, and the exact launch strip. The [paired metrics](</media/raghav/HardDrive1/ActionTokenisation/multichunk/foundation/analysis/metrics.json>) and [action-prefix audit](</media/raghav/HardDrive1/ActionTokenisation/multichunk/foundation/analysis/evidence.json>) are archived separately. Additional 5090s reproduced all 27 full proposals, 264 applied controls and sampled camera frames in a common official-motor sentinel.
