@@ -47,23 +47,25 @@ def refresh(archive):
             (OUTCOMES,'/workspace/aktok/multichunk/full_transfer',study/'full_transfer','encoder/foundation_clock/score.py')]
     if (study/'contact_worker/pod.json').is_file() and not (study/'contact_worker/terminated.json').is_file():
         jobs.append((CONTACT,'/workspace/aktok/multichunk/contact_forks',study/'contact_forks','encoder/foundation_clock/score.py'))
+    retired={device for device,folder in [(FOUNDATION,'secondary'),(OUTCOMES,'worker'),(FORECAST,'vision'),(CONTACT,'contact_worker')]
+             if (study/folder/'terminated.json').is_file()}
     for device,source,dest,script in jobs:
         try:
-            mirror(device,source,dest)
+            if device not in retired:mirror(device,source,dest)
             if script.endswith("foundation_clock/score.py") and not (dest/"protocol.json").is_file():continue
             command(script,dest)
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
     for name in ('plan_native_long','plan_native_new'):
         try:
-            mirror(OUTCOMES,'/workspace/aktok/multichunk/'+name,study/name)
+            if OUTCOMES not in retired:mirror(OUTCOMES,'/workspace/aktok/multichunk/'+name,study/name)
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
     command('encoder/plan_horizon/compare.py',study)
     scaling=study/'foundation_scale'
     if (scaling/'protocol.json').is_file():
         try:
-            mirror(FORECAST,'/workspace/aktok/multichunk/foundation_scale',scaling,('--exclude=windows/',))
+            if FORECAST not in retired:mirror(FORECAST,'/workspace/aktok/multichunk/foundation_scale',scaling,('--exclude=windows/',))
             for panel in ('small_long','large_long','small_new','large_new'):
                 if (scaling/panel/'native').is_dir():command('encoder/foundation_clock/score.py',scaling/panel)
             command('encoder/foundation_scale/compare.py',scaling)
