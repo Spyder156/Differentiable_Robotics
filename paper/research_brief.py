@@ -36,6 +36,8 @@ def create(archive,out):
     if appendix.is_file():shutil.copyfile(appendix,out/'native-evidence.zip')
     diagnostic=archive/'multichunk/reset_audit/reset_drift.png'
     if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
+    state=archive/'inertia_state/index.html'
+    if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
     if encoder.is_file():shutil.copyfile(encoder,out/'encoder-replay.html')
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
@@ -62,6 +64,9 @@ def bundle(archive,out):
     for rel in ('offline/summary.json','identity_probe.json','gripper_timing.json','ablations/summary.json','ablations/profile_placebo/summary.json','pooled_rank.json','protocol/PROTOCOL.md','analysis/status.json'):
         p=base/rel
         if p.is_file():members['evidence/multichunk/'+rel]=p
+    temporal=archive/'inertia_state'
+    for rel in ('results/summary.json','freeze.json','physical/plan.json','physical/analysis/summary.json','physical/analysis/test.json'):
+        if (temporal/rel).is_file():members['evidence/inertia_state/'+rel]=temporal/rel
     relational=archive/'inertia_relations'
     for rel in ('results/summary.json','protocol.json','probe_freeze.json','freeze.json'):
         if (relational/rel).is_file():members['evidence/inertia_relations/'+rel]=relational/rel
