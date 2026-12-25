@@ -13,7 +13,7 @@ def episode_stats(row,condition,actions):
     if not len(switches):return None
     t=np.arange(5,n-5);before=launch[t]|launch[t-1]|launch[t-2];after=launch[t+1]|launch[t+2];near=before|after
     length=np.repeat(durations,durations);idx=switches-5
-    return dict(task=row['task'],events=len(idx),frames=n,pre=int(before[idx].sum()),after=int(after[idx].sum()),near=int(near[idx].sum()),pre_null=len(idx)*before.mean(),near_null=len(idx)*near.mean(),span=length[switches].sum(),span_null=len(idx)*length[t].mean(),closed=int((actions[switches,6]>0).sum()))
+    return dict(task=row['task'],events=len(idx),frames=n,pre=int(before[idx].sum()),after=int(after[idx].sum()),near=int(near[idx].sum()),pre_null=len(idx)*before.mean(),near_null=len(idx)*near.mean(),span=int(length[switches].sum()),span_null=len(idx)*length[t].mean(),closed=int((actions[switches,6]>0).sum()))
 
 
 def reduce(rows):
