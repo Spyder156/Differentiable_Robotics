@@ -74,6 +74,10 @@ def create(archive,out):
             if case.exists():
                 shutil.copyfile(case,out/'foundation-grasp.png')
                 ftext+='<figure><img loading="lazy" src="foundation-grasp.png" alt="External and wrist camera timelines for the same bowl and cabinet episode under two timing rules"><figcaption>The only geometry-versus-fixed-eight disagreement in the 32-start pilot. Both policies closed the gripper at step 31. With learned turns the robot completed the placement at 76. With fixed eight the bowl was on the table at step 80, and the rollout timed out at 300. This example was selected because the two task outcomes differ.</figcaption></figure>'
+            annotated=foundation/'clock_decisions.pdf'
+            if annotated.is_file():
+                shutil.copyfile(annotated,out/'grasp-decisions.pdf')
+                ftext+='<p><a href="grasp-decisions.pdf">Inspect each requested and compulsory query in the native grasp</a>. The learned score requested new plans at controls 38 and 44. The ten-action limit required the next query at 54.</p>'
             ftext+=brief_rows(study)
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
