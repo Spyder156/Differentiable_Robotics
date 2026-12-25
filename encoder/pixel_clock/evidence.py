@@ -44,13 +44,13 @@ def paper(out):
     fig.savefig(out/'architecture.png',dpi=185,bbox_inches='tight',facecolor=cream);fig.savefig(out/'architecture.pdf',bbox_inches='tight',facecolor=cream);plt.close(fig)
 
 
-def build(root):
+def build(root,foundation_scale=None):
     out=root/'display';out.mkdir(exist_ok=True)
     report=json.loads((root/'results/report.json').read_text());exact=json.loads((root/'results/deployment.json').read_text())
     spec=json.loads((root/'protocol.json').read_text());rows=spec['windows'];idx=[i for i,r in enumerate(rows) if r['split']=='test'];images=np.load(root/'rgb.npy',mmap_mode='r')
     names=exact['levels'];entries=[]
     source_names={}
-    source_window_dir=root.parent/'foundation_scale/windows'
+    source_window_dir=(foundation_scale or root.parent/'foundation_scale')/'windows'
     for i in idx:
         r=rows[i]
         if r['task'] not in source_names:
@@ -98,4 +98,4 @@ def build(root):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);build(p.parse_args().root)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--foundation-scale',type=Path);a=p.parse_args();build(a.root,a.foundation_scale)
