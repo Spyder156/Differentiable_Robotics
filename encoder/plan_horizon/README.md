@@ -1,0 +1,7 @@
+# Where would the motor itself place the boundary?
+
+A ten-action π0.5 plan is available before executing its first action. This independent control asks whether the motor's predicted physical movements alone provide the same decision signal as observing a task-conditioned camera trajectory. It compares a low-translational-speed valley, a change in translational direction, and a learned plan-only predictor of the five motor imitation costs. The first two use Cartesian displacement commands. They are inspired by kinematic timing methods. They do not reproduce PACE's official absolute-joint-position implementation or its RoboTwin thresholds.
+
+All three conditions see the same ten first-plan actions and no future observation. The candidate first duration is six through ten; the second duration is sixteen minus the first. The analytic clocks use a linear age preference centered on eight. Threshold and age weight are selected using the 240 registered source windows, then checked on 54 calibration windows. The plan-only network fits costs on the same 240 windows; a source-validation checkpoint is selected for each of three seeds before scoring. On the 40 withheld windows, all controls query exactly the same previously computed first and second motion plans and report the resulting expert action error. Time to predict a duration and the source-selected clock allow a practical low-cost comparison. Full native task outcomes require a separate paired test.
+
+[PACE authors' implementation and input convention](https://github.com/niejunnan25/PACE)
