@@ -1,0 +1,52 @@
+"""Render actual frontal and wrist-camera replays, paired by native task, state and motor."""
+import argparse
+import base64
+import io
+import json
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+
+def strip(frames):
+    # A single tiled WebP per camera keeps the entire native viewer portable.
+    width=96;cols=8;tile=Image.new('RGB',(width*cols,width*((len(frames)+cols-1)//cols)))
+    for i,f in enumerate(frames):tile.paste(Image.fromarray(f).resize((width,width),Image.Resampling.LANCZOS),(width*(i%cols),width*(i//cols)))
+    buff=io.BytesIO();tile.save(buff,format='WEBP',quality=83);return 'data:image/webp;base64,'+base64.b64encode(buff.getvalue()).decode()
+
+
+def build(root,original,out):
+    protocol=json.loads((root/'protocol.json').read_text());modes=protocol['modes'];expected=protocol['native_panel']
+    if not (root/'outcomes.json').exists():raise ValueError('Await verified final study outcome')
+    rows=[];summary={m:dict(successes=0,steps=0,calls=0) for m in modes}
+    for case in expected:
+        task=case['task'];init=case['init'];uid=f't{task:02d}_i{init:02d}'
+        reference=next((original/'native/test/geometry_s11_native/rows').glob(f'10_t{task:02d}_i*.json'));lang=json.loads(reference.read_text())['instruction']
+        values={};worlds=set();cameras=set()
+        for mode in modes:
+            fn=uid+'_'+mode+'.npz';paths=list(root.rglob(fn))
+            if len(paths)!=1:raise ValueError((fn,len(paths)))
+            with np.load(paths[0],allow_pickle=False) as d:
+                n=int(d['steps']);success=bool(d['success']);tt=d['frame_times'];cuts=d['cuts'];actions=d['action']
+                if n!=len(actions) or tt[0]!=0 or tt[-1]!=n or len(d['rgb'])!=len(tt) or len(d['wrist'])!=len(tt):raise ValueError(fn)
+                for b in range(n//16):
+                    chunk=cuts[(cuts>=16*b)&(cuts<16*(b+1))]-16*b
+                    if len(chunk)!=2 or chunk[0]!=0 or not 6<=chunk[1]<=10:raise ValueError(('Call quota',fn))
+                worlds.add(str(d['sim_digest']));cameras.add(str(d['camera_digest']))
+                values[mode]=dict(front=strip(d['rgb']),wrist=strip(d['wrist']),steps=n,cuts=cuts.tolist(),frames=tt.tolist(),
+                    grip=np.round(actions[:,6],2).tolist(),success=success)
+                summary[mode]['successes']+=success;summary[mode]['steps']+=n;summary[mode]['calls']+=len(cuts)
+        if len(worlds)!=1 or len(cameras)!=1:raise ValueError('Physical initial states or actual starting cameras differ')
+        rows.append(dict(task=task,init=init,instruction=lang,arms=values))
+    table=''
+    for m,total in summary.items():
+        win=sum(r['arms'][m]['success'] and not r['arms']['fixed8']['success'] for r in rows)
+        loss=sum(not r['arms'][m]['success'] and r['arms']['fixed8']['success'] for r in rows)
+        table+=f'<tr><td>{m.replace("_"," ")}</td><td>{total["successes"]}/{len(rows)}</td><td>{win} / {loss}</td><td>{100*total["calls"]/total["steps"]:.2f}</td></tr>'
+    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
+    dest=out/'native-rollouts.html';dest.write_text(page);print('Verified',len(rows)*len(modes),'native trajectories',summary,flush=True)
+    (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected),indent=2)+'\n')
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('native_root',type=Path);p.add_argument('main_native_archive',type=Path);p.add_argument('display',type=Path);a=p.parse_args();build(a.native_root,a.main_native_archive,a.display)
