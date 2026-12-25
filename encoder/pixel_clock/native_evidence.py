@@ -8,6 +8,11 @@ import numpy as np
 from PIL import Image
 
 
+MODE_NAMES={'geometry':'Geometric turn · trained camera','direct':'Direct gate · trained camera',
+            'frozen_geometry':'Geometric turn · frozen camera','frozen_direct':'Direct gate · frozen camera',
+            'fixed8':'Fixed eight actions'}
+
+
 def strip(frames):
     # A single tiled WebP per camera keeps the entire native viewer portable.
     width=96;cols=8;tile=Image.new('RGB',(width*cols,width*((len(frames)+cols-1)//cols)))
@@ -44,8 +49,8 @@ def build(root,original,out):
     for m,total in summary.items():
         win=sum(r['arms'][m]['success'] and not r['arms']['fixed8']['success'] for r in rows)
         loss=sum(not r['arms'][m]['success'] and r['arms']['fixed8']['success'] for r in rows)
-        table+=f'<tr><td>{m.replace("_"," ")}</td><td>{total["successes"]}/{len(rows)}</td><td>{win} / {loss}</td><td>{100*total["calls"]/total["steps"]:.2f}</td></tr>'
-    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
+        table+=f'<tr><td>{MODE_NAMES[m]}</td><td>{total["successes"]}/{len(rows)}</td><td>{win} / {loss}</td><td>{100*total["calls"]/total["steps"]:.2f}</td></tr>'
+    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
     dest=out/'native-rollouts.html';dest.write_text(page);print('Verified',len(rows)*len(modes),'native trajectories',summary,flush=True)
     (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected),indent=2)+'\n')
 

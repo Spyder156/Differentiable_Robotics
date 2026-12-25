@@ -13,11 +13,13 @@ from native_evidence import build as native_evidence
 def run(root,source,native,archive):
     display=root/'display';display.mkdir(exist_ok=True)
     if native is not None:
-        expected=len(json.loads((native/'protocol.json').read_text())['native_panel']);summary=native/'outcomes.json'
+        plan=json.loads((native/'protocol.json').read_text());expected=len(plan['native_panel']);summary=native/'outcomes.json'
+        traces=[native/'native'/f't{row["task"]:02d}_i{row["init"]:02d}_{mode}.npz'
+                for row in plan['native_panel'] for mode in plan['modes']]
         while True:
             if summary.is_file():
                 status=json.loads(summary.read_text())
-                if status['n']==expected:break
+                if status['n']==expected and all(path.is_file() for path in traces):break
             time.sleep(12)
         native_evidence(native,archive,display)
         shutil.copyfile(native/'protocol.json',display/'native-protocol.json');shutil.copyfile(native/'outcomes.json',display/'native-outcomes.json')
