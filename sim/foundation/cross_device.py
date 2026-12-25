@@ -1,4 +1,4 @@
-"""Re-execute a complete C reference on B, comparing commands, observations and endpoints."""
+"""Re-execute a C reference on a second 5090, comparing commands, observations and endpoints."""
 import argparse
 import json
 from hashlib import sha256
@@ -20,8 +20,10 @@ def main():
     native=root/'code/sim_server.py'
     prior=root/'expected_C/10_t00_i45'
     expected=json.loads(prior.with_suffix('.json').read_text())
-    plan=dict(C_trace=sha256(prior.with_suffix('.npz').read_bytes()).hexdigest(),
-              B_runner=sha256(Path(__file__).read_bytes()).hexdigest(),
+    tag=(out/'node.txt').read_text().strip()
+    if tag not in ('B','D'):raise ValueError('Expected a named candidate 5090')
+    plan=dict(reference_node='C',candidate_node=tag,C_trace=sha256(prior.with_suffix('.npz').read_bytes()).hexdigest(),
+              candidate_runner=sha256(Path(__file__).read_bytes()).hexdigest(),
               upstream=(root/'runtime.complete').read_text().strip(),
               input_manifest=sha256((root/'assets/gcs_objects.json').read_bytes()).hexdigest())
     atomic(out/'setup.json',plan)
@@ -40,7 +42,7 @@ def main():
     with np.load(prior.with_suffix('.npz')) as c,np.load(fresh.with_suffix('.npz')) as b:
         for key in ['action','plans','state','end_state','cut_steps','frame_steps','rgb','wrist','noise_seeds']:
             x,y=c[key],b[key];n=min(len(x),len(y));eq=bool(np.array_equal(x,y))
-            fields[key]=dict(exact=eq,C_shape=list(x.shape),B_shape=list(y.shape))
+            fields[key]=dict(exact=eq,reference_shape=list(x.shape),candidate_shape=list(y.shape))
             if key!='noise_seeds':
                 shared=np.abs(x[:n].astype(np.float64)-y[:n].astype(np.float64))
                 fields[key].update(common_max_abs=float(shared.max()),common_mean_abs=float(shared.mean()))
@@ -50,9 +52,9 @@ def main():
         first_plan_max=float(np.max(np.abs(c['plans'][0]-b['plans'][0])))
     checks=dict(source=plan,identical_native_fingerprint=sig[0]==expected['initial_sim_sha256'],
                 identical_initial_camera_and_proprio=sig[1]==expected['initial_camera_proprio_sha256'],
-                first_plan_max_abs=first_plan_max,C_steps=expected['steps'],B_steps=actual['steps'],
-                C_success=expected['success'],B_success=actual['success'],checks=fields,
-                B_gpu=subprocess.check_output(['nvidia-smi','--query-gpu=name,uuid,driver_version',
+                first_plan_max_abs=first_plan_max,reference_steps=expected['steps'],candidate_steps=actual['steps'],
+                reference_success=expected['success'],candidate_success=actual['success'],checks=fields,
+                candidate_gpu=subprocess.check_output(['nvidia-smi','--query-gpu=name,uuid,driver_version',
                                                '--format=csv,noheader'],text=True).strip())
     ok=bool(same_start and all(v['exact'] for v in fields.values()) and expected['success']==actual['success'])
     checks['exact']=ok;atomic(out/'comparison.json',checks)
