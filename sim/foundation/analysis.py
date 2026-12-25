@@ -33,7 +33,16 @@ def paired(rows):
             sums, sizes = np.asarray([sum(g) for g in groups]), np.asarray([len(g) for g in groups])
             ids = rng.integers(len(groups),size=(20000,len(groups)))
             ci = np.quantile(sums[ids].sum(1)/sizes[ids].sum(1),[.025,.975]).tolist()
+        # Rollout length includes every failed attempt through its suite horizon.
+        steps = [r[arm]['steps'] - r['fixed8']['steps'] for r in rows]
+        calls = [r[arm]['calls'] - r['fixed8']['calls'] for r in rows]
+        common_success = [r[arm]['steps'] - r['fixed8']['steps'] for r in rows
+                          if r[arm]['success'] and r['fixed8']['success']]
         metrics[arm] = dict(successes=sum(r[arm]['success'] for r in rows), paired_wins=wins, paired_losses=losses,
+                            paired_delta_steps_mean=float(np.mean(steps)) if steps else None,
+                            paired_delta_planner_calls_mean=float(np.mean(calls)) if calls else None,
+                            common_success_n=len(common_success),
+                            common_success_delta_steps_median=float(np.median(common_success)) if common_success else None,
                             paired_delta=float(np.mean(delta)) if len(delta) else None, delta_ci_task_bootstrap=ci,
                             exact_mcnemar=binom_p(wins,losses), calls=sum(r[arm]['calls'] for r in rows),
                             steps=sum(r[arm]['steps'] for r in rows))
