@@ -81,8 +81,18 @@ def build(root):
             count=next(iter(g['arms'].values()))['unique_initials']
             section+=f'<h3>{name}</h3><small>{g["tasks"]} task names · {count} unique task/start pairs · {len(g["trained_seeds"])} training seed(s)</small>'+comparison(g)
         section+=suite_table(d['groups'])
+        mechanism=folder/'destination-first-fork.json'
+        if mechanism.is_file():
+            observed=json.loads(mechanism.read_text())['groups'];f=observed['familiar']
+            exact=f['audit'].get('exact',0);m=f['translation_at_second_launch']
+            section+=(f'<h3>What physically changes when the old destination is reused?</h3><p>The first token is identical. At control 10, the previous-token intervention '
+                      f'reuses the preceding chunk’s predicted displacement relative to the current observed embedding. In {exact}/{f["pairs"]} familiar pairs the measured state, '
+                      f'encoded observations, stored RGB frames and applied commands matched through that boundary. The prior displacement caused a larger translation-command jump in '
+                      f'{m["previous_larger"]}/{exact} pairs. The median jump was {m["previous_median"]:.3f} with the prior displacement and {m["fresh_median"]:.3f} with a fresh one, '
+                      f'in LIBERO control units. The gripper changed sign between interventions in {f["opposite_gripper_sign_count"]}/{exact} at this decision. '
+                      'This describes the first physical consequence. Each trajectory’s reported success also depends on its later decisions.</p>')
         links=[]
-        for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('paired-task-seed.csv','Per-task and per-seed paired wins and losses (CSV)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments')]:
+        for asset,lbl in [('native-rollouts.html','Inspect the filmed rollouts and 3-D trajectory'),('paired-rollouts.pdf','Paper figure (PDF)'),('paired-rollouts.png','Paper figure (PNG)'),('paired-task-seed.csv','Per-task and per-seed paired wins and losses (CSV)'),('outcomes.json','Full task-level data'),('comparison.json','Compared deployments'),('destination-first-fork.csv','All paired first-boundary command measurements (CSV)'),('destination-first-fork.json','First-boundary mechanism audit by suite')]:
             p=folder/asset
             if p.is_file():
                 rel=p.relative_to(root).as_posix();files.append((p,rel));links.append('<a href="'+rel+'">'+lbl+'</a>')
