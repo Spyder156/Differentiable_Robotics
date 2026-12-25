@@ -1,0 +1,112 @@
+"""Summarize physically paired OpenPI starts and display their native camera histories."""
+import argparse
+import base64
+from collections import defaultdict
+from io import BytesIO
+import json
+from math import comb
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ARMS = ['fixed10','fixed8','geometry','free','gripper']
+
+
+def binom_p(w, l):
+    n = w+l
+    return min(1., 2 * sum(comb(n,i) for i in range(min(w,l)+1))/2**n)
+
+
+def paired(rows):
+    metrics = {}
+    rng = np.random.default_rng(20261225)
+    for arm in ARMS:
+        delta = np.asarray([int(r[arm]['success'])-int(r['fixed8']['success']) for r in rows])
+        wins, losses = int((delta>0).sum()), int((delta<0).sum())
+        clusters = defaultdict(list)
+        for d,r in zip(delta, rows):
+            clusters[r[arm]['suite'],r[arm]['task']].append(d)
+        ci = None
+        if len(clusters)>1:
+            groups = list(clusters.values())
+            sums, sizes = np.asarray([sum(g) for g in groups]), np.asarray([len(g) for g in groups])
+            ids = rng.integers(len(groups),size=(20000,len(groups)))
+            ci = np.quantile(sums[ids].sum(1)/sizes[ids].sum(1),[.025,.975]).tolist()
+        metrics[arm] = dict(successes=sum(r[arm]['success'] for r in rows), paired_wins=wins, paired_losses=losses,
+                            paired_delta=float(np.mean(delta)) if len(delta) else None, delta_ci_task_bootstrap=ci,
+                            exact_mcnemar=binom_p(wins,losses), calls=sum(r[arm]['calls'] for r in rows),
+                            steps=sum(r[arm]['steps'] for r in rows))
+    return metrics
+
+
+def encoded(rgb):
+    buf=BytesIO()
+    Image.fromarray(rgb).save(buf,format='JPEG',quality=78)
+    return 'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode()
+
+
+def viewer(panel, root, out):
+    def key(row):
+        r=row['fixed8']
+        return (r['suite'],r['task'],r['init'])
+    def sign(row):
+        return int(row['geometry']['success'])-int(row['fixed8']['success'])
+    ordered=sorted(panel,key=key)
+    selected=[]
+    for val in (1,-1,0):
+        available=[r for r in ordered if sign(r)==val]
+        if available: selected.append(available[0])
+    examples=[]
+    for row in selected:
+        rec={}
+        for arm in ARMS:
+            r=row[arm]
+            file=root/'native'/('wave1' if r['init']==13 else 'wave2')/arm/r['trace']
+            with np.load(file) as d:
+                rec[arm]=dict(success=r['success'],steps=r['steps'],cut=r['cut_steps'],
+                              frames=d['frame_steps'].tolist(),cam=[encoded(x) for x in d['rgb']],
+                              wrist=[encoded(x) for x in d['wrist']])
+        examples.append(dict(name=row['fixed8']['instruction'],init=row['fixed8']['init'],record=rec))
+    html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>When should π0.5 request a new action chunk?</title><style>
+    body{font:16px/1.5 system-ui;color:#152638;background:#f1f4f6;max-width:1050px;margin:2rem auto;padding:0 1rem}h1{font-size:2rem;line-height:1.16}article{display:grid;grid-template-columns:11rem repeat(2,minmax(72px,150px)) 1fr;align-items:center;background:white;margin:.4rem auto;gap:1rem;padding:.6rem}img{width:100%;border-radius:.25rem}label{display:block;margin:.7rem 0}input{width:min(500px,70%)}small{display:block}button,select{font:inherit}h2{font-size:1.15rem;margin-bottom:.25rem}footer{font-size:.85rem;margin:1.2rem 0} @media(max-width:650px){article{grid-template-columns:5rem repeat(2,1fr);gap:.4rem}article small{grid-column:1/-1}}</style>
+    <h1>When should π0.5 request a new action chunk?</h1><p>Five controllers start from identical native LIBERO scenes. They share the released action model and receive the same flow noise at corresponding plan calls. Use the slider to follow both cameras at the same simulator step.</p>
+    <label>Episode <select id="task"></select></label><label>Simulator step <input id="t" type="range" min="0" step="1" value="0"> <b id="tick"></b></label><main id="rows"></main>
+    <footer>The two images show the external and wrist cameras. Each frame is the most recent recording at the selected time. Completed episodes hold the terminal frame. Cases are selected by the first sorted geometry win, loss and tie when available.</footer><script>
+    const episodes=DATA, labels={fixed10:'Fixed 10',fixed8:'Fixed 8',geometry:'Geometry',free:'Free clock',gripper:'Gripper'};
+    const task=document.querySelector('#task'),t=document.querySelector('#t'),rows=document.querySelector('#rows');
+    episodes.forEach((e,i)=>task.add(new Option(e.name+' · start '+e.init,i)));
+    function render(){rows.replaceChildren();const ep=episodes[+task.value];t.max=Math.max(...Object.values(ep.record).map(x=>x.steps));const time=+t.value;document.querySelector('#tick').textContent=time;
+    for(const [arm,r] of Object.entries(ep.record)){let k=0;while(k+1<r.frames.length&&r.frames[k+1]<=time)k++;let d=document.createElement('article');let h=document.createElement('b');h.textContent=labels[arm];d.append(h);for(const camera of ['cam','wrist']){const img=document.createElement('img');img.src=r[camera][k];img.alt=camera+' at step '+r.frames[k];d.append(img)}let s=document.createElement('small');let last=r.cut.filter(x=>x<=time);s.textContent=(time>=r.steps?(r.success?'Goal reached':'Horizon reached'):'Executing')+' · frame '+r.frames[k]+' · '+last.length+' plan calls · last launch '+last.at(-1);d.append(s);rows.append(d)}}
+    task.onchange=()=>{t.value=0;render()};t.oninput=render;if(episodes.length)render();</script></html>"""
+    (out/'viewer.html').write_text(html.replace('const episodes=DATA','const episodes='+json.dumps(examples)))
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--viewer',action='store_true')
+    args=p.parse_args();root=args.root;out=root/'analysis';out.mkdir(exist_ok=True)
+    records=defaultdict(dict)
+    val=[]
+    for file in sorted((root/'native').glob('*/*/*.json')):
+        r=json.loads(file.read_text())
+        if '/validation/' in file.as_posix(): val.append(r)
+        else: records[r['suite'],r['task'],r['init']][r['arm']]=r
+    paired_rows=[r for r in records.values() if set(r)==set(ARMS)]
+    for r in paired_rows:
+        for field in ['initial_sim_sha256','initial_camera_proprio_sha256','lock_sha256']:
+            if len({arm[field] for arm in r.values()})!=1: raise ValueError(f'Mismatched {field}')
+    metrics={'completed':len(paired_rows),'started':len(records),'validation':{k:[r[k] for r in val] for k in ['task','success','steps']},
+             'overall':paired(paired_rows),'subgroups':{}}
+    for suite in ['10','spatial','object','goal']:
+        subset=[r for r in paired_rows if r['fixed8']['suite']==suite]
+        if subset: metrics['subgroups'][suite]=dict(n=len(subset),arms=paired(subset))
+    for init in [13,39]:
+        subset=[r for r in paired_rows if r['fixed8']['init']==init]
+        if subset: metrics['subgroups'][f'init{init}']=dict(n=len(subset),arms=paired(subset))
+    (out/'metrics.json').write_text(json.dumps(metrics,indent=2))
+    if paired_rows and args.viewer:viewer(paired_rows,root,out)
+    print('Validation',sum(r['success'] for r in val),'/',len(val),'paired',len(paired_rows),
+          {arm:int(m['successes']) for arm,m in metrics['overall'].items()})
+
+
+if __name__=='__main__':main()
