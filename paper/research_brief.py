@@ -42,6 +42,17 @@ def create(archive,out):
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
     encoder=archive/'inertia_relations/index.html'
     if encoder.is_file():shutil.copyfile(encoder,out/'encoder-replay.html')
+    foundation=archive/'multichunk/foundation/analysis'
+    ftext=''
+    if (foundation/'metrics.json').is_file():
+        metrics=json.loads((foundation/'metrics.json').read_text())
+        if len(metrics['validation']['success'])==10:
+            n=sum(metrics['validation']['success'])
+            ftext=f'<section><h2>A motor that can solve the new tasks</h2><p>The public π0.5 motor completed <strong>{n}/10</strong> of the long-horizon validation tasks at one prescribed start each, executing all ten real commands of each prediction. The matched comparison then holds the motor fixed and gives each timing rule four calls per 32 controls. Each rule sees the same candidate physical start. Both camera views and the final success are recorded.</p>'
+            if (foundation/'viewer.html').is_file() and metrics.get('completed') in (16,32):
+                shutil.copyfile(foundation/'viewer.html',out/'foundation-rollouts.html')
+            if (out/'foundation-rollouts.html').is_file():ftext+='<p><a href="foundation-rollouts.html">Replay the released motor under the five clocks →</a></p>'
+            ftext+='</section>'
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
     timing=f"""Moving one boundary changed final success on <strong>{t['early_only']+t['late_only']} of {t['n']} starts</strong> across twelve tasks omitted from gate fitting. The early schedule alone worked in {t['early_only']} cases, and the late schedule alone worked in {t['late_only']}. Always going early solved {t['early']}, always going late solved {t['late']}, and both learned routers solved {t['success']['geometry']}. Choosing after seeing both futures could solve {t['oracle']}. Neither timing solved any of {unseen['n']} starts on instructions also omitted from the base motor policy."""
@@ -52,7 +63,7 @@ def create(archive,out):
         if len(rows)==14 and all(b['original_fork_equal'] and b['observed']==[b['expected']]*2 for b in pairs):
             timing+=' We independently reran every case where timing changed success and seven controls. All 56 repeat executions reproduced the original terminal outcome.'
     template=(Path(__file__).parent/'research_brief.html').read_text()
-    (out/'index.html').write_text(template.replace('{{NATIVE}}',native(archive)).replace('{{FORK}}',timing))
+    (out/'index.html').write_text(template.replace('{{NATIVE}}',native(archive)).replace('{{FORK}}',timing).replace('{{FOUNDATION}}',ftext))
 
 
 def bundle(archive,out):
@@ -74,6 +85,12 @@ def bundle(archive,out):
     relational=archive/'inertia_relations'
     for rel in ('results/summary.json','protocol.json','probe_freeze.json','freeze.json'):
         if (relational/rel).is_file():members['evidence/inertia_relations/'+rel]=relational/rel
+    for rel in ('foundation/protocol.json','foundation/analysis/metrics.json','foundation/analysis/evidence.json'):
+        if (base/rel).is_file():members['evidence/multichunk/'+rel]=base/rel
+    for rel in ('foundation_clock/protocol.json','foundation_clock/heads/lock.json','foundation_clock/heads/test.json',
+                'foundation_clock/outcomes.json','foundation_outcomes/protocol.json','foundation_outcomes/heads/paired.json',
+                'foundation_outcomes/heads/lock.json','foundation_outcomes/outcomes.json','motor_transfer/goals/summary.json'):
+        if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
     for p in (source/'build_figures.py',source/'architecture.py',source/'render.py'):
