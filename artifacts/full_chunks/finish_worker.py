@@ -8,7 +8,7 @@ import time
 
 ROOT = Path('/media/raghav/HardDrive1/ActionTokenisation')
 STUDY = ROOT / 'full_chunks_dec25'
-WORKERS = {'worker':'aktok-rollouts-dec25','secondary':'aktok-forecast-dec25'}
+WORKERS = {'worker':'aktok-rollouts-dec25','secondary':'aktok-forecast-dec25','vision':'aktok-vision-dec25'}
 SSH = 'ssh -o BatchMode=yes -o ConnectTimeout=10 -i ~/.runpod/ssh/runpodctl-ssh-key'
 
 
