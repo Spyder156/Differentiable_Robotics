@@ -101,6 +101,8 @@ def evaluate(root,official,sock,port,loader=load_heads,scheduler=Scheduler,head_
                             plan=conn.recv()
                             if plan.shape!=(10,7) or not np.isfinite(plan).all():raise ValueError('Invalid pi0.5 motion')
                             plans.append(plan)
+                            if hasattr(clock,'observe_plan'):
+                                clock.observe_plan(plan)
                         age=t-starts[-1]
                         if age not in range(10):raise ValueError('Foundation prediction exhausted')
                         prev=plans[-1][age].copy();actions.append(prev);qs.append(obs['state'])
