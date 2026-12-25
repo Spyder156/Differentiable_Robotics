@@ -28,7 +28,9 @@ def pack(scale,out,design):
     if target.exists() and sha(target)!=sha(protocol):raise ValueError('Protocol differs from existing study')
     if not target.exists():shutil.copyfile(protocol,target)
     record=dict(protocol_sha256=sha(protocol),design_sha256=sha(design),cost_sha256=sha(path));dest=out/'source.json'
-    if dest.exists() and json.loads(dest.read_text())!=record:raise ValueError('Existing fingerprint differs')
+    if dest.exists():
+        if json.loads(dest.read_text())!=record:raise ValueError('Existing fingerprint differs')
+        return
     dest.write_text(json.dumps(record,indent=2)+'\n')
 
 
