@@ -38,7 +38,9 @@ def main(study):
                     select(study)
                     if not json.loads((root/'selection.json').read_text())['rows']:
                         summarize(study);return
-                    for i in range(3):
+                    # The second worker is reserved for the independently registered
+                    # replacement-plan study after its constant-cadence shard.
+                    for i in (0,2):
                         cadence='/workspace/aktok/multichunk/static_cadence'
                         ready=call(i,f'test -s {cadence}/shard-{i}.complete && flock -n {cadence}/shard-{i}.mutex true',False)
                         if ready.returncode:continue
