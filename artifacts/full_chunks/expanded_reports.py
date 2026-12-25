@@ -36,7 +36,8 @@ def main(root):
         source_specs.append((m,arms,coverage))
     write(second/'coverage.json',{m.stem:dict(required=len(read(m)),recorded=coverage) for m,_,coverage in source_specs})
     groups=[('control_pilot',root/'protocol/pilot.jsonl',source_specs[:2],SEEDS),
-            ('whole_control_s11',manifest,source_specs,(11,)),('whole_control_panel',manifest,source_specs,SEEDS)]
+            ('whole_control_s11',manifest,source_specs,(11,)),('whole_control_s11_s22',manifest,source_specs,(11,22)),
+            ('whole_control_panel',manifest,source_specs,SEEDS)]
     for label,cohort,original,seeds in groups:
         second=root/'analysis'/label
         if (second/'outcomes.json').exists():continue
