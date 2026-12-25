@@ -40,6 +40,25 @@ def inspect(a):
     return dict(success=bool(a['success']),steps=n,calls=len(cuts),complete_blocks=n//16)
 
 
+def shared_prefix(r,other):
+    n=min(len(r['action']),len(other['action']))
+    ra,rb=set(r['cuts']),set(other['cuts'])
+    fork=next((t for t in range(n) if (t in ra)!=(t in rb)),n)
+    obs_end=min(fork+1,n);qa=len([t for t in rb if t<fork])
+    fr=np.intersect1d(r['frame_times'][r['frame_times']<=fork],other['frame_times'][other['frame_times']<=fork])
+    i=np.searchsorted(r['frame_times'],fr);j=np.searchsorted(other['frame_times'],fr)
+    same=dict(sim=np.array_equal(r['sim_digest'],other['sim_digest']),
+              cameras_at_reset=np.array_equal(r['camera_digest'],other['camera_digest']),
+              plans=np.array_equal(r['plans'][:qa],other['plans'][:qa]),
+              commands=np.array_equal(r['action'][:fork],other['action'][:fork]),
+              measured_state=np.array_equal(r['q'][:obs_end],other['q'][:obs_end]),
+              rgb=np.array_equal(r['rgb'][i],other['rgb'][j]),
+              wrist=np.array_equal(r['wrist'][i],other['wrist'][j]),
+              terminal_if_same_schedule=bool(fork<n or (int(r['steps'])==int(other['steps']) and
+                                                bool(r['success'])==bool(other['success']))))
+    return dict(fork=fork,plans=qa,sampled_frames=len(fr),same=same)
+
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('panel',type=Path);p.add_argument('reference',type=Path)
     args=p.parse_args();root=args.panel
@@ -61,22 +80,7 @@ def main():
         canonical.append(dict(case=name,same=same))
         for first,second in combinations(spec['modes'],2):
             r,other=allm[first],allm[second]
-            n=min(len(r['action']),len(other['action']))
-            ra,rb=set(r['cuts']),set(other['cuts'])
-            fork=next((t for t in range(n) if (t in ra)!=(t in rb)),n)
-            obs_end=min(fork+1,n);qa=len([t for t in rb if t<fork])
-            fr=np.intersect1d(r['frame_times'][r['frame_times']<=fork],other['frame_times'][other['frame_times']<=fork])
-            i=np.searchsorted(r['frame_times'],fr);j=np.searchsorted(other['frame_times'],fr)
-            same=dict(sim=np.array_equal(r['sim_digest'],other['sim_digest']),
-                      cameras_at_reset=np.array_equal(r['camera_digest'],other['camera_digest']),
-                      plans=np.array_equal(r['plans'][:qa],other['plans'][:qa]),
-                      commands=np.array_equal(r['action'][:fork],other['action'][:fork]),
-                      measured_state=np.array_equal(r['q'][:obs_end],other['q'][:obs_end]),
-                      rgb=np.array_equal(r['rgb'][i],other['rgb'][j]),
-                      wrist=np.array_equal(r['wrist'][i],other['wrist'][j]),
-                      terminal_if_same_schedule=bool(fork<n or (int(r['steps'])==int(other['steps']) and
-                                                        bool(r['success'])==bool(other['success']))))
-            prefixes.append(dict(case=name,mode=first,other=second,fork=fork,plans=qa,sampled_frames=len(fr),same=same))
+            prefixes.append(dict(case=name,mode=first,other=second,**shared_prefix(r,other)))
         rows.append(record);cases.append(dict(case=c,outcomes=record))
     if not rows:return
     a,d=metrics(rows);report=dict(n=len(rows),arms=a,contrasts=d,cases=cases,
