@@ -28,7 +28,7 @@ def seal(a):
     record=dict(model=a.model,seed=a.seed,kind=a.kind,schedule=a.schedule,token=a.token,
                weights=str(weights),weights_sha256=sha(weights),inference_vision_batch=False,frame_stride=8,
                source_sha256={str(p.absolute()):sha(p) for p in sorted(set(files))},
-               manifest_sha256s=[sha(protocol/(name+'.jsonl')) for name in ('wave1','wave2','wave3','pilot','test')],
+               manifest_sha256s=[sha(protocol/(name+'.jsonl')) for name in ('wave1','wave2','wave3','pilot','test',*(f'wave{k}_{d}' for k in (1,2,3) for d in ('a','b')))],
                registration_sha256=sha(protocol/'cohorts.json'))
     if target.exists():
         old=json.loads(target.read_text());old.pop('sealed_utc',None)

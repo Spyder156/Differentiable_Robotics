@@ -35,6 +35,14 @@ def create(out):
     banks={'validation':rows(VAL,'validation',False),'pilot':pilot,'test':full,
            'wave1':rows(TEST[:2],'test',True),'wave2':rows(TEST[2:],'test',True),
            'wave3':[r for r in full if (r['suite'],r['task'],r['init']) not in selected]}
+    # Each task appears once per device in every two-start wave. All methods and
+    # training seeds share the same device for any given native initialization.
+    for name in ('wave1','wave2','wave3'):
+        for b,device in enumerate(('a','b')):
+            banks[name+'_'+device]=[r for r in banks[name]
+                if (TEST.index(r['init'])+r['task']+SUITES.index(r['suite']))%2==b]
+    banks['hardware_sentinel']=[dict(suite='object',task=0,init=2,split='validation',task_exposure='training_instruction'),
+                              dict(suite='goal',task=0,init=15,split='validation',task_exposure='training_instruction')]
     summary={name:store(out/f'{name}.jsonl',bank) for name,bank in banks.items()}
     (out/'cohorts.json').write_text(json.dumps(summary,indent=2)+'\n')
     return summary
