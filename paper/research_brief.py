@@ -62,6 +62,10 @@ def create(archive,out):
             if wave:
                 n=32 if metrics.get('completed')==32 else 16
                 ftext+=f'<p>Across {n} paired starts, learned turns solved <strong>{wave["geometry"]["successes"]}/{n}</strong>, the direct gate solved <strong>{wave["free"]["successes"]}/{n}</strong>, and fixed eight solved <strong>{wave["fixed8"]["successes"]}/{n}</strong>. The previous-gripper clock solved {wave["gripper"]["successes"]}/{n}. The full ten-command plan used a different call budget and solved {wave["fixed10"]["successes"]}/{n}.</p>'
+            case=foundation/'goal_t04_i39_vs_fixed8.png'
+            if case.exists():
+                shutil.copyfile(case,out/'foundation-grasp.png')
+                ftext+='<figure><img loading="lazy" src="foundation-grasp.png" alt="External and wrist camera timelines for the same bowl and cabinet episode under two timing rules"><figcaption>The only geometry-versus-fixed-eight disagreement in the 32-start pilot. Both policies closed the gripper at step 31. With learned turns the robot completed the placement at 76. With fixed eight the bowl was on the table at step 80, and the rollout timed out at 300. This example was selected because the two task outcomes differ.</figcaption></figure>'
             ftext+=brief_rows(study)
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'

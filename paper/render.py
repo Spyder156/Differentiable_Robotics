@@ -225,6 +225,9 @@ def foundation(archive):
             lo,hi=contrast['delta_ci_task_bootstrap']
             body+=f" Across all 32 paired starts, the learned-turn versus free-clock difference had a task-cluster interval of {100*lo:+.1f} to {100*hi:+.1f} percentage points."
         body+=" Relative to fixed eight, geometry gained one success and lost none (exact paired two-sided $p=1.00$). Relative to the scalar gate it gained three and lost none ($p=0.25$). Geometry solved all 20 long-horizon starts, versus 17 for the direct gate and 20 for fixed eight. Among the 31 starts both geometry and fixed eight solved, the median difference was two additional controls under geometry. Measured warm active rollout time, including simulator stepping and rendering, was 44.8 ms per control for each learned clock and 31.2 ms for fixed eight. The extra per-control visual encoder matters when comparing system cost."
+        if (folder/'analysis/goal_t04_i39_vs_fixed8.png').exists():
+            body+=r"""\begin{figure}[t]\centering\includegraphics[width=.94\linewidth]{foundation-grasp.png}
+\caption{The only geometric-versus-fixed-eight success disagreement in the foundation pilot, selected after measuring that difference. Both arms issued a close-gripper command at step 31. The geometric arm solved the cabinet placement at 76; fixed eight timed out at 300. Both show the same initial scene and use the same frozen motor. Images after native termination retain the final recorded view.}\end{figure}"""
     return body
 
 def conclusion(archive):
@@ -275,6 +278,8 @@ def main(archive):
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
     create_proposal(archive,out)
+    example=archive/'multichunk/foundation/analysis/goal_t04_i39_vs_fixed8.png'
+    if example.is_file():shutil.copyfile(example,out/'foundation-grasp.png')
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
     for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)+foundation(archive)+"\n"+paper_section(study,table)),('conclusion',conclusion(archive))]:
         (out/f'{name}_results.tex').write_text(body+'\n')
