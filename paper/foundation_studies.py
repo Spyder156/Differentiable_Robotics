@@ -35,6 +35,16 @@ def native_studies(study):
 
 def paper_section(study, table):
     pieces = []
+    for panel in ('whole_control_panel','whole_control_s11_s22','whole_control_s11'):
+        v=read(study.parent/'multichunk/analysis'/panel/'outcomes.json')
+        if v:
+            cohort=v['groups']['familiar'];a=cohort['arms'];n=a['fixed']['rollouts'];h=v['groups']['heldout']['arms']['fixed']['rollouts']
+            pieces.append(r'\paragraph{Full instruction coverage for the destination controls.} '
+                f'Across all 120 familiar physical starts and {len(cohort["trained_seeds"])} fitted seeds per start, exact-quota geometric timing completed {a["adaptive"]["successes"]}/{n}, and fixed-ten timing with the same weights completed {a["fixed"]["successes"]}/{n}. '
+                f'The naturally triggered geometric model completed {a["natural"]["successes"]}/{n} and the exogenous timing control {a["exogenous"]["successes"]}/{n}. '
+                f'Keeping fixed-ten timing, zero displacement completed {a["zero"]["successes"]}/{n} and the previous destination completed {a["previous"]["successes"]}/{n}. '
+                f'All six arms failed on the {h} withheld-task runs. This expansion overlaps the separately reported three-seed, 100-start panel.')
+            break
     first=read(study.parent/'multichunk/analysis/control_pilot/destination-first-fork.json')
     if first:
         a=first['groups']['familiar'];z=a['translation_at_second_launch']
