@@ -30,10 +30,11 @@ def seal(a):
                source_sha256={str(p.absolute()):sha(p) for p in sorted(set(files))},
                manifest_sha256s=[sha(protocol/(name+'.jsonl')) for name in ('wave1','wave2','wave3','pilot','test',*(f'wave{k}_{d}' for k in (1,2,3) for d in ('a','b')))],
                registration_sha256=sha(protocol/'cohorts.json'))
+    if getattr(a,'manifests',None):
+        record['manifest_sha256s']=[sha(p) for p in a.manifests]
     if getattr(a,'inertia',False):
         record['inertia']=True
         record['mask_inertia']=bool(a.mask_inertia)
-        record['manifest_sha256s']=[sha(p) for p in a.manifests]
     if target.exists():
         old=json.loads(target.read_text());old.pop('sealed_utc',None)
         if old!=record:raise ValueError('Condition is already sealed with different artifacts: '+a.model)
