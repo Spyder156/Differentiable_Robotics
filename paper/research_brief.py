@@ -32,6 +32,10 @@ def create(archive,out):
         shutil.copyfile(viewer,out/'native-rollouts.html')
         picture=viewer.parent/'paired-rollouts.png'
         if picture.is_file():shutil.copyfile(picture,out/'paired-rollouts.png')
+    appendix=root/'native-evidence.zip'
+    if appendix.is_file():shutil.copyfile(appendix,out/'native-evidence.zip')
+    diagnostic=archive/'multichunk/reset_audit/reset_drift.png'
+    if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
     encoder=archive/'inertia_relations/index.html'
     if encoder.is_file():shutil.copyfile(encoder,out/'encoder-replay.html')
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
@@ -50,6 +54,7 @@ def create(archive,out):
 def bundle(archive,out):
     source=Path(__file__).parent;study=archive/'full_chunks_dec25'
     members={p.name:p for p in out.glob('*') if p.suffix in ('.tex','.html','.svg','.png','.pdf') and p.is_file() and 'preview' not in p.name}
+    if (out/'native-evidence.zip').is_file():members['native-evidence.zip']=out/'native-evidence.zip'
     for rel in ('fork_repeatability/protocol.json','fork_repeatability/replay.json','token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast_strict/native_summary.json','forecast_strict/native_lock.json','repeated_outcomes_strict/summary.json','repeated_outcomes_strict/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
         p=study/rel
         if p.is_file():members['evidence/'+rel]=p
