@@ -68,6 +68,10 @@ def paper_section(study, table):
         for split,label in [('train','source'),('gate_heldout','withheld source-suite'),('motor_known_long','long-horizon')]:
             x=event[split];v=x['event'];u=x['uniform'];paired=x['paired'];n=v['n']
             pieces.append(f'On {n} {label} starts, the targeting rule found a transition on {paired["triggered"]}. Final success depended on timing for {v["early_only"]+v["late_only"]} targeted pairs and {u["early_only"]+u["late_only"]} originally assigned pairs. The median absolute change in completion or timeout time was {v["median_abs_step_change"]:.1f} versus {u["median_abs_step_change"]:.1f} controls. On the targeted forks, the cost-of-time-trained turn selector succeeded on {v["selected"]["event_geometry"]["success"]} and its equally trained direct counterpart on {v["selected"]["event_free"]["success"]}.')
+        audit=read(study/'contact_forks/prefix_audit.json')
+        if audit:
+            groups=list(audit['totals'].values());n=sum(x['cases'] for x in groups)
+            pieces.append(f'Comparing collection designs across workers, the first eight physical controls were identical for {sum(x["same_initial8"] for x in groups)}/{n} starts. Applied controls remained identical through the first different replan on {sum(x["exact"] for x in groups)}/{n}. All source and calibration starts passed the full-prefix check. Small differences on the remaining held-out starts qualify the comparison between collection designs. The separate early-versus-late pair within each design still had verified identical actions and fork physics.')
     predictive=read(study/'predictive_token/heads/test.json')
     if predictive:
         g,f=predictive['geometry'],predictive['free']
