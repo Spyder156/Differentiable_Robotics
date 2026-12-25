@@ -119,6 +119,10 @@ def paper_section(study, table):
             pieces.append(f'On {n} {title} native starts, the velocity valley, directional turn, plan-only predictor and fixed-eight reference completed {a["valley"]["success"]}, {a["direction"]["success"]}, {a["plan_only"]["success"]}, and {a["fixed8"]["success"]} episodes. The comparison used the same actual motor over two queries per complete 16 actions.')
             if panel['all_fixed8_parity']:
                 pieces.append(f'The independently repeated fixed-eight control matched the original commands and both camera trajectories exactly. On these paired starts the observation-trained turn and direct gate completed {a["geometry"]["success"]} and {a["free"]["success"]} episodes.')
+            else:
+                audit=read(study/folder/'pairing.json')
+                if audit:
+                    pieces.append(f'The separately obtained observation-trained turn and direct gate completed {a["geometry"]["success"]}/{n} and {a["free"]["success"]}/{n}. Of {audit["pairs"]} pairwise control-prefix checks, {audit["pairs"]-len(audit["flagged"])} matched in all audited fields. The remaining comparisons include small camera and command differences in the historical runs. These cross-run totals are descriptive.')
     pixel=read(study/'pixel_clock/results/deployment.json')
     if pixel:
         bank=pixel['levels']['8']['arms'];g=bank['geometry'];f=bank['direct'];n=pixel['n']

@@ -190,6 +190,9 @@ def bundle(archive,out):
     for name in ('protocol.json','selection.json','outcomes.json','native_manifest.sha256'):
         data=study/'pixel_prefix'/name
         if data.is_file():members['evidence/pixel_prefix/'+name]=data
+    for panel in ('plan_native_long','plan_native_new'):
+        audit=study/panel/'pairing.json'
+        if audit.is_file():members['evidence/'+panel+'/pairing.json']=audit
     for p in (source/'build_figures.py',source/'architecture.py',source/'clock_controls.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
     for folder in ('motor-studies','paired-cameras','fast-camera','motor-noise','expected-plans'):
