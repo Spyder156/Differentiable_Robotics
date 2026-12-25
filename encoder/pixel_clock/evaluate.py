@@ -40,7 +40,7 @@ def metrics(score,cost,ref,tasks):
 
 def grad_audit(net,x,z,q,prev,cost,initial):
     # Audit the motor-cost component itself, independently of warm-start and auxiliary signals.
-    px=x.float().div(255).detach().requires_grad_(True);net.train(False)
+    px=x.float().div(255).detach().requires_grad_(True);net.eval();net.rnn.train()  # cuDNN stores backward buffers in train mode; this single-layer GRU has no dropout.
     frozen=net.mode.startswith('frozen')
     net.vision.requires_grad_(not frozen)
     loss=(probabilities(net.logits(px,z,q,prev))*cost).sum(1).mean()
