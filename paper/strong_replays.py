@@ -1,6 +1,5 @@
 """Build a portable, task-indexed viewer for complete paired foundation-clock waves."""
 import base64
-import hashlib
 import io
 import json
 from pathlib import Path
@@ -12,6 +11,7 @@ STUDIES = {
     'foundation_clock': 'Clock trained on π0.5 imitation cost',
     'foundation_outcomes': 'Clock trained on task outcomes',
     'unseen_instructions': 'Frozen clock on new LIBERO-90 instructions',
+    'full_transfer': 'Frozen clock on the remaining 60 LIBERO-90 instructions',
     'predictive_token': 'Plan-conditioned predictive token',
 }
 

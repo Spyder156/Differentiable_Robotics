@@ -242,6 +242,10 @@ def conclusion(archive):
             a=data['overall']
             scores=', '.join(str(a[k]['successes']) for k in ('geometry','free','fixed8'))
             sentences.append(f"With a frozen released motor that could execute the tasks, geometric, direct and fixed-eight clocks completed {scores} of 32 paired starts spanning 16 instructions, at four motor queries per complete 32 controls.")
+    newly=archive/'full_chunks_dec25/full_transfer/combined.json'
+    if newly.is_file():
+        all_tests=load(newly);arms=all_tests['arms'];n=all_tests['paired_starts']
+        sentences.append(f"On all 72 new LIBERO-90 instructions, the motor-cost-trained geometric, direct, and fixed-eight clocks solved {arms['geometry']['success']}, {arms['free']['success']} and {arms['fixed8']['success']} of {n} paired starts.")
     return ' '.join(sentences)
 
 def main(archive):

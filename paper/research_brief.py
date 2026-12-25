@@ -40,7 +40,7 @@ def create(archive,out):
     if appendix.is_file():shutil.copyfile(appendix,out/'native-evidence.zip')
     diagnostic=archive/'multichunk/reset_audit/reset_drift.png'
     if diagnostic.is_file():shutil.copyfile(diagnostic,out/'reset-drift.png')
-    for rel,name in [('inertia_metric/index.html','visual-metric.html'),('dense_cut/index.html','dense-timing.html')]:
+    for rel,name in [('inertia_metric/index.html','visual-metric.html'),('dense_cut/index.html','dense-timing.html'),('metric_router/index.html','router-trajectory.html')]:
         if (archive/rel).is_file():shutil.copyfile(archive/rel,out/name)
     state=archive/'inertia_state/index.html'
     if state.is_file():shutil.copyfile(state,out/'physical-visual-events.html')
@@ -111,7 +111,7 @@ def bundle(archive,out):
     for p in (out/'motor-studies').glob('*'):
         if p.suffix in ('.html','.js'):members['motor-studies/'+p.name]=p
     for rel in ('full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
-                'predictive_token/heads/test.json','predictive_token/heads/lock.json','predictive_token/pretrain.json','predictive_token/outcomes.json'):
+                'predictive_token/heads/test.json','predictive_token/heads/prefix_audit.json','foundation_clock/heads/prefix_audit.json','plan_horizon/test.json','plan_horizon/protocol.json','plan_horizon/lock.json','predictive_token/heads/lock.json','predictive_token/pretrain.json','predictive_token/outcomes.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     grasp=archive/'grasp_branch'
     for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[

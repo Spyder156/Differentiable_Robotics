@@ -11,6 +11,7 @@ def native_studies(study):
         ('foundation_clock', 'Motor imitation cost', 'Long-horizon'),
         ('foundation_outcomes', 'Terminal return', 'Long-horizon'),
         ('unseen_instructions', 'Motor imitation cost', 'New LIBERO-90'),
+        ('full_transfer', 'Motor imitation cost', 'Other LIBERO-90'),
         ('predictive_token', 'Plan-conditioned token', 'Long-horizon'),
     ]
     for folder, target, cohort in experiments:
@@ -57,6 +58,16 @@ def paper_section(study, table):
             if time:
                 lo,hi=time['task_95']
                 pieces.append(f'{target} on {cohort} changed the mean controls to termination by {time["mean"]:+.1f} per start for geometry versus the direct gate (task-bootstrap interval {lo:+.1f} to {hi:+.1f}). This endpoint includes timeouts.')
+    pooled=read(study/'full_transfer/combined.json')
+    if pooled:
+        n=pooled['paired_starts'];arms=pooled['arms'];d=pooled['contrasts']['free']['success']
+        lo,hi=d['scene_95'];tl,th=d['task_95']
+        pieces.append(r'\paragraph{All distinct new instructions.} '
+            f'We prospectively registered every remaining LIBERO-90 instruction absent from the forty-instruction dataset, including one hash-selected representative scene when an instruction had multiple variants. Together the two cohorts cover all {pooled["tasks"]} unique unseen instruction strings across {pooled["scenes"]} physical scene identifiers. At {n} paired starts, the geometric, direct and fixed-eight rules solved {arms["geometry"]["success"]}, {arms["free"]["success"]}, and {arms["fixed8"]["success"]}, respectively. Geometry won {d["geometry_higher"]} starts and lost {d["control_higher"]} to the direct gate. The effect was {100*d["mean"]:+.1f} percentage points; the 95\% scene-cluster interval was {100*lo:+.1f} to {100*hi:+.1f}, and the instruction-cluster interval {100*tl:+.1f} to {100*th:+.1f}. All three methods for a start used the same worker and the same native reset. The exact same source-fitted weights ran on both evaluation workers.')
+    plan=read(study/'plan_horizon/test.json')
+    if plan:
+        pieces.append(r'\paragraph{Reading the physical motor plan alone.} '
+            f'At the first query, one can select a future cut before receiving another image. On the same {plan["fixed8"]["n"]} demonstration windows, a source-calibrated translational speed-valley rule scored {plan["valley"]["mean"]:.4f}, an angular change of the predicted Cartesian motion scored {plan["direction"]["mean"]:.4f}, and a learned plan-only cost predictor scored {plan["plan_only"]["mean"]:.4f}. Fixed eight scored {plan["fixed8"]["mean"]:.4f}. These kinematic rules use released Cartesian deltas. The published PACE implementation uses absolute joint positions.')
     return '\n\n'.join(pieces)
 
 
@@ -67,4 +78,9 @@ def brief_rows(study):
         scores=[f'{arms[k]["success"]}/{arms[k]["n"]}' for k in ('geometry','free','fixed8')]
         rows.append('<tr><th>'+target+'</th><td>'+cohort+'</td>'+''.join(f'<td>{v}</td>' for v in scores)+'</tr>')
     if not rows:return ''
-    return ('<h3>What happens after training the clock for this motor?</h3><p>The robot receives two fresh π0.5 plans per complete 16 steps. The first study trains on which cut best reproduces expert controls. The second trains on which cut leads to a completed task. The fresh instruction test reuses the first study’s weights unchanged.</p><div class="rows"><table><thead><tr><th>Training signal</th><th>Test set</th><th>Learned turns</th><th>Direct gate</th><th>Fixed eight</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>')
+    pooled=read(study/'full_transfer/combined.json');summary=''
+    if pooled:
+        a=pooled['arms'];n=pooled['paired_starts'];d=pooled['contrasts']['free']['success'];lo,hi=d['scene_95']
+        summary=f'<p class="outcome"><strong>All 72 new instructions, {n} paired starts.</strong> Learned turns solved {a["geometry"]["success"]}/{n}, the direct gate {a["free"]["success"]}/{n}, and fixed eight {a["fixed8"]["success"]}/{n}. The scene-cluster interval for the geometric advantage over the direct gate is {lo*100:+.1f} to {hi*100:+.1f} percentage points.</p>'
+
+    return (summary+'<h3>What happens after training the clock for this motor?</h3><p>The robot receives two fresh π0.5 plans per complete 16 steps. The first study trains on which cut best reproduces expert controls. The second trains on which cut leads to a completed task. The fresh instruction test reuses the first study’s weights unchanged.</p><div class="rows"><table><thead><tr><th>Training signal</th><th>Test set</th><th>Learned turns</th><th>Direct gate</th><th>Fixed eight</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>')
