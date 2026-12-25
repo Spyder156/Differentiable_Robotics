@@ -34,13 +34,13 @@ INSERT = '''
             data_fields = ("qpos","qvel","qacc","qacc_warmstart","ctrl","act","mocap_pos","mocap_quat","qfrc_applied","xfrc_applied","qfrc_constraint","qfrc_actuator","efc_force","body_xpos","body_xmat","geom_xpos","geom_xmat","site_xpos","site_xmat","cam_xpos","cam_xmat","sensordata")
             for label, source, fields in (("model", model, model_fields),("data",data,data_fields)):
                 for key in fields:
-                    if hasattr(source,key): arrays[label+"."+key] = np.asarray(getattr(source,key))
+                    if hasattr(source,key): arrays[label+"."+key] = np.asarray(getattr(source,key))[:data.nefc] if key=="efc_force" else np.asarray(getattr(source,key))
             arrays["data.time"] = np.asarray([data.time])
             arrays["robot.command"] = np.asarray(env.robots[0].gripper.current_action)
             arrays["robot.goal_pos"] = np.asarray(env.robots[0].controller.goal_pos)
             arrays["robot.goal_ori"] = np.asarray(env.robots[0].controller.goal_ori)
-            arrays["contact.geom_pair"] = np.array([[c.geom1,c.geom2] for c in data.contact[:data.ncon]])
-            arrays["contact.dist"] = np.array([c.dist for c in data.contact[:data.ncon]])
+            arrays["contact.geom_pair"] = np.array([[data.contact[i].geom1,data.contact[i].geom2] for i in range(int(data.ncon))])
+            arrays["contact.dist"] = np.array([data.contact[i].dist for i in range(int(data.ncon))])
             if command=="audit_values":
                 send(conn,{key:np.array(arrays[key],copy=True) for key in m["keys"]})
             else:
@@ -65,12 +65,8 @@ def main():
     server=a.out/'diagnostic_server.py';server.write_text(src.replace(anchor,INSERT+'\n'+anchor))
     key='goal_t01_i09';specs=json.loads((a.root/'protocol.json').read_text())['pairs']
     target=next(r for r in specs if r['key']==key)
-    action_file=np.load(a.actions)
-    controls=action_file['action0'] if hasattr(action_file,'files') else action_file
-    controls=np.asarray(controls)[:target['base']+7]
     tag=a.mode+'_'+a.source
-    result=dict(key=key,mode=a.mode,control_source=a.source,steps_requested=len(controls),
-                controls_sha256=sha256(np.ascontiguousarray(controls).tobytes()).hexdigest(),prior=[],differences=[])
+    result=dict(key=key,mode=a.mode,control_source=a.source,prior=[],differences=[])
     def store():
         tmp=a.out/(tag+'.part');tmp.write_text(json.dumps(result,indent=2));tmp.replace(a.out/(tag+'.json'))
     with ExitStack() as stack:
@@ -95,6 +91,13 @@ def main():
                 result['prior'].append(dict(key=r['key'],steps=[len(x) for x in controls_pair],
                                             recorded_success=gold,replay_success=measured,match=measured==gold))
                 store()
+        result['awaiting_commands']=True;store()
+        while not a.actions.is_file():time.sleep(2)
+        action_file=np.load(a.actions)
+        controls=action_file['action0'] if hasattr(action_file,'files') else action_file
+        controls=np.asarray(controls)[:target['base']+7]
+        result.update(awaiting_commands=False,steps_requested=len(controls),
+                      controls_sha256=sha256(np.ascontiguousarray(controls).tobytes()).hexdigest())
         obs=both(lambda j:sims[j].fresh_reset(target['suite'],target['task'],target['init']))
         def inspect(t,seen):
             hashes=both(lambda j:sims[j].rpc('audit_hash'))
