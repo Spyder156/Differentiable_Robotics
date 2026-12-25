@@ -54,8 +54,15 @@ def main():
                  f'root@{host}:{ROOT}/foundation/donor_clock/',str(out)+'/']
             if subprocess.run(cmd).returncode==0:
                 script=Path(__file__).with_name('donor_clock.py')
-                subprocess.run([sys.executable,str(script),'analyze','--root',str(a.archive)],check=True)
+                audit=subprocess.run([sys.executable,str(script),'analyze','--root',str(a.archive)],capture_output=True,text=True)
+                if audit.returncode:
+                    # Every physical row must reach the archive even when a numerical comparison is rejected.
+                    (out/'comparison_attention.txt').write_text(audit.stderr)
+                    print(audit.stderr.splitlines()[-1],flush=True)
+                elif audit.stdout:
+                    print(audit.stdout.strip(),flush=True)
                 if (out/'complete').is_file():
+                    if audit.returncode:raise RuntimeError('All physical rows archived; common-prefix comparison needs investigation')
                     if json.loads((out/'metrics.json').read_text())['n']!=32:raise ValueError('Incomplete claimed study')
                     return
             time.sleep(35)

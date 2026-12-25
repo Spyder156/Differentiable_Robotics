@@ -21,6 +21,7 @@ def frame_url(image):
 def main():
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);a=p.parse_args()
     out=a.root/'donor_clock';metrics=json.loads((out/'metrics.json').read_text())
+    if int(metrics['n'])!=32:raise ValueError('The physical donor panel is incomplete')
     specs={tuple(x['spec']):x for x in json.loads((out/'schedules.json').read_text())}
     cases=sorted(metrics['cases'],key=lambda r:(r['suite'],r['task'],r['init']))
     picked={}
