@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 
-from anchor import AnchorAssets
+from native_anchor import AnchorAssets
 from sim_client import Sim
 
 
@@ -78,7 +78,7 @@ def measure(assets,sims,pool,trial,out):
                 raise RuntimeError('Unequal causal observations in '+key+' at '+str(t))
             features=assets.vision_batch([obs[0]['img']])
         else:
-            features=assets.vision_batch([obs[j]['img'] for j in active])
+            features=[assets.vision_batch([obs[j]['img']])[0] for j in active]
         actions=[];zs=[]
         for k,j in enumerate(active):
             z=actors[j].observe(features[0 if shared else k])
