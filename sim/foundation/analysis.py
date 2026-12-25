@@ -95,6 +95,8 @@ def viewer(panel, root, out, metrics):
         cells=''.join(f'<td>{successes[arm]}/{count}</td>' for arm in ARMS)
         return f'<tr><th>{escape(label)}</th>{cells}</tr>'
     overview = table_line('All completed starts',{arm:metrics['overall'][arm]['successes'] for arm in ARMS},len(panel))
+    runtime_cells=''.join(f'<td>{metrics["runtime"][arm]["wall_ms_per_control"]:.1f}</td>' for arm in ARMS)
+    overview+='<tr><th>Rollout ms per control</th>'+runtime_cells+'</tr>'
     detail = ''.join(table_line(f"{row['suite']} · {row['instruction']}",row['successes'],row['n'])
                      for row in metrics['tasks'])
     scores = '<h2>Native tasks solved</h2><div class="scroll"><table>'+header+overview+'</table></div>'
@@ -132,6 +134,14 @@ def main():
             if len({arm[field] for arm in r.values()})!=1: raise ValueError(f'Mismatched {field}')
     metrics={'completed':len(paired_rows),'started':len(records),'validation':{k:[r[k] for r in val] for k in ['task','success','steps']},
              'overall':paired(paired_rows),'subgroups':{}}
+    metrics['runtime'] = {}
+    for arm in ARMS:
+        runs = [row[arm] for row in paired_rows]
+        seconds = sum(row['seconds'] for row in runs)
+        steps = sum(row['steps'] for row in runs)
+        if steps:
+            metrics['runtime'][arm]=dict(seconds=seconds,steps=steps,wall_ms_per_control=1000*seconds/steps)
+    metrics['runtime_note']='Warm prospective rollout wall clock from first observation through terminal trace compression. Includes camera rendering, simulation, planning, clock inference and local transport. Excludes environment construction and reset.'
     for suite in ['10','spatial','object','goal']:
         subset=[r for r in paired_rows if r['fixed8']['suite']==suite]
         if subset: metrics['subgroups'][suite]=dict(n=len(subset),arms=paired(subset))
