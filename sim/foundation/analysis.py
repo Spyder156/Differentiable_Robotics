@@ -18,11 +18,11 @@ def binom_p(w, l):
     return min(1., 2 * sum(comb(n,i) for i in range(min(w,l)+1))/2**n)
 
 
-def paired(rows):
+def paired(rows, reference='fixed8'):
     metrics = {}
     rng = np.random.default_rng(20261225)
     for arm in ARMS:
-        delta = np.asarray([int(r[arm]['success'])-int(r['fixed8']['success']) for r in rows])
+        delta = np.asarray([int(r[arm]['success'])-int(r[reference]['success']) for r in rows])
         wins, losses = int((delta>0).sum()), int((delta<0).sum())
         clusters = defaultdict(list)
         for d,r in zip(delta, rows):
@@ -34,10 +34,10 @@ def paired(rows):
             ids = rng.integers(len(groups),size=(20000,len(groups)))
             ci = np.quantile(sums[ids].sum(1)/sizes[ids].sum(1),[.025,.975]).tolist()
         # Rollout length includes every failed attempt through its suite horizon.
-        steps = [r[arm]['steps'] - r['fixed8']['steps'] for r in rows]
-        calls = [r[arm]['calls'] - r['fixed8']['calls'] for r in rows]
-        common_success = [r[arm]['steps'] - r['fixed8']['steps'] for r in rows
-                          if r[arm]['success'] and r['fixed8']['success']]
+        steps = [r[arm]['steps'] - r[reference]['steps'] for r in rows]
+        calls = [r[arm]['calls'] - r[reference]['calls'] for r in rows]
+        common_success = [r[arm]['steps'] - r[reference]['steps'] for r in rows
+                          if r[arm]['success'] and r[reference]['success']]
         metrics[arm] = dict(successes=sum(r[arm]['success'] for r in rows), paired_wins=wins, paired_losses=losses,
                             paired_delta_steps_mean=float(np.mean(steps)) if steps else None,
                             paired_delta_planner_calls_mean=float(np.mean(calls)) if calls else None,
@@ -112,6 +112,12 @@ def main():
     for init in [13,39]:
         subset=[r for r in paired_rows if r['fixed8']['init']==init]
         if subset: metrics['subgroups'][f'init{init}']=dict(n=len(subset),arms=paired(subset))
+    families = {'all':paired_rows,
+                'long':[r for r in paired_rows if r['geometry']['suite']=='10'],
+                'familiar':[r for r in paired_rows if r['geometry']['suite']!='10']}
+    metrics['geometry_minus_free'] = {key:dict(n=len(subset), **paired(subset, 'free')['geometry'])
+                                      for key,subset in families.items()}
+    metrics['geometry_minus_free_note'] = 'Secondary on registered arms. Positive success difference favors geometry. Exact paired test uses discordant starts; percentile intervals resample entire instruction clusters.'
     (out/'metrics.json').write_text(json.dumps(metrics,indent=2))
     if paired_rows and args.viewer:viewer(paired_rows,root,out)
     print('Validation',sum(r['success'] for r in val),'/',len(val),'paired',len(paired_rows),
