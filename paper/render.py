@@ -103,6 +103,18 @@ def forks(study):
         for s in ('train','calibration','test','novel_suite'):
             q=j[s];lines.append([s,q['n'],q['early_only'],q['late_only'],q['success']['geometry'],q['success']['free'],q['oracle']])
         body+='\n\n'+table(['Split','Trials','Only early','Only late','Turn','Free','Oracle'],lines)
+        t=j['test'];n=j['novel_suite']
+        body+=f"\n\nOn {t['n']} task-held-out starts in the three suites familiar to the base controller, moving one boundary changed final success in {t['early_only']+t['late_only']} cases. Always choosing the early clock solved {t['early']}, always choosing late solved {t['late']}, and selecting with hindsight could solve {t['oracle']}. Both learned routers solved {t['success']['geometry']}. In the entire LIBERO-10 sample, neither timing solved any of the {n['n']} starts, so this intervention cannot identify better routing on those tasks."
+    rep=study/'repeated_outcomes/summary.json'
+    body+=r"""\paragraph{Repeated outcome supervision.} We deploy the same two outcome-trained routers throughout fresh episodes without further fitting. Beginning at control 20, each router allocates every twenty-control block between the two complementary durations. The competing clocks always choose early, always choose late, alternate the two assignments, or always choose ten. No controller receives future observations. The base planner and motor decoder are shared. All six controllers run at the same two-plan budget in every complete block. The gates were trained on single interventions at controls 20, 40, 60 and 80; repeated deployment additionally tests policy-induced histories and later stages of the task."""
+    if rep.exists():
+        result=load(rep)
+        records=[]
+        for group,section in result['groups'].items():
+            for mode,d in section['arms'].items():
+                records.append([group,mode,d['success'],section['n'],f"{100*d['calls']/d['steps']:.2f}"])
+        if records:
+            body+='\n'+table(['Task split','Router','Solved','Runs','Calls/100'],records)
     return body
 
 

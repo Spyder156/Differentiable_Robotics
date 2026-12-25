@@ -1,0 +1,57 @@
+"""Mirror the physical timing studies and rebuild the internal working paper through the study window."""
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+REPO = Path(__file__).resolve().parents[1]
+STUDY_END = datetime.fromisoformat('2026-12-25T17:37:00+00:00')
+ORIGINAL = ('213.173.110.156', '28201')
+FORECAST = ('149.36.1.7', '24387')
+
+
+def mirror(device, source, destination):
+    host, port = device
+    destination.mkdir(parents=True,exist_ok=True)
+    run = subprocess.run(['rsync','-rtq','--safe-links','--delay-updates','--timeout=45',
+        '--exclude=*.partial','--exclude=__pycache__','-e',
+        f'ssh -o BatchMode=yes -o ConnectTimeout=10 -i ~/.runpod/ssh/runpodctl-ssh-key -p {port}',
+        f'root@{host}:{source}/', str(destination)+'/'],timeout=150)
+    if run.returncode not in (0,24):
+        raise RuntimeError(f'Mirror from {source} exited {run.returncode}')
+
+
+def command(script,*args):
+    subprocess.run([sys.executable,str(REPO/script),*map(str,args)],check=True,timeout=240)
+
+
+def refresh(archive):
+    study=archive/'full_chunks_dec25'
+    jobs = [(ORIGINAL,'/dev/shm/repeated_outcomes',study/'repeated_outcomes','sim/token_forks/score_repeated.py'),
+            (ORIGINAL,'/workspace/aktok/motor_transfer',study/'motor_transfer','encoder/motor_transfer/score.py'),
+            (FORECAST,'/workspace/aktok/multichunk/forecast',study/'forecast','encoder/forecast_token/summarize.py')]
+    for device,source,dest,script in jobs:
+        try:
+            mirror(device,source,dest)
+            command(script,dest)
+        except (RuntimeError,subprocess.SubprocessError) as e:
+            print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
+    command('paper/render.py',archive)
+
+
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('archive',type=Path)
+    cli.add_argument('--watch',action='store_true')
+    args=cli.parse_args()
+    while datetime.now(timezone.utc)<STUDY_END:
+        try:
+            refresh(args.archive)
+        except Exception as exc:
+            print(datetime.now(timezone.utc).isoformat(),repr(exc),flush=True)
+            if not args.watch:raise
+        if not args.watch:break
+        time.sleep(min(180,max(0,(STUDY_END-datetime.now(timezone.utc)).total_seconds())))
