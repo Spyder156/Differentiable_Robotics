@@ -32,6 +32,8 @@ def create(archive,out):
         shutil.copyfile(viewer,out/'native-rollouts.html')
         picture=viewer.parent/'paired-rollouts.png'
         if picture.is_file():shutil.copyfile(picture,out/'paired-rollouts.png')
+    encoder=archive/'inertia_relations/index.html'
+    if encoder.is_file():shutil.copyfile(encoder,out/'encoder-replay.html')
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
     timing=f"""Moving one boundary changed final success on <strong>{t['early_only']+t['late_only']} of {t['n']} starts</strong> across twelve tasks omitted from gate fitting. The early schedule alone worked in {t['early_only']} cases, and the late schedule alone worked in {t['late_only']}. Always going early solved {t['early']}, always going late solved {t['late']}, and both learned routers solved {t['success']['geometry']}. Choosing after seeing both futures could solve {t['oracle']}. Neither timing solved any of {unseen['n']} starts on instructions also omitted from the base motor policy."""
@@ -49,6 +51,9 @@ def bundle(archive,out):
     for rel in ('offline/summary.json','identity_probe.json','gripper_timing.json','pooled_rank.json','protocol/PROTOCOL.md','analysis/status.json'):
         p=base/rel
         if p.is_file():members['evidence/multichunk/'+rel]=p
+    relational=archive/'inertia_relations'
+    for rel in ('results/summary.json','protocol.json','probe_freeze.json','freeze.json'):
+        if (relational/rel).is_file():members['evidence/inertia_relations/'+rel]=relational/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
     for p in (source/'build_figures.py',source/'architecture.py',source/'render.py'):

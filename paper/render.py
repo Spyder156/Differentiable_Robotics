@@ -121,6 +121,20 @@ def forks(study):
     return body
 
 
+def representations(archive):
+    path=archive/'inertia_relations/results/summary.json'
+    if not path.exists():return ''
+    rows=load(path)['table']
+    labels={'raw_dino':'Raw DINO','ema_dino':'DINO, temporal EMA','inertia_v1c':'INERTIA','pca_anchor':'PCA anchor','relation':'Relational adapter','no_relation':'Adapter without relation loss'}
+    records=[]
+    for k,v in rows.items():
+        records.append([labels.get(k,k),f"{v['median_full_dim_turn_deg']:.1f}",
+                        f"{100*v['top3_variance']:.1f}",f"{v['jitter_to_motion_1px']:.3f}",f"{v['mae']:.4f}"])
+    body=r"""\paragraph{Can a frame-local visual encoder recover directional diversity?} A spatial adapter receives the same frozen DINO class and patch features per image. A residual learns around a training-only principal-component projection. The proposed relation loss preserves distances between separated frames and scenes alongside local visual and pixel-translation targets. A matched ablation omits that loss. All adapters and action probes were frozen before the 379 target demonstrations were scored. The camera perturbation statistic measures embedding displacement after a one-pixel image shift, expressed relative to typical real frame-to-frame motion. The action column uses an independently trained readout."""
+    body+='\n'+table(['Representation','Turn (deg)','Top three (\\%)','Pixel/motion','Action MAE'],records)
+    body+='\nThe frame-local relational adapter retains more directional diversity than the earlier INERTIA encoder, but its median turning angle is again close to raw DINO. On the separate matched color test all of these visual representations recover the delivered mug identity in 48 of 48 cases.'
+    return body
+
 def target_motor(study):
     folder=study/'motor_transfer'
     path=folder/'summary.json'
@@ -178,7 +192,7 @@ def main(archive):
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
-    for name,body in [('native',primary(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)),('conclusion',conclusion(archive))]:
+    for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)),('conclusion',conclusion(archive))]:
         (out/f'{name}_results.tex').write_text(body+'\n')
     for _ in range(2):
         p=subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','manuscript.tex'],cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
