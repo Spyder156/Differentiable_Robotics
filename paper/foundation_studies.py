@@ -6,6 +6,17 @@ from clock_controls import report as clock_controls
 def read(path):
     return json.loads(path.read_text()) if path.is_file() else {}
 
+def content_control(archive):
+    for panel in ('whole_control_panel','control_pilot'):
+        result=read(archive/'multichunk/analysis'/panel/'outcomes.json')
+        if result:
+            a=result['groups']['familiar']['arms'];n=a['fixed']['rollouts']
+            return (f'On {a["fixed"]["unique_initials"]} familiar physical starts with three fitted seeds ({n} runs per condition), '
+                    f'keeping the clock fixed at ten controls gave {a["fixed"]["successes"]}/{n} task completions with the learned destination, '
+                    f'{a["zero"]["successes"]}/{n} with zero displacement, and {a["previous"]["successes"]}/{n} when reusing the preceding destination. '
+                    f'With identical model weights, forcing geometric timing to meet its four-per-forty quota gave {a["adaptive"]["successes"]}/{n}.')
+    return ''
+
 
 def native_studies(study):
     experiments = [

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from clock_controls import patterns
+from foundation_studies import content_control
 import subprocess
 import textwrap
 
@@ -113,7 +114,7 @@ def create(archive,out):
                   f'On the same {v["n"]} source starts, the number of terminal-outcome disagreements changed from '
                   f'{u["early_only"]+u["late_only"]} to {v["early_only"]+v["late_only"]}. Its source split, fallback deadline and held-out panel were registered before collection.')
     text=Path(__file__).with_name('short_paper.tex').read_text()
-    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted,BORROWED=borrowed).items():
+    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted,BORROWED=borrowed,CONTENT=content_control(archive)).items():
         text=text.replace('[['+key+']]',value)
     (out/'short-paper.tex').write_text(text)
     for _ in range(2):

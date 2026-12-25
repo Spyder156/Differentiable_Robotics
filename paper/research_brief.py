@@ -8,7 +8,7 @@ import zipfile
 
 from transfer_evidence import export as export_transfer
 from fork_viewer import build_foundation
-from foundation_studies import brief_rows
+from foundation_studies import brief_rows, content_control
 from strong_replays import build as motor_replays
 
 
@@ -24,7 +24,7 @@ def native(archive):
                 s=result['groups'][g]['arms'];k=s['geometry']
                 val=lambda m:f"{s[m]['successes']} / {s[m]['rollouts']}"
                 rows.append(f"<tr><th>{group}</th><td>{k['unique_initials']}</td><td>{val('geometry')}</td><td>{val('free')}</td><td>{val('fixed')}</td></tr>")
-            return '<table><thead><tr><th>Task set</th><th>Distinct starts</th><th>Learned turns</th><th>Direct gate</th><th>Fixed chunks</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>'
+            return '<table><thead><tr><th>Task set</th><th>Distinct starts</th><th>Learned turns</th><th>Direct gate</th><th>Fixed chunks</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table><p>'+html.escape(content_control(archive))+'</p>'
     return '<p>The locked native comparison is accumulating. The table appears after all three trained methods have finished the same registered starts.</p>'
 
 
