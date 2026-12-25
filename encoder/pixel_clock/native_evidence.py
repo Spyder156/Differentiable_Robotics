@@ -17,7 +17,9 @@ def strip(frames):
 
 def build(root,original,out):
     protocol=json.loads((root/'protocol.json').read_text());modes=protocol['modes'];expected=protocol['native_panel']
-    if not (root/'outcomes.json').exists():raise ValueError('Await verified final study outcome')
+    endpoint=json.loads((root/'outcomes.json').read_text())
+    if endpoint['n']!=len(expected) or not endpoint['all_original_fixed8_exact'] or not endpoint['all_predecision_exact']:
+        raise ValueError('Await a complete, audited physical cohort and exact reference reproduction')
     rows=[];summary={m:dict(successes=0,steps=0,calls=0) for m in modes}
     for case in expected:
         task=case['task'];init=case['init'];uid=f't{task:02d}_i{init:02d}'

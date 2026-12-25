@@ -1,6 +1,7 @@
 """Build and audit one portable packet for the camera-to-motor study."""
 import argparse
 from pathlib import Path
+import json
 from zipfile import ZipFile,ZIP_DEFLATED
 import hashlib
 import shutil
@@ -12,7 +13,12 @@ from native_evidence import build as native_evidence
 def run(root,source,native,archive):
     display=root/'display';display.mkdir(exist_ok=True)
     if native is not None:
-        while not (native/'outcomes.json').exists():time.sleep(12)
+        expected=len(json.loads((native/'protocol.json').read_text())['native_panel']);summary=native/'outcomes.json'
+        while True:
+            if summary.is_file():
+                status=json.loads(summary.read_text())
+                if status['n']==expected:break
+            time.sleep(12)
         native_evidence(native,archive,display)
         shutil.copyfile(native/'protocol.json',display/'native-protocol.json');shutil.copyfile(native/'outcomes.json',display/'native-outcomes.json')
     build(root,source)
