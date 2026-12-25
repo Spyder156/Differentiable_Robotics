@@ -9,6 +9,8 @@ from zipfile import ZipFile,ZIP_DEFLATED
 
 STUDIES=[
  ('test/primary_three_seeds','Full 40-task controller comparison','All nine trained policy and seed combinations on four starts per task across four native suites.'),
+ ('original_anchor','The original policy before retraining','The unmodified fixed-ten anchor was run once per physical start. Paired differences compare this shared reference with each of the independently trained alternatives. The anchor count includes only its unique physical runs.'),
+ ('whole_control_panel','Boundary placement and destination content on all 40 tasks','Uses the originally registered full panel. The first 50 units retain their same-device shadow comparisons. The remaining 110 use the original two-device task assignments.'),
  ('wave1/primary_three_seeds','25-task pilot','Three trained seeds, two shared starts for each of 25 tasks. The pilot is a subset of the 40-task comparison.'),
  ('pilot/primary_three_seeds','Expanded 25-task cohort','Three trained seeds, four shared starts for each pilot task. These trials also belong to the 40-task comparison.'),
  ('shadow/placement_three_seeds','Same weights, different boundaries and tokens','All six interventions use the geometric controller weights. Adaptive and fixed clocks share four calls per complete 40 actions. Zero and previous-plan substitutions run at fixed ten.'),

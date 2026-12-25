@@ -41,6 +41,7 @@ def panel(ax,im,title):
 
 def label(name):
     cleaned=name.removeprefix('shadow_')
+    if cleaned=='anchor_fixed10':return 'Original fixed-ten policy'
     if cleaned.startswith('credit_'):
         return {'credited':'Full boundary credit','suppressed':'Destination and action supervision only','fixed':'Trained fixed-ten clock','previous':'Previous-gripper-command clock'}[cleaned.split('_')[1]]
     if cleaned.startswith('frame_'):
@@ -64,7 +65,8 @@ def report(a):
         sid=f"{scene['suite']}_t{scene['task']:02d}_i{scene['init']:02d}"
         arm=[]
         for name in (a.first,a.second):
-            row=a.root/'native/test'/name/'rows'/(sid+'.json')
+            actual='shadow_'+name if sid in getattr(a,'shadow_ids',set()) else name
+            row=a.root/'native/test'/actual/'rows'/(sid+'.json')
             if not row.exists():raise ValueError('Incomplete comparison in declared cohort: '+str(row))
             arm.append(json.loads(row.read_text()))
         if arm[0]['start_digest']!=arm[1]['start_digest'] or arm[0]['gpu_uuid']!=arm[1]['gpu_uuid']:

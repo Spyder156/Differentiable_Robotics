@@ -102,12 +102,14 @@ def load(root,manifest,arms,images,namespace="test"):
     return bank
 
 
-def analyze(args):
-    plan=json.loads(args.plan.read_text());bank=load(args.root,args.manifest,plan['arms'],args.verify_traces,getattr(args,'namespace','test'))
+def analyze(args,preloaded=None):
+    plan=json.loads(args.plan.read_text());bank=preloaded if preloaded is not None else load(args.root,args.manifest,plan['arms'],args.verify_traces,getattr(args,'namespace','test'))
     rows=read(args.manifest);tasks=sorted({unit(r)[:2] for r in rows})
     starts=sorted({unit(r)[2] for r in rows})
-    seeds=sorted(next(iter(bank.values())))
-    if any(sorted(s)!=seeds for s in bank.values()):raise ValueError('Models have different training seed sets')
+    seeds=sorted(set().union(*(set(s) for s in bank.values())))
+    shared=set(plan.get('single_physical_checkpoint',[]))
+    for name,entries in bank.items():
+        if sorted(entries)!=seeds and (name not in shared or len(entries)!=1):raise ValueError('Models have different training seed sets')
     if len(tasks)*len(starts)!=len(rows):raise ValueError('Requested standalone wave must balance tasks and initializations')
     groups={suite:[t for t in tasks if t[0]==suite] for suite in sorted({t[0] for t in tasks})}
     groups['familiar']=[t for t in tasks if t[0]!='10'];groups['heldout']=groups.get('10',[])
@@ -117,9 +119,10 @@ def analyze(args):
         section={'tasks':len(ts),'starts':starts,'trained_seeds':seeds,'arms':{},'contrasts':{}}
         values={}
         for name,entries in bank.items():
-            flat=[entries[s][(*t,i)] for s in seeds for t in ts for i in starts]
-            y=np.array([r['success'] for r in flat],dtype=int).reshape(len(seeds),len(ts),len(starts))
-            chunks=np.concatenate([r['chunk_lengths'] for r in flat]);vals=section['arms'][name]=summarize(y,ts,seeds,starts,np.random.default_rng(251225))
+            armseeds=sorted(entries)
+            flat=[entries[s][(*t,i)] for s in armseeds for t in ts for i in starts]
+            y=np.array([r['success'] for r in flat],dtype=int).reshape(len(armseeds),len(ts),len(starts))
+            chunks=np.concatenate([r['chunk_lengths'] for r in flat]);vals=section['arms'][name]=summarize(y,ts,armseeds,starts,np.random.default_rng(251225))
             vals.update(successes=int(y.sum()),rollouts=len(flat),unique_initials=len(ts)*len(starts),
                 gpu_counts={g:sum(r['gpu_uuid']==g for r in flat) for g in sorted({r['gpu_uuid'] for r in flat})},
                 calls=sum(r['planner_calls'] for r in flat),native_steps=sum(r['steps'] for r in flat),
@@ -128,7 +131,7 @@ def analyze(args):
                 complete_40_blocks=sum(r['steps']//40 for r in flat),
                 final_partial_block_calls=sum(sum(t>=r['steps']//40*40 for t in r['cut_steps']) for r in flat),
                 by_task={f'{suite}/{idx}':dict(successes=int(y[:,j].sum()),rollouts=y[:,j].size) for j,(suite,idx) in enumerate(ts)})
-            values[name]=y
+            values[name]=np.broadcast_to(y,(len(seeds),len(ts),len(starts))) if name in shared else y
         for name,pair in plan['comparisons'].items():
             a,b=pair;delta=values[a]-values[b]
             summary=summarize(delta,ts,seeds,starts,np.random.default_rng(251225))
