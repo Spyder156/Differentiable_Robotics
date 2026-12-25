@@ -1,4 +1,5 @@
 """Build the internal research brief and its offline evidence links."""
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -109,7 +110,19 @@ def bundle(archive,out):
         members['source/'+p.name]=p
     for p in (out/'motor-studies').glob('*'):
         if p.suffix in ('.html','.js'):members['motor-studies/'+p.name]=p
+    for rel in ('full_transfer/combined.json','full_transfer/protocol.json','full_transfer/outcomes.json','full_transfer/language_parity.json',
+                'predictive_token/heads/test.json','predictive_token/heads/lock.json','predictive_token/pretrain.json','predictive_token/outcomes.json'):
+        if (study/rel).is_file():members['evidence/'+rel]=study/rel
+    grasp=archive/'grasp_branch'
+    for path in [grasp/'scores'/f'inertia_{kind}_both_test.jsonl' for kind in ('geometry','detached','value')]+[
+            grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',
+            grasp/'fresh-vision/evaluation/analysis/outcomes.json',grasp/'fresh-vision/evaluation/provenance.json']:
+        members['evidence/grasp/'+path.name]=path
+    members['verify_evidence.py']=source/'verify_evidence.py'
     dest=out/'research-packet.zip';tmp=dest.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
-        for name,p in sorted(members.items()):z.write(p,name)
+        checks={}
+        for name,p in sorted(members.items()):
+            data=p.read_bytes();z.writestr(name,data);checks[name]=hashlib.sha256(data).hexdigest()
+        z.writestr('checksums.json',json.dumps(checks,indent=2,sort_keys=True))
     tmp.replace(dest)
