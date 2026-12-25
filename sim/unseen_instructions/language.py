@@ -9,12 +9,12 @@ import torch
 from transformers import CLIPTokenizer,CLIPTextModel
 
 
-def run(root,cont):
+def run(root,cont,local_model=None):
     spec=json.loads((root/'protocol.json').read_text())
     with np.load(cont/'text_clip.npz') as f:
         refs=f['tokens'];masks=f['mask'];sentences=f['sentences'].tolist()
     extra=[r['instruction'] for r in spec['instructions']];words=sentences+extra
-    model_id='openai/clip-vit-base-patch32';cache=str(cont/'hf/hub')
+    model_id=str(local_model) if local_model else 'openai/clip-vit-base-patch32';cache=str(cont/'hf/hub')
     tokenizer=CLIPTokenizer.from_pretrained(model_id,cache_dir=cache)
     model=CLIPTextModel.from_pretrained(model_id,cache_dir=cache).eval().cuda()
     batch=tokenizer(words,padding='max_length',max_length=77,truncation=True,return_tensors='pt').to('cuda')
@@ -34,4 +34,4 @@ def run(root,cont):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('assets',type=Path);a=p.parse_args();run(a.root,a.assets)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('assets',type=Path);p.add_argument('--local-model',type=Path);a=p.parse_args();run(a.root,a.assets,a.local_model)

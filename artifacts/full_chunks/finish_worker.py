@@ -38,7 +38,7 @@ def archive(folder, address, timeout):
     # Preserve only safe symlinks. In particular, never follow an alias to the
     # entire simulation installation or a second copy of a checkpoint library.
     subprocess.run(['rsync','-rlt','--safe-links','--partial','--timeout=30','--exclude=cache/',
-        '--exclude=*.partial','--exclude=native_runtime/cpu/','--exclude=native_runtime/torch-cpu.whl',
+        '--exclude=foundation/assets/','--exclude=foundation/upstream/','--exclude=*.partial','--exclude=native_runtime/cpu/','--exclude=native_runtime/torch-cpu.whl',
         '-e',SSH+' -p '+str(address['publicPort']),
         'root@'+address['ip']+':/workspace/aktok/multichunk/',str(destination)+'/'],check=True,timeout=timeout)
 
