@@ -86,6 +86,8 @@ Thus when stopping now would have produced a lower error, gradient descent incre
 
 \textbf{Timing headroom.} We evaluated four possible retry times on the same initial grasp. On 96 trials a learned stopping gate used 54 retries to place 64 mugs, compared with 70 at the same retrospective call budget for a step-eight gate. Moving the very same 54 selected retries to step eight gave 68. The best fixed late clock with perfect episode selection could place 72; allowing hindsight to select any of the four times raised the ceiling to 76. The four-placement headroom helps explain why useful trial selection can coexist with an inconclusive timing benefit.
 
+Visual subgoal discovery provides a related geometric precedent. TaKSIE selects source demonstration subgoals from a smoothed embedding distance to the final frame and monitors progress during control \cite{taksie}. Here the evidence for a boundary comes from executing two choices from the same state. At deployment the fixed readout takes differences along the observed latent trajectory.
+
 \section{Complete action-token policies}
 \input{native_results.tex}
 \input{forecast_results.tex}
@@ -105,5 +107,6 @@ The \href{https://github.com/Spyder156/Differentiable_Robotics}{project reposito
 \bibitem{pace} J. Nie et al. \emph{PACE: Phase-Aware Chunk Execution for Robot Policies with Action Chunking}. 2026. \url{https://arxiv.org/abs/2606.00537}
 \bibitem{pi05} Physical Intelligence. \emph{$\pi_{0.5}$: A Vision-Language-Action Model with Open-World Generalization}. 2025. \url{https://www.pi.website/blog/pi05}. Released implementation: \url{https://github.com/Physical-Intelligence/openpi/tree/main/examples/libero}.
 \bibitem{libero} B. Liu et al. \emph{LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning}. 2023. \url{https://arxiv.org/abs/2306.03310}
+\bibitem{taksie} X. Kang and Y.-L. Kuo. \emph{Incorporating Task Progress Knowledge for Subgoal Generation in Robotic Manipulation through Image Edits}. 2024. \url{https://arxiv.org/abs/2410.11013}
 \end{thebibliography}
 \end{document}
