@@ -1,0 +1,59 @@
+"""Build the internal research brief and its offline evidence links."""
+import html
+import json
+from pathlib import Path
+import shutil
+import zipfile
+
+
+def native(archive):
+    root=archive/'multichunk/analysis'
+    for family in ('primary_three_seeds','primary_s11'):
+        for wave in ('test','pilot','wave1'):
+            p=root/wave/family/'outcomes.json'
+            if not p.is_file():continue
+            result=json.loads(p.read_text())
+            rows=[]
+            for g,group in [('familiar','Familiar instructions'),('heldout','Ten new instructions')]:
+                s=result['groups'][g]['arms'];k=s['geometry']
+                val=lambda m:f"{s[m]['successes']} / {s[m]['rollouts']}"
+                rows.append(f"<tr><th>{group}</th><td>{k['unique_initials']}</td><td>{val('geometry')}</td><td>{val('free')}</td><td>{val('fixed')}</td></tr>")
+            return '<table><thead><tr><th>Task set</th><th>Distinct starts</th><th>Learned turns</th><th>Direct gate</th><th>Fixed chunks</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>'
+    return '<p>The locked native comparison is accumulating. The table appears after all three trained methods have finished the same registered starts.</p>'
+
+
+def create(archive,out):
+    study=archive/'full_chunks_dec25'
+    root=archive/'multichunk/analysis'
+    candidates=[root/wave/'primary_three_seeds/native-rollouts.html' for wave in ('test','pilot','wave1')]
+    candidates.append(root/'illustrative-native-pair/native-rollouts.html')
+    viewer=next((p for p in candidates if p.is_file()),None)
+    if viewer:
+        shutil.copyfile(viewer,out/'native-rollouts.html')
+        picture=viewer.parent/'paired-rollouts.png'
+        if picture.is_file():shutil.copyfile(picture,out/'paired-rollouts.png')
+    data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
+    t=data['test'];unseen=data['novel_suite']
+    timing=f"""Moving one boundary changed final success on <strong>{t['early_only']+t['late_only']} of {t['n']} starts</strong> across twelve tasks omitted from gate fitting. The early schedule alone worked in {t['early_only']} cases, and the late schedule alone worked in {t['late_only']}. Always going early solved {t['early']}, always going late solved {t['late']}, and both learned routers solved {t['success']['geometry']}. Choosing after seeing both futures could solve {t['oracle']}. Neither timing solved any of {unseen['n']} starts on instructions also omitted from the base motor policy."""
+    template=(Path(__file__).parent/'research_brief.html').read_text()
+    (out/'index.html').write_text(template.replace('{{NATIVE}}',native(archive)).replace('{{FORK}}',timing))
+
+
+def bundle(archive,out):
+    source=Path(__file__).parent;study=archive/'full_chunks_dec25'
+    members={p.name:p for p in out.glob('*') if p.suffix in ('.tex','.html','.svg','.png','.pdf') and p.is_file() and 'preview' not in p.name}
+    for rel in ('token_forks_singleton/comparison.json','token_forks_singleton/models/lock.json','forecast/native_summary.json','forecast/native_lock.json','repeated_outcomes/summary.json','repeated_outcomes/lock.json','motor_transfer/summary.json','motor_transfer/models/lock.json'):
+        p=study/rel
+        if p.is_file():members['evidence/'+rel]=p
+    base=archive/'multichunk'
+    for rel in ('offline/summary.json','identity_probe.json','gripper_timing.json','pooled_rank.json','protocol/PROTOCOL.md','analysis/status.json'):
+        p=base/rel
+        if p.is_file():members['evidence/multichunk/'+rel]=p
+    for p in (base/'analysis').rglob('outcomes.json'):
+        members['evidence/multichunk/'+str(p.relative_to(base))]=p
+    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py'):
+        members['source/'+p.name]=p
+    dest=out/'research-packet.zip';tmp=dest.with_suffix('.part')
+    with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+        for name,p in sorted(members.items()):z.write(p,name)
+    tmp.replace(dest)

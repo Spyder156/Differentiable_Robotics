@@ -1,11 +1,14 @@
 """Build an offline paper from verified project evidence. Store figures and PDFs on the study HDD."""
 import argparse
+import fcntl
+import tempfile
 import json
 from pathlib import Path
 import shutil
 import subprocess
 
 from build_figures import build
+from research_brief import create, bundle
 
 
 def load(p):
@@ -120,6 +123,20 @@ def forks(study):
 
 def main(archive):
     scripts=Path(__file__).resolve().parent;study=archive/'full_chunks_dec25';out=study/'paper'
+    out.mkdir(parents=True,exist_ok=True)
+    with (out/'.render.lock').open('a') as guard:
+        fcntl.flock(guard,fcntl.LOCK_EX)
+        with tempfile.TemporaryDirectory(dir=out,prefix='.render-') as staging:
+            temp=Path(staging)
+            compile_paper(archive,scripts,study,temp)
+            for asset in temp.iterdir():
+                if asset.suffix in ('.pdf','.tex','.png','.svg'):asset.replace(out/asset.name)
+        create(archive,out)
+        bundle(archive,out)
+    print(out/'manuscript.pdf')
+
+
+def compile_paper(archive,scripts,study,out):
     build(archive,out)
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
     for name,body in [('native',primary(archive)),('forecast',anticipation(study)),('fork',forks(study))]:
@@ -127,7 +144,6 @@ def main(archive):
     for _ in range(2):
         p=subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','manuscript.tex'],cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         if p.returncode:raise RuntimeError(p.stdout.decode(errors='replace')[-2000:])
-    print(out/'manuscript.pdf')
 
 
 if __name__=='__main__':
