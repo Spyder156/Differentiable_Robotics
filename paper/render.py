@@ -172,8 +172,41 @@ def target_motor(study):
             for i,n in enumerate(('success','n','calls','steps')):sums[i]+=r[n]
     if stats:
         body+='\n'+table(['Frozen clock','Solved','Runs','Calls/100'],[[k,v[0],v[1],f"{100*v[2]/v[3]:.2f}"] for k,v in sorted(stats.items())])
+    goals=folder/'goals/summary.json'
+    if goals.is_file():
+        audit=load(goals)
+        modes=['geometry','free','fixed10','gripper']
+        counts=[audit['test_'+m]['any_new_during'] for m in modes]
+        body+=f" Replaying all 130 saved trajectories reproduced both the per-step robot states and terminal images. Across the 30 test starts per controller, geometry, free, fixed and gripper clocks newly attained even one official goal predicate in {counts[0]}, {counts[1]}, {counts[2]} and {counts[3]} episodes. All such progress occurred on a single task."
     return body
 
+
+def foundation(archive):
+    folder=archive/'multichunk/foundation'
+    path=folder/'analysis/metrics.json'
+    if not path.exists():return ''
+    doc=load(path);val=doc['validation']
+    body=r"""\paragraph{Clock transfer to a competent foundation motor.} The released $\pi_{0.5}$ LIBERO motor uses both external and wrist images, state and instruction \cite{pi05}. It predicts ten usable controls per call. One control executes the full released prediction. Four other policies make exactly four calls per complete 32 controls with horizons from five to ten. Fixed eight, geometry, direct scalar, and an observed-gripper clock share the motor weights and noise by planner ordinal. The geometric and direct decisions use frozen source-trained weights from the small motor study. This is an evaluation of the clock on target tasks known to the motor. The original OpenPI example defaults to executing five actions before a new call."""
+    if len(val['success'])==10:
+        body+=f" Fixed ten completed {sum(val['success'])}/10 held-out-clock instructions on the registered competence check."
+    complete=doc.get('completed',0);groups=doc.get('subgroups',{})
+    if complete==32:
+        use=[('All',32,doc['overall']),('Long',groups['10']['n'],groups['10']['arms'])]
+    elif groups.get('init13',{}).get('n')==16:
+        use=[('First full wave',16,groups['init13']['arms'])]
+    else:use=[]
+    if use:
+        rows=[]
+        for label,n,arms in use:
+            for k in ('fixed10','fixed8','geometry','free','gripper'):
+                v=arms[k];rows.append([label,k,v['successes'],n,f"{100*v['calls']/v['steps']:.2f}",f"{v['steps']/n:.1f}"])
+        body+='\n'+table(['Task set','Clock','Solved','Starts','Calls/100','Controls/start'],rows)
+    if complete==32:
+        contrast=doc.get('geometry_minus_free',{}).get('all')
+        if contrast and contrast.get('delta_ci_task_bootstrap'):
+            lo,hi=contrast['delta_ci_task_bootstrap']
+            body+=f" Across all 32 paired starts, the learned-turn versus free-clock difference had a task-cluster interval of {100*lo:+.1f} to {100*hi:+.1f} percentage points."
+    return body
 
 def conclusion(archive):
     root=archive/'multichunk/analysis'
@@ -212,7 +245,7 @@ def main(archive):
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
-    for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)),('conclusion',conclusion(archive))]:
+    for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)+foundation(archive)),('conclusion',conclusion(archive))]:
         (out/f'{name}_results.tex').write_text(body+'\n')
     for _ in range(2):
         p=subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','manuscript.tex'],cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

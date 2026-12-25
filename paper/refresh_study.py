@@ -10,6 +10,7 @@ import time
 REPO = Path(__file__).resolve().parents[1]
 STUDY_END = datetime.fromisoformat('2026-12-25T17:37:00+00:00')
 ORIGINAL = ('213.173.110.156', '28201')
+FOUNDATION = ('149.36.0.171','23063')
 OUTCOMES = ('176.124.69.197', '16928')
 FORECAST = ('149.36.1.7', '24387')
 
@@ -18,7 +19,7 @@ def mirror(device, source, destination):
     host, port = device
     destination.mkdir(parents=True,exist_ok=True)
     run = subprocess.run(['rsync','-rtq','--safe-links','--delay-updates','--timeout=45',
-        '--exclude=*.partial','--exclude=__pycache__','-e',
+        '--exclude=*.partial','--exclude=*.part','--exclude=__pycache__','-e',
         f'ssh -o BatchMode=yes -o ConnectTimeout=10 -i ~/.runpod/ssh/runpodctl-ssh-key -p {port}',
         f'root@{host}:{source}/', str(destination)+'/'],timeout=150)
     if run.returncode not in (0,24):
@@ -33,10 +34,13 @@ def refresh(archive):
     study=archive/'full_chunks_dec25'
     jobs = [(OUTCOMES,'/workspace/aktok/multichunk/repeated_outcomes_strict',study/'repeated_outcomes_strict','sim/token_forks/score_repeated.py'),
             (ORIGINAL,'/workspace/aktok/motor_transfer',study/'motor_transfer','encoder/motor_transfer/score.py'),
-            (FORECAST,'/workspace/aktok/multichunk/forecast_strict',study/'forecast_strict','encoder/forecast_token/summarize.py')]
+            (FORECAST,'/workspace/aktok/multichunk/forecast_strict',study/'forecast_strict','encoder/forecast_token/summarize.py'),
+            (FOUNDATION,'/workspace/aktok/multichunk/foundation_clock',study/'foundation_clock','encoder/foundation_clock/score.py'),
+            (FOUNDATION,'/workspace/aktok/multichunk/foundation_outcomes',study/'foundation_outcomes','encoder/foundation_clock/score.py')]
     for device,source,dest,script in jobs:
         try:
             mirror(device,source,dest)
+            if script.endswith("foundation_clock/score.py") and not (dest/"protocol.json").is_file():continue
             command(script,dest)
         except (RuntimeError,subprocess.SubprocessError) as e:
             print(datetime.now(timezone.utc).isoformat(),str(e),flush=True)
