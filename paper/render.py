@@ -121,6 +121,45 @@ def forks(study):
     return body
 
 
+def target_motor(study):
+    folder=study/'motor_transfer'
+    path=folder/'summary.json'
+    if not path.exists():return ''
+    doc=load(path)
+    body=r"""\paragraph{Separating motor competence from clock transfer.} A separate shared motor receives demonstrations of all ten target instructions. The source-trained geometric and direct gates, thresholds and language-conditioned surface are frozen. The motor predicts twenty commands and proprioceptive waypoints per plan, with a learned decoder correcting each command from the current observation. Training samples segment ages independently of the clocks. Whole demonstrations are split by task into 70\% training, 15\% calibration, and a remaining test set, subject to integer rounding. The best of two optimizer snapshots was selected on calibration loss. Test starts use an identical motor and four launches per complete 40 controls for all clocks. This evaluates transfer of the stopping rule to known motor tasks."""
+    if '19' in doc['waves']:
+        val=doc['waves']['19']['arms']['fixed10']
+        body+=f" The initial fixed-clock validation completed {val['success']}/{val['n']} tasks at one official start per instruction."
+    stats={}
+    for idx,wave in doc['waves'].items():
+        if idx=='19':continue
+        for k,r in wave['arms'].items():
+            sums=stats.setdefault(k,[0,0,0,0])
+            for i,n in enumerate(('success','n','calls','steps')):sums[i]+=r[n]
+    if stats:
+        body+='\n'+table(['Frozen clock','Solved','Runs','Calls/100'],[[k,v[0],v[1],f"{100*v[2]/v[3]:.2f}"] for k,v in sorted(stats.items())])
+    return body
+
+
+def conclusion(archive):
+    root=archive/'multichunk/analysis'
+    options=[root/wave/family/'outcomes.json' for family in ('primary_three_seeds','primary_s11') for wave in ('test','pilot','wave1')]
+    best=next((p for p in options if p.exists()),None)
+    if best is None:return ''
+    j=load(best)['groups']
+    sentences=[]
+    for key,label in [('familiar','familiar instructions'),('heldout','instructions withheld from controller training')]:
+        g=j[key];a=g['arms']
+        scores=', '.join(f"{a[n]['successes']}/{a[n]['rollouts']}" for n in ('geometry','free','fixed'))
+        sentences.append(f"On {label}, the geometric, direct and fixed controllers completed {scores} native episodes, respectively.")
+    g=j['heldout'];diff=g['contrasts']['geometry_minus_free']
+    if not any(v['successes'] for v in g['arms'].values()):
+        sentences.append("All three controllers reached the same zero-success floor on this withheld cohort. It supplies no evidence that either adaptive rule transfers better.")
+    elif best.parent.name=='primary_three_seeds' and diff['task_and_seed_95'] is not None:
+        low,high=diff['task_and_seed_95']
+        if low<=0<=high:sentences.append("The paired task-and-seed interval for the geometric versus direct held-out comparison includes zero.")
+    return ' '.join(sentences)
+
 def main(archive):
     scripts=Path(__file__).resolve().parent;study=archive/'full_chunks_dec25';out=study/'paper'
     out.mkdir(parents=True,exist_ok=True)
@@ -139,7 +178,7 @@ def main(archive):
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
-    for name,body in [('native',primary(archive)),('forecast',anticipation(study)),('fork',forks(study))]:
+    for name,body in [('native',primary(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)),('conclusion',conclusion(archive))]:
         (out/f'{name}_results.tex').write_text(body+'\n')
     for _ in range(2):
         p=subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','manuscript.tex'],cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

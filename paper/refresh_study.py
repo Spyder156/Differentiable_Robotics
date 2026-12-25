@@ -10,6 +10,7 @@ import time
 REPO = Path(__file__).resolve().parents[1]
 STUDY_END = datetime.fromisoformat('2026-12-25T17:37:00+00:00')
 ORIGINAL = ('213.173.110.156', '28201')
+OUTCOMES = ('176.124.69.197', '16928')
 FORECAST = ('149.36.1.7', '24387')
 
 
@@ -30,7 +31,7 @@ def command(script,*args):
 
 def refresh(archive):
     study=archive/'full_chunks_dec25'
-    jobs = [(ORIGINAL,'/dev/shm/repeated_outcomes_strict',study/'repeated_outcomes_strict','sim/token_forks/score_repeated.py'),
+    jobs = [(OUTCOMES,'/workspace/aktok/multichunk/repeated_outcomes_strict',study/'repeated_outcomes_strict','sim/token_forks/score_repeated.py'),
             (ORIGINAL,'/workspace/aktok/motor_transfer',study/'motor_transfer','encoder/motor_transfer/score.py'),
             (FORECAST,'/workspace/aktok/multichunk/forecast_strict',study/'forecast_strict','encoder/forecast_token/summarize.py')]
     for device,source,dest,script in jobs:
