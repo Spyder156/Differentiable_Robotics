@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import numpy as np
 from PIL import Image
+from architecture import architecture
 
 
 def build(archive,out):
@@ -16,6 +17,7 @@ def build(archive,out):
     doc=json.loads((display/'trajectories.json').read_text());episode=doc['episodes'][0]
     out.mkdir(parents=True,exist_ok=True)
     plt.rcParams.update({'font.size':9,'font.family':'DejaVu Sans','pdf.fonttype':42})
+    architecture(out)
     fig=plt.figure(figsize=(7.35,4.1),layout='constrained')
     grid=fig.add_gridspec(3,1,height_ratios=[1.0,1.22,.58])
     imgs=grid[0].subgridspec(1,5)
