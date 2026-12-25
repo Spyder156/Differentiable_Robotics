@@ -63,7 +63,7 @@ def deploy(root,port,parallel,wrapper):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=('cohorts','freeze','run'));p.add_argument('--root',type=Path,default=Path('/workspace/aktok/multichunk'))
-    p.add_argument('--wrapper',default='analytic_rollout.py');p.add_argument('--port',type=int,default=17320);p.add_argument('--parallel',type=int,default=4)
+    p.add_argument('--wrapper',default='gripper_rollout.py');p.add_argument('--port',type=int,default=17320);p.add_argument('--parallel',type=int,default=4)
     a=p.parse_args()
     if a.stage=='cohorts':cohorts(a.root)
     elif a.stage=='freeze':freeze(a.root.absolute(),a.wrapper)
