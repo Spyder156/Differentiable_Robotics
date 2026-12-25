@@ -33,7 +33,7 @@ if [[ ! -e heads/lock.json ]]; then
 fi
 if [[ ! -e heads/test.json ]]; then
     with_motor test python -u code/teacher.py "$root" test
-    python -u code/fit.py "$root" evaluate
+    python -u code/prefix_audit.py "$root"
 fi
 with_motor native python -u code/native.py "$root" "$official"
 python -u code/score.py "$root"
