@@ -30,6 +30,11 @@ def create(archive,out):
                    f'{g["successes"]}/32 paired starts, fixed eight solved {a["fixed8"]["successes"]}/32, and the direct gate solved {a["free"]["successes"]}/32. '
                    f'Turns won {f["paired_wins"]} paired starts against the direct gate and lost {f["paired_losses"]} (exact paired $p={f["exact_mcnemar"]:.2f}$). '
                    'The four-query budget matched over every complete 32 controls. The learned clock also processes vision on every control.')
+    motor_study=study/'foundation_clock/outcomes.json'
+    if motor_study.is_file():
+        d=json.loads(motor_study.read_text());a=d.get('arms',{})
+        if len(d.get('complete_starts',[]))==2 and a:
+            pilot+=f' A separately trained motor-specific turn rule solved {a["geometry"]["success"]}/20 long-horizon starts, versus {a["free"]["success"]}/20 for the direct gate and {a["fixed8"]["success"]}/20 for fixed eight.'
     template=(Path(__file__).with_name('proposal.tex')).read_text()
     (out/'internal-proposal.tex').write_text(template.replace('[[PILOT]]',pilot).replace('[[TRANSFER]]',transfer).replace('[[DECISION]]',decision))
     p=subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','internal-proposal.tex'],cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
