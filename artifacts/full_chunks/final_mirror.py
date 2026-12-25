@@ -38,9 +38,10 @@ def stop_watches(root):
 
 def finish(root,node,key,deadline):
     while time.time()<deadline+2:time.sleep(max(0,min(5,deadline+2-time.time())))
-    stop_watches(root);base=root/'devices/b';area=root/'analysis';dst=root/'native/test'
+    base=root/'devices/b';area=root/'analysis';dst=root/'native/test'
     with (root/'.mirror.mutex').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
+        stop_watches(root)
         folders=['--include=geometry_s22_*/','--include=geometry_s33_*/','--include=*/rows/','--include=*/traces/',
                  '--include=*/rows/*.json','--include=*/traces/*.npz','--exclude=*']
         copy(f'{address(node)}:{REMOTE}/native/test/',str(base/'test')+'/',node,key,folders)
