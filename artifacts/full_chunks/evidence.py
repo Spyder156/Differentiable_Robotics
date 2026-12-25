@@ -41,6 +41,10 @@ def panel(ax,im,title):
 
 def label(name):
     cleaned=name.removeprefix('shadow_')
+    if cleaned.startswith('credit_'):
+        return {'credited':'Full boundary credit','suppressed':'Destination and action supervision only','fixed':'Trained fixed-ten clock','previous':'Previous-gripper-command clock'}[cleaned.split('_')[1]]
+    if cleaned.startswith('frame_'):
+        return ('Relation-trained encoder' if 'relation' in cleaned else 'PCA encoder')+(' · geometry' if 'geometry' in cleaned else ' · free gate')
     if cleaned.startswith('pixel_adapted'):return 'Action-tuned INERTIA, geometric quota'
     if cleaned.startswith('pixel_frozen'):return 'Frozen INERTIA, geometric quota'
     if cleaned.startswith('inertia_'):
