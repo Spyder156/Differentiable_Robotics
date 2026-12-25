@@ -79,7 +79,14 @@ def build(root):
     doc=Path(__file__).with_name('visual.html').read_text().replace('@@ARCH@@',arch).replace('@@LEAD@@',text).replace('@@DETAIL@@',detail).replace('@@TABLE@@',tbody)
     diag=report['gradient_audit_on_source_calibration']['geometry']
     diagline=f'The expected motor cost had a nonzero gradient with respect to actual pixels (norm {diag["pixel_gradient_norm"]:.5f}) and CNN parameters ({diag["trainable_image_gradient_norm"]:.5f}) on 12 source-calibration histories. The trained geometric CNN moved {diag["image_weight_shift_from_shared_initialization"]:.3f} in parameter L2; both frozen-image comparators moved exactly zero. Independent tickwise inference matched the singleton reference for every full-scale model on all 200 real and 200 donor histories.'
-    doc=doc.replace('@@DIAG@@',diagline).replace('@@DATA@@',json.dumps(entries,separators=(',',':')).replace('</','<\\/'))
+    post=json.loads((root/'results/placement_diagnostic.json').read_text())
+    random=post['levels']['8']['geometry']['actual_minus_permuted_same_task'];don=names['8']['arms']['direct']['real_minus_donor']
+    timing=(f"The best constant phase on the 54 source-calibration windows was +{post['source_best_constant_phase']}, with target cost {post['target_source_constant_cost']:.5f}. "
+            f"Keeping each held-out instruction’s exact geometric duration counts and permuting the assigned phase across its 20 windows gave a lower expected cost than the learned placement. "
+            f"The observed minus permuted difference was {random['mean']:+.5f}, task interval [{random['task_95'][0]:+.5f}, {random['task_95'][1]:+.5f}]. "
+            f"Joint direct showed a small real-camera benefit relative to the same-task donors, {don['mean']:+.5f} [{don['task_95'][0]:+.5f}, {don['task_95'][1]:+.5f}]. "
+            "The constant and permutation comparisons were added after the original outcome analysis.")
+    doc=doc.replace('@@DIAG@@',diagline).replace('@@TIMING@@',timing).replace('@@DATA@@',json.dumps(entries,separators=(',',':')).replace('</','<\\/'))
     (out/'index.html').write_text(doc)
     print('portable windows',len(entries),'bytes',(out/'index.html').stat().st_size)
 
