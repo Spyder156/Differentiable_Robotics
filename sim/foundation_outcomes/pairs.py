@@ -68,14 +68,21 @@ def run(root,official,stage,socket,port):
                 if len(set(sig))!=1:raise ValueError('Physical fingerprint differs at reset')
                 visual=assets.state(assets.task_id(obs[0]['task']))
                 history=[];before=[];end_images=[None,None];arm=[];fork=r['base']+6
+                unused_wrist_differences=[]
                 for _ in range(2):arm.append(dict(actions=[],cuts=[],plans=[],step=0,won=False,previous=np.zeros(7,np.float32),next=0))
                 active=[0,1];fork_digest='';horizon=obs[0]['max_steps']
                 for t in range(horizon):
                     if not active:break
                     common=t<=fork
                     if common:
-                        if len(active)!=2 or any(not np.array_equal(obs[0][k],obs[1][k]) for k in ('state','img','wrist')):
-                            raise ValueError(f'Observed histories differ before decision {r["key"]} {t}')
+                        if len(active)!=2 or any(not np.array_equal(obs[0][k],obs[1][k]) for k in ('state','img')):
+                            raise ValueError(f'Physical or external-camera histories differ before decision {r["key"]} {t}')
+                        if not np.array_equal(obs[0]['wrist'],obs[1]['wrist']):
+                            # The frozen motor sees the wrist at queries. The per-tick mixer sees the external image.
+                            if t==fork or any(t==arm[j]['next'] for j in active):
+                                raise ValueError(f'Wrist input differs at an observed query or fork {r["key"]} {t}')
+                            pixels=np.abs(obs[0]['wrist'].astype(np.int16)-obs[1]['wrist'].astype(np.int16))
+                            unused_wrist_differences.append((t,int(np.any(pixels,axis=-1).sum()),int(pixels.max())))
                         z=visual.observe(assets.vision_batch([obs[0]['img']])[0])
                         history.append(np.r_[z.cpu().numpy(),obs[0]['state'],arm[0]['previous']].astype(np.float32));history=history[-16:]
                         if t in (fork-8,fork-4,fork):before.append(obs[0]['img'][::2,::2].copy())
@@ -113,7 +120,8 @@ def run(root,official,stage,socket,port):
                 steps=np.array([a['step'] for a in arm]);won=np.array([a['won'] for a in arm])
                 if not fork_digest and (steps[0]!=steps[1] or won[0]!=won[1]):raise ValueError('Pre-fork outcomes disagree')
                 info=dict(**r,obs=np.stack(history),before=np.asarray(before),terminal=np.stack(end_images),success=won,steps=steps,horizon=horizon,
-                         digest=fork_digest,reset=sig[0],utility=won.astype(float)+.2*(1-steps/horizon))
+                         digest=fork_digest,reset=sig[0],utility=won.astype(float)+.2*(1-steps/horizon),
+                         unused_wrist_differences=np.asarray(unused_wrist_differences,dtype=np.int32).reshape(-1,3))
                 for j,a in enumerate(arm):
                     cuts=np.array(a['cuts'])
                     for k in range(a['step']//16):
