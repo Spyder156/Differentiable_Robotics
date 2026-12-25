@@ -23,15 +23,26 @@ def strip(frames):
 def build(root,original,out):
     protocol=json.loads((root/'protocol.json').read_text());modes=protocol['modes'];expected=protocol['native_panel']
     endpoint=json.loads((root/'outcomes.json').read_text())
-    if endpoint['n']!=len(expected) or not endpoint['all_original_fixed8_exact'] or not endpoint['all_predecision_exact']:
-        raise ValueError('Await a complete, audited physical cohort and exact reference reproduction')
+    pairs=endpoint['paired_starts'];canonical=endpoint['canonical_fixed8']
+    pair_count=len(expected)*len(modes)*(len(modes)-1)//2
+    if endpoint['n']!=len(expected) or len(pairs)!=pair_count or len(canonical)!=len(expected):
+        raise ValueError('Await the complete physical cohort and its repeatability audit')
+    exceptions=[r for r in pairs if not all(r['same'].values())]
+    exact_fixed=sum(all(r['same'].values()) for r in canonical)
+    audit=(f'{exact_fixed}/{len(canonical)} fixed-eight reruns reproduced the previous official rollouts exactly. '
+           f'{len(pairs)-len(exceptions)}/{len(pairs)} within-task controller pairs had identical motor plans, commands, '
+           'states and observed camera frames up to their first scheduling difference or terminal action. ')
+    if exceptions:
+        names=', '.join(f"{r['case']} ({MODE_NAMES[r['mode']]} versus {MODE_NAMES[r['other']]})" for r in exceptions)
+        audit+='The remaining comparisons showed motor or simulator repeatability differences before the two clocks diverged. '
+        audit+='Their durations and outcomes are preserved. A timing-only causal interpretation needs exact shared-prefix replay. Affected comparisons: '+names+'.'
     rows=[];summary={m:dict(successes=0,steps=0,calls=0) for m in modes}
     for case in expected:
         task=case['task'];init=case['init'];uid=f't{task:02d}_i{init:02d}'
         reference=next((original/'native/test/geometry_s11_native/rows').glob(f'10_t{task:02d}_i*.json'));lang=json.loads(reference.read_text())['instruction']
         values={};worlds=set();cameras=set()
         for mode in modes:
-            fn=uid+'_'+mode+'.npz';paths=list(root.rglob(fn))
+            fn=uid+'_'+mode+'.npz';paths=list((root/'native').glob(fn))
             if len(paths)!=1:raise ValueError((fn,len(paths)))
             with np.load(paths[0],allow_pickle=False) as d:
                 n=int(d['steps']);success=bool(d['success']);tt=d['frame_times'];cuts=d['cuts'];actions=d['action']
@@ -50,9 +61,9 @@ def build(root,original,out):
         win=sum(r['arms'][m]['success'] and not r['arms']['fixed8']['success'] for r in rows)
         loss=sum(not r['arms'][m]['success'] and r['arms']['fixed8']['success'] for r in rows)
         table+=f'<tr><td>{MODE_NAMES[m]}</td><td>{total["successes"]}/{len(rows)}</td><td>{win} / {loss}</td><td>{100*total["calls"]/total["steps"]:.2f}</td></tr>'
-    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
+    page=Path(__file__).with_name('native_visual.html').read_text().replace('@@TABLE@@',table).replace('@@LABELS@@',json.dumps(MODE_NAMES)).replace('@@AUDIT@@',audit).replace('@@DATA@@',json.dumps(rows,separators=(',',':')).replace('</','<\\/'))
     dest=out/'native-rollouts.html';dest.write_text(page);print('Verified',len(rows)*len(modes),'native trajectories',summary,flush=True)
-    (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected),indent=2)+'\n')
+    (out/'native-summary.json').write_text(json.dumps(dict(arms=summary,physical_starts=len(rows),targets=expected,repeatability=audit,predecision_exceptions=exceptions),indent=2)+'\n')
 
 
 if __name__=='__main__':
