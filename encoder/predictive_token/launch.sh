@@ -13,7 +13,7 @@ python -u code/fit.py "$root" "$donor" seal
 while [[ ! -s "$donor/heads/lock.json" ]]; do sleep 10; done
 if [[ ! -s heads/lock.json ]]; then python -u code/fit.py "$root" "$donor" fit; fi
 while [[ ! -s "$donor/heads/test.json" ]]; do sleep 10; done
-if [[ ! -s heads/test.json ]]; then python -u code/fit.py "$root" "$donor" evaluate; fi
+if [[ ! -s heads/test.json ]]; then python -u code/audit.py "$root" "$donor"; fi
 while [[ ! -f "$official/reference5/complete" ]]; do sleep 10; done
 export HF_HOME=/workspace/aktok/hf HF_HUB_OFFLINE=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg
 export OPENPI_DATA_HOME="$official/assets/openpi-cache" JAX_COMPILATION_CACHE_DIR=/tmp/aktok_jax_compiled XLA_PYTHON_CLIENT_PREALLOCATE=false
