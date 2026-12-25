@@ -11,7 +11,9 @@ def read(path):
 
 
 def write(path,obj):
-    temp=path.with_suffix('.part');temp.write_text(json.dumps(obj,indent=2));temp.replace(path)
+    encoded=json.dumps(obj,indent=2)
+    if path.is_file() and path.read_text()==encoded:return
+    temp=path.with_suffix('.part');temp.write_text(encoded);temp.replace(path)
 
 
 def aggregate(study):

@@ -13,6 +13,11 @@ STUDIES = {
     'unseen_instructions': 'Frozen clock on new LIBERO-90 instructions',
     'full_transfer': 'Frozen clock on the remaining 60 LIBERO-90 instructions',
     'predictive_token': 'Plan-conditioned predictive token',
+    'contact_forks': 'Outcome training near predicted grasps or releases',
+    'foundation_scale/small_long': '240 training windows · long-horizon',
+    'foundation_scale/large_long': '1,920 training windows · long-horizon',
+    'foundation_scale/small_new': '240 training windows · new instructions',
+    'foundation_scale/large_new': '1,920 training windows · new instructions',
 }
 
 
@@ -50,7 +55,7 @@ def build(archive,out):
         for case in proto['native_panel']:
             t,i=case['task'],case['init']
             if i not in outcomes['complete_starts']:continue
-            stem=f'{name}_t{t:02d}_i{i:02d}'
+            stem=name.replace('/', '_') + f'_t{t:02d}_i{i:02d}'
             paths=[dest/'native'/f't{t:02d}_i{i:02d}_{m}.npz' for m in proto['modes']]
             if not all(p.is_file() for p in paths):continue
             output=folder/(stem+'.js')

@@ -6,6 +6,8 @@ from pathlib import Path
 import shutil
 import zipfile
 
+from transfer_evidence import export as export_transfer
+from fork_viewer import build_foundation
 from foundation_studies import brief_rows
 from strong_replays import build as motor_replays
 
@@ -56,6 +58,8 @@ def create(archive,out):
     if encoder.is_file():shutil.copyfile(encoder,out/'encoder-replay.html')
     foundation=archive/'multichunk/foundation/analysis'
     replay_count=motor_replays(archive,out)
+    transfer_count=export_transfer(study,out)
+    fork_count=build_foundation(study,archive,out/'foundation-forks.html')
     ftext=''
     if (foundation/'metrics.json').is_file():
         metrics=json.loads((foundation/'metrics.json').read_text())
@@ -79,8 +83,12 @@ def create(archive,out):
                 shutil.copyfile(annotated,out/'grasp-decisions.pdf')
                 ftext+='<p><a href="grasp-decisions.pdf">Inspect each requested and compulsory query in the native grasp</a>. The learned score requested new plans at controls 38 and 44. The ten-action limit required the next query at 54.</p>'
             ftext+=brief_rows(study)
+            if transfer_count:
+                ftext+=f'<p><a href="transfer.html">Explore all 72 new instructions and replay any of the {transfer_count} paired starts →</a></p>'
             if replay_count:
                 ftext+=f'<p><a href="motor-studies/index.html">Scrub the three controllers on all {replay_count} completed paired starts →</a></p>'
+            if fork_count:
+                ftext+=f'<p><a href="foundation-forks.html">Inspect both outcomes of changing one π0.5 replan on all {fork_count} held-out starts →</a></p>'
             ftext+='</section>'
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
@@ -120,9 +128,12 @@ def bundle(archive,out):
                 'foundation_clock/outcomes.json','foundation_outcomes/protocol.json','foundation_outcomes/heads/paired.json',
                 'foundation_outcomes/heads/lock.json','foundation_outcomes/observation_audit_addendum.json','foundation_outcomes/outcomes.json','unseen_instructions/protocol.json','unseen_instructions/outcomes.json','unseen_instructions/language_parity.json','motor_transfer/goals/summary.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
+    for rel in ('contact_forks/protocol.json','contact_forks/sampling.json','contact_forks/heads/paired.json','contact_forks/heads/lock.json','contact_forks/outcomes.json',
+                'pixel_native/protocol.json','pixel_native/outcomes.json','pixel_clock/protocol.json','pixel_clock/results/summary.json'):
+        if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
-    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
+    for p in (source/'build_figures.py',source/'architecture.py',source/'fork_viewer.py',source/'fork_viewer.html',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html',source/'strong_replays.py',source/'strong_replays.html',source/'proposal.py',source/'proposal.tex'):
         members['source/'+p.name]=p
     for folder in ('motor-studies','paired-cameras','fast-camera'):
         for p in (out/folder).glob('*'):
@@ -137,6 +148,12 @@ def bundle(archive,out):
             grasp/'fresh-vision/evaluation/native_outcomes.jsonl',grasp/'fresh-vision/evaluation/analysis/paired_trials.jsonl',
             grasp/'fresh-vision/evaluation/analysis/outcomes.json',grasp/'fresh-vision/evaluation/provenance.json']:
         members['evidence/grasp/'+path.name]=path
+    if (out/'transfer-traces.jsonl').exists():
+        members['evidence/full_transfer/traces.jsonl']=out/'transfer-traces.jsonl'
+    for p in (source/'transfer_evidence.py',source/'transfer_evidence.html'):
+        members['source/'+p.name]=p
+    for name in ('freeze.json','decisions.jsonl'):
+        members['evidence/grasp/'+name]=grasp/'evaluation/lock'/name
     members['verify_evidence.py']=source/'verify_evidence.py'
     dest=out/'research-packet.zip';tmp=dest.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:

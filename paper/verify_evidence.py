@@ -8,6 +8,54 @@ def read_rows(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
+def verify_transfer(root):
+    folder=root/'evidence/full_transfer'
+    if not (folder/'combined.json').exists():
+        return
+    combined=json.loads((folder/'combined.json').read_text())
+    traces=read_rows(folder/'traces.jsonl')
+    modes=('geometry','free','fixed8')
+    pairs={}
+    for r in traces:
+        pair=pairs.setdefault((r['instruction'],r['init']),{})
+        if r['mode'] in pair:
+            raise ValueError('Duplicate motor trace')
+        cuts=r['cuts']
+        if not cuts or cuts[0]!=0 or cuts!=sorted(set(cuts)) or cuts[-1]>=r['steps']:
+            raise ValueError('Invalid timing trace')
+        for base in range(0,r['steps']-15,16):
+            chunk=[c-base for c in cuts if base<=c<base+16]
+            if len(chunk)!=2 or chunk[0]!=0 or chunk[1] not in range(6,11):
+                raise ValueError('Paired planning budget differs')
+        if r['mode']=='fixed8' and cuts!=list(range(0,r['steps'],8)):
+            raise ValueError('Fixed reference schedule differs')
+        pair[r['mode']]=r
+    if len(pairs)!=combined['paired_starts'] or len({t for t,_ in pairs})!=72:
+        raise ValueError('Transfer cohort incomplete')
+    totals={mode:{'steps':0,'calls':0,'success':0} for mode in modes}
+    wins={mode:[0,0] for mode in ('free','fixed8')}
+    for pair in pairs.values():
+        if set(pair)!=set(modes) or any(len({r[k] for r in pair.values()})!=1
+                                        for k in ('first_plan','reset','observation','worker','task','scene')):
+            raise ValueError('Common reset, motor plan or comparison arm differs')
+        for mode,r in pair.items():
+            totals[mode]['steps']+=r['steps']
+            totals[mode]['calls']+=len(r['cuts'])
+            totals[mode]['success']+=r['success']
+            if mode in wins:
+                d=pair['geometry']['success']-r['success']
+                wins[mode][0]+=int(d>0)
+                wins[mode][1]+=int(d<0)
+    if totals!=combined['arms']:
+        raise ValueError('Headline transfer totals differ from trace ledger')
+    for mode,pair in wins.items():
+        c=combined['contrasts'][mode]['success']
+        if pair!=[c['geometry_higher'],c['control_higher']]:
+            raise ValueError('Paired transfer win/loss result differs')
+    print('All 72 instructions, verified paired native trajectories:',len(traces),totals)
+    print('Learned turns, paired wins and losses:',wins)
+
+
 def check_packet(root):
     manifest=json.loads((root/'checksums.json').read_text())
     for name,expected in manifest.items():
@@ -36,17 +84,27 @@ def check_packet(root):
     print('96 matching native simulator starts. At 48 retries: learned turn 69, blocked credit 51, direct gate 71.')
     r=json.loads((root/'evidence/grasp/outcomes.json').read_text())
     calibrated={d['policy']:(d['successful'],d['calls']) for d in r['results'] if d['mode']=='calibrated' and d['budget']==.5}
-    print('Source-calibrated online thresholds (successes, retries):',
-          {k:calibrated['inertia_'+k+'_both'] for k in ('geometry','detached','value')})
+    frozen=json.loads((folder/'freeze.json').read_text())
+    ledger=folder/'decisions.jsonl'
+    if hashlib.sha256(ledger.read_bytes()).hexdigest()!=frozen['decisions_sha256']:
+        raise ValueError('Frozen online gate decisions changed')
+    online={}
+    decisions=read_rows(ledger)
+    for mode in ('geometry','detached','value'):
+        name='inertia_'+mode+'_both'
+        chosen={v['id']:v['replan'] for v in decisions if v['policy']==name and v['mode']=='calibrated' and v['budget']==.5}
+        if set(chosen)!=set(ids):
+            raise ValueError('Calibrated trial population differs')
+        online[mode]=(sum(branches[i,chosen[i]]['success'] for i in ids),sum(chosen.values()))
+        if online[mode]!=calibrated[name]:
+            raise ValueError('Native online threshold outcomes differ from report')
+    print('Source-calibrated online thresholds (successes, retries):',online)
     compare=root/'evidence/multichunk/foundation/analysis/metrics.json'
     if compare.exists():
         j=json.loads(compare.read_text())
         if j.get('completed')==32:
             print('Frozen π0.5 motor, 32 paired starts:',{k:r['successes'] for k,r in j['overall'].items()})
-    full=root/'evidence/full_transfer/combined.json'
-    if full.exists():
-        j=json.loads(full.read_text())
-        print('All 72 new instructions:',{k:(d['success'],j['paired_starts']) for k,d in j['arms'].items()})
+    verify_transfer(root)
 
 
 if __name__=='__main__':
