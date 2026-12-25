@@ -56,7 +56,10 @@ def create(archive,out):
         target=out/'fast-camera';target.mkdir(exist_ok=True)
         for n in ('index.html','evidence.js','fast_camera.pdf','summary.json','native_summary.json'):shutil.copyfile(fast/n,target/n)
     pixel=study/'pixel_clock/display'
-    if (pixel/'index.html').is_file():shutil.copyfile(pixel/'index.html',out/'pixel-credit.html')
+    for name in ('pixel-clock-with-shared-replay.html','index.html'):
+        if (pixel/name).is_file():
+            shutil.copyfile(pixel/name,out/'pixel-credit.html')
+            break
     if (study/'pixel_native/viewer.html').is_file():
         shutil.copyfile(study/'pixel_native/viewer.html',out/'pixel-rollouts.html')
     if (study/'pixel_prefix/viewer.html').is_file():
