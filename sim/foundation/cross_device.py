@@ -21,7 +21,7 @@ def main():
     prior=root/'expected_C/10_t00_i45'
     expected=json.loads(prior.with_suffix('.json').read_text())
     tag=(out/'node.txt').read_text().strip()
-    if tag not in ('B','D'):raise ValueError('Expected a named candidate 5090')
+    if tag not in ('B','D','E'):raise ValueError('Expected a named candidate 5090')
     plan=dict(reference_node='C',candidate_node=tag,C_trace=sha256(prior.with_suffix('.npz').read_bytes()).hexdigest(),
               candidate_runner=sha256(Path(__file__).read_bytes()).hexdigest(),
               upstream=(root/'runtime.complete').read_text().strip(),
