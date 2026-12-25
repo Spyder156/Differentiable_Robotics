@@ -87,7 +87,9 @@ def load(root,manifest,arms,images):
                 r=json.loads(p.read_text());key=unit(r)
                 if key not in keys:continue
                 if key in table or int(r['seed'])!=seed or r['model']!=name:raise ValueError('Duplicate/mismatched physical row')
-                audit(r,registr,base,images)
+                if r.get('weights_sha256')!=registr['weights_sha256'] or r.get('schedule')!=registr['schedule'] or r.get('token')!=registr['token']:
+                    raise ValueError('Outcome differs from sealed controller')
+                audit(r,registr,root,images)
                 if digest_by_key.setdefault(key,r['start_digest'])!=r['start_digest']:raise ValueError('Point-matched start differs')
                 table[key]=r
             if set(table)!=set(keys):raise ValueError(f'{name}: {len(table)}/{len(keys)} requested test initials present')

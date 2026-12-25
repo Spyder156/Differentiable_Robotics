@@ -20,13 +20,13 @@ def seal(a):
     if not re.fullmatch('[a-zA-Z0-9_-]+',a.model):raise ValueError('Invalid native condition name')
     anchor=base/'tokenizer5/tok7_lang_fixed10'
     code=root/'code'
-    files=[*(anchor/n for n in ('model.pt','policy.pt','norm.npz')),base/'text_clip.npz',base/'tasks.json',
-           *(code/n for n in ('anchor.py','rollout.py','sim_client.py','sim_server.py')),protocol/'PROTOCOL.md',*a.source]
-    if a.kind=='learned':files.append(code/'multichunk.py')
+    files=[*(anchor/n for n in ('model.pt','policy.pt','norm.npz','log.json')),base/'text_clip.npz',base/'tasks.json',
+           *(code/n for n in ('native_anchor.py','native_lock.py','rollout.py','sim_client.py','sim_server.py')),protocol/'PROTOCOL.md',Path('/workspace/encoder/tokenizer_train5.py'),*a.source]
+    if a.kind=='learned':files.extend([code/'multichunk.py',code/'anchor.py'])
     dirs=protocol/'locks';dirs.mkdir(exist_ok=True,parents=True)
     target=dirs/(a.model+'.json');weights=a.weights.absolute()
     record=dict(model=a.model,seed=a.seed,kind=a.kind,schedule=a.schedule,token=a.token,
-               weights=str(weights),weights_sha256=sha(weights),
+               weights=str(weights),weights_sha256=sha(weights),inference_vision_batch=False,frame_stride=8,
                source_sha256={str(p.absolute()):sha(p) for p in sorted(set(files))},
                manifest_sha256s=[sha(protocol/(name+'.jsonl')) for name in ('wave1','wave2','wave3','pilot','test')],
                registration_sha256=sha(protocol/'cohorts.json'))
@@ -46,5 +46,5 @@ if __name__=='__main__':
     p.add_argument('--root',type=Path,default=Path('/workspace/aktok/multichunk'))
     p.add_argument('--model',required=True);p.add_argument('--seed',type=int,required=True)
     p.add_argument('--weights',type=Path,required=True);p.add_argument('--kind',choices=('anchor','learned'),required=True)
-    p.add_argument('--schedule',required=True);p.add_argument('--token',default='native');p.add_argument('--source',type=Path,action='append',default=[])
+    p.add_argument('--schedule',required=True);p.add_argument('--token',choices=('normal','zero','previous'),default='normal');p.add_argument('--source',type=Path,action='append',default=[])
     print(seal(p.parse_args()))
