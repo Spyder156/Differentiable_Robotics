@@ -29,7 +29,7 @@ def episodes(index,rows,phase):
             action=f['a'] if 'a' in f else f['actions']
             a=torch.as_tensor(action,device='cuda',dtype=torch.float32)
         if len(y)!=len(a):raise ValueError(row['id'])
-        out.append(dict(**row,raw=y,inertia=None,a=a,**extra))
+        out.append(dict(**row,raw=y,inertia=y,a=a,**extra))
     return out
 
 
