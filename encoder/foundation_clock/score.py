@@ -41,6 +41,17 @@ def score(root):
             boot=np.random.default_rng(251225).choice(d.mean(1),(6000,len(tasks))).mean(1)
             differences['geometry_minus_'+m]=dict(task_mean=float(d.mean()),wins=int((d>0).sum()),losses=int((d<0).sum()),
                 task_95=np.quantile(boot,[.025,.975]).tolist())
+            contrast=differences['geometry_minus_'+m]
+            for field in ('n','starts'):
+                delta=np.array([bank[k]['geometry'][field]-bank[k][m][field] for k in keys],dtype=float)
+                per_task=delta.reshape(len(tasks),len(starts)).mean(1)
+                samples=np.random.default_rng(251225).choice(per_task,(6000,len(tasks))).mean(1)
+                unit='controls' if field=='n' else 'calls'
+                contrast[unit+'_per_start']=dict(mean=float(per_task.mean()),task_95=np.quantile(samples,[.025,.975]).tolist())
+            both=[k for k in keys if bank[k]['geometry']['won'] and bank[k][m]['won']]
+            contrast['both_solved']=dict(n=len(both),controls_difference=(
+                float(np.mean([bank[k]['geometry']['n']-bank[k][m]['n'] for k in both])) if both else None))
+
     result=dict(complete_starts=starts,traces=sum(len(v) for v in bank.values()),arms=out,paired=differences)
     p=root/'outcomes.json';tmp=p.with_suffix('.part');tmp.write_text(json.dumps(result,indent=2));tmp.replace(p)
     print(result,flush=True)

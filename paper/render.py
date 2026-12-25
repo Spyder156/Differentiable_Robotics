@@ -9,6 +9,7 @@ import subprocess
 
 from build_figures import build
 from research_brief import create, bundle
+from foundation_studies import paper_section
 
 
 def load(p):
@@ -225,6 +226,13 @@ def conclusion(archive):
     elif best.parent.name=='primary_three_seeds' and diff['task_and_seed_95'] is not None:
         low,high=diff['task_and_seed_95']
         if low<=0<=high:sentences.append("The paired task-and-seed interval for the geometric versus direct held-out comparison includes zero.")
+    released=archive/'multichunk/foundation/analysis/metrics.json'
+    if released.is_file():
+        data=load(released)
+        if data.get('completed')==32:
+            a=data['overall']
+            scores=', '.join(str(a[k]['successes']) for k in ('geometry','free','fixed8'))
+            sentences.append(f"With a frozen released motor that could execute the tasks, geometric, direct and fixed-eight clocks completed {scores} of 32 paired starts spanning 16 instructions, at four motor queries per complete 32 controls.")
     return ' '.join(sentences)
 
 def main(archive):
@@ -245,7 +253,7 @@ def main(archive):
 def compile_paper(archive,scripts,study,out):
     build(archive,out)
     shutil.copyfile(scripts/'manuscript.tex',out/'manuscript.tex')
-    for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)+foundation(archive)),('conclusion',conclusion(archive))]:
+    for name,body in [('native',primary(archive)+representations(archive)),('forecast',anticipation(study)),('fork',forks(study)+target_motor(study)+foundation(archive)+"\n"+paper_section(study,table)),('conclusion',conclusion(archive))]:
         (out/f'{name}_results.tex').write_text(body+'\n')
     for _ in range(2):
         p=subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','manuscript.tex'],cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

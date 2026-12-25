@@ -1,0 +1,64 @@
+"""Summarize prospective geometry studies on the released motor from complete paired waves."""
+import json
+
+
+def read(path):
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def native_studies(study):
+    experiments = [
+        ('foundation_clock', 'Motor imitation cost', 'Long-horizon'),
+        ('foundation_outcomes', 'Terminal return', 'Long-horizon'),
+        ('unseen_instructions', 'Motor imitation cost', 'New LIBERO-90'),
+    ]
+    for folder, target, cohort in experiments:
+        result = read(study/folder/'outcomes.json')
+        if result.get('complete_starts') and result.get('arms'):
+            yield target, cohort, result
+
+
+def paper_section(study, table):
+    pieces = []
+    cost = read(study/'foundation_clock/heads/test.json')
+    if cost:
+        g, f = cost['geometry'], cost['free']
+        pieces.append(r'\paragraph{Learning when to query the released motor.} '
+            f'We compared five interior boundaries in 16-control windows. In each demonstration window the same released motor supplied the first plan and a fresh second plan at every candidate boundary. The mixer learned from the resulting expert-action errors on 240 source windows and used 54 separate windows for calibration. On {g["n"]} windows covering {g["tasks"]} withheld instructions, the errors of geometric, direct, fixed-eight and hindsight choices were {g["selected"]:.4f}, {f["selected"]:.4f}, {g["fixed8"]:.4f} and {g["oracle"]:.4f}, respectively. In deployment both rules must decide using the observed prefix.')
+    outcomes = read(study/'foundation_outcomes/heads/paired.json')
+    if outcomes:
+        pieces.append(r'\paragraph{Learning from native terminal returns.} '
+            'We changed an interior block between six then ten and ten then six real motor commands. Each branch made two calls. The rest of the episode used a fixed-eight clock. Training and calibration used source physical outcomes. The utility objective added a completion-speed bonus to terminal success. We froze both outcome-trained ensembles before testing.')
+        for key,name in [('gate_heldout','source-motor instructions withheld from gate fitting'),('motor_known_long','the long-horizon instructions')]:
+            r=outcomes[key]
+            arms=r['arms']
+            pieces.append(f'On {r["n"]} paired starts from {name}, {r["early_only"]} succeeded only under the early cut and {r["late_only"]} only under the late cut. The geometric and direct utility-trained selectors chose successful futures on {arms["geometry_utility"]["success"]} and {arms["free_utility"]["success"]} starts. The best of the two observed futures succeeded on {arms["oracle"]["success"]}.')
+    studies=list(native_studies(study))
+    if studies:
+        pieces.append(r'\paragraph{Prospective deployment of the newly trained clocks.} '
+            'Every complete 16-control block uses two actual motor queries. Within each cohort the policies share starting state, camera observations at reset, and noise by planner-call ordinal. New LIBERO-90 instructions were selected across 12 distinct scenes before observing outcomes. Novelty here refers to the project-trained clock. We cannot establish which scenes the public base motor encountered during its full pretraining.')
+        rows=[]
+        for target,cohort,r in studies:
+            a=r['arms']
+            entries=[f'{a[m]["success"]}/{a[m]["n"]}' for m in ('geometry','free','fixed8')]
+            delta=r['paired']['geometry_minus_free']
+            lo,hi=delta['task_95']
+            rows.append([target,cohort,*entries,f'{100*lo:+.0f} to {100*hi:+.0f}'])
+        pieces.append(table(['Credit','Test set','Turn','Direct','Fixed 8','Turn $-$ direct (pp), 95\\%'],rows))
+        for target,cohort,r in studies:
+            d=r['paired']['geometry_minus_free']
+            time=d.get('controls_per_start')
+            if time:
+                lo,hi=time['task_95']
+                pieces.append(f'{target} on {cohort} changed the mean controls to termination by {time["mean"]:+.1f} per start for geometry versus the direct gate (task-bootstrap interval {lo:+.1f} to {hi:+.1f}). This endpoint includes timeouts.')
+    return '\n\n'.join(pieces)
+
+
+def brief_rows(study):
+    rows=[]
+    for target, cohort, r in native_studies(study):
+        arms=r['arms']
+        scores=[f'{arms[k]["success"]}/{arms[k]["n"]}' for k in ('geometry','free','fixed8')]
+        rows.append('<tr><th>'+target+'</th><td>'+cohort+'</td>'+''.join(f'<td>{v}</td>' for v in scores)+'</tr>')
+    if not rows:return ''
+    return ('<h3>What happens after training the clock for this motor?</h3><p>The robot receives two fresh π0.5 plans per complete 16 steps. The first study trains on which cut best reproduces expert controls. The second trains on which cut leads to a completed task. The fresh instruction test reuses the first study’s weights unchanged.</p><div class="rows"><table><thead><tr><th>Training signal</th><th>Test set</th><th>Learned turns</th><th>Direct gate</th><th>Fixed eight</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>')

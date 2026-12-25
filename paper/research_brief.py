@@ -5,6 +5,8 @@ from pathlib import Path
 import shutil
 import zipfile
 
+from foundation_studies import brief_rows
+
 
 def native(archive):
     root=archive/'multichunk/analysis'
@@ -49,10 +51,15 @@ def create(archive,out):
         if len(metrics['validation']['success'])==10:
             n=sum(metrics['validation']['success'])
             ftext=f'<section><h2>A motor that can solve the new tasks</h2><p>The public π0.5 motor completed <strong>{n}/10</strong> of the long-horizon validation tasks at one prescribed start each, executing all ten real commands of each prediction. The matched comparison then holds the motor fixed and gives each timing rule four calls per 32 controls. Each rule sees the same candidate physical start. Both camera views and the final success are recorded.</p>'
-            if (foundation/'viewer.html').is_file() and metrics.get('completed') in (16,32):
+            if (foundation/'viewer.html').is_file() and metrics.get('completed',0)>=16:
                 shutil.copyfile(foundation/'viewer.html',out/'foundation-rollouts.html')
             if (out/'foundation-rollouts.html').is_file():ftext+='<p><a href="foundation-rollouts.html">Replay the released motor under the five clocks →</a></p>'
-            ftext+='</section>'
+            groups=metrics.get('subgroups',{})
+            wave=metrics.get('overall') if metrics.get('completed')==32 else groups.get('init13',{}).get('arms') if groups.get('init13',{}).get('n')==16 else None
+            if wave:
+                n=32 if metrics.get('completed')==32 else 16
+                ftext+=f'<p>Across {n} paired starts, learned turns solved <strong>{wave["geometry"]["successes"]}/{n}</strong>, the direct gate solved <strong>{wave["free"]["successes"]}/{n}</strong>, and fixed eight solved <strong>{wave["fixed8"]["successes"]}/{n}</strong>. The previous-gripper clock solved {wave["gripper"]["successes"]}/{n}. The full ten-command plan used a different call budget and solved {wave["fixed10"]["successes"]}/{n}.</p>'
+            ftext+=brief_rows(study)+'</section>'
     data=json.loads((study/'token_forks_singleton/comparison.json').read_text())
     t=data['test'];unseen=data['novel_suite']
     timing=f"""Moving one boundary changed final success on <strong>{t['early_only']+t['late_only']} of {t['n']} starts</strong> across twelve tasks omitted from gate fitting. The early schedule alone worked in {t['early_only']} cases, and the late schedule alone worked in {t['late_only']}. Always going early solved {t['early']}, always going late solved {t['late']}, and both learned routers solved {t['success']['geometry']}. Choosing after seeing both futures could solve {t['oracle']}. Neither timing solved any of {unseen['n']} starts on instructions also omitted from the base motor policy."""
@@ -80,7 +87,7 @@ def bundle(archive,out):
     temporal=archive/'inertia_state'
     for rel in ('results/summary.json','freeze.json','physical/plan.json','physical/analysis/summary.json','physical/analysis/test.json'):
         if (temporal/rel).is_file():members['evidence/inertia_state/'+rel]=temporal/rel
-    for rel in ('dense_cut/results/summary.json','dense_cut/parity.json','inertia_metric/results/summary.json','inertia_metric/native_example.pdf'):
+    for rel in ('dense_cut/results/summary.json','dense_cut/parity.json','inertia_metric/results/summary.json','inertia_metric/native_example.pdf','metric_router/jitter/summary.json','metric_router/results/summary.json'):
         if (archive/rel).is_file():members['evidence/'+rel]=archive/rel
     relational=archive/'inertia_relations'
     for rel in ('results/summary.json','protocol.json','probe_freeze.json','freeze.json'):
@@ -89,11 +96,11 @@ def bundle(archive,out):
         if (base/rel).is_file():members['evidence/multichunk/'+rel]=base/rel
     for rel in ('foundation_clock/protocol.json','foundation_clock/heads/lock.json','foundation_clock/heads/test.json',
                 'foundation_clock/outcomes.json','foundation_outcomes/protocol.json','foundation_outcomes/heads/paired.json',
-                'foundation_outcomes/heads/lock.json','foundation_outcomes/outcomes.json','motor_transfer/goals/summary.json'):
+                'foundation_outcomes/heads/lock.json','foundation_outcomes/outcomes.json','unseen_instructions/protocol.json','unseen_instructions/outcomes.json','unseen_instructions/language_parity.json','motor_transfer/goals/summary.json'):
         if (study/rel).is_file():members['evidence/'+rel]=study/rel
     for p in (base/'analysis').rglob('outcomes.json'):
         members['evidence/multichunk/'+str(p.relative_to(base))]=p
-    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py'):
+    for p in (source/'build_figures.py',source/'architecture.py',source/'render.py',source/'foundation_studies.py',source/'research_brief.py',source/'research_brief.html'):
         members['source/'+p.name]=p
     dest=out/'research-packet.zip';tmp=dest.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
