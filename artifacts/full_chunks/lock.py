@@ -1,0 +1,50 @@
+"""Seal native controller weights, deployment code and allowed test cohorts."""
+import argparse
+from datetime import datetime,timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+
+
+def sha(path):
+    h=hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for chunk in iter(lambda:stream.read(1<<20),b''):h.update(chunk)
+    return h.hexdigest()
+
+
+def seal(a):
+    root=a.root.absolute();base=root.parent
+    protocol=root/'protocol'
+    if not re.fullmatch('[a-zA-Z0-9_-]+',a.model):raise ValueError('Invalid native condition name')
+    anchor=base/'tokenizer5/tok7_lang_fixed10'
+    code=root/'code'
+    files=[*(anchor/n for n in ('model.pt','policy.pt','norm.npz')),base/'text_clip.npz',base/'tasks.json',
+           *(code/n for n in ('anchor.py','rollout.py','sim_client.py','sim_server.py')),protocol/'PROTOCOL.md',*a.source]
+    if a.kind=='learned':files.append(code/'multichunk.py')
+    dirs=protocol/'locks';dirs.mkdir(exist_ok=True,parents=True)
+    target=dirs/(a.model+'.json');weights=a.weights.absolute()
+    record=dict(model=a.model,seed=a.seed,kind=a.kind,schedule=a.schedule,token=a.token,
+               weights=str(weights),weights_sha256=sha(weights),
+               source_sha256={str(p.absolute()):sha(p) for p in sorted(set(files))},
+               manifest_sha256s=[sha(protocol/(name+'.jsonl')) for name in ('wave1','wave2','wave3','pilot','test')],
+               registration_sha256=sha(protocol/'cohorts.json'))
+    if target.exists():
+        old=json.loads(target.read_text());old.pop('sealed_utc',None)
+        if old!=record:raise ValueError('Condition is already sealed with different artifacts: '+a.model)
+        return target
+    record['sealed_utc']=datetime.now(timezone.utc).isoformat()
+    payload=(json.dumps(record,sort_keys=True,indent=2)+'\n').encode()
+    # Exclusive creation prevents independently launched jobs from replacing a lock.
+    with target.open('xb') as f:f.write(payload)
+    return target
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--root',type=Path,default=Path('/workspace/aktok/multichunk'))
+    p.add_argument('--model',required=True);p.add_argument('--seed',type=int,required=True)
+    p.add_argument('--weights',type=Path,required=True);p.add_argument('--kind',choices=('anchor','learned'),required=True)
+    p.add_argument('--schedule',required=True);p.add_argument('--token',default='native');p.add_argument('--source',type=Path,action='append',default=[])
+    print(seal(p.parse_args()))
