@@ -26,8 +26,10 @@ def score(root):
                     if len(b)!=2 or b[0]!=16*i or b[1]-b[0] not in range(6,11):raise ValueError('Different planner budget')
                 if m=='fixed8' and not np.array_equal(cuts,np.arange(0,n,8)):raise ValueError('Wrong fixed control')
                 bank.setdefault(key,{})[m]=dict(won=int(z['success']),n=n,starts=len(cuts),world=str(z['sim_digest']),image=str(z['camera_digest']))
-    starts=[start for start in sorted({c['init'] for c in proto['native_panel']}) if all(set(bank.get((t,start),{}))==set(modes) for t in range(10))]
-    keys=[(t,i) for t in range(10) for i in starts]
+    if len({c['suite'] for c in proto['native_panel']})!=1:raise ValueError('Expected one registered suite')
+    tasks=sorted({c['task'] for c in proto['native_panel']})
+    starts=[start for start in sorted({c['init'] for c in proto['native_panel']}) if all(set(bank.get((t,start),{}))==set(modes) for t in tasks)]
+    keys=[(t,i) for t in tasks for i in starts]
     for k in keys:
         if len({(v['world'],v['image']) for v in bank[k].values()})!=1:raise ValueError('Paired worlds differ')
     if keys:
@@ -35,8 +37,8 @@ def score(root):
             r=[bank[k][m] for k in keys]
             out[m]=dict(success=sum(v['won'] for v in r),n=len(r),calls=sum(v['starts'] for v in r),steps=sum(v['n'] for v in r))
         for m in ('free','fixed8'):
-            d=np.array([bank[k]['geometry']['won']-bank[k][m]['won'] for k in keys]).reshape(10,len(starts))
-            boot=np.random.default_rng(251225).choice(d.mean(1),(6000,10)).mean(1)
+            d=np.array([bank[k]['geometry']['won']-bank[k][m]['won'] for k in keys]).reshape(len(tasks),len(starts))
+            boot=np.random.default_rng(251225).choice(d.mean(1),(6000,len(tasks))).mean(1)
             differences['geometry_minus_'+m]=dict(task_mean=float(d.mean()),wins=int((d>0).sum()),losses=int((d<0).sum()),
                 task_95=np.quantile(boot,[.025,.975]).tolist())
     result=dict(complete_starts=starts,traces=sum(len(v) for v in bank.values()),arms=out,paired=differences)

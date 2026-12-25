@@ -51,11 +51,25 @@ class Scheduler:
 @torch.inference_mode()
 def evaluate(root,official,sock,port,loader=load_heads,scheduler=Scheduler,head_source='fit.py'):
     proto=json.loads((root/'protocol.json').read_text());bank=loader(root)
-    assets=AnchorAssets();out=root/'native';out.mkdir(exist_ok=True)
+    assets=AnchorAssets()
+    language=root/'new_language.npz'
+    if language.is_file():
+        parity=json.loads((root/'language_parity.json').read_text())
+        if hashlib.sha256(language.read_bytes()).hexdigest()!=parity['file_sha256']:raise ValueError('New text feature checksum changed')
+        with np.load(language) as x:
+            first=len(assets.words)
+            for index,text in enumerate(x['sentences']):
+                name=assets._clean(str(text))
+                if name in assets.task_ids:raise ValueError('Novel task instruction already registered')
+                assets.task_ids[name]=first+index
+            assets.words=torch.cat([assets.words,torch.as_tensor(x['tokens'],device=assets.device,dtype=assets.words.dtype)])
+            assets.wordmask=torch.cat([assets.wordmask,torch.as_tensor(x['mask'],device=assets.device,dtype=assets.wordmask.dtype)])
+    out=root/'native';out.mkdir(exist_ok=True)
     modes=proto['modes']
     contract={name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in
         [('heads',root/'heads/lock.json'),('windows',root/'protocol.json'),('design',root/'code/README.md'),
          ('official',official/'protocol.json'),('inference',Path(__file__)),('heads_source',root/'code'/head_source)]}
+    if language.is_file():contract['new_language']=parity['file_sha256']
     lock=out/'lock.json';encoded=json.dumps(contract,sort_keys=True)
     if lock.exists() and lock.read_text()!=encoded:raise ValueError('Foundation timing deployment changed')
     lock.write_text(encoded)
@@ -67,7 +81,7 @@ def evaluate(root,official,sock,port,loader=load_heads,scheduler=Scheduler,head_
             for case in proto['native_panel']:
                 tid=case['task'];start=case['init'];key=f't{tid:02d}_i{start:02d}'
                 if all((out/(key+'_'+m+'.npz')).exists() for m in modes):continue
-                observations=list(pool.map(lambda s:s.fresh_reset('10',tid,start),sims))
+                observations=list(pool.map(lambda s:s.fresh_reset(case['suite'],tid,start),sims))
                 sig=list(pool.map(lambda s:s.fingerprint(),sims))
                 camera=[hashlib.sha256(r['img'].tobytes()+r['wrist'].tobytes()+r['state'].tobytes()).hexdigest() for r in observations]
                 if len(set(sig))!=1 or len(set(camera))!=1:raise ValueError('Unequal native worlds or cameras')

@@ -1,0 +1,7 @@
+# Portable timing on twelve new LIBERO-90 instructions
+
+Neither the original project’s 40 registered instructions nor the LIBERO-10 native tests establish how a model behaves on a previously unexamined new suite. This evaluation uses only the already frozen, foundation-action-cost trained clocks. It holds out twelve distinct instructions across twelve distinct physical scene names. The deterministic selection uses four unique kitchen, four living-room, and four study scenes, excludes all normalized instruction strings present in the original project's forty-task table, and uses no policy outcomes. All three arms run at native starts 17 and 36. The public foundation motor's broader pretraining history is unknown.
+
+The original frozen CLIP ViT-B/32 text model and max-length-77 tokenization embed the actual novel instructions. Retain all forty original feature arrays unchanged. Before extending the text registry, check exact known token masks and minimum token cosine above 0.999 against the cached forty original instructions. Each novel policy receives the true instruction. The geometric and scalar heads receive no trainable target-specific parameter.
+
+Both learned ensembles and fixed eight drive the genuine released pi05_libero motor with two new plans per complete sixteen controls. Each policy runs from a fresh simulator state. Require identical state and camera evidence, couple plan noise across arms, and report native success on every fully paired start.
