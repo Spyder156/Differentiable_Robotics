@@ -40,6 +40,8 @@ In a native counterfactual with the small motor, moving one boundary changed fin
 
 [[RGB]]
 
+[[NOISE]]
+
 \textbf{Interpretation.} A forearm motion or gripper transition can be visible without changing which plan will finish the task. Conversely, negligible physical motion can precede a decision with a large consequence. The grasp result establishes a trainable path from task return to geometry. The matched motor comparisons test the stronger claim about the relative value of using geometric turns to replan. Their interpretation is limited to the particular motors, clock objectives, two initialization indices per new instruction and simulated scenes tested here. Independent robot hardware and deployment-time compute measurements remain important for a claim about broader manipulation.
 \textbf{Decisive next experiment.} Pair a normal grasp with a reproducible object displacement at the same stage of the reach. In simulation, execute both continuing the current plan and requesting a new one, and measure when the choice changes final placement in each direction. Train the same-size geometric and scalar controllers on the same source histories. Freeze both, then randomize deployment order on a robot with new objects, instructions and camera poses. Register placement success at equal planner budgets as the primary endpoint and measure total control latency separately.
 \section*{Reproducibility}

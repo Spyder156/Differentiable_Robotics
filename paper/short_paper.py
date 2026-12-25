@@ -113,8 +113,20 @@ def create(archive,out):
         targeted=(f'An exploratory paired collection concentrated on the first block where the current motor plan predicted a gripper sign change. '
                   f'On the same {v["n"]} source starts, the number of terminal-outcome disagreements changed from '
                   f'{u["early_only"]+u["late_only"]} to {v["early_only"]+v["late_only"]}. Its source split, fallback deadline and held-out panel were registered before collection.')
+    noise=read(archive/'foundation_redraw/results.json')
+    stochastic=''
+    if noise:
+        v=noise['oracle']['fraction_original_gain_survives'];lo,hi=v['task95']
+        stochastic=(f'We ran the same six motor queries on each of {noise["windows"]} untouched histories with two independent new noise draws. '
+                    f'The cut with the lowest expert-action error on the first draw retained {100*v["estimate"]:.1f}\\% of its original gain over fixed eight '
+                    f'on the new draws (95\\% task interval {100*lo:.1f} to {100*hi:.1f}\\%). ')
+        crossed=read(archive/'foundation_redraw/crossed_results.json')
+        if crossed:
+            component=crossed['initial_share_of_preference_noise']['estimate']
+            stochastic+=(f'Crossing the first and replacement plans attributed {100*(1-component):.1f}\\% of the variance in relative cut preferences to the replacement draw. '
+                         'At deployment that plan has yet to be sampled when the robot decides to replan. Averaging over replacement draws during training is a concrete way to target its expected value.')
     text=Path(__file__).with_name('short_paper.tex').read_text()
-    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted,BORROWED=borrowed,CONTENT=content_control(archive)).items():
+    for key,value in dict(RESULT=result,CLAIM=claim,DETAIL=detailed,CASES=cases,TERMINAL=terminal,RGB=rgb,CONTACT=targeted,BORROWED=borrowed,CONTENT=content_control(archive),NOISE=stochastic).items():
         text=text.replace('[['+key+']]',value)
     (out/'short-paper.tex').write_text(text)
     for _ in range(2):
