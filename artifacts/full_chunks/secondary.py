@@ -37,6 +37,30 @@ def fusion(root):
                    weights=ck,source=sources,inertia=True,mask_inertia=mask,manifests=files)),flush=True)
 
 
+def pixel(root):
+    root=root.absolute();proto=root/'protocol/secondary';code=root/'code'
+    base=root/'inertia_models/geometry_s11.pt';m=root/'cache/manifest.json'
+    manifest=json.loads(m.read_text())['splits']
+    train={r['id'] for r in manifest['train']};validation={r['id'] for r in manifest['validation']}
+    options=[];common=None
+    for kind in ('frozen','adapted'):
+        ck=root/'pixel_models'/f'geometry_{kind}_s11.pt';rec=ck.with_suffix('.json');d=json.loads(rec.read_text())
+        if d['sha256']!=sha(ck) or d['warm_start_sha256']!=sha(base):
+            raise ValueError('Pixel continuation integrity mismatch')
+        if not set(d['train_ids'])<=train or not set(d['validation_ids'])<=validation or train&validation:
+            raise ValueError('Pixel training or calibration scene leakage')
+        spec=(d['train_ids'],d['validation_ids'],d['steps'],d['batch'],d['copies'],d['window'])
+        if common is not None and common!=spec:raise ValueError('Pixel arms did not receive matched training inputs')
+        common=spec
+        sources=[m,rec,base,proto/'SECONDARY.md',code/'native_inertia.py',code/'grasp_state.py',
+                 root.parent/'encoder_v1c/encoder_v1c_step6000.pt']
+        if kind=='adapted':sources.extend([code/'pixel_rollout.py',ck])
+        files=[proto/('pixel_'+s+'.jsonl') for s in ('test','validation','test_a','test_b','validation_a','validation_b')]
+        options.append(SimpleNamespace(root=root,model='pixel_'+kind+'_s11_quota40',seed=11,kind='learned',schedule='quota40',token='normal',
+                                    weights=ck,source=sources,inertia=True,mask_inertia=False,manifests=files))
+    for a in options:print(seal(a),flush=True)
+
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=('cohorts','fusion'));p.add_argument('root',type=Path)
-    a=p.parse_args();(cohorts if a.stage=='cohorts' else fusion)(a.root)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=('cohorts','fusion','pixel'));p.add_argument('root',type=Path)
+    a=p.parse_args();{'cohorts':cohorts,'fusion':fusion,'pixel':pixel}[a.stage](a.root)
