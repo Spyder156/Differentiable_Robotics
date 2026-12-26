@@ -11,7 +11,7 @@ if [[ "$1" == clocks ]]; then
   done_models=0
   for s in 11 22 33; do for v in dino predictive straight; do
    if [[ -s routers/${v}_${s}_direct.json ]]; then done_models=$((done_models+1)); continue; fi
-   if [[ -s models/${v}_${s}.json ]]; then python -u code/train_clock.py "$v" "$s"; fi
+   if [[ -s models/${v}_${s}.json && -s models/${v}_${s}.pt ]]; then python -u code/train_clock.py "$v" "$s"; fi
   done; done
   if [[ "$done_models" == 9 ]]; then break; fi
   sleep 8

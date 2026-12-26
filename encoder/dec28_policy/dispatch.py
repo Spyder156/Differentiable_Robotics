@@ -20,7 +20,7 @@ def main(root,port,lane):
             for seed in SEEDS:
                 for rep in REPRS:
                     tag=f'{rep}_{seed}';guard=root/'logs'/(tag+'.mutex');done=root/'native'/(tag+'.complete')
-                    if done.exists() or not (root/'models'/(tag+'.json')).is_file():continue
+                    if done.exists() or not all((root/'models'/(tag+suffix)).is_file() for suffix in ('.pt','.json')):continue
                     with guard.open('a') as lock:
                         try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                         except BlockingIOError:continue
