@@ -52,7 +52,7 @@ def run(extra=False):
     server=str(Path(__file__).with_name('sim_server.py'))
     try:
         for i in range(4):
-            sims.append(Sim(port=18320+i,server=server,log=str(root/f'sim{i}.log')))
+            sims.append(Sim(port=(18340 if extra else 18320)+i,server=server,log=str(root/f'sim{18340+i if extra else 18320+i}.log')))
         with ThreadPoolExecutor(4) as pool:
             for seed in SEEDS:
                 for kind,modes in (EXTRA if extra else MODES).items():
