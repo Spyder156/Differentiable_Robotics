@@ -32,7 +32,12 @@ def run():
         err=float((y-stream).abs()[mask].max())
         if err>.001:raise ValueError(('Temporal leakage or numerical parity problem',key,err))
         obs={k:float(v.abs()[mask].mean()) for k,v in [('expert_previous',y-ref),('self_previous',motor-ref),('static_first_image',held-ref),('reverse_grid',swapped-ref),('reverse_output_delta',swapped-y),('persistence',prev-ref)]}
-        cov=g.reshape(-1,width).float();ev=torch.linalg.eigvalsh(torch.cov(cov.T)).clamp_min(0).flip(0);obs.update(prefix_max=err,goal_top3=float(ev[:3].sum()/ev.sum()),goal_participation=float(ev.sum().square()/ev.square().sum()))
+        real=mask[:,9::10]
+        def spectrum(v):
+            ev=torch.linalg.eigvalsh(torch.cov(v.float().T)).clamp_min(0).flip(0)
+            return [float(ev[:3].sum()/ev.sum()),float(ev.sum().square()/ev.square().sum())]
+        pooled=spectrum(g[real]);per_episode=np.array([spectrum(g[i,real[i]]) for i in range(len(real))])
+        obs.update(prefix_max=err,goal_top3=pooled[0],goal_participation=pooled[1],median_within_episode_top3=float(np.median(per_episode[:,0])),median_within_episode_participation=float(np.median(per_episode[:,1])))
         out[key]=obs
     (ROOT/'diagnostics.json').write_text(json.dumps(dict(episodes=[v[3] for v in pick.values()],source='10 prespecified first held-out demonstrations, seed11; conditional replay uses only model-issued prior commands, while images and measured states follow the expert.',variants=out),indent=2))
 
