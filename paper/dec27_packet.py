@@ -40,7 +40,7 @@ def export(root):
             key = str(file.relative_to(root))
             if key in entries:
                 continue
-            if not key.startswith(('dec27_outcome/','dec27_repr/','dec27_motor/','dec27_motor_long/','dec27_credit/')):
+            if not key.startswith(('dec27_outcome/','dec27_repr/','dec27_motor/','dec27_motor_long/','dec27_motor_long_zero/','dec27_credit/')):
                 raise ValueError('Unexpected evidence path: '+key)
             entries[key] = file.read_bytes()
             if file.suffix == '.html':
