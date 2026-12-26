@@ -99,6 +99,44 @@ difference of +.05797 [.01366,.09644]. This single-seed, two-block pilot
 compares these continuation settings. Full task success requires native
 evaluation.
 
+## Separating visual width, hidden width, and output cadence
+
+With fixed visual width 128 and zero prior-command input, recurrent hidden
+widths 48/96/192 yielded raw pooled errors .66387/.64900/.65179, raw transfer
+.65825/.65703/.66155, and INERTIA transfer .65146/.64381/.62888. The INERTIA
+difference for hidden width 192 versus 96 was −.01492 [−.02723,−.00343].
+Across the 379 held-out episodes, the corrected width-96 INERTIA visual
+trajectory still had median top-three mass .901 and effective dimension 2.22.
+Raw transfer gave .623 and 5.97 on the same histories.
+
+A separate experiment crosses the feature architecture and action rule.
+The single-pass model sends one query from the current camera, measured state
+and instruction into the current and nine previous frames of region/state
+tokens. The two-stage control first attends within the current frame, then uses
+a causal GRU. They have 270,964 and 271,059 trainable parameters respectively.
+The dense decoder has no boundary, destination, elapsed token age or periodic
+state reset. All its hidden transformations operate at every tick.
+
+| Source model and output rule | DINOv2 | INERTIA |
+| --- | ---: | ---: |
+| Two stages, fixed ten | .67002 | .69133 |
+| Two stages, dense | .66998 | .69920 |
+| Single pass, fixed ten | .65291 | .66653 |
+| Single pass, dense | .65991 | .70632 |
+| Offline future-aware teacher, dense | .66261 | .70129 |
+| Causal distilled student, dense | .65664 | .69295 |
+
+Single-pass fixed timing improved on two-stage fixed timing with either raw
+DINOv2 (−.01711 [−.03079,−.00339]) or INERTIA (−.02480 [−.04255,−.00516]).
+Removing the destination from the single-pass INERTIA model increased error
+by .03978 [.02430,.05519]. Imitation of a source-only lookahead teacher improved
+the causal dense INERTIA student by .01337 [.00236,.02539]. Its raw-camera
+counterpart improved by .00327 [−.00022,.00630]. The teacher sees the current
+frame, five earlier and four later observations; no native actor receives this
+lookahead. All 30 deployable checkpoints preserved their earlier actions under
+future-observation replacement. Eligible streaming action predictions agreed
+with batched inference within .000675 in standardized units.
+
 ## Reproduction
 
 Use `prepare.py`, then `fit.py fit`, `fit.py test`, `audit.py` and
