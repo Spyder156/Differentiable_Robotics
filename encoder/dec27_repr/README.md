@@ -137,6 +137,30 @@ lookahead. All 30 deployable checkpoints preserved their earlier actions under
 future-observation replacement. Eligible streaming action predictions agreed
 with batched inference within .000675 in standardized units.
 
+## Native placements
+
+All three panels use independently verified common initial simulator and
+camera states within each start. These native conditions deploy seed 11.
+Tasks 0 and 4 in the spatial, object, goal and LIBERO-10 suites are represented.
+
+- Original command-history training, starts 3 and 28 (80 trajectories):
+  all four new actors 0/16, historical fixed-ten anchor 6/16.
+- Corrective training, starts 18 and 36 (112 trajectories): no-command
+  raw pooled/raw transfer/INERTIA transfer 0/16, 2/16, 2/16. Self-fed
+  training gave 2/16, 1/16, 1/16. The historical anchor placed 2/16.
+- Hidden-width and unified models, start 29 (48 trajectories): two-stage
+  fixed 1/8, two-stage dense 1/8, single-pass fixed 0/8, single-pass
+  dense 1/8, corrected INERTIA with h192 2/8, historical anchor 3/8.
+  The dense actors emitted a motor command on every tick and never made
+  a destination call.
+
+Every success in these panels occurred on a familiar motor task. The three
+panels used different starts. These samples show successful closed-loop
+motion for several corrected actors; they do not establish a native
+advantage from the single pass, extra width or denser decisions.
+Open `native.html` in the HDD archive to replay all 240 trajectories side
+by side; summary counts are in `native.json`.
+
 ## Directly measuring the action value of a visual turn
 
 The fork study crosses visual representation with a downstream two-mug
