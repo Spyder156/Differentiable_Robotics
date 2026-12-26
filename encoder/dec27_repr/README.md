@@ -72,6 +72,25 @@ measured state and camera, and applies the actor's issued command. The
 native fixed-ten reference uses the existing competent motor. Headline
 expert-image scores and native success are separate endpoints.
 
+| Fixed-ten model | Original fit, own commands | Fit without prior commands | Fit with own commands |
+| --- | ---: | ---: | ---: |
+| Raw DINOv2 pooled | 1.31068 | .64900 | .65469 |
+| Raw DINOv2 transfer | 1.33500 | .65703 | .65849 |
+| INERTIA transfer | 1.32178 | .64381 | .65664 |
+
+These three-seed results cover all 379 complete held-out demonstration
+histories, with the final incomplete ten-control block excluded. Both
+corrections substantially reduce independently issued command error.
+Removing the prior channel yields an INERTIA-minus-DINOv2 transfer
+difference of −.01323 [−.03440,+.00628]. With self-fed training this
+difference is −.00185 [−.02736,+.02466]. The lowest point error came from
+INERTIA without the prior channel, but the camera comparison remains unresolved.
+
+Across all 54 main and corrective checkpoints, changing every future camera
+feature, measured state and expert command at seven intervention times had
+zero effect on any earlier predicted command. The 378 checks straddle
+ten-control block boundaries.
+
 The actual-RGB continuation uses 120 source histories and 80 held-out
 20-step histories. Over 60 matched updates, 7,714,432 visual parameters
 plus the no-command-history controller were allowed to adapt. Frozen
