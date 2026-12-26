@@ -47,22 +47,26 @@ class Policy:
 
 
 @torch.inference_mode()
-def run(extra=False):
-    root=ROOT;out=root/'rows';out.mkdir(exist_ok=True);assets=AnchorAssets();sims=[]
+def run(extra=False,root=ROOT,methods=None,cases=None,port=None):
+    out=root/'rows';out.mkdir(exist_ok=True);assets=AnchorAssets();sims=[]
+    if methods is None:methods=EXTRA if extra else MODES
+    if cases is None:cases=CASES
+    if port is None:port=18340 if extra else 18320
     server=str(Path(__file__).with_name('sim_server.py'))
     try:
         for i in range(4):
-            sims.append(Sim(port=(18340 if extra else 18320)+i,server=server,log=str(root/f'sim{18340+i if extra else 18320+i}.log')))
+            sims.append(Sim(port=port+i,server=server,log=str(root/f'sim{port+i}.log')))
         with ThreadPoolExecutor(4) as pool:
             for seed in SEEDS:
-                for kind,modes in (EXTRA if extra else MODES).items():
+                for kind,modes in methods.items():
                     base=root/'models'/f'{kind}_{seed}';receipt=base.with_suffix('.json')
                     while not receipt.exists():time.sleep(8)
                     lock=json.loads(receipt.read_text());weight=base.with_suffix('.pt')
                     if digest(weight)!=lock['model'] or digest(Path(__file__).with_name('model.py'))!=lock['source']:raise ValueError('Checkpoint identity')
-                    net=ChunkMotor(kind).cuda().eval();net.load_state_dict(torch.load(weight,weights_only=True))
+                    net=ChunkMotor(lock['kind']).cuda().eval();net.load_state_dict(torch.load(weight,weights_only=True))
                     for mode in modes:
-                        for wave in (CASES[:4],CASES[4:]):
+                        for first in range(0,len(cases),4):
+                            wave=cases[first:first+4]
                             rows=[c for c in wave if not (out/f'{mode}_{seed}_{c[0]}_{c[1]}_{c[2]}.npz').exists()]
                             if not rows:continue
                             obs=list(pool.map(lambda item:sims[item[0]].fresh_reset(*item[1]),enumerate(rows)))
