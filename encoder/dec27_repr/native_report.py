@@ -16,7 +16,9 @@ def build(root,sources):
                 path=source/(key+'_'+mode+'.npz')
                 with np.load(path) as f:
                     q=f['q'];a=f['action'];n=int(f['steps']);assert len(q)==len(a)==n
-                    assert np.array_equal(f['cuts'],np.arange(0,n,10))
+                    dense='clock' in f and str(f['clock'])=='dense'
+                    assert np.array_equal(f['cuts'],np.array([]) if dense else np.arange(0,n,10))
+                    if 'motor_outputs' in f:assert int(f['motor_outputs'])==n
                     markers.add((str(f['fingerprint']),str(f['initial'])))
                     frames=[]
                     for rgb in f['rgb']:
@@ -32,5 +34,5 @@ def build(root,sources):
     (root/'native.json').write_text(json.dumps(numbers,indent=2));html=Path(__file__).with_name('native.html').read_text();(root/'native.html').write_text(html.replace('/*DATA*/null',json.dumps(dict(gallery=gallery,results=numbers),separators=(',',':'))))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('native_data',type=Path);a=p.parse_args();build(a.root,{'Initial':a.native_data/'repr_native','Corrected':a.native_data/'repr_corrected'})
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('native_data',type=Path);a=p.parse_args();build(a.root,{'Initial':a.native_data/'repr_native','Corrected':a.native_data/'repr_corrected','Unified':a.native_data/'unified'})
 

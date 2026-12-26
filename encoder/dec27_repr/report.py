@@ -29,7 +29,7 @@ def report(root):
     widths=json.loads((root/'hidden_width/summary.json').read_text()) if (root/'hidden_width/summary.json').is_file() else None
     pixel=json.loads((root/'pixel/results.json').read_text()) if (root/'pixel/results.json').exists() else None
     webpage=Path(__file__).with_name('example.html').read_text()
-    (root/'index.html').write_text(webpage.replace('/*PACK*/null',json.dumps(dict(example=ex,summary=summary,diag=d,correction=correction,pixel=pixel,native=native,unified=unified,widths=widths),separators=(',',':'))))
+    (root/'index.html').write_text(webpage.replace('/*PACK*/null',json.dumps(dict(example=ex,summary=summary,diag=d,correction=correction,pixel=pixel,native=native,fork=(root/'fork.html').exists(),unified=unified,widths=widths),separators=(',',':'))))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);report(p.parse_args().root)
 
