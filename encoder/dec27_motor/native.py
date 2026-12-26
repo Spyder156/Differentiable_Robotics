@@ -46,7 +46,7 @@ class Policy:
 @torch.inference_mode()
 def run():
     root=ROOT;out=root/'rows';out.mkdir(exist_ok=True);assets=AnchorAssets();sims=[]
-    server='/workspace/aktok/multichunk/code/sim_server.py'
+    server=str(Path(__file__).with_name('sim_server.py'))
     try:
         for i in range(4):
             sims.append(Sim(port=18320+i,server=server,log=str(root/f'sim{i}.log')))
