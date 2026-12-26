@@ -54,6 +54,8 @@ All 144 native episodes finished. Twelve LIBERO-90 instructions excluded from fi
 
 Signed, direct and fixed timing solved exactly the same four starts. The signed controller chose 143 early refreshes and 379 late ones, while the direct gate chose 65 early and 468 late ones. Their different decisions therefore had no observed difference in binary completion on this panel. All observed matched differences against fixed and direct are zero, making their empirical paired bootstrap intervals degenerate. New independent tasks would be needed to establish equivalence. The released motor's full pretraining exposure is unknown.
 
+On one fresh matched start on a NVIDIA GeForce RTX 4090, the warm fixed-eight policy averaged 24.5 ms per control, and the warm signed policy averaged 30.0 ms. Each issued eight motor calls across 64 timed controls. These times include observation and policy inference and exclude the separately measured simulator step.
+
 ## Evidence
 
 The [interactive research page](/media/raghav/HardDrive1/ActionTokenisation/dec27-research.html) links the primary results, paired interventions, camera replays and per-layout ledgers. The [offline packet](/media/raghav/HardDrive1/ActionTokenisation/dec27-evidence.zip) opens at `index.html` after extraction. The [original studies](STUDY_STATUS.md) include the broader 144-start held-out instruction test and the earlier outcome-credit control.
