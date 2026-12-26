@@ -137,6 +137,50 @@ lookahead. All 30 deployable checkpoints preserved their earlier actions under
 future-observation replacement. Eligible streaming action predictions agreed
 with batched inference within .000675 in standardized units.
 
+## Directly measuring the action value of a visual turn
+
+The fork study crosses visual representation with a downstream two-mug
+decision. It uses native terminal success from physically continuing or
+retrying each instruction, trained by individual request-wise payoff MSE.
+Thirty source layouts give 240 training requests. Eight separate source
+layouts give 64 calibration requests. The evaluation has 192 goal requests
+on 96 physical histories covering eight previously collected layouts. Each
+history supplies both white and red instructions. The comparison was added
+after this physical cohort existed. Three seeded readers learn either a
+signed turn in a 2-D plane or a direct scalar benefit. Raw DINOv2 recovers
+every frozen standalone reference score exactly across all six seeds/heads.
+
+| Frozen input | Geometry: success / calls at source threshold | Direct: success / calls at source threshold | Geometry / direct successes with 96 calls |
+| --- | ---: | ---: | ---: |
+| Raw DINOv2 | 152 / 89 | 158 / 94 | 159 / 160 |
+| Causal EMA DINOv2 | 165 / 101 | 160 / 96 | 160 / 160 |
+| Original INERTIA v1c | 151 / 88 | 171 / 108 | 159 / 159 |
+
+A half budget uses 32 calls in each of the nominal, wide, and offset
+conditions. At this budget 160 successes is the oracle ceiling. Offset
+continuations all failed, and all 64 requested retries could place the
+instructed mug. Different independent thresholds therefore change both the
+calls and placements substantially. The EMA processes all 32 available
+frames from the first observation, then presents the same sixteen sampled
+frames as the other readers. Translating only the camera one native pixel
+per frame, identically for both instructions, changed the exact-budget
+ensemble counts by at most one success. Independent-threshold INERTIA
+geometry changed from 151 to 145.
+
+A supplementary seed-11 matched continuation allowed actual pixel-derived
+payoff gradients to train all final-block, final-LayerNorm and regional
+head parameters of v1c alongside the reader for 48 source updates. At 96
+matched calls, frozen-to-adapted geometry changed from 159 to 135 placements
+(−12.5 percentage points, paired layout interval −16.7 to −8.3). Direct
+changed from 158 to 143 (−7.8 points, interval −10.9 to −4.7). Earlier
+layers and the unused global-token head remained frozen. This setting was
+data-limited; it does not establish the effect of scaling visual fine-tuning.
+
+`fork_features.py`, `fork_fit.py`, `fork_pixel.py` and `fork_report.py`
+reconstruct the data, model comparisons and camera/decision viewer. See
+`fork.html` for all scenes, both instructions, spatial attention, signed
+2-D trajectories and actual counterfactual terminal images.
+
 ## Reproduction
 
 Use `prepare.py`, then `fit.py fit`, `fit.py test`, `audit.py` and
