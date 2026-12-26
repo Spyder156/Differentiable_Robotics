@@ -36,6 +36,7 @@ def prefix(root,case,sim,conn):
         q=op(sim,'approach_probe',z=z)
         found=(q['xy']<.14 and -.01<q['gap']<.20 and abs(q['height'])<.02 and step>=10)
         stop=found or step>=60
+        issue_img=obs['img'].copy();issue_wrist=obs['wrist'].copy();issue_state=obs['state'].copy()
         result=infer(conn,obs,seed_at(case,len(cuts),'fork'))
         cuts.append(step);issued.append(result['plan']);traces.append(result['profile']);horizons.append(result['k']);motions.append(result['motion'])
         for j in range(2 if stop else 10):
@@ -45,7 +46,7 @@ def prefix(root,case,sim,conn):
         if stop or ended:break
     a,b,c=token(obs);cameras.append(a);wrists.append(b);robot.append(c)
     emit(path,**case,name=name,max_steps=mx,initial=start,at=step,eligible=found,ended=ended,query=np.array(cuts),plan=issued,
-         profile=traces,geo=horizons,motion=motions,action=past,rgb=cameras,wrist=wrists,state=robot,pre=sim.fingerprint(),cam=digest(obs))
+         issue_rgb=issue_img,issue_wrist=issue_wrist,issue_state=issue_state,profile=traces,geo=horizons,motion=motions,action=past,rgb=cameras,wrist=wrists,state=robot,pre=sim.fingerprint(),cam=digest(obs))
 
 
 def branch(root,prefix_path,case,sim,conn,disturb,early):
@@ -62,7 +63,7 @@ def branch(root,prefix_path,case,sim,conn,disturb,early):
     if not done:
         shifted=op(sim,'move_subject',amount=disturb,seed=seed_at(case,0,'offset'))
         meta=shifted.pop('intervention');obs.update(shifted)
-    post=sim.fingerprint();rgb,wrist,state=token(obs);frames=[rgb];wrists=[wrist];ts=[t0];applied=[];states=[];queries=[];plans=[]
+    post=sim.fingerprint();decision_img=obs['img'].copy();decision_wrist=obs['wrist'].copy();rgb,wrist,state=token(obs);frames=[rgb];wrists=[wrist];ts=[t0];applied=[];states=[];queries=[];plans=[]
     branch_origin=base+12;plan=original;last=base
     if not done:
         for t in range(t0,obs['max_steps']):
@@ -76,7 +77,7 @@ def branch(root,prefix_path,case,sim,conn,disturb,early):
     n=t0+len(applied);fr,wr,_=token(obs);frames.append(fr);wrists.append(wr);ts.append(n)
     emit(path,**case,eligible=not done,post=post,meta=json.dumps(meta),success=bool(obs.get('success',False)),n=n,
          action=np.asarray(applied),state=np.asarray(states),queries=np.asarray(queries,dtype=int),plans=np.asarray(plans),at=t0,
-         rgb=frames,wrist=wrists,ticks=ts,decision_q=state,decision_rgb=rgb,decision_wrist=wrist)
+         rgb=frames,wrist=wrists,ticks=ts,decision_q=state,decision_rgb=decision_img,decision_wrist=decision_wrist)
     print(trial,int(obs.get('success',False)),n,flush=True)
 
 
