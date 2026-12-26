@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 MODES=('act_fixed10','act_ensemble','destination_fixed10','hybrid_fixed10','hybrid_ensemble','hybrid_zero','hybrid_h5','hybrid_h15')
-EXTRA=('act_first1','hybrid_first1','hybrid_refresh5','hybrid_refresh15')
+EXTRA=('act_first1','destination_zero','hybrid_first1','hybrid_refresh5','hybrid_refresh15')
 SEEDS=(11,22)
 STARTS=[(su,t,i) for i in (23,44) for su in ('spatial','object') for t in (0,4)]
 PAIRS=[('act_ensemble','act_fixed10'),('destination_fixed10','act_fixed10'),('hybrid_fixed10','act_fixed10'),('hybrid_ensemble','act_ensemble'),('hybrid_fixed10','hybrid_zero'),('hybrid_fixed10','hybrid_h5'),('hybrid_fixed10','hybrid_h15')]
@@ -42,7 +42,7 @@ def build(root):
     for mode in methods:
         a=np.array(list(bank[mode].values()));summary[mode]=dict(success=int(a[:,0].sum()),trials=len(a),calls=int(a[:,1].sum()),steps=int(a[:,2].sum()),calls_per_100_actions=float(100*a[:,1].sum()/a[:,2].sum()),by_seed={str(s):sum(v[0] for k,v in bank[mode].items() if k[0]==s) for s in SEEDS})
     comparisons={}
-    for l,r in PAIRS+([('act_ensemble','act_first1'),('hybrid_ensemble','hybrid_first1'),('hybrid_refresh5','hybrid_fixed10'),('hybrid_refresh15','hybrid_fixed10')] if full else []):
+    for l,r in PAIRS+([('destination_fixed10','destination_zero'),('act_ensemble','act_first1'),('hybrid_ensemble','hybrid_first1'),('hybrid_refresh5','hybrid_fixed10'),('hybrid_refresh15','hybrid_fixed10')] if full else []):
         delta=np.array([bank[l][(s,*k)][0]-bank[r][(s,*k)][0] for s in SEEDS for k in STARTS]).reshape(2,2,4)
         rg=np.random.default_rng(1227);b=[]
         for _ in range(4000):

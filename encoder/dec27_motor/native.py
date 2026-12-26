@@ -14,7 +14,7 @@ from sim_client import Sim
 
 MODES={'act':['act_fixed10','act_ensemble'],'destination':['destination_fixed10'],
        'hybrid':['hybrid_fixed10','hybrid_ensemble','hybrid_zero','hybrid_h5','hybrid_h15']}
-EXTRA={'act':['act_first1'],'hybrid':['hybrid_first1','hybrid_refresh5','hybrid_refresh15']}
+EXTRA={'act':['act_first1'],'destination':['destination_zero'],'hybrid':['hybrid_first1','hybrid_refresh5','hybrid_refresh15']}
 CASES=[(suite,task,init) for init in (23,44) for suite in ('spatial','object') for task in (0,4)]
 
 

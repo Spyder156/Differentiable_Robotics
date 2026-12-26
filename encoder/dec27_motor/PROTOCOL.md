@@ -6,3 +6,5 @@ Evaluate ACT executing the first ten actions, ACT temporal ensembling overlappin
 ## Separately registered implementation controls
 
 Run ACT and hybrid with a fresh proposal on every observation using its first action alone. Their paired comparison with the two every-tick ensembles isolates averaging at identical compute. Run the same hybrid with ten-frame destination supervision and a launch every five or fifteen ticks to independently vary executed duration. These four additional modes use the same eight starts and both seeds. They do not affect selection for the original eight modes.
+
+The low teacher-forced validation error of the feedback motor motivates one post-fit diagnostic. Zero its predicted displacement at every launch while retaining the current real camera, state, previous applied action, trained weights and ten-step clock. This adds 16 paired trajectories. Tier-two intervals are descriptive. The validated future latent target and live feedback have different information at execution time from a sequence committed at launch.
