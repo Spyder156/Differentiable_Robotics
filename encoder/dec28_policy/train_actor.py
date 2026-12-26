@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import numpy as np
 import torch
@@ -28,10 +29,11 @@ def language(root):
 
 class Bank:
     def __init__(self,root,rows,variant):
+        lazy=variant!='dino' and os.environ.get('AKTOK_STREAM_VISUAL')=='1'
         arrays={k:[] for k in ('v','q','a','begin','end','task')};self.ranges=[];offset=0
         for row in rows:
             with np.load(root/'data/episodes'/row['file']) as f:
-                if variant=='dino':v=f['raw']
+                if variant=='dino' or lazy:v=f['raw']
                 else:
                     with np.load(root/'data'/variant/row['file']) as proxy:v=proxy['v']
                 q=f['q'];a=f['a'];n=len(q)
@@ -39,6 +41,13 @@ class Bank:
                 for k,x in zip(arrays,(v.astype('float16'),q.astype('float32'),a.astype('float32'),np.full(n,offset),np.full(n,offset+n-1),np.full(n,row['task']))):arrays[k].append(x)
                 self.ranges.append((offset,n));offset+=n
         self.d={k:torch.from_numpy(np.concatenate(v)).cuda() for k,v in arrays.items()};self.n=offset
+        if lazy:
+            from straight_runtime import VisualStream
+            enc=VisualStream(root/'encoders'/(variant+'.pt'),root/'data/projections.npz','cuda')
+            with torch.inference_mode():
+                cells=self.d['v']
+                for ix in range(0,len(cells),128):
+                    cells[ix:ix+128].copy_(enc.from_cells(cells[ix:ix+128]).half())
 
     def index(self,t):
         d=self.d;b=d['begin'][t,None]
