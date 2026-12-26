@@ -25,11 +25,14 @@ def evaluate(root):
         paths={m:root/'native'/f'{stamp}_{m}.npz' for m in modes}
         if not all(p.is_file() for p in paths.values()):
             pending.append(stamp);continue
-        values={};resets=set()
+        values={};resets=set();first_commands=[]
         for mode,path in paths.items():
             with np.load(path) as trial:
                 resets.add((str(trial['sim_digest']),str(trial['camera_digest'])))
                 cuts=trial['cuts'];n=int(trial['steps'])
+                first_commands.append(trial['action'][:min(n,16)].copy())
+                if mode=='fixed8' and np.any(cuts%8):raise ValueError('Fixed schedule changed')
+                if np.any(cuts[:np.searchsorted(cuts,16)]%8):raise ValueError('First block should be shared')
                 if len(trial['action'])!=n or len(trial['plans'])!=len(cuts):raise ValueError('Trace shape mismatch')
                 for b in range(n//16):
                     block=cuts[(cuts>=16*b)&(cuts<16*(b+1))]-16*b
@@ -37,7 +40,10 @@ def evaluate(root):
                 values[mode]=dict(solved=int(trial['success']),steps=n,calls=len(cuts),
                                   early=int((cuts%16==6).sum()),late=int((cuts%16==10).sum()))
         if len(resets)!=1:raise ValueError('Native reset differs across methods')
-        rows.append(dict(task=r['task'],init=r['init'],scene=taskinfo[r['task']]['scene'],arms=values))
+        common=min(map(len,first_commands))
+        error=max(float(np.max(np.abs(a[:common]-first_commands[0][:common]))) for a in first_commands)
+        if error>1e-5:raise ValueError(f'Initial commands differ across policies, maximum {error}')
+        rows.append(dict(task=r['task'],init=r['init'],scene=taskinfo[r['task']]['scene'],initial_command_max_error=error,arms=values))
     if not rows:raise ValueError('No complete paired starts')
     arms={m:{k:sum(r['arms'][m][k] for r in rows) for k in rows[0]['arms'][m]} for m in modes}
     for m in modes:arms[m]['calls_per_100']=100*arms[m]['calls']/arms[m]['steps']
