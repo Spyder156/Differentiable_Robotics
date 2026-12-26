@@ -39,6 +39,21 @@ At a common, uncalibrated retry-benefit cutoff of 0.25, the expanded signed mode
 
 The envelope of evidence is simulation. The two-mug study uses an explicit color instruction and a position-aware retry skill. Policy benchmarks preserve simulator cameras and measured proprioception. The word “smooth” refers to measured sensitivity along sampled trajectories and does not establish mathematical differentiability of a physical scene.
 
+## Full-task transfer with a released motor
+
+All 144 native episodes finished. Twelve LIBERO-90 instructions excluded from fitting the timing policies were evaluated at two new initial states each. The twelve texts had appeared in earlier evaluation work. The frozen released π0.5 motor received two calls per complete 16 controls under every timing policy. Starting cameras, robot states and the first sixteen issued commands matched exactly.
+
+| Refresh policy | Completed goals | Calls / 100 controls |
+|---|---:|---:|
+| Signed latent change with current plan | 4/24 | 12.51 |
+| Direct gate with current plan | 4/24 | 12.52 |
+| Fixed eight | 4/24 | 12.51 |
+| Turn magnitude with current plan | 3/24 | 12.51 |
+| Signed decision delayed by a complete block | 3/24 | 12.51 |
+| Signed latent change with plan hidden | 4/24 | 12.52 |
+
+Signed, direct and fixed timing solved exactly the same four starts. The signed controller chose 143 early refreshes and 379 late ones, while the direct gate chose 65 early and 468 late ones. Their different decisions therefore had no observed difference in binary completion on this panel. All observed matched differences against fixed and direct are zero, making their empirical paired bootstrap intervals degenerate. New independent tasks would be needed to establish equivalence. The released motor's full pretraining exposure is unknown.
+
 ## Evidence
 
 The [interactive research page](/media/raghav/HardDrive1/ActionTokenisation/dec27-research.html) links the primary results, paired interventions, camera replays and per-layout ledgers. The [offline packet](/media/raghav/HardDrive1/ActionTokenisation/dec27-evidence.zip) opens at `index.html` after extraction. The [original studies](STUDY_STATUS.md) include the broader 144-start held-out instruction test and the earlier outcome-credit control.
