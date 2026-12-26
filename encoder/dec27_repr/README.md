@@ -167,6 +167,14 @@ per frame, identically for both instructions, changed the exact-budget
 ensemble counts by at most one success. Independent-threshold INERTIA
 geometry changed from 151 to 145.
 
+A same-checkpoint secondary intervention isolates the conditioning. Swapping
+only the requested color reduces every reader to 96–97 successes at 96 calls.
+Replacing the camera stream with its source mean yields 128 for all six.
+Repeating only the first camera observation reduces INERTIA geometry from
+159 to 144, whereas INERTIA direct stays at 159. The corresponding frozen
+raw geometry/direct results move to 150/152, and EMA to 146/151. The same
+recorded physical branch payoffs are used throughout.
+
 A supplementary seed-11 matched continuation allowed actual pixel-derived
 payoff gradients to train all final-block, final-LayerNorm and regional
 head parameters of v1c alongside the reader for 48 source updates. At 96
