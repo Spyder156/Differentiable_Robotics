@@ -1,5 +1,6 @@
 """Verify and package the portable evidence for the matched native motors."""
 import hashlib
+import base64
 import json
 from pathlib import Path
 import sys
@@ -17,6 +18,11 @@ def run(root):
     if len(files)!=208 or len(model_ledger)!=6:raise ValueError('Await all original and supplementary trials')
     ledger=dict(traces={p.name:sha(p) for p in files},models=model_ledger)
     (root/'checksums.json').write_text(json.dumps(ledger,indent=2))
+    page=root/'index.html';doc=page.read_text()
+    if 'id="motor-paper-figure"' not in doc:
+        image=base64.b64encode((root/'act-destination.png').read_bytes()).decode()
+        figure='<figure id="motor-paper-figure"><img alt="Matched held-out command errors and real ACT and hybrid native camera frames" src="data:image/png;base64,'+image+'"></figure>'
+        page.write_text(doc.replace('<h2>Matched native camera footage</h2>',figure+'<h2>Matched native camera footage</h2>'))
     zipname=root/'act-destination-evidence.zip'
     with ZipFile(zipname,'w',ZIP_DEFLATED,compresslevel=6) as z:
         for n in ('index.html','act-destination.pdf','act-destination.png','extra-complete.json','offline_ages.json','checksums.json','code/PROTOCOL.md'):z.write(root/n,n)
