@@ -23,8 +23,10 @@ def report(root):
     fig.supxlabel('Each panel uses its own three source-fitted PCA axes. Color runs from early (purple) to late (yellow). The camera and commands are identical.',fontsize=10)
     fig.savefig(root/'representation.pdf');plt.close(fig)
     ex['images']=[base64.b64encode((example/f'frame_{t:03d}.jpg').read_bytes()).decode() for t in ts]
+    correction=json.loads((root/'correction/summary.json').read_text()) if (root/'correction/summary.json').exists() else None
+    pixel=json.loads((root/'pixel/results.json').read_text()) if (root/'pixel/results.json').exists() else None
     webpage=Path(__file__).with_name('example.html').read_text()
-    (root/'index.html').write_text(webpage.replace('/*PACK*/null',json.dumps(dict(example=ex,summary=summary,diag=d),separators=(',',':'))))
+    (root/'index.html').write_text(webpage.replace('/*PACK*/null',json.dumps(dict(example=ex,summary=summary,diag=d,correction=correction,pixel=pixel),separators=(',',':'))))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);report(p.parse_args().root)
 
