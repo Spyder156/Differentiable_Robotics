@@ -8,11 +8,13 @@ import numpy as np
 import torch
 from model import ChunkMotor,K
 from train import ROOT,SEEDS,digest
+import argparse
 from native_anchor import AnchorAssets
 from sim_client import Sim
 
 MODES={'act':['act_fixed10','act_ensemble'],'destination':['destination_fixed10'],
        'hybrid':['hybrid_fixed10','hybrid_ensemble','hybrid_zero','hybrid_h5','hybrid_h15']}
+EXTRA={'act':['act_first1'],'hybrid':['hybrid_first1','hybrid_refresh5','hybrid_refresh15']}
 CASES=[(suite,task,init) for init in (23,44) for suite in ('spatial','object') for task in (0,4)]
 
 
@@ -23,7 +25,8 @@ class Policy:
     def step(self,z,q,prev):
         t=self.t;self.t+=1;self.recent=(self.recent+[(z,q,prev)])[-6:]
         dense=self.mode.endswith('ensemble')
-        if dense or t%10==0:
+        interval=1 if dense or self.mode.endswith('first1') else 5 if self.mode.endswith('refresh5') else 15 if self.mode.endswith('refresh15') else 10
+        if t%interval==0:
             h=5 if self.mode.endswith('_h5') else 15 if self.mode.endswith('_h15') else 10
             arr=[self.recent[0]]*(6-len(self.recent))+self.recent
             hist=[torch.stack(list(v))[None] for v in zip(*arr)]
@@ -44,7 +47,7 @@ class Policy:
 
 
 @torch.inference_mode()
-def run():
+def run(extra=False):
     root=ROOT;out=root/'rows';out.mkdir(exist_ok=True);assets=AnchorAssets();sims=[]
     server=str(Path(__file__).with_name('sim_server.py'))
     try:
@@ -52,7 +55,7 @@ def run():
             sims.append(Sim(port=18320+i,server=server,log=str(root/f'sim{i}.log')))
         with ThreadPoolExecutor(4) as pool:
             for seed in SEEDS:
-                for kind,modes in MODES.items():
+                for kind,modes in (EXTRA if extra else MODES).items():
                     base=root/'models'/f'{kind}_{seed}';receipt=base.with_suffix('.json')
                     while not receipt.exists():time.sleep(8)
                     lock=json.loads(receipt.read_text());weight=base.with_suffix('.pt')
@@ -92,4 +95,5 @@ def run():
         for s in sims:s.close()
 
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--extra',action='store_true');run(parser.parse_args().extra)
