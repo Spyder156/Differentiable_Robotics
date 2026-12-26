@@ -1,0 +1,95 @@
+# Regional memory for fixed-clock manipulation
+
+The experiment asks whether a camera representation retains action-relevant
+local information when the time of the next plan is already known. An
+exterior camera, instruction embedding, measured robot state and available
+command history inform a controller. At controls 0, 10, 20, … it predicts
+a visual destination. Between launches it predicts each motor command from
+the current state, the active destination residual and token age. Training
+uses imitation loss plus a destination target from the last frame of each
+ten-command block. Only the training target sees that future frame.
+
+**Visual inputs.** Raw DINOv2 and its causal EMA (coefficient .25) have a
+768-D global token and sixteen 768-D patch summaries. Original INERTIA v1c
+has a 256-D global token and sixteen 128-D patch summaries from its own
+backbone and heads. For each source, training-only PCA reduces the global
+token and each local cell to 32 coordinates. Patch coordinates share one
+basis across locations. Source PCA uses a deterministic quarter of the
+source episodes, sampling every 24th frame.
+
+**Matched architecture.** All 36 primary fits have a 96-D causal hidden state.
+The pooled arm discards cell order. The spatial arm attends to individual
+cells with learned positions. The transfer arm adds a separate temporal path:
+current per-region motion queries four summaries of the preceding complete
+ten-control block and writes their responses into the current appearance
+tokens. This is a compact task-specific adaptation inspired by temporal
+transfer attention. The motor's visual/destination width varies between 32
+and 128 independently of its hidden width.
+
+**Frozen parameters.** The main study uses the cached raw and original v1c
+appearance streams. Their visual backbones and v1c global/grid heads are
+frozen; the entire spatial mixer, temporal memory, recurrent controller and
+destination/action heads are trained. No December 25 motor-specific pixel
+adaptation weights enter these fits. The separate actual-RGB continuation
+starts from original v1c and the corrected no-command-history motor, trains
+the complete final transformer block, final LayerNorm and both projection
+heads, and leaves the early eleven transformer blocks frozen.
+
+## Held-out expert observations
+
+The manifest contains 1,183 source training, 131 validation and 379
+task-held-out expert demonstrations. Each primary model uses 500 source
+updates, ten-command blocks, 32 histories per batch and seeds 11, 22, 33.
+The following errors are mean absolute normalized command errors, with
+equal task weights. The demonstrated previous command is a model input in
+this initial readout.
+
+| Camera | Pooled 128 | Spatial 128 | Transfer 128 | Transfer 32 |
+| --- | ---: | ---: | ---: | ---: |
+| DINOv2 | .10831 | .10992 | .11270 | .11511 |
+| DINOv2 EMA | .11125 | .11198 | .11487 | .11658 |
+| Original INERTIA | .12185 | .11769 | .11773 | .12167 |
+
+Retaining locations improved INERTIA's error, spatial minus pooled
+−.00416 [−.00575,−.00228]. Adding temporal transfer yielded +.00004
+[−.00167,+.00165] against INERTIA spatial alone. For raw DINOv2, temporal
+transfer increased error by .00278 [.00148,.00429]. Wider INERTIA transfer
+reduced error by .00394 relative to width 32 [.00024,.00808]. Intervals
+resample the ten held-out tasks and pair all three model seeds.
+
+## Command-history exposure and the corrective panel
+
+On the first held-out episode of each task, simply repeating the previous
+expert command gave .0698 error. Raw transfer scored .1183 using that expert
+history, and 1.4068 when the model supplied its own previous command. Measured
+robot states and images still came from the expert in both cases.
+
+The preregistered corrective training arms either remove the command channel
+or run a differentiable 30-command unroll driven by the model's own previous
+clipped motor command. Both use the same 500 source updates and optimizer
+seeds as the original study. The physical rollout always supplies the newly
+measured state and camera, and applies the actor's issued command. The
+native fixed-ten reference uses the existing competent motor. Headline
+expert-image scores and native success are separate endpoints.
+
+The actual-RGB continuation uses 120 source histories and 80 held-out
+20-step histories. Over 60 matched updates, 7,714,432 visual parameters
+plus the no-command-history controller were allowed to adapt. Frozen
+visual continuation scored .65695, adapted .71492, giving a paired task
+difference of +.05797 [.01366,.09644]. This single-seed, two-block pilot
+compares these continuation settings. Full task success requires native
+evaluation.
+
+## Reproduction
+
+Use `prepare.py`, then `fit.py fit`, `fit.py test`, `audit.py` and
+`summarize.py`. The corrected panel uses `correct.py fit`, `correct.py test`,
+`correct_audit.py` and `correct_summary.py`; `pixel.py` runs the separate
+visual continuation. `runtime.py` and `corrected_runtime.py` expose the
+native per-control interfaces. `export_example.py` and `report.py` build
+the source-PCA trajectory viewer and printable figure.
+
+Archives including hashes, per-episode outcomes, models, `index.html` and
+`representation.pdf` are under
+`/media/raghav/HardDrive1/ActionTokenisation/dec27_repr/`.
+
