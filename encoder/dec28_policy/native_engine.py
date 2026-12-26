@@ -27,7 +27,14 @@ class Assets:
         path=root/'models'/f'{variant}_{seed}.pt';self.ck=digest(path)
         if self.ck!=json.loads(path.with_suffix('.json').read_text())['weight']:raise ValueError('Motor identity')
         self.actor.load_state_dict(torch.load(path,weights_only=True))
-        self.cache={}
+        locks=root/'locks';locks.mkdir(exist_ok=True)
+        protocol=Path(__file__).with_name('PROTOCOL.md');fingerprints={f:digest(Path(__file__).with_name(f)) for f in ('policy.py','clock.py','straight_model.py','straight_runtime.py','native_engine.py','sim_client.py','sim_server.py')}
+        spec=dict(protocol=digest(protocol),actor=self.ck,variant=variant,seed=seed,split=digest(root/'data/design.json'),projection=digest(root/'data/projections.npz'),
+                  vision='base PCA' if variant=='dino' else digest(root/'encoders'/(variant+'.pt')),sources=fingerprints)
+        lock=locks/f'{variant}_{seed}.json';encoded=json.dumps(spec,sort_keys=True)
+        if lock.exists() and lock.read_text()!=encoded:raise ValueError('Frozen native source changed')
+        if not lock.exists():lock.write_text(encoded)
+        self.spec_hash=digest(lock);self.cache={}
     def clock(self,kind,stage):
         if kind=='fixed':return None,0.,''
         folder=self.root/('routers' if stage=='offline' else 'episodic')
@@ -109,7 +116,7 @@ class Native:
                         if len(w)!=2 or w[0]!=0 or not 6<=w[1]<=14:raise ValueError('Two proposal budget')
                     temp=p.with_suffix('.part')
                     with temp.open('wb') as f:
-                        np.savez_compressed(f,suite=c[0],task=c[1],init=c[2],seed=bank.seed,variant=bank.variant,kind=kind,actor=bank.ck,clock=clock_sha,reset=phys[j],camera=cams[j],steps=t+1,success=bool(r['success']),stress=stress,applied=e.a,proposed=e.proposed,q=e.q,calls=e.calls,logits=e.scores,hazards=e.hazards,frames=e.frames,rgb=e.rgb,codes=torch.stack(e.codes).half().cpu().numpy() if stochastic else np.zeros(0,np.float16))
+                        np.savez_compressed(f,suite=c[0],task=c[1],init=c[2],seed=bank.seed,variant=bank.variant,kind=kind,actor=bank.ck,clock=clock_sha,policy_lock=bank.spec_hash,reset=phys[j],camera=cams[j],steps=t+1,success=bool(r['success']),stress=stress,applied=e.a,proposed=e.proposed,q=e.q,calls=e.calls,logits=e.scores,hazards=e.hazards,frames=e.frames,rgb=e.rgb,codes=torch.stack(e.codes).half().cpu().numpy() if stochastic else np.zeros(0,np.float16))
                     temp.replace(p);written.append(p)
                 active=pending;t+=1
             print(dest.name,'native',wave[-1][0],flush=True)
