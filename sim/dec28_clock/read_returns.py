@@ -37,7 +37,7 @@ class Mixer(nn.Module):
         return xy[:,-1].mean(-1).tanh()
 
 
-def fit(rows,feature,method,seed,dest=None):
+def fit(rows,feature,method,seed,dest=None,utility=None):
     torch.manual_seed(seed)
     def tensors(row):
         values=np.concatenate([row[feature],row['q'],row['controls']],axis=1)
@@ -47,7 +47,8 @@ def fit(rows,feature,method,seed,dest=None):
         return values,np.r_[row['language'],row['plan'].flatten()],last
     x,c,expected=map(lambda data:torch.tensor(np.stack(data),dtype=torch.float32),zip(*(tensors(r) for r in rows)))
     train=torch.tensor([r['part']=='train' and r['eligible'] for r in rows],dtype=torch.bool)
-    y=torch.tensor([float(r['success'][1])-float(r['success'][0]) for r in rows])
+    label=np.stack([r['success'] for r in rows]) if utility is None else utility
+    y=torch.tensor(label[:,1].astype(float)-label[:,0].astype(float),dtype=torch.float32)
     mean=x[train].mean((0,1));sd=x[train].std((0,1)).clamp_min(.05)
     x=(x-mean)/sd;expected=(expected-mean)/sd
     cm=c[train].mean(0);cs=c[train].std(0).clamp_min(.05)

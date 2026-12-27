@@ -53,7 +53,7 @@ def extract(root, dest, assets, streams, worlds):
                     text = assets.words[task][mask].mean(0).cpu().numpy()
                     fields = dict(part=part,key=key,shock=shock,task=case['suite']+'_'+str(case['task']),
                                   success=np.array([l['success'], e['success']], dtype=np.int8),
-                                  lengths=np.array([l['n'], e['n']], dtype=np.int32), q=q,
+                                  lengths=np.array([l['n'], e['n']], dtype=np.int32), horizon=int(p['max_steps']), q=q,
                                   controls=np.vstack((np.zeros((1,7),dtype=np.float32), actions)),
                                   plan=p['plan'][-1], language=text, eligible=bool(e['eligible']),
                                   clock=int(p['geo'][-1]), pre_queries=len(p['query']))
