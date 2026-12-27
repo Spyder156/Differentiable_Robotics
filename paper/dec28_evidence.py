@@ -429,5 +429,9 @@ def matched_straightening(h,table):
             rows.append([label,f'{pred["mm"]:.2f}',f'{straight["mm"]:.2f}',f'{lo:+.2f} to {hi:+.2f}',f'{pred["within10"]} / {straight["within10"]} of {pred["n"]}'])
         out+='<h4>Every trained pair on every goal</h4><p>Before viewing the new encoder scores, we fixed a second comparison that supplies the other two fit seeds for each task. This removes the dependence of the seed-specific results on which tasks were originally assigned to each seed. The pooled interval resamples the 78 task IDs while keeping both goals and all three fits together.</p>'
         out+=table(['Same 156 goal images','Prediction · mm','Straight · mm','Difference interval · mm','Within 10 mm · prediction / straight'],rows)
+        refs=study['all'].get('paired_reference_comparisons',{})
+        if refs:
+            direct=refs['prediction_minus_dino'];inertia=refs['prediction_minus_inertia']
+            out+=f'<p>For context, prediction-only minus generic DINO was {direct["mm"]:+.2f} mm (paired interval {direct["mm95"][0]:+.2f} to {direct["mm95"][1]:+.2f}). Prediction-only minus original INERTIA was {inertia["mm"]:+.2f} mm ({inertia["mm95"][0]:+.2f} to {inertia["mm95"][1]:+.2f}). These comparisons change the whole camera recipe. The prediction versus straightening comparison above changes just the extra training term.</p>'
         out+='<p><a href="dec28_straight/paired_camera/cross/goals.csv">All 468 paired endpoints</a> · <a href="dec28_straight/paired_camera/cross/summary.json">Paired effects</a> · <a href="dec28_straight/paired_camera/cross/protocol.json">Complete-fit protocol</a> · <a href="dec28_straight/paired_camera/cross/verification.json">Native trace verification</a>.</p>'
     return out

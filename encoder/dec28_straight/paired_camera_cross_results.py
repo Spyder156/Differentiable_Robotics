@@ -35,8 +35,9 @@ def report(root):
                 content=json.loads(gallery.read_text().removeprefix('window.cameraTrial=').removesuffix(';'))
                 content.update(seed=seed,extra={})
                 target=o['reference_q'][-1,:3].astype(float)
+                baseline=np.linalg.norm(o['q'][:2,-1,:3].astype(float)-target,axis=1)*1000
                 for s in (11,22,33):
-                    record=dict(key=key,task=case['task'],goal=goal,seed=s);idx=[]
+                    record=dict(key=key,task=case['task'],goal=goal,seed=s,dino=float(baseline[0]),inertia=float(baseline[1]))
                     if s==seed:
                         qs=a['q'][:2];commands=a['choices'][:2];ims=None
                     else:
@@ -56,7 +57,14 @@ def report(root):
         arrays={m:np.array([r[m] for r in subset]) for m in ('prediction','straight')}
         diff=arrays['straight']-arrays['prediction']
         hit=(arrays['straight']<=10).astype(float)-(arrays['prediction']<=10)
+        references={}
+        for ref in ('dino','inertia'):
+            baseline=np.array([r[ref] for r in subset])
+            for name,v in arrays.items():
+                gap=v-baseline
+                references[f'{name}_minus_{ref}']=dict(mm=float(gap.mean()),mm95=estimator(gap,weights))
         return dict(arms={k:dict(mm=float(v.mean()),within10=int((v<=10).sum()),n=len(v)) for k,v in arrays.items()},
+            paired_reference_comparisons=references,
             paired_mm=float(diff.mean()),task_interval_mm=estimator(diff,weights),
             paired_hits=float(hit.mean()),task_interval_hits=estimator(hit,weights),
             straight_only=int((hit>0).sum()),prediction_only=int((hit<0).sum()))
