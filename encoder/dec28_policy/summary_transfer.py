@@ -28,7 +28,11 @@ def integrate(root,summary,individuals):
         keys=sorted(modes[a].keys()&modes[b].keys())
         r=dict(complete=len(keys)==len(goals),pairs=len(keys),planned=len(goals))
         if r['complete']:
-            if any(modes[a][k]['start']!=modes[b][k]['start'] for k in keys):raise ValueError('Mismatched independent transfer start')
+            mismatches=[k for k in keys if modes[a][k]['start']!=modes[b][k]['start']]
+            if mismatches:
+                r.update(complete=False,paths_complete=True,initial_mismatches=mismatches)
+                summary['contrasts'].append(dict(collection='transfer',first=a,second=b,results={'novel90':r}))
+                continue
             d=[modes[a][k]['success']-modes[b][k]['success'] for k in keys]
             r.update(first=sum(modes[a][k]['success'] for k in keys),second=sum(modes[b][k]['success'] for k in keys),
                      difference=float(np.mean(d)),gains=d.count(1),losses=d.count(-1),task_bootstrap_95=interval(d,[(family[k[0]],k[0]) for k in keys]))

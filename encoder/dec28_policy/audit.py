@@ -87,8 +87,11 @@ def contrast(first, second, expected, group):
     valid=sorted(lhs.keys() & rhs.keys() & goal)
     if set(valid)!=goal:
         return dict(pairs=len(valid),planned=len(goal),complete=False)
-    if any(lhs[k]['start']!=rhs[k]['start'] for k in valid):
-        raise ValueError(f'Unpaired physical or camera start in {group}')
+    discrepant=[k for k in valid if lhs[k]['start']!=rhs[k]['start']]
+    if discrepant:
+        return dict(pairs=len(valid),planned=len(goal),complete=False,paths_complete=True,
+                    initial_mismatches=discrepant,raw_first=sum(lhs[k]['success'] for k in valid),
+                    raw_second=sum(rhs[k]['success'] for k in valid))
     delta=[lhs[k]['success']-rhs[k]['success'] for k in valid]
     tasks=sorted({k[:2] for k in valid})
     return dict(complete=True,pairs=len(valid),planned=len(goal),
@@ -148,6 +151,8 @@ def run(root):
     from recovery_audit import integrate as recovery
     recovery(root,result,individuals)
     dest=root/'audit';dest.mkdir(exist_ok=True)
+    from forks import run as control_prefixes
+    result['same_weight_prefixes']=control_prefixes(root)
     for name,obj in [('summary.json',result),('trials.json',individuals)]:
         path=dest/name;temp=path.with_suffix('.part');temp.write_text(json.dumps(obj,indent=1));temp.replace(path)
     print(json.dumps(totals),flush=True)
