@@ -103,6 +103,10 @@ def main(root,partial):
         for a,b in args:
             collect=lambda r,n:{**r['arms'], **secondary[(r['case'],r['goal'])]}[n]
             pen[a+' minus '+b]={k:clustered([float(collect(r,a)[k])-float(collect(r,b)[k]) for r in rr],rr) for k in ('hit','ee_mm','jaw_mm')}
+    if len(secondary)==len(spec['cases'])*len(FAMILIES):
+        contrast={k:clustered([float(secondary[(r['case'],r['goal'])]['raw_metric_intermediate'][k])-float(r['arms']['raw_direct'][k]) for r in rows],rows)
+                  for k in ('hit','ee_mm','jaw_mm')}
+        save(root/'crossed_metric_vs_direct.json',dict(scope='Retrospective comparison of the prospectively measured calibrated .03 planner and prespecified raw direct controller, on their exact same original physical starts and goals. The two planning penalties were crossed in advance. This specific direct comparison was not registered or used for policy selection.',calibrated_intermediate_minus_direct=contrast))
     audit=np.asarray(audits);receipt=dict(case_count=len(cases),case_expected=len(spec['cases']),requests=len(rows),native_controller_trajectories=len(rows)*len(ARMS),reference_trajectories=len(rows),
                   trivial_at_start=int(sum(r['initial_hit'] for r in rows)),within_case_shared_prefixes=int(audit[:,0].sum()),nonidentical_shared_prefixes=int(audit[:,1].sum()),
                   maximum_shared_q_diff=float(audit[:,2].max()),maximum_shared_pixel_diff=int(audit[:,3].max()),
