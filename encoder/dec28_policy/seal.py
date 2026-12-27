@@ -34,6 +34,8 @@ def run(root):
             if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.part','.mutex'):files.add(p)
     for f in ('design.json','projections.npz','text_clip.npz','tasks.json'):files.add(root/'data'/f)
     files.add(root/'index.html')
+    from bundle import write as package_report
+    files.add(package_report(root))
     register=root/'evidence.sha256'
     lines=[sha(p)+'  '+str(p.relative_to(root)) for p in sorted(files)]
     tmp=register.with_suffix('.part');tmp.write_text('\n'.join(lines)+'\n');tmp.replace(register)
