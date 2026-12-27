@@ -79,6 +79,11 @@ def native(root, require_all):
                 panels[v][name][subset] = dict(success=sum(r[0] for r in selected),
                     episodes=len(selected), calls=sum(r[1] for r in selected),
                     control_ticks=sum(r[2] for r in selected))
+    suite_counts={}
+    for name,schedules in records.items():
+        suite_counts[name]={}
+        for clock,rows in schedules.items():
+            suite_counts[name][clock]={suite:sum(value[0] for key,value in rows.items() if key[0]==suite) for suite in sorted({key[0] for key in rows})}
     comparisons={}
     for v,schedules in records.items():
         method = next(s for s in schedules if s!='fixed')
@@ -100,7 +105,7 @@ def native(root, require_all):
                 out[subset]=dict(wins=sum(a>b for _,a,b in pairs),losses=sum(a<b for _,a,b in pairs),**interval(estimates))
             comparisons[f'{v1}/{s1} minus {v2}/{s2}']=out
     return dict(complete=len(records)==8,starts=len(fingerprints),
-                episodes=32*len(records),policies=panels,comparisons=comparisons)
+                episodes=32*len(records),policies=panels,suite_counts=suite_counts,comparisons=comparisons)
 
 
 def main():
