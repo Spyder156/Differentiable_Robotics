@@ -51,6 +51,29 @@ def visual_geometry(root, table):
     return content
 
 
+def turn_transfer(root,table):
+    folder=root/'turn_transfer';path=folder/'summary.json'
+    if not path.is_file():return ''
+    cameras=json.loads(path.read_text())['cameras']
+    rows=[]
+    for k,name in [('dino32','DINO'),('inertia32','INERTIA')]:
+        v=cameras[k]
+        rows.append([name]+[f"{100*v[j]['mean']:.1f}%" for j in ('direction','entry_turn','inside_turn','inside_plane','inside_angle')])
+    out='<h3>Does a change in direction carry across instructions?</h3><p>We applied one of four horizontal commands from each of 40 actual simulator states. The camera sees images only. Could another instruction’s examples identify the executed command from the shape of this path? Every matching source instruction was excluded from the comparison. Chance is 25%. Both cameras use identical feature width and full-precision inference.</p>'
+    out+=table(['Camera','Endpoint direction','Turn entering the command','Change in tangent halfway through','Oriented plane of that change','Bend angle alone'],rows)
+    out+='<p>INERTIA’s observed change in tangent retained command information across tasks. Its overall displacement was still easier to read. This tests the physical meaning of an unmixed change. It does not establish which changes deserve a new action chunk. <a href="dec28_straight/turn_transfer/index.html">Inspect two camera sequences in a common coordinate frame</a>.</p>'
+    off=folder/'offgrid_summary.json'
+    if off.is_file():
+        data=json.loads(off.read_text());rows=[]
+        for k,name in [('dino32','DINO'),('inertia32','INERTIA')]:
+            v=data['models'][k]
+            rows.append([name]+[f"{100*v[j]['exact']['mean']:.1f}%" for j in ('direction','inside_turn','inside_plane','inside_angle')])
+        out+='<p>In a separately registered test, only four cardinal directions supplied calibration. The readout estimated which of eight previously unpracticed bearings the observed arm had moved along. All 22 task instructions were excluded from source calibration. Chance is 12.5%. There were 66 starting states and 1,056 observed movements.</p>'
+        out+=table(['Camera','Endpoint direction','Change in tangent','Oriented plane','Bend angle'],rows)
+        out+='<p><a href="dec28_straight/turn_transfer/offgrid_summary.json">Angular errors, both amplitudes and paired task intervals</a>.</p>'
+    return out
+
+
 def uncertainty(root, table):
     p=root/'uncertainty_audit.json'
     if not p.is_file():return ''
