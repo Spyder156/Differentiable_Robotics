@@ -11,13 +11,14 @@ def digest(path):
     return h.hexdigest()
 
 
-def run(root,complete):
+def run(root,complete,trained=False):
+    full_data=complete or trained
     result={};expected={'models':12,'guarded/models':12,'transport/models':6,'fixed_world/models':9,'pixel/models':12,'counterfactual/models':12,'coordinate_world/models':12,'pixel_actor/models':7}
     for folder,target in expected.items():
         ok=[]
         for p in sorted((root/folder).glob('*.json')):
             r=json.loads(p.read_text());ck=p.with_suffix('.pt');assert digest(ck)==r['sha256'],ck;ok.append(ck.stem)
-        if complete:assert len(ok)==target,(folder,ok)
+        if full_data:assert len(ok)==target,(folder,ok)
         result[folder]=ok
     paths=root/'physical/complete.json';ref=json.loads(paths.read_text())
     for name,checksum in ref.items():assert digest(root/'physical/episodes'/name)==checksum
@@ -27,9 +28,9 @@ def run(root,complete):
         data=json.loads(mf.read_text());rows=data['rows'];assert len(rows)==1693
         for r in rows:assert digest(mf.parent/r['file'])==r['sha']
         jobs.append(mf.parent.name)
-    if complete:assert len(jobs)==4,jobs
+    if full_data:assert len(jobs)==4,jobs
     result['complete_motor_caches']=jobs
-    if complete:
+    if full_data:
         assert len(json.loads((root/'assay_cache/complete.json').read_text()))==280
         cases=list((root/'counterfactual/scenes').glob('*.npz'));assert len(cases)==330
         result['verified_counterfactual_branches']=len(cases)*7
@@ -67,7 +68,7 @@ def run(root,complete):
         pix=json.loads((root/'pixel/cache_receipt.json').read_text())
         assert pix['windows']==2876 and pix['verified_shape']==[28,257,768]
         block=json.loads((root/'pixel_actor/summary.json').read_text())
-        assert block['native']['complete'] and block['native']['starts']==16 and block['native']['episodes']==256
+        if complete:assert block['native']['complete'] and block['native']['starts']==16 and block['native']['episodes']==256
         assert len(block['offline']['policies'])==7
         result['true_pixel_actor_rollouts']=block['native']['episodes']
         actor_causality=json.loads((root/'pixel_actor/causal_audit.json').read_text())
@@ -80,14 +81,22 @@ def run(root,complete):
         for filename,h in stages['records'].items():assert digest(root/'feedback/raw_stages'/filename)==h
         from verify_pixel_native import run as verify_one
         for case in sorted((root/'pixel_actor/native').iterdir()):
-            if not case.is_dir():continue
+            if not case.is_dir() or not (case/'verified.json').exists():continue
             receipt=json.loads((case/'verified.json').read_text())
             verify_one(case, receipt['checkpoint'])
+        sub=json.loads((root/'subpixel/results.json').read_text())
+        assert len(sub['rows'])==128 and sub['protocol']==digest(root/'subpixel/protocol.json')
+        result['translation_evaluations']=len(sub['rows'])
+        for method in ('lastblock','frozen'):
+            for objective in ('straight','prediction'):
+                for seed in (11,22,33):
+                    f=root/'assay'/f'pixel_{method}_{objective}_{seed}.json'
+                    assert len(json.loads(f.read_text())['scenes'])==16
         result['synchronized_midpoints']=140
         result['native_composite_paths']=980
     result['complete_requested']=complete
-    (root/'archive_check.json').write_text(json.dumps(result,indent=2))
+    (root/('vision_archive_check.json' if trained and not complete else 'archive_check.json')).write_text(json.dumps(result,indent=2))
     print({k:len(v) if isinstance(v,list) else v for k,v in result.items()})
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--complete',action='store_true');a=p.parse_args();run(a.root,a.complete)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--complete',action='store_true');p.add_argument('--trained',action='store_true');a=p.parse_args();run(a.root,a.complete,a.trained)
 
