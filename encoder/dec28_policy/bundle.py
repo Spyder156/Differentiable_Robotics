@@ -8,6 +8,7 @@ def write(root):
     docs=('PROTOCOL.md','FOLLOWER.md','BREAKDOWN.md','JOINT.md','REWARD.md','REWARD_PAIRING.md','ADAPTATION.md')
     files=[root/'index.html',*(root/'code'/f for f in docs),*(root/'figures').glob('pipeline.*'),
            *(root/'audit').glob('*.json'),root/'transfer/protocol.json',root/'sources/runtime.json',root/'sources/feature_hashes.json']
+    files.extend((root/'figures/clips').glob('*'))
     for folder in ('joint_parity','conditioning','adaptation','episodic','models','routers','followers','joint','reward/models','shuffles','clock_geometry'):
         files.extend((root/folder).glob('*.json'))
     readme=(

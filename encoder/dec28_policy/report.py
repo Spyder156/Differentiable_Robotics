@@ -43,6 +43,8 @@ def make(root):
     compact['adaptation']={k:{field:r[field] for field in ('selection','native_training_episodes','effective_reward_nonzero','validation_base','validation_adapted')} for k,r in audit['episodic'].items()}
     compact['expert']={k:v['offline'] for k,v in audit['routers'].items()}
     compact['contrasts']=[c for c in audit['contrasts'] if c['collection'] in ('test','transfer','disturbance','follower','breakdown','joint','reward')]
+    selection=root/'figures/clips/selection.json'
+    compact['clips']=json.loads(selection.read_text()) if selection.exists() else None
     tpl=Path(__file__).with_name('report_template.html').read_text()
     pipeline=root/'figures/pipeline.png'
     tpl=tpl.replace('/*PIPELINE*/',json.dumps('data:image/png;base64,'+base64.b64encode(pipeline.read_bytes()).decode() if pipeline.exists() else ''))

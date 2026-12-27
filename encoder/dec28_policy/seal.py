@@ -31,6 +31,9 @@ def run(root):
     training=sorted((root/'native/train').glob('*/*.npz'))
     if len(training)!=432:raise RuntimeError('Missing registered native reward training paths')
     if len(list((root/'locks').glob('*json')))<9:raise RuntimeError('Missing controller locks')
+    from clips import make as render_clips
+    from report import make as render_report
+    render_clips(root);render_report(root)
     files=set()
     for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures','reward','sources','shuffles','clock_geometry']:
         for p in (root/folder).rglob('*'):
