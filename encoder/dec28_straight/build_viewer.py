@@ -23,7 +23,9 @@ def run(root):
     comp=None
     if (root/'composition/results.json').exists():
         d=json.loads((root/'composition/results.json').read_text())['results'];comp={k:np.mean([r['distinct_commands']['model'] for seed in [11,22,33] for r in d[f'{k}_{seed}']],axis=0).tolist() for k in ['demo_only','factual','unpaired','paired']}
-    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp)
+    control_file=root/'nonvisual_controls.json'
+    controls=json.loads(control_file.read_text()) if control_file.exists() else None
+    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls)
     html=Path(__file__).with_name('viewer.html').read_text().replace('PACKET',json.dumps(packed,separators=(',',':')).replace('</','<\\/'))
     tmp=root/'index.partial';tmp.write_text(html);tmp.replace(root/'index.html');print(root/'index.html',len(html))
 if __name__=='__main__':

@@ -1,0 +1,57 @@
+"""Verify each archived checkpoint, feature cache and physically measured scene."""
+import argparse,hashlib,json
+from pathlib import Path
+import numpy as np
+
+
+def digest(path):
+    h=hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda:f.read(2**20),b''):h.update(block)
+    return h.hexdigest()
+
+
+def run(root,complete):
+    result={};expected={'models':12,'guarded/models':12,'transport/models':6,'fixed_world/models':9,'pixel/models':12,'counterfactual/models':12}
+    for folder,target in expected.items():
+        ok=[]
+        for p in sorted((root/folder).glob('*.json')):
+            r=json.loads(p.read_text());ck=p.with_suffix('.pt');assert digest(ck)==r['sha256'],ck;ok.append(ck.stem)
+        if complete:assert len(ok)==target,(folder,ok)
+        result[folder]=ok
+    paths=root/'physical/complete.json';ref=json.loads(paths.read_text())
+    for name,checksum in ref.items():assert digest(root/'physical/episodes'/name)==checksum
+    assert len(ref)==16;result['fresh_native_starts']=len(ref)
+    jobs=[]
+    for mf in sorted((root/'caches').glob('*/manifest.json')):
+        data=json.loads(mf.read_text());rows=data['rows'];assert len(rows)==1693
+        for r in rows:assert digest(mf.parent/r['file'])==r['sha']
+        jobs.append(mf.parent.name)
+    if complete:assert len(jobs)==4,jobs
+    result['complete_motor_caches']=jobs
+    if complete:
+        assert len(json.loads((root/'assay_cache/complete.json').read_text()))==280
+        cases=list((root/'counterfactual/scenes').glob('*.npz'));assert len(cases)==330
+        result['verified_counterfactual_branches']=len(cases)*7
+        spec=json.loads((root/'counterfactual/protocol.json').read_text())
+        cmd=np.asarray(spec['actions'])
+        for p in cases:
+            with np.load(p) as f:
+                assert f['rgb'].shape==(7,2,224,224,3) and f['history'].shape==(4,224,224,3)
+                assert np.allclose(f['actions'],cmd)
+                assert len(str(f['fork_fingerprint']))==64
+        models=json.loads((root/'counterfactual/models_frozen.json').read_text())
+        for k,h in models.items():assert digest(root/'counterfactual/models'/(k+'.pt'))==h
+        novel=json.loads((root/'counterfactual/novel.json').read_text())['results']
+        assert set(novel)==set(models) and all(len(r['rows'])==30 for r in novel.values())
+        cal=json.loads((root/'composition/qualification.json').read_text());qualifies=max(r['macro'][0] for r in cal['history'])>=.30
+        if qualifies:
+            cr=json.loads((root/'composition/results.json').read_text())['results'];assert len(cr)==12 and all(len(r)==20 for r in cr.values())
+        result['composition_validation_qualified']=qualifies
+        assert len(list((root/'pixel/holdout').glob('*_probe_lock.json')))==12
+    result['complete_requested']=complete
+    (root/'archive_check.json').write_text(json.dumps(result,indent=2))
+    print({k:len(v) if isinstance(v,list) else v for k,v in result.items()})
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--complete',action='store_true');a=p.parse_args();run(a.root,a.complete)
+
