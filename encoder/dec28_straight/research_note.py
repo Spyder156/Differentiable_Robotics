@@ -102,6 +102,10 @@ def run(root):
         for v,ss in native['policies'].items():
             for s,a in ss.items():lines.append(f"| {v} | {s} | {a['familiar']['success']}/12 | {a['long']['success']}/4 |")
         lines+=['', 'The original competent actor is the legacy row. The initial row replaces its visual input with the true-pixel straightened camera before motor continuation. The native task counts are small; the paired wins and losses are available in the result archive.','']
+    if (root/'closed_reach/verification.json').is_file():
+        lines+=['## Repeated visual feedback on real simulator rollouts','']
+        text=(root/'closed_reach/FINDINGS.md').read_text().splitlines()
+        lines+=[*text[2:],'','[Inspect all 176 native goal replays](closed_reach/index.html) · [Native reach figure](closed_reach/closed_loop_reach.pdf)','']
     lines+=['## Inspect the evidence','',
             '[Open interactive cameras, 3D embedding trajectories and native action replays](index.html) · [Two-command camera figure](two_command_planning.pdf) · [Coordinate geometry figure](whitening_changes_geometry.pdf)',
             '', '[Representation measurements](summary.json) · [Native-metric crossing](secondary.json) · [Measured midpoint intervention](feedback/summary.json) · [Physical actuator evidence](pixel_actor/summary.json) · [Checksum ledger](archive_check.json)']

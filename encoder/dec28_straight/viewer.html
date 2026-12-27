@@ -68,6 +68,7 @@ function off(){const c=o.cases[$('offcase').value],t=+$('offtime').value,g=+$('o
 $('offdesc').textContent='Requested '+describe(g)+' · selected '+describe(a)+' · hand error '+Math.hypot(...c.ee[a][t].map((v,i)=>v-c.ee[g][t][i])).toFixed(1)+' mm'}
 ['offcase','offcamera','offgoal','offtime'].forEach(k=>$(k).oninput=off);off()
 }else{$('offgridsec').hidden=true}
+if(D.extra?.closedReach){const r=D.extra.closedReach,sec=document.createElement('section'),h=document.createElement('h2'),p=document.createElement('p'),a=document.createElement('a');h.textContent='Closing the visual feedback loop';p.textContent='On 176 independently generated two-leg targets, the robot made four camera-guided decisions. Mean final hand error was '+r.inertia_feedback.toFixed(1)+' mm for INERTIA and '+r.dino_feedback.toFixed(1)+' mm for DINO. Initial-image open-loop plans finished '+r.inertia_open.toFixed(1)+' mm and '+r.dino_open.toFixed(1)+' mm from the goal, respectively.';a.href='closed_reach/index.html';a.textContent='Inspect every goal image, the observed robot trajectory, and the visual action plane';sec.append(h,p,a);$('offgridsec').after(sec)}
 if(Object.keys(D.actorCases||{}).length){
  const cases=D.actorCases, runs=extra.actor?.native?.policies||{};
  opts($('motorname'),Object.keys(cases));opts($('motorcase'),['Object 0','Long horizon 0']);
