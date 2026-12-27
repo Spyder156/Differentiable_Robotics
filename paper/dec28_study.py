@@ -106,6 +106,8 @@ def report(h):
         doc+='<p><a href="dec28-flow.html">Scrub through five matched rollouts and inspect the denoising profile for each issued plan</a>.</p>'
     doc+='<details><summary>What the five clocks control</summary><p>GeoAAC uses the authors’ rule. Fixed-eight issues a plan every eight controls. A fixed cadence matches the mean GeoAAC horizon measured on separate calibration trials. A random clock samples those calibration horizons. The final clock places an adaptive query inside every 16-step block while keeping the same two-query budget as fixed-eight.</p></details>'
     doc+='<h2>Can outcome teach the mixer when to reconsider?</h2><p>Imagine the robot approaching a mug. At the same point in a frozen plan, the simulator either leaves the mug in place or moves it 6.5 cm. In each case, one continuation lets the robot look and refresh at tick two. The other continues until tick ten. Both next refresh at tick twelve. A held-out task tests whether a learned turn or a direct gate chooses the more successful future.</p>'+native(clock)
+    if (h/'dec28-forks/index.html').is_file():
+        doc+='<p><a href="dec28-forks/index.html">Inspect all four physical futures, changes in the camera image and gate choices for every held-out start</a>.</p>'
     loc=recovery/'locator.json'
     if loc.exists():
         d=json.loads(loc.read_text())
