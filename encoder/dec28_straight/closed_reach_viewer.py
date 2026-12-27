@@ -60,10 +60,12 @@ def main(root):
     primary=diff['inertia_feedback__minus__dino_feedback']['final_mm']
     lead=f"With four camera-informed decisions, the hand finished {m['inertia_feedback']['final_mm']['mean']:.1f} mm from the requested goal with INERTIA and {m['dino_feedback']['final_mm']['mean']:.1f} mm with DINO. The paired difference was {difftext(primary)}."
     comparisons='Using a fresh image after each eight-tick command changed final error by '+difftext(diff['inertia_feedback__minus__inertia_open']['final_mm'])+' for INERTIA and '+difftext(diff['dino_feedback__minus__dino_open']['final_mm'])+' for DINO, relative to planning all four actions at the start.'
+    geometry_file=out/'geometry/display.json'
+    geometry=json.loads(geometry_file.read_text()) if geometry_file.is_file() else {}
     cases=[]
     for c in plan['cases']:
         cases.append(dict(key=c['key'],suite='LIBERO-'+c['suite'],instruction=r['instructions'][c['suite']+'_'+str(c['task'])],init=c['init'],
-                          goals=[jpeg_sheet(out/'scenes'/(c['key']+f'_g{g}.npz')) for g in range(4)]))
+                          goals=[dict(**jpeg_sheet(out/'scenes'/(c['key']+f'_g{g}.npz')),geometry=geometry.get(c['key']+f'_g{g}')) for g in range(4)]))
     data=dict(cases=cases,arms=plan['arms'],labels=LABELS,bands=r['band_labels'],all=m,
               tasknames=[k.split('_')[0]+' · '+r['instructions'][k] for k in r['instructions_sorted']],lead=lead,comparisons=comparisons)
     template=Path(__file__).with_name('closed_reach_viewer.html').read_text()
