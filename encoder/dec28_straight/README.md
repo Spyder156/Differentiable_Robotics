@@ -33,6 +33,19 @@ The DINO input concatenates the 768-dimensional class token and 16 spatially poo
 
 A pixel continuation requires a locally available unmodified DINOv2-base snapshot. Load `PixelCamera(backbone_dir, projections).cuda().load_continuation(checkpoint)`, call `.from_rgb(uint8_batch)` with correctly oriented 224×224 RGB, and pass the output to the downstream mixer. The final block and layernorm are restored only for the adapted condition. The implementation normalizes RGB using ImageNet statistics; scaling or rotating the image in a different convention changes the result.
 
+## Native versus whitened geometry
+
+Scaling each visual coordinate to unit source variance changes the Euclidean angles of successive differences. On the same 379 held-out demonstrations, the original v1c whole-vector bend is 40.6°. Its 17 × 32 retained principal coordinates give 33.5° before whitening and 97.8° after whitening. DINO gives 98.7° and 99.9° on those two retained-coordinate metrics. The actor consumes the whitened representation. A cutter can use the exact native retained metric while the controller continues to consume every whitened coordinate.
+
+```python
+from metric_runtime import inverse_whitening, native_turn
+
+scales = inverse_whitening("projections.npz", "inertia", device="cuda")
+turn = native_turn(whitened_camera_sequence, scales)
+```
+
+The sixteen patch cells share a scale vector. The scene cell has its own vector. For half-precision whitened input, use float32 multiplication before distances. The global scalar used for unit overall RMS leaves every angle intact. The native update and the same-weight distance transplant are evaluated by `metric_world.py` and `metric_plan.py`, alongside the unmodified whitened reference.
+
 ## Reproduction entry points
 
 | Study | Entry point | Receipt or result |
