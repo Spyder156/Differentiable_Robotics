@@ -11,7 +11,7 @@ FLAGS=('natural.complete','forks.complete','readers.complete','redraw.complete',
        'continuous/capture.complete','continuous/features.complete','continuous/history.complete','continuous/gradients.complete',
        'continuous/gradient_native.complete','options/fits.complete','options/native_0.complete','options/native_1.complete',
        'metric_replication/fits.complete','metric_replication/native_0.complete','metric_replication/native_1.complete',
-       'metric_controls/fits.complete','metric_controls/native_0.complete','metric_controls/native_1.complete')
+       'metric_controls/fits.complete','metric_controls/native_0.complete','metric_controls/native_1.complete','act_metric/verified.json')
 
 
 def verify(root):
@@ -24,6 +24,7 @@ def verify(root):
             'continuous/scenes/*.npz':66,'continuous/features/*.npz':66,'continuous/history/*.npz':66,
             'continuous/gradients/*.json':9,'continuous/results/*.json':7,'continuous/gradient_native/*.npz':198,
             'metric_replication/old/*.json':432,'metric_replication/new/*.json':288,'metric_replication/withheld/*.json':72,
+            'act_metric/models/*.pt':8,'act_metric/models/*.json':8,'act_metric/test/*.npz':400,
             'metric_controls/models/*.pt':8,'metric_controls/models/*.json':8,'metric_controls/trials/*/*.json':672,
             'metric_replication/models/*.pt':21,'options/models/*.pt':12,'options/models/*.json':12,'options/native/*.json':480,'options/*_parity_*.json':24}
     manifest={}
