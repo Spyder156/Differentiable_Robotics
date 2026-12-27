@@ -112,13 +112,16 @@ def run(root):
     control_file=root/'nonvisual_controls.json'
     controls=json.loads(control_file.read_text()) if control_file.exists() else None
     figures={}
-    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry'),('Two-command native plans','two_command_planning'),('Smooth camera translation','subpixel_camera_response'),('Unseen planar motion','offgrid_visual_jacobian'),('Closed-loop goal-image control','closed_reach/closed_loop_reach')]:
+    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry'),('Two-command native plans','two_command_planning'),('Smooth camera translation','subpixel_camera_response'),('Unseen planar motion','offgrid_visual_jacobian'),('Closed-loop goal-image control','closed_reach/closed_loop_reach'),('Remaining LIBERO-90 task confirmation','confirm_reach/confirmation')]:
         pdf=root/(name+'.pdf')
         if pdf.exists():figures[label]=dict(filename=pdf.name,data=base64.b64encode(pdf.read_bytes()).decode())
     extra={}
     if (root/'closed_reach/verification.json').is_file():
         reach=json.loads((root/'closed_reach/results.json').read_text())
         extra['closedReach']={k:v['final_mm']['mean'] for k,v in reach['stats']['all'].items()}
+    if (root/'confirm_reach/verification.json').is_file():
+        confirmation=json.loads((root/'confirm_reach/results.json').read_text())
+        extra['confirmReach']={k:[v['final']['mean'],v['within10']['mean']] for k,v in confirmation['summary'].items()}
     for key,path in [('metric','secondary.json'),('feedback','feedback/summary.json'),('actor','pixel_actor/summary.json')]:
         if (root/path).is_file():extra[key]=json.loads((root/path).read_text())
     if (root/'subpixel/viewer.json').exists():

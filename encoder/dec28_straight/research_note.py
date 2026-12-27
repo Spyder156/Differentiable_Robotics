@@ -106,6 +106,10 @@ def run(root):
         lines+=['## Repeated visual feedback on real simulator rollouts','']
         text=(root/'closed_reach/FINDINGS.md').read_text().splitlines()
         lines+=[*text[2:],'','[Inspect all 176 native goal replays](closed_reach/index.html) · [Native reach figure](closed_reach/closed_loop_reach.pdf)','']
+    if (root/'confirm_reach/verification.json').is_file():
+        lines+=['## Independent confirmation on the remaining 78 LIBERO-90 tasks','']
+        text=(root/'confirm_reach/FINDINGS.md').read_text().splitlines()
+        lines+=[*text[2:-1],'[Open the full camera goal confirmation](confirm_reach/index.html) · [Confirmed physical endpoints](confirm_reach/confirmation.pdf)','']
     lines+=['## Inspect the evidence','',
             '[Open interactive cameras, 3D embedding trajectories and native action replays](index.html) · [Two-command camera figure](two_command_planning.pdf) · [Coordinate geometry figure](whitening_changes_geometry.pdf)',
             '', '[Representation measurements](summary.json) · [Native-metric crossing](secondary.json) · [Measured midpoint intervention](feedback/summary.json) · [Physical actuator evidence](pixel_actor/summary.json) · [Checksum ledger](archive_check.json)']

@@ -140,6 +140,13 @@ def run(root,complete,trained=False):
         for k,h in archived.items():assert digest(reach/'scenes'/k)==h
         result['closed_loop_goal_images']=len(archived);result['closed_loop_native_trials']=receipt['verified_trajectories']
         result['reconstructed_camera_decisions']=receipt['visual_choices_reconstructed']
+    confirm=root/'confirm_reach'
+    if complete and (confirm/'protocol.json').is_file():
+        evidence=json.loads((confirm/'verification.json').read_text())
+        assert evidence['index']==digest(confirm/'index.html') and evidence['native_lock']==digest(confirm/'native_lock.json')
+        for k,h in json.loads((confirm/'native_lock.json').read_text())['files'].items():assert digest(confirm/'scenes'/k)==h
+        result['independent_confirmation_tasks']=evidence['registered_tasks'];result['independent_confirmation_goals']=evidence['registered_goals']
+        result['independent_confirmation_evaluations']=evidence['native_policy_and_reference_replay']
     result['complete_requested']=complete
     (root/('vision_archive_check.json' if trained and not complete else 'archive_check.json')).write_text(json.dumps(result,indent=2))
     print({k:len(v) if isinstance(v,list) else v for k,v in result.items()})
