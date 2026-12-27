@@ -82,8 +82,16 @@ def report(h):
     doc+='<section aria-label="Research decision"><h2>What the evidence supports</h2>'
     if (straight/'confirm_reach/results.json').is_file():
         doc+=note('good','Confirmatory breakthrough · more accurate closed-loop reaching','Two frozen controllers saw the same starting image and the same requested image. Each got four commands. Across 78 remaining LIBERO-90 task IDs, original INERTIA reduced mean hand error from 30.73 to 18.52 mm. It reached within 10 mm on 80 of 156 goals, compared with DINO’s 28. The paired mean-error reduction was 12.21 mm (95% task interval 6.52–17.82 mm). <a href="dec28_straight/confirm_reach/index.html">Watch either controller, including its largest misses</a>.')
-    doc+=note('caution','Predicting the next observation helped a motor. Adding straightness had mixed effects.','At fixed timing on familiar tasks, the prediction-only camera solved 68/72, DINO solved 64/72 and the straightened camera solved 64/72. Each count pools three fitted seeds on the same 24 starting states. All three scored 0/24 on the withheld long-task panel.')
-    doc+=note('bad','The central timing claim remains open.','With an equal budget on 200 fresh mug requests, a direct gate using INERTIA placed 139 and the signed-turn gate placed 127. In a separate 16-start target-displacement test on a frozen π0.5 motor, each adaptive rule rescued the same two placements over fixed timing. These tests distinguish a useful camera from a decision rule that transfers better.')
+    matched=straight/'paired_camera/cross/summary.json'
+    if matched.is_file():
+        scores=json.loads(matched.read_text())['all'];models=scores['arms'];lo,hi=scores['task_interval_mm']
+        doc+=note('caution','What the extra straightening loss contributed',f'Each of three paired fit seeds steered toward all 156 goal images. Prediction alone averaged {models["prediction"]["mm"]:.2f} mm and adding the frame-local straightening loss averaged {models["straight"]["mm"]:.2f} mm (difference interval {lo:+.2f} to {hi:+.2f} mm). At fixed timing on familiar manipulation trials, the two methods solved 68/72 and 64/72 respectively. <a href="dec28_straight/paired_camera/index.html">Watch the matched camera controllers</a>.')
+    else:
+        doc+=note('caution','Adding straightening did not improve familiar-task success.','At fixed timing on familiar tasks, the prediction-only camera solved 68/72, DINO solved 64/72 and the straightened camera solved 64/72. Each count pools three fitted seeds on the same 24 starting states. All three scored 0/24 on the withheld long-task panel.')
+    if (h/'dec28_timing_values/summary.json').is_file():
+        doc+=note('bad','The task-trained turn has yet to beat a direct replanning gate.','On 72 fresh goal requests, the signed-turn reader finished 21.01 mm from the goal, the direct reader 20.89 mm, and fixed timing 20.77 mm. The signed-minus-direct interval was −0.89 to +1.06 mm. The learned readers made different physical movements on 36/72. <a href="#timingtree">Inspect the two outcome-trained timing studies</a>.')
+    else:
+        doc+=note('bad','The central timing claim remains open.','With an equal budget on 200 fresh mug requests, a direct gate using INERTIA placed 139 and the signed-turn gate placed 127.')
     write_memo(h)
     if (h/'dec28-brief.pdf').is_file():doc+='<p><a href="dec28-brief.pdf">One-page research brief (PDF)</a> · <a href="dec28-brief.html">Read in the browser</a></p>'
     if (h/'dec28-research-memo.md').is_file():doc+='<p><a href="dec28-research-memo.md">Read the short internal proposal and decision criteria</a>.</p>'

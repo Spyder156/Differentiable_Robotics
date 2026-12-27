@@ -44,3 +44,5 @@ Temporal Straightening aligns neighboring visual displacements to improve latent
 ## Next decision
 
 The camera result supports an internal research proposal. To establish the action-token claim, train a shared motor that can recover as well as continue, then test on withheld contact-rich tasks where those alternatives can lead to different placement outcomes. Give fixed, direct and geometric timing the same motor and call budget. The most informative trials will include identical observed grasps paired with different requested objects.
+
+The signed turn is computed from observations the direct reader also receives. Its scientific advantage would be an inductive bias that transfers to new situations or learns from fewer source tasks. Varying the number of source task families while holding the destination tasks fixed would test that claim directly.
