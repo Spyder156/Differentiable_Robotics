@@ -19,7 +19,7 @@ PARTS = {
 }
 
 
-def read_trial(path):
+def read_trial(path,override=None):
     with np.load(path, allow_pickle=False) as f:
         n = int(f['steps'])
         suite, task, init = str(f['suite']), int(f['task']), int(f['init'])
@@ -36,7 +36,11 @@ def read_trial(path):
             raise ValueError(f'Unexpected refresh phase: {path}')
         expected = proposed.copy()
         if bool(f['stress']):
-            expected[26:32, 0] = .8 if (task + init) % 2 else -.8
+            if override is None:
+                expected[26:32, 0] = .8 if (task + init) % 2 else -.8
+            else:
+                start,end,axis,value=override
+                expected[start:end,axis]=value
         if not np.array_equal(expected, applied):
             raise ValueError(f'Unregistered actuation: {path}')
         return dict(suite=suite,task=task,init=init,seed=int(f['seed']),variant=str(f['variant']),
@@ -51,6 +55,8 @@ def interval(diff, group_ids, repeats=2000):
     values = defaultdict(lambda: defaultdict(list))
     for delta,(su, task) in zip(diff,group_ids):
         values[su][task].append(delta)
+    if all(len(tasks)==1 for tasks in values.values()):
+        return None
     rng = np.random.default_rng(112233)
     total = np.zeros(repeats)
     task_count = sum(len(tasks) for tasks in values.values())
@@ -139,6 +145,8 @@ def run(root):
                 uncertainty='95% percentile interval over tasks sampled within suite, jointly retaining all native starts and fit seeds per sampled task. One-task-per-suite stress/follower panels have no across-task uncertainty.')
     from summary_transfer import integrate
     integrate(root,result,individuals)
+    from recovery_audit import integrate as recovery
+    recovery(root,result,individuals)
     dest=root/'audit';dest.mkdir(exist_ok=True)
     for name,obj in [('summary.json',result),('trials.json',individuals)]:
         path=dest/name;temp=path.with_suffix('.part');temp.write_text(json.dumps(obj,indent=1));temp.replace(path)
