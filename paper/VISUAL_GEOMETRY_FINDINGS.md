@@ -13,6 +13,8 @@ The robot received a goal image and issued four planar commands with its gripper
 
 The paired mean improvement was 12.21 mm, with a 95% task-bootstrap interval of 6.52 to 17.82 mm. The effect retained its direction when grouped by scene and by instruction. INERTIA also had the largest single miss, 167 mm. These outcomes measure image-goal reaching in simulation. A full language-instructed placement has additional perception and control requirements. [Confirmation protocol](../encoder/dec28_straight/confirm_reach_protocol.py) · [Independent verification](../encoder/dec28_straight/verify_confirm_reach.py)
 
+Two frozen-feature probes illustrate that distinction. Across eight held-out task contexts, a readout identified the delivered mug with 100% accuracy on INERTIA and 93.8% on DINO. A different readout classified physical movements and camera jitter at 61.7% on INERTIA and 88.3% on DINO. The reaching advantage coexists with a weakness in distinguishing some observed changes. [Probe outcomes and aggregation](../encoder/dec28_straight/summarize.py)
+
 ## What a visual turn represented
 
 Every goal-generating reference issued command A twice, then command B twice. All cameras saw the same five images. The table compares the average angle between eight-control movements while the command repeated and when it changed. The physical row uses the simulator’s hand coordinates. Both camera rows use the 544 coordinates seen by their controllers.
