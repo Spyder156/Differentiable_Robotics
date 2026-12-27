@@ -60,8 +60,8 @@ def build(h):
     if second.is_file():
         report=read(second);r=report['rates'];c=report['paired']['signed minus direct']['mm'];ci=c['interval']
         timing=(f'On 72 fresh goal requests across 24 task IDs, the signed-turn reader finished '
-                f'{r["signed"]["mm"]["mean"]:.1f} mm from the goal, the direct reader {r["direct"]["mm"]["mean"]:.1f} mm, '
-                f'and fixed timing {r["fixed8"]["mm"]["mean"]:.1f} mm. Signed minus direct was '
+                f'{r["signed"]["mm"]["mean"]:.2f} mm from the goal, the direct reader {r["direct"]["mm"]["mean"]:.2f} mm, '
+                f'and fixed timing {r["fixed8"]["mm"]["mean"]:.2f} mm. Signed minus direct was '
                 f'{c["mean"]:+.2f} mm (95% task interval {ci[0]:+.2f} to {ci[1]:+.2f}).')
     else:
         timing='On 132 held-out reaches, the outcome-trained signed-turn and direct readers both averaged 19.5 mm error. Fixed timing averaged 18.9 mm. Choosing the best observed schedule in hindsight gave 16.5 mm.'
@@ -69,9 +69,9 @@ def build(h):
     matched=h/'dec28_straight/paired_camera/cross/summary.json'
     if matched.is_file():
         r=read(matched)['all'];arms=r['arms'];lo,hi=r['task_interval_mm']
-        camera_text=(f'On all 156 reaches and three matched fits, prediction alone averaged {arms["prediction"]["mm"]:.1f} mm. '
-                     f'Adding straightening before mixing gave {arms["straight"]["mm"]:.1f} mm (difference interval {lo:+.1f} to {hi:+.1f} mm). '
-                     'At fixed timing, prediction alone solved 68/72 familiar manipulation trials and adding straightening solved 64/72. Both scored 0/24 on withheld long tasks.')
+        camera_text=(f'Across 156 reaches and three fit pairs, prediction alone averaged {arms["prediction"]["mm"]:.2f} mm. '
+                     f'Adding straightening gave {arms["straight"]["mm"]:.2f} mm (paired change {r["paired_mm"]:+.2f} mm, 95% interval {lo:+.2f} to {hi:+.2f}). '
+                     'A fixed-cadence Action Chunking Transformer solved 68/72 versus 64/72 familiar manipulation trials. Both cameras scored 0/24 on withheld long tasks.')
     template=Path(__file__).with_name('dec28_brief.html').read_text()
     values=dict(FRAMES=frames,PATH=illustration,DINO=f'{case["dino_mm"][-1]:.1f}',INERTIA=f'{case["inertia_mm"][-1]:.1f}',TIMING=timing,CAMERA=camera_text)
     for key,value in values.items():template=template.replace('{{'+key+'}}',value)
