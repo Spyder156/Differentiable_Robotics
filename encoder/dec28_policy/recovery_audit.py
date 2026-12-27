@@ -39,3 +39,26 @@ def integrate(root,result,individuals):
         pairs.extend((f'{rep}_{c}_1',f'{rep}_{c}_0') for c in ('fixed','signed','direct','live'))
         for a,b in pairs:
             result['contrasts'].append(dict(collection='breakdown',first=a,second=b,results={g:contrast(groups[a],groups[b],expected,g) for g in PARTS}))
+
+
+def causal_responses(rows):
+    pairs=defaultdict(dict)
+    for r in rows:
+        if r['collection'] not in ('disturbance','follower','breakdown'):continue
+        method,noise=r['tag'].rsplit('_',1);scene=(r['suite'],r['task'],r['init'],r['seed'])
+        pairs[r['collection'],method,scene][noise]=r
+    groups=defaultdict(list)
+    for (collection,method,scene),d in pairs.items():
+        if set(d)!=set(('0','1')):continue
+        a,b=d['1'],d['0'];valid=a['response_delay'] is not None and b['response_delay'] is not None
+        groups[collection+'/'+method].append(dict(exact_prefix=a['prepulse']==b['prepulse'] and a['start']==b['start'],
+            delay_change=a['response_delay']-b['response_delay'] if valid else None,
+            clean_success=bool(b['success']),disturbed_success=bool(a['success'])))
+    out={}
+    for k,v in groups.items():
+        delay=[a['delay_change'] for a in v if a['delay_change'] is not None]
+        out[k]=dict(pairs=len(v),expected={'disturbance':24,'follower':16,'breakdown':16}[k.split('/')[0]],
+            exact_prefix=sum(a['exact_prefix'] for a in v),eligible=len(delay),earlier=sum(d<0 for d in delay),
+            later=sum(d>0 for d in delay),same=delay.count(0),mean_change=float(np.mean(delay)) if delay else None,
+            clean=sum(a['clean_success'] for a in v),disturbed=sum(a['disturbed_success'] for a in v))
+    return out

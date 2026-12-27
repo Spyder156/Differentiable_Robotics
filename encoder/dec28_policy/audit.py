@@ -43,7 +43,12 @@ def read_trial(path,override=None):
                 expected[start:end,axis]=value
         if not np.array_equal(expected, applied):
             raise ValueError(f'Unregistered actuation: {path}')
-        return dict(suite=suite,task=task,init=init,seed=int(f['seed']),variant=str(f['variant']),
+        extra={}
+        if path.parent.parent.name in ('disturbance','follower','breakdown'):
+            onset=override[0] if override else 26
+            before=hashlib.sha256(np.ascontiguousarray(f['q'][:onset]).tobytes()+np.ascontiguousarray(proposed[:onset]).tobytes()).hexdigest()
+            after=calls[calls>onset];extra=dict(prepulse=before,response_delay=int(after[0]-onset) if len(after) else None)
+        return dict(**extra,suite=suite,task=task,init=init,seed=int(f['seed']),variant=str(f['variant']),
                     success=int(f['success']),steps=n,calls=len(calls),phase=phase,start=list(initial),
                     weight=str(f['actor']),clock=str(f['clock']),lock=str(f['policy_lock']),file=str(path))
 
@@ -152,6 +157,8 @@ def run(root):
     integrate(root,result,individuals)
     from recovery_audit import integrate as recovery
     recovery(root,result,individuals)
+    from recovery_audit import causal_responses
+    result['disturbance_responses']=causal_responses(individuals)
     dest=root/'audit';dest.mkdir(exist_ok=True)
     from joint_summary import integrate as joint_fits
     joint_fits(root,result,individuals)
