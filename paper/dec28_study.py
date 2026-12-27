@@ -144,6 +144,19 @@ def report(h):
         doc+='<h2>Can timing and motor commands be learned together?</h2><p>A second motor learns to issue four chunks per 32 controls. There are 489 legal ways to divide that window into lengths of four to twelve. Training integrates command error over all 489 paths on the same recorded expert observation history. A physical rollout tests what happens once the learned actions change the next observation. At execution the robot reads one frame at a time and decides whether to continue. The matched fixed-eight and direct-gate motors use the same visual initialization and training data.</p>'
         completed=len(list((seg/'native').glob('*.json')));doc+=f'<p><b>{completed} / 240</b> native trial receipts on the HDD.</p>'
         if (seg/'native_parity.json').is_file():doc+='<p>For all three readers, the streaming control and the batched training graph produced identical boundary ticks on the registered replay check. <a href="dec28_segmental/results/native_parity.json">Command parity</a>.</p>'
+    aggregate=seg/'study_summary.json'
+    if aggregate.is_file():
+        d=json.loads(aggregate.read_text())
+        if 'canonical' in d['native']:
+            results=d['native']['canonical']['rates']
+            doc+=table(['Fitted motor / runtime clock','Familiar tasks','Held-out long tasks'],[[k,f"{v['familiar']['success']}/{v['familiar']['n']}",f"{v['heldout_long']['success']}/{v['heldout_long']['n']}"] for k,v in results.items()])
+            doc+='<p>The signed-trained motor placed more often than the separately fitted direct-gate motor on these starts. Forcing fixed-eight on that same signed-trained motor retained its performance. These results support a training effect more clearly than a deployment advantage for adaptive timing. <a href="dec28_segmental/results/study_summary.json">Matched outcomes and task-cluster intervals</a>.</p>'
+    for study,title in [('live','Repeated decisions by a frozen motor'),('fusion_live','Combining the proposed plan and later visual evidence')]:
+        path=clock/(study+'_report.json')
+        if path.is_file():
+            report=json.loads(path.read_text());doc+=f'<h2>{title}</h2>'
+            doc+=table(['Clock','Unmoved target','Moved target','Motor calls / 100 controls'],[[k,f"{report['none']['rates'][k]['solves']}/{report['none']['rates'][k]['n']}",f"{report['shift']['rates'][k]['solves']}/{report['shift']['rates'][k]['n']}",f"{100*v['calls']/v['controls']:.1f}"] for k,v in report['all']['rates'].items()])
+            doc+='<p>All policies get two motor calls per complete 12-control block. Initial simulator states match. Each policy reaches its own approach state, so intervention time and position can differ after policies diverge.</p>'
     if (straight/'index.html').is_file():doc+='<p><a href="dec28_straight/index.html">Inspect the encoder audit with real camera frames, regional maps and native goal-image tests</a>.</p>'
     doc+='<details><summary>Evidence and study scope</summary><p>LIBERO is a simulation benchmark. Each task pairs a language instruction with a success predicate. A placement counts when the simulator predicate fires. A demonstration probe instead measures what can be decoded from recorded actions or states. A signed turn must outperform a direct gate on held-out outcomes to establish a geometry-specific advantage.</p><p><a href="dec28_clock/protocol.json">Frozen native protocol</a> · <a href="dec28_straight/physical/protocol.json">Three-action camera experiment</a> · <a href="dec28_straight/guarded/protocol.json">Encoder training</a> · <a href="dec27-research.html">Previous evidence</a></p></details>'
     doc+=f'<footer><small>Snapshot compiled from local receipts at {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}.</small></footer></main></html>'
