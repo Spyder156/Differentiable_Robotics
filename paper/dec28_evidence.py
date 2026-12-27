@@ -6,6 +6,13 @@ import numpy as np
 
 def visual_geometry(root, table):
     content=''
+    shift=root/'subpixel/summary.json'
+    if shift.is_file():
+        d=json.loads(shift.read_text())['precision'];names=['DINO native','INERTIA native','Actual straightened visual tail']
+        content+='<h3>Small breakthrough · the same INERTIA weights can look smooth or jagged</h3><p>Translate one stationary real image horizontally or vertically in exact quarter-pixel steps. Repeat across 16 robot images. This isolates the camera response at a specified scale from motion of the arm, camera noise and the goal-conditioned mixer.</p>'
+        content+=table(['Representation','FP32 arithmetic','BF16 arithmetic','8-bit input, FP32 arithmetic'],[
+            [name]+[f"{d[k][name]['median_angles']['mean'][0]:.1f}°" for k in ('float_fp32','float_bf16','sensor8_fp32')] for name in names])
+        content+='<p>The numbers are bends between adjacent image-feature changes. Low-precision inference erased much of the original INERTIA smoothness. These finite differences measure sensitivity along a known image path. The specific role of patch boundaries and the value for native task control require their own experiments. <a href="dec28_straight/subpixel_camera_response.pdf">Paired images, response curves and numerical precision</a>.</p>'
     sample=root/'coordinate_world/goals.json'
     if sample.is_file():
         results=json.loads(sample.read_text())['results']['seven']
