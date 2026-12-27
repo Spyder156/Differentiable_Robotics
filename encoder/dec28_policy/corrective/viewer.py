@@ -6,11 +6,9 @@ from PIL import Image
 from results import OUT,digest,save
 
 def films(root,reg):
-    chosen={}
-    for case in reg['cases']:
-        chosen.setdefault(case[0],case)
     output={}
-    for suite,case in chosen.items():
+    for case in reg['cases']:
+        scene=f'{case[0]} task {case[1]} · init {case[2]}'
         for seed in reg['seeds']:
             for mode in reg['arms']:
                 for noise in (0,1):
@@ -19,7 +17,7 @@ def films(root,reg):
                         rgb=[]
                         for frame in f['rgb']:
                             mem=io.BytesIO();Image.fromarray(frame).save(mem,format='JPEG',quality=83);rgb.append(base64.b64encode(mem.getvalue()).decode())
-                        output[f'{suite}/{seed}/{mode}/{noise}']=dict(name=name,task=str(f['instruction']),at=f['frames'].tolist(),rgb=rgb,steps=int(f['steps']),success=bool(f['success']),
+                        output[f'{scene}/{seed}/{mode}/{noise}']=dict(name=name,task=str(f['instruction']),at=f['frames'].tolist(),rgb=rgb,steps=int(f['steps']),success=bool(f['success']),
                             onset=int(f['onset']),axis=int(f['axis']),calls=f['calls'].tolist(),finger=(abs(f['q'][:,6]-f['q'][:,7])*1000).round(1).tolist(),
                             prediction=((abs(f['predicted_q'][:,6]-f['predicted_q'][:,7]))*1000).round(1).tolist(),error=f['innovation'][:,0].round(3).tolist())
     return output
