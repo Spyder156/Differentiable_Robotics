@@ -65,8 +65,16 @@ def summary(root):
                 ('native32__native32','backbonebf__backbonebf'),('native32__native32','headbf__headbf'),('native32__native32','storagebf__storagebf'),
                 ('native32__native32','storage16__storage16'),('white32__white32','whitebf__whitebf'),('dino32__dino32','dinobf__dinobf')]:
         contrasts[a+' minus '+b]={m:{part:estimate(pool(r[a][m],part)-pool(r[b][m],part)) for part in ('all','familiar','excluded')} for m in ('forward','inverse')}
+    ext=d/'fp16/native_results.json'
+    if ext.exists():
+        secondary=read(ext)['paired']
+        for pair,methods in secondary.items():
+            schemes[pair]={m:{part:estimate(pool(rows,part)) for part in ('all','familiar','excluded')} for m,rows in methods.items()}
+        for pair in ('native32__native32','nativebf__nativebf'):
+            contrasts['native16__native16 minus '+pair]={m:{part:estimate(pool(secondary['native16__native16'][m],part)-pool(r[pair][m],part)) for part in ('all','familiar','excluded')} for m in ('forward','inverse')}
     out=dict(schemes=schemes,contrasts=contrasts,metrics=data['metrics'],ticks=data['physical_times'],
         geometry=native_geometry(d),lineage=read(d/'lineage.json'),latency=read(d/'latency.json') if (d/'latency.json').is_file() else None)
+    if (d/'native_latency.json').exists():out['runtime']=read(d/'native_latency.json')
     (d/'summary.json').write_text(json.dumps(out,indent=2,allow_nan=False))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);a=p.parse_args();summary(a.root)

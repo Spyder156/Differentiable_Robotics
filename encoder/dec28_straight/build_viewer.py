@@ -37,6 +37,21 @@ def planning_example(root,composed):
     return dict(labels=labels,cases=out)
 
 
+def precision_examples(root):
+    d=root/'precision_physical';file=d/'choices.json'
+    if not (d/'summary.json').is_file():return None
+    plan=json.loads(file.read_text());cases={}
+    for suite in ('spatial','object','goal','10'):
+        key=f'precision_{suite}_01_10';i=plan['order'].index(key)
+        with np.load(d/'scenes'/(key+'.npz')) as f:
+            q=f['q'][:,[3,7]];images=f['rgb'][:,[3,7]]
+            case=dict(initial=jpeg(f['history'][-1]),ends=[[jpeg(im) for im in seq] for seq in images],
+                ee=(1000*q[:,:,:3]).tolist(),jaw=(1000*(q[:,:,6]-q[:,:,7])).tolist())
+        case['worlds']={name:plan['pairs'][name]['forward']['choices'][i] for name in ('native32__native32','nativebf__nativebf','nativebf__native32','native32__nativebf')}
+        cases[key]=case
+    return dict(cases=cases,summary=json.loads((d/'summary.json').read_text()))
+
+
 def native_actor_examples(root):
     directory=root/'pixel_actor/native'
     result={}
@@ -93,7 +108,7 @@ def run(root):
             rows=json.loads((reference/(split+'.json')).read_text())['results'][k]
             extra['templates'][split]={key:np.mean([v[key] for v in rows]) for key in ['correct','within','jaw','eef']}
         extra['templates']['k']=int(k)
-    packed=dict(actorCases=native_actor_examples(root),extra=extra,episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
+    packed=dict(precision=precision_examples(root),actorCases=native_actor_examples(root),extra=extra,episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
     html=Path(__file__).with_name('viewer.html').read_text().replace('PACKET',json.dumps(packed,separators=(',',':')).replace('</','<\\/'))
     tmp=root/'index.partial';tmp.write_text(html);tmp.replace(root/'index.html');print(root/'index.html',len(html))
 if __name__=='__main__':
