@@ -178,7 +178,17 @@ def servo(h,table):
     if (root/'geometry/forecasts.html').is_file():
         content+='<p>In an exploratory check on eight held-out states, the source-calibrated DINO predictor ranked two possible future controls correctly 62.2% of the time, versus 49.3% with ordinary feature distance. When shown both <em>actual successor images</em>, the ordering reversed, 62.7% versus 66.4%. The calibration helped predict the visual consequences of commands. <a href="dec28_servo/geometry/forecasts.html">Inspect the measured and predicted successors</a>.</p>'
 
-    for folder,label in [('adaptive','Follow-up with hidden actuator changes'),('supervised_pose','Visual pose-supervision control'),('switches','Action switches in source training and four-phase goal images')]:
+    adaptive=root/'adaptive/scores.json'
+    if adaptive.exists():
+        audit=json.loads(adaptive.read_text())
+        if audit['audit']['groups']==audit['audit']['expected_groups']:
+            out=[]
+            for name,key in [('Global average visual response','global_static'),('Frozen local visual response','local_static'),('Update from paired source responses','local_conditional'),('Update with source responses permuted','local_permuted_conditional')]:
+                groups=[audit['arms'][part][key]['hit'] for part in ('normal','anisotropic','all')]
+                out.append([name]+[f'{int(r["sum"])}/{r["n"]}' for r in groups])
+            content+='<h3>Can new observations repair an inaccurate motor model?</h3><p>We changed the physical gain of the actuators without changing the command sent by the controller. One controller kept its source-calibrated local model. Its paired competitor updated the model after observing how the command moved the camera features. Each had four calls. A hit requires both the hand and the jaw to finish within 5 mm of target.</p>'+table(['Motor model','Ordinary gain','Changed gain','All goals'],out)
+            content+='<p>Conditioning the frozen model on the current visual state improved the global model by 2.8 percentage points (95% task interval +0.3 to +5.6). The online response update selected different commands on 255/320 requests. Its success rate fell by 5.9 percentage points relative to freezing the local model (95% task interval −9.7 to −2.5). This tests one way to update a motor model from its most recent visual error.</p>'
+    for folder,label in [('adaptive','Inspect the hidden actuator changes'),('supervised_pose','Visual pose-supervision control'),('switches','Action switches in source training and four-phase goal images')]:
         item=root/folder/'index.html'
         if item.is_file():content+=f'<p><a href="dec28_servo/{folder}/index.html">{label}</a>.</p>'
     return content
