@@ -76,6 +76,17 @@ def run(root):
         matched=root/'precision_physical/matched_camera.json'
         if matched.exists():
             lines+=['In a secondary equal-width, equal-metric comparison added after the precision results, source-whitened FP32 INERTIA selected the correct endpoint on 69.6% versus 42.9% for DINO. This gain was concentrated on familiar instructions (80.5% versus 44.8%). Both achieved 37.1% on the excluded starts. Each camera retained 17 × 32 principal coordinates.','']
+    if (root/'offgrid/results.json').is_file():
+        gr=load(root,'offgrid/results.json')
+        lines+=['## Can the same camera model predict entirely new motion directions?','',
+                'A distinct, registered off-grid experiment used 66 native starting states over 22 instructions (ten LIBERO-10 and twelve LIBERO-90, three initializations each). The 16 candidate motions have eight angles and two magnitudes never present in the 240 source starts. Independent source validation selected the local-neighborhood size. The requested outcome is one of the 16 endpoint images. This measures planar control transfer, separate from a seven-command source-like menu or completing a manipulation task. Random selection has 6.25% exact accuracy and 90° mean angular error.',
+                '', '| Same FP32 camera and source reader | Coordinate metric | Exact goal, all 22 | Angular error | Hand error | LIBERO-10 exact | LIBERO-90 exact |','|---|---|---:|---:|---:|---:|---:|']
+        for camera in ('dino','inertia'):
+            for coordinates in ('white','native'):
+                a=gr['metrics'][f'{camera}_{coordinates}_euclidean_t8__local']
+                lines.append(f"| {camera.upper()} | {coordinates} | {percentage(a['all']['exact']['mean'])} | {a['all']['mean_degrees']['mean']:.1f}° | {a['all']['mean_tip_error_mm']['mean']:.2f} mm | {percentage(a['10']['exact']['mean'])} | {percentage(a['90']['exact']['mean'])} |")
+        diff=gr['paired_inertia_minus_dino']['white_euclidean_t8__local']['all']['exact']
+        lines+=['',f"The source-whitened primary difference for INERTIA versus DINO was {100*diff['mean']:+.1f} percentage points (paired 95% instruction interval {100*diff['paired_task_interval'][0]:+.1f} to {100*diff['paired_task_interval'][1]:+.1f}). Both retain exactly 17 × 32 projected coordinates. Four-tick comparisons, source-derived action metrics and explicitly privileged same-state references are available in [the off-grid results](offgrid/results.json).",'']
     motor=load(root,'pixel_actor/summary.json')
     if 'offline' in motor:
         lines+=['## Do boundaries receive useful credit from motor error?','',
