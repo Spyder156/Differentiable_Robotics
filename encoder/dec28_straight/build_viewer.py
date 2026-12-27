@@ -10,6 +10,27 @@ def jpeg(x):
     b=io.BytesIO();Image.fromarray(x).save(b,format='JPEG',quality=91);return base64.b64encode(b.getvalue()).decode()
 
 
+def planning_example(root,composed):
+    folder=root/('composition' if composed else 'counterfactual')
+    table=folder/('results.json' if composed else 'novel.json')
+    if not table.exists():return None
+    results=json.loads(table.read_text())['results']
+    names=['hold','close','+x','−x','+y','−y','+z']
+    labels=[a+' then '+b for a in names for b in names] if composed else names
+    out={}
+    for task in (0,4):
+        key=f'composed_10_{task:02d}_19' if composed else f'novel_10_{task:02d}_07'
+        with np.load(folder/'scenes'/(key+'.npz')) as f:
+            ends=f['endpoints'] if composed else f['rgb'][:,1]
+            q=f['state'] if composed else f['q'][:,-1]
+            case=dict(start=jpeg(f['history'][-1]),end=[jpeg(v) for v in ends],eef=(1000*q[:,:3]).round(3).tolist(),jaw=(1000*(q[:,6]-q[:,7])).round(3).tolist(),worlds={})
+        for arm in ('demo_only','factual','unpaired','paired'):
+            rs=results[arm+'_11'] if composed else results[arm+'_11']['rows'];r=next(r for r in rs if r['key']==key)
+            case['worlds'][arm]=r['choices' if composed else 'choice']
+        out[key]=case
+    return dict(labels=labels,cases=out)
+
+
 def run(root):
     summary=display_groups(root);example=json.loads((root/'example.json').read_text())
     names=[f'fresh_{suite}_0_23' for suite in ['spatial','object','goal','10']]
@@ -29,7 +50,7 @@ def run(root):
     for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry')]:
         pdf=root/(name+'.pdf')
         if pdf.exists():figures[label]=dict(filename=pdf.name,data=base64.b64encode(pdf.read_bytes()).decode())
-    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures)
+    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
     html=Path(__file__).with_name('viewer.html').read_text().replace('PACKET',json.dumps(packed,separators=(',',':')).replace('</','<\\/'))
     tmp=root/'index.partial';tmp.write_text(html);tmp.replace(root/'index.html');print(root/'index.html',len(html))
 if __name__=='__main__':
