@@ -19,10 +19,12 @@ def summarize(partials):
         n=tot('ticks');events=tot('event_ticks');windows=len(cases)
         # Null pairs windows from the same task with the same time-within-block,
         # exactly excluding the evaluated trajectory to avoid self-similarity.
-        episode_ids={r['episode'] for r in cases};masses={ep:np.mean([r['mass'] for r in cases if r['episode']!=ep],axis=0) for ep in episode_ids}
-        chance=sum(float(np.dot(r['mask'],masses[r['episode']])) for r in cases)
-        per.append(dict(task=task,windows=windows,ticks=n,event_ticks=events,expected_boundary_event_fraction=tot('event_mass')/(3*windows),
-                   phase_matched_other_episode=chance/(3*windows),arm_mae_near=tot('arm_near')/events if events else None,
+        episode_ids={r['episode'] for r in cases};chance=None
+        if len(episode_ids)>1:
+            masses={ep:np.mean([r['mass'] for r in cases if r['episode']!=ep],axis=0) for ep in episode_ids}
+            chance=sum(float(np.dot(r['mask'],masses[r['episode']])) for r in cases)/(3*windows)
+        per.append(dict(task=task,episodes=len(episode_ids),windows=windows,ticks=n,event_ticks=events,expected_boundary_event_fraction=tot('event_mass')/(3*windows),
+                   phase_matched_other_episode=chance,arm_mae_near=tot('arm_near')/events if events else None,
                    arm_mae_far=tot('arm_far')/(n-events) if n>events else None,gripper_accuracy_near=tot('grip_near')/events if events else None,
                    gripper_accuracy_far=tot('grip_far')/(n-events) if n>events else None))
     return dict(windows=len(partials),events=sum(r['transitions'] for r in partials),tasks=per)
@@ -55,7 +57,7 @@ def assess(net,bank,stats,text,route,seed,scope):
             almost=np.any(abs(ticks[:,None]-times[None])<=1,axis=1)
             rows.append(dict(episode=bank.rows[episode]['id'],task=int(bank.task[episode]),mask=almost,mass=mass[i],
                              ticks=TICKS,transitions=len(times),event_ticks=int(almost.sum()),event_mass=float(mass[i,almost].sum()),
-                             arm_near=arm[i,almost].sum(),arm_far=arm[i,~almost].sum(),grip_near=grip[i,almost].sum(),grip_far=grip[i,~almost].sum()))
+                             arm_near=float(arm[i,almost].sum()),arm_far=float(arm[i,~almost].sum()),grip_near=float(grip[i,almost].sum()),grip_far=float(grip[i,~almost].sum())))
     return summarize(rows)
 
 
