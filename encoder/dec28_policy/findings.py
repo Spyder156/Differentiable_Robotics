@@ -32,7 +32,7 @@ def summarize(root,summary):
         if len(results)!=8:continue
         verified=[r for r in results if r['replay_exact']]
         partial[folder.name]=dict(attempts=len(results),verified=len(verified),completed=sum(v['success'] for v in verified),
-             partial_unsuccessful=sum(not v['success'] and any(v['goal_ever']) for v in verified),
+             partial_unsuccessful=sum(not v['success'] and any(t is not None and t>0 for t in v['first_tick']) for v in verified),
              final_predicates=sum(sum(v['goal_final']) for v in verified),total_predicates=sum(len(v['goal_final']) for v in verified))
     summary.update(conditioning=analysis,episodic_contrast=credit,native_partial=partial)
     results=[]
@@ -50,5 +50,5 @@ def summarize(root,summary):
         v=list(summary['episodic'].values());promoted=sum(r['selection']=='native adapted' for r in v)
         results.append(f"Native episodic training used {sum(r['native_training_episodes'] for r in v)} complete rollouts across 18 clocks. Separate physical validation promoted {promoted} updates. Retained clocks deploy their original demonstration-trained weights.")
     if len(partial)==9:
-        v=list(partial.values());results.append(f"Native replay verified every recorded state, terminal camera and endpoint in {sum(x['verified'] for x in v)}/72 held-out seed-11 trials. {sum(x['partial_unsuccessful'] for x in v)} unsuccessful trials achieved at least one requested predicate along the way.")
+        v=list(partial.values());results.append(f"Native replay verified every recorded state, terminal camera and endpoint in {sum(x['verified'] for x in v)}/72 held-out seed-11 trials. {sum(x['partial_unsuccessful'] for x in v)} unsuccessful trials newly achieved at least one requested predicate along the way.")
     summary['findings']=results

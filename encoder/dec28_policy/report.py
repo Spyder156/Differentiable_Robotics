@@ -33,7 +33,7 @@ def films(root):
             with np.load(p) as f:
                 out[group+' / '+name+' / '+str(f['suite'])+' '+str(f['task'])]=dict(rgb=jpg(f['rgb']),at=f['frames'].tolist(),
                     calls=f['calls'].tolist(),success=int(f['success']),steps=int(f['steps']),stress=bool(f['stress']),
-                    gripper=np.round(f['q'][:,6]+abs(f['q'][:,7]),3).tolist(),file=str(p.relative_to(root)))
+                    gripper=np.round(np.abs(f['q'][:,6]-f['q'][:,7]),4).tolist(),overridden=np.flatnonzero(np.max(abs(f['applied']-f['proposed']),axis=1)>1.e-6).tolist(),file=str(p.relative_to(root)))
     return out
 
 
