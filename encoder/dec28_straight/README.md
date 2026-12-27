@@ -76,3 +76,5 @@ The separate ACT continuation starts with the tested straightened seed-11 camera
 | Published visual evidence | `planning_figure.py`, `whitening_figure.py`, `paper_figure.py` | `two_command_planning.pdf`, `whitening_changes_geometry.pdf`, `heldout_trajectory.pdf`, `index.html` |
 
 The image-resolution input, the source PCA metric and the downstream controller receive separate measurements. The native action policy compares direct, geometric and fixed boundaries on matched initial states. Every complete 20-control block has exactly two planner calls. Task-level uncertainty from six familiar or two excluded native tasks is descriptive; the smaller panel supports much less precision than the independent expert-action corpus.
+
+The original training, feature export and native inference precision are documented in [the precision trace](PRECISION.md). The stationary camera assay uses an analytic subpixel image translation. The independently registered follow-up executes all seven commands from each of 40 fresh starts, evaluates two measured horizons and crosses source and deployment precision in both directions.
