@@ -26,20 +26,32 @@ def films(root,reg):
 
 def write(root):
     a=json.loads((root/'audit.json').read_text());reg=json.loads((root/'registration.json').read_text())
+    lock=json.loads((root/'lock.json').read_text());primary=root.parent
+    registered={}
+    for name,expected in lock['runtime'].items():
+        candidates=[root/'code'/name,primary/'code'/name]
+        source=next((p for p in candidates if p.exists() and digest(p)==expected),None)
+        if source is None:raise ValueError('Missing pinned runtime source '+name)
+        registered[name]=dict(path=str(source.relative_to(primary)),sha256=expected)
+    for seed,expected in lock['actor'].items():
+        path=primary/'joint'/f'joint_{seed}.pt'
+        if digest(path)!=expected:raise ValueError('Missing parent ACT checkpoint')
+        registered['joint_'+seed]=dict(path=str(path.relative_to(primary)),sha256=expected)
+    save(root/'ancestry.json',registered)
     compact={k:v for k,v in a.items() if k not in ('training','reactions')}
     compact['reactions']={k:{t:v for t,v in r.items() if t!='rows'} for k,r in a['reactions'].items()}
     compact['train']={k:{t:v for t,v in r.items() if t in ('seed','chosen','heldout_by_initialization','train_windows','validation_windows','forecast_validation','static_view_mae')} for k,r in a['training'].items()}
     template=Path(__file__).with_name('viewer.html').read_text()
     html=template.replace('/*DATA*/',json.dumps(compact,separators=(',',':'))).replace('/*FILMS*/',json.dumps(films(root,reg),separators=(',',':')))
     temp=root/'index.part';temp.write_text(html);temp.replace(root/'index.html')
-    items=['index.html','audit.json','trials.json','registration.json','lock.json','code/PROTOCOL.md']
+    items=['index.html','audit.json','trials.json','registration.json','lock.json','ancestry.json','code/PROTOCOL.md']
     items+=['models/'+p.name for p in sorted((root/'models').glob('*.json'))]
     target=root/'corrective-study.zip';tmp=target.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as f:
         for n in items:f.write(root/n,n)
     tmp.replace(target)
     allfiles=[p for folder in ['native','receipts','models','code'] for p in sorted((root/folder).glob('*')) if p.is_file()]
-    allfiles+=[root/n for n in ['index.html','audit.json','trials.json','registration.json','lock.json','corrective-study.zip','new_language.npz']]
+    allfiles+=[root/n for n in ['index.html','audit.json','trials.json','registration.json','lock.json','corrective-study.zip','new_language.npz','ancestry.json']]
     manifest=root/'evidence.sha256';tmp=manifest.with_suffix('.part')
     tmp.write_text(''.join(digest(p)+'  '+str(p.relative_to(root))+'\n' for p in allfiles));tmp.replace(manifest)
     save(root/'verified.json',dict(episodes=a['episodes'],files=len(allfiles),bytes=sum(p.stat().st_size for p in allfiles),evidence=digest(manifest),report=digest(root/'index.html')))
