@@ -20,7 +20,10 @@ def run(root):
             after=op(sim,'move_subject',amount=.065,seed=641)
             delta=float(np.mean(np.abs(after['img'].astype(float)-sham['img'])))
             if not np.isclose(after['intervention']['amount'],.065,atol=1e-9) or delta<=0:raise ValueError('Intervention failed')
-            rows.append(dict(suite=suite,task=task,object=q['target'],sham_same=baseline==digest(sham),pixel_abs=delta))
+            rows.append(dict(suite=suite,task=task,object=q['target'],sham_same=baseline==digest(sham),pixel_abs=delta,
+                             sham_camera_abs=float(np.abs(obs['img'].astype(float)-sham['img']).mean()),
+                             sham_robot_max=float(np.abs(obs['state']-sham['state']).max()),
+                             shifted_robot_max=float(np.abs(after['state']-sham['state']).max())))
             print(suite,task,rows[-1]['sham_same'],round(delta,4),flush=True)
     finally:sim.close()
     (root/'intervention_check.json').write_text(json.dumps(rows,indent=2))

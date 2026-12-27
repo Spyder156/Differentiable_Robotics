@@ -34,7 +34,8 @@ def move(wrapper,obs,amount,seed):
         candidates=p[:2]+amount*np.c_[np.cos(phi),np.sin(phi)]
         scores=[min([np.linalg.norm(q-o) for o in others]+[.15]) for q in candidates]
         dst[:2]=candidates[np.argmax(scores)]
-        env.sim.data.set_joint_qpos(joint,dst);env.sim.forward()
+        env.sim.data.set_joint_qpos(joint,dst)
+    env.sim.forward()
     env._update_observables(force=True)
     fresh=env._get_observations()
     return fresh,dict(name=name,before=p.tolist(),after=dst.tolist(),amount=float(np.linalg.norm(dst[:2]-p[:2])))
