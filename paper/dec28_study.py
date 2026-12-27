@@ -80,6 +80,17 @@ def report(h):
     doc+='<h2>Does it learn a useful visual space?</h2>'+geometry(straight)+note('bad','Aggressive straightening can make the scene nearly one-dimensional.','A large drop in the turning score can reward a representation that discards detail. This reproduces the concern raised for INERTIA.')+note('caution','Preserving covariance changes the trade-off.','A guard on the spread of visual features keeps more usable directions while allowing modest straightening. Whether placement improves is a separate measured outcome.')
     if (h/'dec28-geometry.html').exists():
         doc+='<p><a href="dec28-geometry.html">Open the synchronized camera and four rotatable representation trajectories</a></p>'
+    audit=straight/'summary.json'
+    if audit.exists():
+        details=json.loads(audit.read_text())['methods'];selected=[]
+        for name in ('Raw DINO','Causal EMA','INERTIA v1c','Guarded small prediction','Guarded small straight','Same-site control','Spatial transport','Pixel lastblock prediction','Pixel lastblock straight'):
+            if name not in details:continue
+            stats=details[name]
+            if 'goal_planning_accuracy' not in stats:continue
+            selected.append([name,f"{100*stats['physical_event_accuracy']['value']:.1f}%",f"{100*stats['goal_planning_accuracy']['value']:.1f}%"])
+        if selected:
+            doc+='<h2>Seeing what happened and choosing what to do</h2>'+table(['Frame-local representation','Identify the observed event','Choose commands for a goal image'],selected)
+            doc+='<p>The first probe reads the change after a physical event, including controls for a one-pixel camera shift. The other sees a common starting history and a goal image, rolls out a learned world model under three commands, and chooses the predicted endpoint nearest that goal. Chance is 33.3% on goal selection. The original 16 scenes span eight tasks, three decisions per scene.</p>'
     doc+=figure(straight)
     if (h/'dec28_policy/index.html').is_file():
         doc+='<p><a href="dec28_policy/index.html">Explore the 4 × 4 patch features and the trajectory after the goal and gripper have been mixed in</a>.</p>'
