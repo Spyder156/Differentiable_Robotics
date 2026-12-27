@@ -22,11 +22,15 @@ def pool(rows,subset):
 def native_geometry(d):
     meta=read(d/'protocol.json')['rows'];out={}
     modes=['native32','nativebf','headbf','backbonebf','storagebf','storage16','white32','whitebf','dino32','dinobf']
+    if (d/'fp16/native_results.json').exists():modes.append('native16')
     sample=[]
     for row in meta:
         with np.load(d/'features'/(row['key']+'.npz')) as file:
             for mode in modes:
-                x=np.asarray(file[mode],dtype='float64');native=x[4:].reshape(7,8,-1)
+                if mode=='native16':
+                    with np.load(d/'fp16/features'/(row['key']+'.npz')) as extra:x=np.asarray(extra[mode],dtype='float64')
+                else:x=np.asarray(file[mode],dtype='float64')
+                native=x[4:].reshape(7,8,-1)
                 seq=np.concatenate([np.tile(x[3:4],(7,1,1)),native],1)
                 reference='white32' if mode.startswith('white') else ('dino32' if mode.startswith('dino') else 'native32')
                 base=np.asarray(file[reference],dtype='float64')
@@ -52,7 +56,8 @@ def native_geometry(d):
         rs=[r for r in sample if r['mode']==mode]
         out[mode]=estimate(pool(rs,'all'))
     pairs={}
-    for a,b in [('native32','nativebf'),('native32','storagebf'),('native32','storage16'),('native32','backbonebf'),('native32','headbf'),('white32','whitebf'),('dino32','dinobf')]:
+    for a,b in [('native32','nativebf'),('native32','native16'),('native32','storagebf'),('native32','storage16'),('native32','backbonebf'),('native32','headbf'),('white32','whitebf'),('dino32','dinobf')]:
+        if b not in modes:continue
         pairs[a+' minus '+b]=estimate(pool([r for r in sample if r['mode']==a],'all')-pool([r for r in sample if r['mode']==b],'all'))
     return dict(metric=['median eight-step turn degrees','effective within-branch rank','relative error vs FP32 endpoint displacement','cosine to FP32 endpoint displacement','mean step norm','degenerate turn fraction'],branches=['hold','close','translate'],by_precision=out,contrasts=pairs)
 

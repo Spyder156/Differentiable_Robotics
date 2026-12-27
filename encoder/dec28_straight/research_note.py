@@ -65,7 +65,7 @@ def run(root):
                 '',
                 '| Original v1c compute | Forward goal choice | Excluded starts only | Native translation turn | Closure turn | Live camera latency |',
                 '|---|---:|---:|---:|---:|---:|']
-        for key,geo,title in [('native32','native32','FP32'),('nativebf','nativebf','BF16'),('native16',None,'FP16'),('headbf','headbf','BF16 heads only'),('backbonebf','backbonebf','BF16 backbone only')]:
+        for key,geo,title in [('native32','native32','FP32'),('nativebf','nativebf','BF16'),('native16','native16','FP16'),('headbf','headbf','BF16 heads only'),('backbonebf','backbonebf','BF16 backbone only')]:
             scheme=px['schemes'].get(key+'__'+key)
             if not scheme:continue
             gr=px['geometry']['by_precision'][geo]['mean'] if geo else None
