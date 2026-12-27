@@ -18,13 +18,17 @@ class Replay:
         self.records=[];arrays=defaultdict(list);offset=0;self.index=[]
         directory=root/'reward/source'/str(seed)
         for case in TRAIN:
-            group=[]
+            group=[];noise_log={}
             for r in range(4):
                 file=directory/f'{case[0]}_{case[1]}_{case[2]}_r{r}.npz'
                 with np.load(file,allow_pickle=False) as v:
                     if str(v['actor'])!=weight or str(v['clock'])!=weight:raise ValueError('Training trace was not on policy')
                     a=v['applied'];n=len(a);calls=np.zeros(n,np.bool_);calls[v['calls']]=True
                     assert len(v['q'])==len(v['sampled'])==len(v['raw'])==n
+                    h=v['hazards'];u=v['clock_uniform'];eps=v['arm_noise'];at=np.isfinite(h)
+                    if not np.array_equal(calls[at],u[at]<h[at]):raise ValueError('Observed decisions differ from logged uniforms and hazards')
+                    if not np.array_equal((v['proposed'][:,:6]+eps*SIGMA).astype('float32'),v['sampled']):raise ValueError('Unmatched motor noise')
+                    noise_log[r]=(u,eps)
                     fields=dict(raw=v['raw'],q=v['q'],prev=np.concatenate([np.zeros((1,7),np.float32),a[:-1]]),
                           sample=v['sampled'],oldmu=v['proposed'][:,:6],haz=v['hazards'].astype('float32'),taken=calls)
                     for k,data in fields.items():arrays[k].append(data)
@@ -34,15 +38,22 @@ class Replay:
             if len({(r['initial_camera'],r['initial_physics'],r['task']) for r in group})!=1:
                 raise ValueError('Stochastic return baseline requires identical physical and sensory starts')
             for row in group:
-                row['advantage']=row['success']-np.mean([g['success'] for g in group if g['repeat']!=row['repeat']])
-                self.index.extend((row['start'],row['start']+row['length']-1,row['start']+t,row['task'],row['advantage']) for t in range(0,row['length'],20))
+                r=row['repeat'];clock_pair=r^2;motor_pair=r^1
+                common_u=min(row['length'],group[motor_pair]['length']);common_e=min(row['length'],group[clock_pair]['length'])
+                if not np.array_equal(noise_log[r][0][:common_u],noise_log[motor_pair][0][:common_u]):raise ValueError('Clock uniforms were not matched')
+                if not np.array_equal(noise_log[r][1][:common_e],noise_log[clock_pair][1][:common_e]):raise ValueError('Motor noise was not matched')
+                row['clock_advantage']=row['success']-group[clock_pair]['success'];row['motor_advantage']=row['success']-group[motor_pair]['success']
+                self.index.extend((row['start'],row['start']+row['length']-1,row['start']+t,row['task'],row['clock_advantage'],row['motor_advantage']) for t in range(0,row['length'],20))
         self.d={k:torch.from_numpy(np.concatenate(v)).cuda() for k,v in arrays.items()}
         self.ix=torch.tensor(np.array(self.index),dtype=torch.float64,device='cuda')
         self.starts_with_signal=sum(any(x['success']!=y['success'] for x in self.records if x['case']==c for y in self.records if y['case']==c) for c in TRAIN)
 
+        self.clock_pairs=sum(r['clock_advantage']!=0 for r in self.records)//2
+        self.motor_pairs=sum(r['motor_advantage']!=0 for r in self.records)//2
+
     def __len__(self):return len(self.index)
     def batch(self,ind,lang):
-        ix=self.ix[ind];first,end,start,task=ix[:,:4].long().unbind(1);adv=ix[:,4].float()
+        ix=self.ix[ind];first,end,start,task=ix[:,:4].long().unbind(1);adv=ix[:,4:].float()
         times=start[:,None]+torch.arange(1-H,K,device='cuda');indices=times.maximum(first[:,None]).minimum(end[:,None])
         x={k:self.d[k][indices if k in ('raw','q','prev') else indices[:,H-1:]] for k in self.d}
         valid=times[:,H-1:]<=end[:,None];haz=x['haz'];valid_gate=valid&torch.isfinite(haz)
@@ -71,15 +82,15 @@ def terms(net,b,old,threshold,block,sigma):
     newscore,newpred,z=forward(net,b,threshold,block)
     # Preserve the logged on-policy likelihood when batching alters last-bit arithmetic.
     clock=b['oldlogit']+(newscore-oldscore);motor=b['oldmu']+(newpred-oldpred)
-    adv=b['adv'][:,None];gate=b['eligible'];valid=b['valid']
+    advantages=b['adv'];gate=b['eligible'];valid=b['valid']
     old_logp=-F.binary_cross_entropy_with_logits(b['oldlogit'],b['taken'],reduction='none')
     new_logp=-F.binary_cross_entropy_with_logits(clock,b['taken'],reduction='none')
     ratio_gate=(new_logp-old_logp).clamp(-4,4).exp()
     ratio_motor=(.5*(((b['sample']-b['oldmu'])/sigma).square()-((b['sample']-motor)/sigma).square()).sum(-1)).clamp(-4,4).exp()
-    def objective(ratio,mask):
+    def objective(ratio,mask,adv):
         # A fixed mean duration/decision count per training set only scales each route's gradient.
         return -(torch.minimum(ratio*adv,ratio.clamp(.85,1.15)*adv)*mask).sum()/max(len(adv),1)
-    clock_reward=objective(ratio_gate,gate)/4.;motor_reward=objective(ratio_motor,valid)/20.
+    clock_reward=objective(ratio_gate,gate,advantages[:,0:1])/4.;motor_reward=objective(ratio_motor,valid,advantages[:,1:2])/20.
     oldp=b['oldlogit'].sigmoid()
     klg=((F.binary_cross_entropy_with_logits(clock,oldp,reduction='none')-F.binary_cross_entropy_with_logits(b['oldlogit'],oldp,reduction='none'))*gate).sum()/gate.sum().clamp_min(1)
     klm=(.5*((motor-b['oldmu'])/sigma).square().sum(-1)*valid).sum()/valid.sum().clamp_min(1)
@@ -111,7 +122,11 @@ def fit(root,seed):
             if b['eligible'].any():raw_gate=max(raw_gate,float((score-b['oldlogit']).abs()[b['eligible']].max()))
             raw_motor=max(raw_motor,float((mu-b['oldmu']).abs()[b['valid']].max()))
     out=root/'reward/models';out.mkdir(parents=True,exist_ok=True)
-    nonzero=ids[replay.ix[:,4]!=0];check=nonzero[torch.linspace(0,max(0,len(nonzero)-1),min(40,len(nonzero)),device='cuda').long()] if len(nonzero) else ids[:40]
+    sample=[]
+    for column in (4,5):
+        nonzero=ids[replay.ix[:,column]!=0]
+        if len(nonzero):sample.append(nonzero[torch.linspace(0,len(nonzero)-1,min(24,len(nonzero)),device='cuda').long()])
+    check=torch.unique(torch.cat(sample)) if sample else ids[:40]
     for method in METHODS:
         dst=out/f'{method}_{seed}.pt';receipt=dst.with_suffix('.json')
         if receipt.exists():continue
@@ -122,12 +137,14 @@ def fit(root,seed):
         rng=torch.Generator(device='cuda').manual_seed(seed+8280);b=replay.batch(check,lang)
         with torch.no_grad():rlog,rmu,_=forward(ref,b,th,False)
         audit=gradients(net,b,(rlog,rmu),th,method=='blocked',sigma)
-        if replay.starts_with_signal and not (audit['terminal_motor']['command_head']>0 and audit['terminal_clock']['clock']>0):raise ValueError('No actual reward gradient on informative training starts')
+        if replay.clock_pairs and audit['terminal_clock']['clock']<=0:raise ValueError('No clock reward gradient despite matched terminal differences')
+        if replay.motor_pairs and audit['terminal_motor']['command_head']<=0:raise ValueError('No motor reward gradient despite matched terminal differences')
         if audit['terminal_clock']['command_head']!=0 or audit['terminal_motor']['clock']!=0:raise ValueError('Route attribution failed')
         if method=='blocked' and audit['terminal_clock']['frame']!=0:raise ValueError('Stopped terminal gradient reached vision')
-        if method!='blocked' and replay.starts_with_signal and audit['terminal_clock']['frame']<=0:raise ValueError('No terminal clock gradient reached vision')
+        if method!='blocked' and replay.clock_pairs and audit['terminal_clock']['frame']<=0:raise ValueError('No terminal clock gradient reached vision')
         updates=0;history=[]
-        for epoch in range(4 if replay.starts_with_signal else 0):
+        informative=(method!='motor' and replay.clock_pairs) or (method!='clock' and replay.motor_pairs)
+        for epoch in range(4 if informative else 0):
             rows=[]
             for ix in torch.randperm(len(replay),device='cuda',generator=rng).split(24):
                 b=replay.batch(ix,lang)
@@ -147,10 +164,10 @@ def fit(root,seed):
             cls=torch.cat(features);eig=torch.linalg.eigvalsh(torch.cov(cls.T)).clamp_min(0);p=eig/eig.sum();rank=float((-(p*p.clamp_min(1e-9).log()).sum()).exp())
         tmp=dst.with_suffix('.part');torch.save(dict(weights=net.state_dict(),threshold=th,method=method),tmp);tmp.replace(dst)
         atomic(receipt,dict(seed=seed,method=method,weights=digest(dst),prior=weight,terminal_only=True,
-            starts=len(TRAIN),runs=len(replay.records),terminal_goals=sum(r['success'] for r in replay.records),discordant_starts=replay.starts_with_signal,
+            starts=len(TRAIN),runs=len(replay.records),terminal_goals=sum(r['success'] for r in replay.records),discordant_starts=replay.starts_with_signal,discordant_clock_pairs=replay.clock_pairs,discordant_motor_pairs=replay.motor_pairs,route_pairs=len(TRAIN)*2,
             applied_commands=sum(r['length'] for r in replay.records),proposal_calls=sum(r['calls'] for r in replay.records),training_blocks=len(replay),updates=updates,
             gradient=audit,gradient_sample_blocks=len(check),rank=rank,raw_batch_clock_max=raw_gate,raw_batch_motor_max=raw_motor,epochs=history,
-            source_code=digest(Path(__file__)),protocol=digest(Path(__file__).with_name('REWARD.md')),start_outcomes=replay.records))
+            pairing=digest(Path(__file__).with_name('REWARD_PAIRING.md')),source_code=digest(Path(__file__)),protocol=digest(Path(__file__).with_name('REWARD.md')),start_outcomes=replay.records))
 
 
 if __name__=='__main__':

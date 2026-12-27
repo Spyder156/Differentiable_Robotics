@@ -29,23 +29,33 @@ class CaptureAssets(rt.Assets):
             return self.actor.observe(mapped[:,None],q[None,None],prev[None,None],self.lang[task:task+1])[0,0].float()
 
 
+class ClockDraw:
+    def __init__(self,key):
+        seed=int.from_bytes(hashlib.sha256(key.encode()).digest()[:8],'little')
+        self.values=np.random.default_rng(seed).random(2048);self.tick=0
+    def random(self):return self.values[self.tick]
+
+
 class SampleEpisode(rt.Episode):
     def __init__(self,*args):
         super().__init__(*args)
-        self.raw=[];self.sampled=[];self.b.records[self.case]=self
-        stream=f'reward-motor-v1/{self.case}/{self.b.seed}/{self.b.repeat}'
+        self.raw=[];self.sampled=[];self.noise=[];self.b.records[self.case]=self
+        self.rng=ClockDraw(f'reward-clock-factor-v1/{self.case}/{self.b.seed}/{self.b.repeat//2}')
+        stream=f'reward-motor-factor-v1/{self.case}/{self.b.seed}/{self.b.repeat%2}'
         self.draw=np.random.default_rng(int.from_bytes(hashlib.sha256(stream.encode()).digest()[:8],'little'))
 
     def action(self,obs):
+        self.rng.tick=len(self.a)
         out=super().action(obs);self.raw.append(self.b.last_raw);a=out.copy()
-        u=(a[:6]+self.draw.standard_normal(6).astype('float32')*SIGMA).astype('float32')
+        epsilon=self.draw.standard_normal(6).astype('float32');self.noise.append(epsilon)
+        u=(a[:6]+epsilon*SIGMA).astype('float32')
         self.sampled.append(u);a[:6]=np.clip(u,-1,1);self.a[-1]=a
         return a
 
 
 def assign(root,b,net,weight,protocol):
     b.actor=net.actor;b.stream.encoder=net.image;b.ck=weight
-    b.spec_hash=hashlib.sha256((b.spec_hash+weight+digest(protocol)+digest(Path(__file__))).encode()).hexdigest()
+    b.spec_hash=hashlib.sha256((b.spec_hash+weight+digest(protocol)+digest(Path(__file__).with_name('REWARD_PAIRING.md'))+digest(Path(__file__))).encode()).hexdigest()
 
 
 def collect(root,seed,native):
@@ -73,7 +83,7 @@ def collect(root,seed,native):
                         if not np.array_equal(np.clip(u,-1,1),fields['applied'][:,:6]):raise ValueError('Sampled action not applied')
                         raw=np.stack(ep.raw);path=directory/name;temp=path.with_suffix('.part')
                         if raw.shape!=(int(fields['steps']),17,32):raise ValueError('Incomplete on-policy images')
-                        with temp.open('wb') as h:np.savez_compressed(h,**fields,raw=raw,sampled=u,lang=ep.task,repeat=repeat)
+                        with temp.open('wb') as h:np.savez_compressed(h,**fields,raw=raw,sampled=u,lang=ep.task,repeat=repeat,clock_uniform=ep.rng.values[:len(raw)],arm_noise=np.stack(ep.noise))
                         temp.replace(path)
                 del b.records
     finally:rt.Episode=original

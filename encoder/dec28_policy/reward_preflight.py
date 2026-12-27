@@ -15,7 +15,7 @@ def run():
     b=dict(raw=raw,q=q,prev=prev,task=task,valid=torch.ones_like(raw[:,:20,0,0],dtype=torch.bool))
     b['taken']=((t==0)|(t==10))[None].expand(len(q),-1).float()
     b['eligible']=((t>=6)&(t<=10))[None].expand(len(q),-1)
-    b['adv']=torch.linspace(-1,1,len(q),device='cuda')
+    b['adv']=torch.stack([torch.linspace(-1,1,len(q),device='cuda'),torch.linspace(1,-1,len(q),device='cuda')],1)
     cp=torch.load(ROOT/'joint/joint_11.pt',weights_only=True);net=System('joint').cuda().train();net.load_state_dict(cp['weights'])
     with torch.no_grad():s,mu,z=forward(net,b,cp['threshold'],False)
     b.update(oldlogit=s,oldmu=mu,sample=mu+torch.randn_like(mu)*sigma)
