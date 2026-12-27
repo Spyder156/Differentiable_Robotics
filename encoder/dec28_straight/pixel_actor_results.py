@@ -55,6 +55,7 @@ def offline(root):
 
 def native(root, require_all):
     records, fingerprints, panels = {}, {}, {}
+    phase_histograms = {}
     for v in ('legacy',)+VARIANTS:
         folder = root/'native'/v
         if not (folder/'verified.json').exists():
@@ -65,6 +66,11 @@ def native(root, require_all):
             with np.load(file) as data:
                 k = (str(data['suite']),int(data['task']),int(data['init']))
                 name = str(data['kind'])
+                histogram=phase_histograms.setdefault(v,{}).setdefault(name,{str(t):0 for t in range(6,15)})
+                for block_start in range(0, (int(data['steps'])//20)*20, 20):
+                    calls=data['calls'];phases=calls[(calls>=block_start)&(calls<block_start+20)]-block_start
+                    assert len(phases)==2 and phases[0]==0 and 6<=phases[1]<=14
+                    histogram[str(int(phases[1]))]+=1
                 fingerprint = (str(data['reset']),str(data['camera']))
                 assert fingerprints.setdefault(k,fingerprint) == fingerprint,(v,k)
                 schedules.setdefault(name,{})[k] = (
@@ -105,7 +111,7 @@ def native(root, require_all):
                 out[subset]=dict(wins=sum(a>b for _,a,b in pairs),losses=sum(a<b for _,a,b in pairs),**interval(estimates))
             comparisons[f'{v1}/{s1} minus {v2}/{s2}']=out
     return dict(complete=len(records)==8,starts=len(fingerprints),
-                episodes=32*len(records),policies=panels,suite_counts=suite_counts,comparisons=comparisons)
+                episodes=32*len(records),policies=panels,suite_counts=suite_counts,second_call_phases=phase_histograms,comparisons=comparisons)
 
 
 def main():
