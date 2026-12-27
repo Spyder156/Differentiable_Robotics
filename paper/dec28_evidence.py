@@ -285,3 +285,12 @@ def motor_metric(h,table):
             out+=table(['Cohort','Original metric','Whitened metric','Fixed-time training','Paired interval, original minus whitened'],rows)
             out+='<p><a href="dec28_clock/metric_replication/summary.json">Every task cluster, seed and paired contrast</a>.</p>'
     return out
+
+def metric_alignment(h,table):
+    path=h/'dec28_clock/metric_controls/summary.json'
+    if not path.is_file():return ''
+    d=json.loads(path.read_text());rows=[]
+    for name,key in [('Original metric, learned mixed path','native'),('Same metric spectrum, permutation A','permutation_a'),('Same metric spectrum, permutation B','permutation_b'),('Original metric on unmixed camera','appearance'),('Timing from another training example','misaligned'),('Whitened angle','whitened'),('Fixed-clock training','fixed')]:
+        r=d['rates'][key];rows.append([name,success(r),r['per_seed']['44'],r['per_seed']['55']])
+    q=d['contrasts']['native_minus_permutation_mean'];bounds=q['interval']
+    return '<h3>Does the orientation of the learned camera geometry matter?</h3><p>Changing which camera coordinates receive the large metric weights preserves the entire spectrum of the metric. Two independently randomized versions test whether the original directions earned their importance. Two other controls remove the learned contextual deformation or exchange the timing probabilities of independent training examples. All motors run at fixed-eight on the same 48 fresh initial states across 24 instructions.</p>'+table(['Training condition','Task successes','Fit seed 44','Fit seed 55'],rows)+f'<p>Original metric minus the mean of both permutations was {100*q["difference"]:+.1f} percentage points (instruction-cluster interval {100*bounds[0]:+.1f} to {100*bounds[1]:+.1f}). <a href="dec28_clock/metric_controls/summary.json">Full mechanism comparison and paired counts</a>.</p>'

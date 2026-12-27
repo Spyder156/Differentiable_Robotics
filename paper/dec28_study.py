@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 from dec28_memo import build as write_memo
-from dec28_evidence import browse_sections, continuous, difficult_tasks, execution_risk, family, feedback_token, matched_camera_control, motor_metric, native_motor, servo, timing_tree, turn_transfer, uncertainty, visual_geometry
+from dec28_evidence import browse_sections, continuous, difficult_tasks, execution_risk, family, feedback_token, matched_camera_control, metric_alignment, motor_metric, native_motor, servo, timing_tree, turn_transfer, uncertainty, visual_geometry
 
 
 def img(array):
@@ -168,7 +168,7 @@ def report(h):
             results=d['native']['canonical']['rates']
             doc+=table(['Fitted motor / runtime clock','Familiar tasks','Held-out long tasks'],[[k,f"{v['familiar']['success']}/{v['familiar']['n']}",f"{v['heldout_long']['success']}/{v['heldout_long']['n']}"] for k,v in results.items()])
             doc+='<p>The signed-trained motor placed more often than the separately fitted direct-gate motor on these starts. Forcing fixed-eight on that same signed-trained motor retained its performance. These results support a training effect more clearly than a deployment advantage for adaptive timing. <a href="dec28_segmental/results/study_summary.json">Matched outcomes and task-cluster intervals</a>.</p>'
-    doc+=motor_metric(h,table)+execution_risk(h,table)
+    doc+=motor_metric(h,table)+metric_alignment(h,table)+execution_risk(h,table)
     for study,title in [('live','Repeated decisions by a frozen motor'),('fusion_live','Combining the proposed plan and later visual evidence')]:
         path=clock/(study+'_report.json')
         if path.is_file():
