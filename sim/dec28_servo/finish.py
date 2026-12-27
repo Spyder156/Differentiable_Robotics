@@ -48,12 +48,19 @@ def main(root):
         f"On {geometry['comparisons']} pairs of distinct commands executed from an identical physical state, raw DINO's source model forecast which command would bring the hand and fingers closer in {pct(gm['raw_euclidean']['forecast']['mean'])} of comparisons under Euclidean distance and {pct(gm['raw_metric']['forecast']['mean'])} with motor calibration. When both actual successor photographs were supplied afterward, the corresponding ranking accuracies were {pct(gm['raw_euclidean']['measured']['mean'])} and {pct(gm['raw_metric']['measured']['mean'])}. These exploratory diagnostics use eight held-out task histories with equal task weight.",'',
         f"Among the real sixteen-control paths executed for the other four desired goals from the same state, a passing endpoint was available for {ranking['candidate_sets_with_a_hit']}/{ranking['goals']} requests. Ordinary raw DINO distance selected {ns(gr,'raw_euclidean')} of them and motor-calibrated distance selected {ns(gr,'raw_metric')}. Choosing from all resulting photographs uses hindsight. The online policy sees each consequence only after applying a command.",'',
         '[Explore all action alternatives and source forecasts](geometry/forecasts.html) · [Inspect each desired goal and measured candidate endpoints](geometry/endpoints.html).']
+    switch_receipt=None
+    if (root/'switches/complete').exists():
+        switch=get('switches/scores.json');swa=switch['arms']['all'];sp=switch['paired']['all'];switch_receipt=sha(root/'switches/verified.json')
+        assert (root/'switches/complete').read_text().strip()==switch_receipt
+        text+=['','## Training on physical command switches','',
+               f"With the same 294 eight-control source training trajectories per condition, the mixed-command world model reached {ns(swa,'mixed_world')}/48 endpoints and the repeated-only world model reached {ns(swa,'repeat_world')}/48. Their task-paired difference was {ci(sp['mixed_world_minus_repeat_world']['hit'])}. Same-source direct inverse policies reached {ns(swa,'mixed_direct')}/48 and {ns(swa,'repeat_direct')}/48. This separately registered follow-up used twelve fresh native starts, one per task, and four goal movements per start.",'',
+               '[Every newly trained policy and physical target](switches/index.html) · [Independent source and test receipts](switches/verified.json).']
     (root/'FINDINGS.md').write_text('\n'.join(text)+'\n')
     files={}
     for f in sorted(root.rglob('*')):
-        if f.is_file() and not (set(f.parts)&{'logs','__pycache__'}) and f.name not in ('verified.json','complete','scored.complete','primary.complete') and not f.name.endswith('.part'):
+        if f.is_file() and f.relative_to(root).parts[0]!='switches' and not (set(f.parts)&{'logs','__pycache__'}) and f.name not in ('verified.json','complete','scored.complete','primary.complete') and not f.name.endswith('.part'):
             files[f.relative_to(root).as_posix()]=sha(f)
-    stamp=datetime.datetime.now(datetime.timezone.utc).isoformat();save(root/'verified.json',dict(utc=stamp,files=files,registered_native=dict(primary_controller=3960,primary_goal_references=360,penalty_controller=720,penalty_regenerated_goals=360,adaptive_controller=3200,adaptive_goal_references=320,supervised_controller=480,supervised_goal_references=80),primary=t,adaptive=a));(root/'complete').write_text(stamp+'\n')
+    stamp=datetime.datetime.now(datetime.timezone.utc).isoformat();save(root/'verified.json',dict(utc=stamp,files=files,supplementary_switch_receipt=switch_receipt,registered_native=dict(primary_controller=3960,primary_goal_references=360,penalty_controller=720,penalty_regenerated_goals=360,adaptive_controller=3200,adaptive_goal_references=320,supervised_controller=480,supervised_goal_references=80),primary=t,adaptive=a));(root/'complete').write_text(stamp+'\n')
 
 
 if __name__=='__main__':
