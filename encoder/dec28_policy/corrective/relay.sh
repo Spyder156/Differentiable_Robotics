@@ -11,7 +11,7 @@ while ! test -s "$R/verified.json"; do
   rsync -rtq -e "$RSH" --exclude='*.part' "$HOST:$D/outbox/" "$R/native/"
   python encoder/dec28_policy/corrective/confirm.py "$R"
   if test -s "$R/.confirmed"; then
-    $RSH "$HOST" 'cd /dev/shm/dec28_corrective/outbox && xargs -r -d "\n" rm --' < "$R/.confirmed"
+    $RSH "$HOST" 'cd /dev/shm/dec28_corrective/outbox && xargs -r -d "\n" rm -f --' < "$R/.confirmed"
   fi
   rsync -rtq -e "$RSH" "$HOST:$D/logs/" --exclude='sim.log' "$R/logs/"
   if $RSH "$HOST" test -s "$D/lock.json"; then rsync -rtq -e "$RSH" "$HOST:$D/lock.json" "$R/"; fi
