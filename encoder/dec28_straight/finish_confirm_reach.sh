@@ -13,7 +13,7 @@ done
 OPENBLAS_NUM_THREADS=1 "$py" "$code/confirm_reach_viewer.py" "$r"
 OPENBLAS_NUM_THREADS=1 "$py" "$code/verify_confirm_reach.py" "$r"
 mkdir -p "$out/source"
-for file in confirm_reach_{native,protocol,report,viewer}.py confirm_reach_viewer.html verify_confirm_reach.py {run,finish}_confirm_reach.sh offgrid_stream.py closed_reach.py counterfactual_capture.py; do
+for file in confirm_reach_{native,protocol,report,viewer,bddl}.py confirm_reach_viewer.html verify_confirm_reach.py {run,finish}_confirm_reach.sh offgrid_stream.py closed_reach.py counterfactual_capture.py; do
     cp "$code/$file" "$out/source/$file"
 done
 

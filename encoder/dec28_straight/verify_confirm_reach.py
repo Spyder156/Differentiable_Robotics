@@ -24,6 +24,8 @@ def main(root):
     assert p['native_source']==sha(Path(__file__).with_name('confirm_reach_native.py'))
     assert p['camera_runtime']['source']==sha(Path(__file__).with_name('offgrid_stream.py'))
     roster=json.loads((out/'roster.json').read_text());catalog=root.parent/'dec28_servo/task_metadata.json';assert roster['catalog']==sha(catalog)
+    parsed=json.loads((out/'bddl_overlap.json').read_text());assert parsed['archive']==sha(out/'task_definitions.tar.gz') and parsed['all_supplied_byte_hashes_checked']==130
+    assert parsed['roster']==sha(out/'roster.json') and parsed['counts']['previous_test']['setup_only']==41
     check=[];camera={};origins=set();goals=set()
     for c in p['cases']:
         values=[]
