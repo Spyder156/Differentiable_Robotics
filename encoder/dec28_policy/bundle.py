@@ -5,11 +5,11 @@ import zipfile
 
 def write(root):
     target=root/'motor-study.zip';part=target.with_suffix('.part')
-    docs=('PROTOCOL.md','FOLLOWER.md','BREAKDOWN.md','JOINT.md','REWARD.md','REWARD_PAIRING.md','ADAPTATION.md')
+    docs=('PROTOCOL.md','FOLLOWER.md','BREAKDOWN.md','JOINT.md','REWARD.md','REWARD_PAIRING.md','ADAPTATION.md','EMA.md')
     files=[root/'index.html',*(root/'code'/f for f in docs),*(root/'figures').glob('pipeline.*'),
-           *(root/'audit').glob('*.json'),root/'transfer/protocol.json',root/'sources/runtime.json',root/'sources/feature_hashes.json']
+           *(root/'audit').glob('*.json'),root/'transfer/protocol.json',root/'sources/runtime.json',root/'sources/feature_hashes.json',root/'ema/filter.json']
     files.extend((root/'figures/clips').glob('*'))
-    for folder in ('joint_parity','conditioning','adaptation','episodic','models','routers','followers','joint','reward/models','shuffles','clock_geometry'):
+    for folder in ('joint_parity','conditioning','adaptation','episodic','models','routers','followers','joint','reward/models','shuffles','clock_geometry','ema/models'):
         files.extend((root/folder).glob('*.json'))
     readme=(
         'Open index.html in a browser after extracting the zip. The native camera pairs, timelines, spatial feature images '

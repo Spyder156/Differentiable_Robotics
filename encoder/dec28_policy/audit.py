@@ -160,6 +160,8 @@ def run(root):
     from recovery_audit import causal_responses
     result['disturbance_responses']=causal_responses(individuals)
     dest=root/'audit';dest.mkdir(exist_ok=True)
+    from ema_summary import integrate as ema_fit
+    ema_fit(root,result,individuals,modes,expected)
     from joint_summary import integrate as joint_fits
     joint_fits(root,result,individuals)
     from reward_summary import integrate as terminal_fits

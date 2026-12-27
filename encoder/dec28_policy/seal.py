@@ -27,6 +27,7 @@ def run(root):
     if not (root/'sources/runtime.json').exists():raise RuntimeError('Missing model and source dependency hashes')
     if len(list((root/'shuffles').glob('*.json')))!=27:raise RuntimeError('Missing matched cut permutations')
     if len(list((root/'clock_geometry').glob('*.json')))!=9:raise RuntimeError('Missing temporal route geometry audit')
+    if len(list((root/'ema/models').glob('*.json')))!=3:raise RuntimeError('Missing matched EMA motor fits')
     if len(predicates)!=72:raise RuntimeError('Missing native goal replays')
     training=sorted((root/'native/train').glob('*/*.npz'))
     if len(training)!=432:raise RuntimeError('Missing registered native reward training paths')
@@ -35,11 +36,11 @@ def run(root):
     from report import make as render_report
     render_clips(root);render_report(root)
     files=set()
-    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures','reward','sources','shuffles','clock_geometry']:
+    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures','reward','sources','shuffles','clock_geometry','ema/models']:
         for p in (root/folder).rglob('*'):
             if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.part','.mutex'):files.add(p)
     for f in ('design.json','projections.npz','text_clip.npz','tasks.json'):files.add(root/'data'/f)
-    files.add(root/'index.html')
+    files.add(root/'index.html');files.add(root/'ema/filter.json')
     from bundle import write as package_report
     files.add(package_report(root))
     register=root/'evidence.sha256'

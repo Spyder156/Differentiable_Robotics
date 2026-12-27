@@ -13,7 +13,7 @@ p=r/'dec28_policy'
 a=json.loads((p/'archive_receipt.json').read_text())
 if hashlib.sha256((p/'evidence.sha256').read_bytes()).hexdigest()!=a['evidence_sha256']:
     raise ValueError('Evidence index digest mismatch')
-required={'test':864,'disturbance':432,'follower':192,'transfer':216,'breakdown':256,'joint':384,'reward':320}
+required={'test':864,'disturbance':432,'follower':192,'transfer':216,'breakdown':256,'joint':384,'reward':320,'ema':96}
 if a['native']!=required or a['native_training']!=432 or a['terminal_training']!=192 or a['terminal_validation']!=60:
     raise ValueError('Incomplete registered native studies')
 info=json.loads((r/'dec28_workers/policy/native_worker.json').read_text())
