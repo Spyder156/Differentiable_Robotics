@@ -15,7 +15,7 @@ METHODS=('full','blocked','clock','motor')
 
 class Replay:
     def __init__(self,root,seed,weight):
-        self.records=[];outputs=defaultdict(list);arrays=defaultdict(list);offset=0;self.index=[]
+        self.records=[];arrays=defaultdict(list);offset=0;self.index=[]
         directory=root/'reward/source'/str(seed)
         for case in TRAIN:
             group=[]
@@ -28,8 +28,11 @@ class Replay:
                     fields=dict(raw=v['raw'],q=v['q'],prev=np.concatenate([np.zeros((1,7),np.float32),a[:-1]]),
                           sample=v['sampled'],oldmu=v['proposed'][:,:6],haz=v['hazards'].astype('float32'),taken=calls)
                     for k,data in fields.items():arrays[k].append(data)
-                    row=dict(case=case,repeat=r,success=int(v['success']),start=offset,length=n,task=int(v['lang']),calls=int(calls.sum()))
+                    row=dict(case=case,repeat=r,success=int(v['success']),start=offset,length=n,task=int(v['lang']),calls=int(calls.sum()),
+                             initial_camera=str(v['camera']),initial_physics=str(v['reset']))
                     group.append(row);self.records.append(row);offset+=n
+            if len({(r['initial_camera'],r['initial_physics'],r['task']) for r in group})!=1:
+                raise ValueError('Stochastic return baseline requires identical physical and sensory starts')
             for row in group:
                 row['advantage']=row['success']-np.mean([g['success'] for g in group if g['repeat']!=row['repeat']])
                 self.index.extend((row['start'],row['start']+row['length']-1,row['start']+t,row['task'],row['advantage']) for t in range(0,row['length'],20))
@@ -101,13 +104,13 @@ def fit(root,seed):
     source=root/'joint'/f'joint_{seed}.pt';sr=json.loads(source.with_suffix('.json').read_text());weight=digest(source);assert weight==sr['weights']
     replay=Replay(root,seed,weight);lang=language(root);base=torch.load(source,weights_only=True)
     ref=System('joint').cuda().eval();ref.load_state_dict(base['weights']);th=base['threshold'];sigma=torch.tensor(SIGMA,device='cuda')
-    ids=torch.arange(len(replay),device='cuda');oldscore=[];oldpred=[];raw_gate=0.;raw_motor=0.
+    ids=torch.arange(len(replay),device='cuda');raw_gate=0.;raw_motor=0.
     with torch.no_grad():
         for ix in ids.split(40):
-            b=replay.batch(ix,lang);score,mu,_=forward(ref,b,th,False);oldscore.append(score);oldpred.append(mu)
+            b=replay.batch(ix,lang);score,mu,_=forward(ref,b,th,False)
             if b['eligible'].any():raw_gate=max(raw_gate,float((score-b['oldlogit']).abs()[b['eligible']].max()))
             raw_motor=max(raw_motor,float((mu-b['oldmu']).abs()[b['valid']].max()))
-    oldscore=torch.cat(oldscore);oldpred=torch.cat(oldpred);out=root/'reward/models';out.mkdir(parents=True,exist_ok=True)
+    out=root/'reward/models';out.mkdir(parents=True,exist_ok=True)
     nonzero=ids[replay.ix[:,4]!=0];check=nonzero[torch.linspace(0,max(0,len(nonzero)-1),min(40,len(nonzero)),device='cuda').long()] if len(nonzero) else ids[:40]
     for method in METHODS:
         dst=out/f'{method}_{seed}.pt';receipt=dst.with_suffix('.json')
