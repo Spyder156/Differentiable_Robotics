@@ -110,6 +110,22 @@ def report(h):
         if (recovery/'learned_recovery_camera.png').exists():
             doc+='<figure><img style="max-width:100%;height:auto" src="dec28_recovery/learned_recovery_camera.png" alt="Native camera sequences following the displaced mug and plate with live and frozen camera input"></figure>'
         doc+='<p>Training used simulator landmark annotations and demonstrated object-relative action targets. Execution used live camera estimates, the selected mug color and measured hand position. The forced-retry benchmark measures how to carry out recovery. The outcome-trained gate must decide when it is worth invoking.</p><p><a href="dec28_recovery/actor_viewer_v2.html">Inspect the physical recovery trials</a> · <a href="dec28_recovery/actor_mechanism.json">Paired results</a></p>'
+    budget=recovery/'online_budget.json'
+    if budget.exists():
+        d=json.loads(budget.read_text());models=d['models']
+        doc+='<h2>Who should spend the limited retries?</h2><p>On ten prospective layouts, 200 independent requests had exactly 100 recovery calls available. Each policy committed its decisions from live observations. Every decision can be checked against both native futures.</p>'
+        pairs=[]
+        for name,key in [('Raw DINO','raw'),('Smoothed DINO','ema'),('INERTIA v1c','inertia'),('Prediction only','prediction'),('Straightened','straight'),('Guarded prediction','guard_prediction'),('Guarded straightened','guard_straight'),('Robot state only','proprio')]:
+            if key+'_signed_ensemble' in models:pairs.append([name,models[key+'_scalar_ensemble']['success'],models[key+'_signed_ensemble']['success']])
+        doc+=table(['Inputs','Direct gate · solves / 200','Signed turn · solves / 200'],pairs)
+        doc+=note('caution','Recovery transfers to fresh layouts. A geometry advantage remains open.',f"Random allocation gives {d['random_expected']} expected placements at this budget. An oracle knowing both futures places {d['oracle_same_calls']}. The raw-image direct and signed heads place {models['raw_scalar_ensemble']['success']} and {models['raw_signed_ensemble']['success']} respectively.")
+        doc+='<p><a href="dec28_recovery/online_budget.json">Sealed per-policy decisions and paired uncertainty</a>.</p>'
+    seg=h/'dec28_segmental/results'
+    if (seg/'protocol.json').exists():
+        doc+='<h2>Can timing and motor commands be learned together?</h2><p>A second motor learns to issue four chunks per 32 controls. There are 489 legal ways to divide that window into lengths of four to twelve. Training integrates the command error over all 489 paths. At execution the robot reads one frame at a time and decides whether to continue. The matched fixed-eight and direct-gate motors use the same visual initialization and training data.</p>'
+        completed=len(list((seg/'native').glob('*.json')));doc+=f'<p><b>{completed} / 240</b> native trial receipts on the HDD.</p>'
+        if (seg/'native_parity.json').is_file():doc+='<p>For all three readers, the streaming control and the batched training graph produced identical boundary ticks on the registered replay check. <a href="dec28_segmental/results/native_parity.json">Command parity</a>.</p>'
+    if (straight/'index.html').is_file():doc+='<p><a href="dec28_straight/index.html">Inspect the encoder audit with real camera frames, regional maps and native goal-image tests</a>.</p>'
     doc+='<details><summary>Evidence and study scope</summary><p>LIBERO is a simulation benchmark. Each task pairs a language instruction with a success predicate. A placement counts when the simulator predicate fires. A demonstration probe instead measures what can be decoded from recorded actions or states. A signed turn must outperform a direct gate on held-out outcomes to establish a geometry-specific advantage.</p><p><a href="dec28_clock/protocol.json">Frozen native protocol</a> · <a href="dec28_straight/physical/protocol.json">Three-action camera experiment</a> · <a href="dec28_straight/guarded/protocol.json">Encoder training</a> · <a href="dec27-research.html">Previous evidence</a></p></details>'
     doc+=f'<footer><small>Snapshot compiled from local receipts at {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}.</small></footer></main></html>'
     dest=h/'dec28-study.html';tmp=dest.with_suffix('.tmp');tmp.write_text(doc);tmp.replace(dest)
