@@ -17,6 +17,7 @@ def report(root):
     assert sha256((parent/'protocol.json').read_bytes()).hexdigest()==protocol['balanced_protocol']
     base=json.loads((parent/'verification.json').read_text())
     original=json.loads((root/'confirm_reach/native_lock.json').read_text())['files']
+    bends={r['key']:r['models'] for r in json.loads((parent/'bends.json').read_text())['rows']}
     rows=[];files={};paired_sequences=0
     for case in protocol['cases']:
         for goal in range(2):
@@ -34,6 +35,12 @@ def report(root):
                 names=f['arms'].tolist();seed=case['seed'];gallery=parent/'cases'/(key+'.js')
                 content=json.loads(gallery.read_text().removeprefix('window.cameraTrial=').removesuffix(';'))
                 content.update(seed=seed,extra={})
+                content['reference']=[jpg(im) for im in o['reference_images'][:3]]
+                content['angles']={k:v['all'] for k,v in bends[key].items()}
+                positions=np.vstack([o['q_start'][:3],o['reference_q'][7::8,:3]]).astype(float)
+                velocity=np.diff(positions,axis=0);speed=np.linalg.norm(velocity,axis=1)
+                cos=np.sum(velocity[:-1]*velocity[1:],axis=1)/(speed[:-1]*speed[1:]).clip(1e-16)
+                content['angles']['hand']=[float(x) if a>1e-8 and b>1e-8 else None for x,a,b in zip(np.degrees(np.arccos(cos.clip(-1,1))),speed[:-1],speed[1:])]
                 target=o['reference_q'][-1,:3].astype(float)
                 baseline=np.linalg.norm(o['q'][:2,-1,:3].astype(float)-target,axis=1)*1000
                 for s in (11,22,33):

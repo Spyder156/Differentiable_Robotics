@@ -10,6 +10,9 @@
 <div class="controls"><label>Recorded goal<select id="case"></select></label><label>Compare with prediction only<select id="other"><option value="straight">Prediction + straightening</option><option value="dino">DINO</option><option value="inertia">Original INERTIA</option></select></label><label>Command <output id="step">4</output><input id="time" type="range" min="1" max="4" value="4"></label></div>
 <p id="cross"></p><label id="fit-row" hidden>Fit seed to replay<select id="fit"><option>11</option><option>22</option><option>33</option></select></label>
 <div id="frames" class="frames"></div>
+<details id="geometry" hidden><summary>What did each camera see when the reference command changed?</summary>
+<p>These three photographs show the reference hand after 8, 16 and 24 controls. At the middle photograph, the robot changed the command. Each arrow pair preserves the measured angle between the surrounding eight-control displacements. The visual angles use all 544 coordinates.</p>
+<div style="overflow:auto"><table><thead><tr><th>Reference movement</th><th>Repeat A</th><th>Switch A to B</th><th>Repeat B</th></tr></thead><tbody id="angle-rows"></tbody></table></div></details>
 <p>The primary comparison gave each of three frozen fit pairs 26 task IDs. Each ID has one physical start and two requested goal images. This reuses the earlier 78-task reaching panel. The four-arm table includes both original cameras for orientation. Every freshly repeated DINO rollout and reference replay matched the previous observation, command and hand traces exactly.</p>
 <p><a href="goals.csv">Per-goal data</a> · <a href="summary.json">Paired intervals and seed-specific results</a> · <a href="protocol.json">Protocol</a> · <a href="verification.json">Trajectory verification</a> · <a href="../../dec28-study.html">Full study</a></p>
 <script>
@@ -24,6 +27,24 @@ if(study.cross){
 for(const [key,r] of Object.entries(out.arms)){const row=el('scores').insertRow();for(const value of [labels[key],fmt(r.mm)+' mm',r.hit10+' / '+r.n,r.hit3+' / '+r.n])row.insertCell().textContent=value}
 for(const key of study.keys){let opt=document.createElement('option');opt.value=opt.textContent=key;el('case').append(opt)}
 let current,version=0;
+function drawGeometry(){
+ if(!current.angles)return;
+ el('geometry').hidden=false;
+ const rows=el('angle-rows');rows.replaceChildren();
+ const photos=rows.insertRow();photos.insertCell().textContent='Observed hand';
+ for(const src of current.reference){const img=document.createElement('img');img.src=src;img.alt='Reference hand at the measured turn';img.style.maxWidth='104px';photos.insertCell().append(img)}
+ const fit=el('fit').value;
+ for(const [key,label] of [['hand','Physical hand'],['dino','DINO'],['inertia','Original INERTIA'],['prediction_'+fit,'Prediction only'],['straight_'+fit,'Prediction + straightening']]){
+  const row=rows.insertRow();row.insertCell().textContent=label;
+  for(const angle of current.angles[key]){
+   const c=row.insertCell();if(angle===null){c.textContent='No displacement';continue}
+   const rad=angle*Math.PI/180,x=28+18*Math.cos(rad),y=23-18*Math.sin(rad);
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 52 28');svg.setAttribute('width','52');svg.setAttribute('height','28');svg.style.verticalAlign='middle';
+   const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M 6 23 L 28 23 L '+x+' '+y);path.setAttribute('stroke','#167360');path.setAttribute('stroke-width','2.2');path.setAttribute('fill','none');svg.append(path);
+   c.append(svg,document.createTextNode(fmt(angle,1)+'°'));
+  }
+ }
+}
 function render(){
  if(!current)return;
  const i=Number(el('time').value)-1,k=el('other').value;el('step').textContent=i+1;
@@ -32,6 +53,7 @@ function render(){
  for(const [src,label] of [[current.start,'Shared start'],[current.target,'Requested goal'],...[ 'prediction',k].map(a=>[shown[a].frames[i],labels[a]+' · '+fmt(shown[a].mm[i],1)+' mm'])]){
   const f=document.createElement('figure'),im=document.createElement('img'),cap=document.createElement('figcaption');im.src=src;im.alt=label;cap.textContent=label;f.append(im,cap);view.append(f);
  }
+ drawGeometry();
 }
 function load(){const id=++version,s=document.createElement('script');s.src='cases/'+el('case').value+'.js';s.onload=()=>{if(id===version){current=window.cameraTrial;render()}s.remove()};document.body.append(s)}
 el('case').onchange=load;el('other').onchange=render;el('fit').onchange=render;el('time').oninput=render;load();

@@ -82,8 +82,8 @@ def check(h):
                 elif 'paired_camera/index' in filename:
                     assert info==dict(cases=156,changed=True,frames=4,decoded=True)
                     if (h/'dec28_straight/paired_camera/cross/summary.json').is_file():
-                        seeds=js("""(async()=>{const el=id=>document.getElementById(id);const seed=Object.keys(current.extra)[0];el('fit').value=seed;el('fit').dispatchEvent(new Event('change'));const f=document.querySelectorAll('#frames img')[2];await f.decode();return {seed,correct:f.src===current.extra[seed].prediction.frames[3]}})()""")
-                        assert seeds['correct'] and seeds['seed'] in ('11','22','33')
+                        seeds=js("""(async()=>{const el=id=>document.getElementById(id);const seed=Object.keys(current.extra)[0];el('fit').value=seed;el('fit').dispatchEvent(new Event('change'));const f=document.querySelectorAll('#frames img')[2];await f.decode();el('geometry').open=true;const photos=[...el('angle-rows').querySelectorAll('img')];await Promise.all(photos.map(x=>x.decode()));return {seed,correct:f.src===current.extra[seed].prediction.frames[3],angles:el('angle-rows').querySelectorAll('svg').length,photos:photos.length}})()""")
+                        assert seeds['correct'] and seeds['seed'] in ('11','22','33') and seeds['angles']>=12 and seeds['photos']==3
                         info['switched_fit']=seeds['seed']
                 elif filename=='dec28-geometry.html':assert int(info['tick'])>0 and info['canvases']==4 and info['camera']
                 elif filename=='dec28-forks/index.html':assert info==dict(cases=24,panels=4,decoded=True,timeOK=True,hasSuccess=True)
