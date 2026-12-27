@@ -1,7 +1,6 @@
 """One-page internal brief with images and hand paths from a measured simulator trial."""
 import argparse
 import base64
-import html
 import io
 import json
 from pathlib import Path
@@ -74,7 +73,7 @@ def build(h):
                      f'Adding straightening before mixing gave {arms["straight"]["mm"]:.1f} mm (difference interval {lo:+.1f} to {hi:+.1f} mm). '
                      'At fixed timing, prediction alone solved 68/72 familiar manipulation trials and adding straightening solved 64/72. Both scored 0/24 on withheld long tasks.')
     template=Path(__file__).with_name('dec28_brief.html').read_text()
-    values=dict(FRAMES=frames,PATH=illustration,CASE=html.escape(case['key']),DINO=f'{case["dino_mm"][-1]:.1f}',INERTIA=f'{case["inertia_mm"][-1]:.1f}',TIMING=timing,CAMERA=camera_text)
+    values=dict(FRAMES=frames,PATH=illustration,DINO=f'{case["dino_mm"][-1]:.1f}',INERTIA=f'{case["inertia_mm"][-1]:.1f}',TIMING=timing,CAMERA=camera_text)
     for key,value in values.items():template=template.replace('{{'+key+'}}',value)
     doc=h/'dec28-brief.html';doc.write_text(template)
     output=h/'dec28-brief.pdf'
