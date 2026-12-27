@@ -46,11 +46,23 @@ def summarize(root,summary):
         if len(chosen)==1:results.append(f'All nine 18,000-update ACT fits selected update {next(iter(chosen)):,} using familiar validation. Additional optimization past this checkpoint increased validation loss in every fit.')
     def get(a,b,cohort,group):
         return next((c['results'][group] for c in summary['contrasts'] if c['collection']==cohort and (c['first'],c['second'])==(a,b) and group in c['results'] and c['results'][group]['complete']),None)
-    for a,b in [('straight_fixed','dino_fixed'),('straight_signed','straight_fixed'),('straight_signed','straight_direct')]:
-        for group,label in [('familiar','familiar starts'),('heldout','withheld LIBERO-10 starts')]:
-            c=get(a,b,'test',group)
-            if c:
-                results.append(f"{a.replace('_',' ')} versus {b.replace('_',' ')} on {label}: {c['first']}/{c['pairs']} versus {c['second']}/{c['pairs']} goals, with {c['gains']} paired gains and {c['losses']} losses.")
+    def paired_text(cohort,a,b,label):
+        c=get(a,b,cohort,'familiar')
+        if c:
+            results.append(f"{label} reached {c['first']} versus {c['second']} goals on {c['pairs']} paired familiar trials. The first condition rescued {c['gains']} and lost {c['losses']}.")
+    if summary['counts'].get('test')==864:
+        rows=summary['outcomes']
+        counts=lambda rep: '/'.join(str(rows['test/'+rep+'_'+mode]['familiar']['success']) for mode in ('fixed','signed','direct'))
+        results.insert(0,f"Familiar goals with fixed timing, signed turns, and a directly learned clock were {counts('dino')} for DINO, {counts('predictive')} for predictive vision, and {counts('straight')} for straightened vision. Each number covers 24 physical starts and three independent motor fits, or 72 trials.")
+        withheld=[rows['test/'+rep+'_'+mode]['heldout']['success'] for rep in ('dino','predictive','straight') for mode in ('fixed','signed','direct')]
+        if not any(withheld):results.append("All nine methods reached 0/24 on held-out LIBERO-10. This panel covered eight physical starts from four multistep task names, each repeated with three motor fits.")
+    paired_text('joint','joint_learned','stopped_learned','Allowing versus blocking placement credit into the image encoder during joint imitation training')
+    paired_text('reward','full_learned','blocked_learned','Allowing versus blocking terminal-success clock credit into the image encoder')
+    paired_text('reward','full_learned','full_fixed','The terminal-trained motor under its own learned clock versus fixed timing with the same weights')
+    paired_text('ema','ema_fixed','dino_fixed','Causally smoothed versus raw DINO under matched fixed-timing motor training')
+    if summary['counts'].get('transfer')==216:
+        values=[v['novel90']['success'] for k,v in summary['outcomes'].items() if k.startswith('transfer/')]
+        if len(values)==9 and not any(values):results.append("Every representation and clock reached 0/24 on a separate transfer panel of twelve previously unseen LIBERO-90 instructions, one new start per instruction and two motor fits.")
     if len(summary['episodic'])==18:
         v=list(summary['episodic'].values());promoted=sum(r['selection']=='native adapted' for r in v)
         results.append(f"Native episodic training used {sum(r['native_training_episodes'] for r in v)} complete rollouts across 18 clocks. Separate physical validation promoted {promoted} updates. Retained clocks deploy their original demonstration-trained weights.")
