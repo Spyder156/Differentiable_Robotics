@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from dec28_evidence import family, uncertainty, visual_geometry
+from dec28_evidence import family, native_motor, uncertainty, visual_geometry
 
 
 def img(array):
@@ -144,6 +144,7 @@ def report(h):
     rep=recovery/'stable_destination.json'
     if rep.is_file():
         doc+='<h2>Can the same recovery motor follow a pictured destination?</h2><p>On eight fresh layouts, the frozen motor placed the instructed mug on the pictured plate in 64/64 attempts. Always supplying the blue photograph gave 32/64 and swapping the requested photograph gave 0/64. An engineered color matcher supplied live plate coordinates. The first cohort scored 58/64; one plate fell off the table during scene initialization. Both cohorts are retained. <a href="dec28_recovery/fresh_plates/destination/visual_goal.html">Inspect the native goal-image trials</a>.</p>'
+    doc+=native_motor(h,table)
     seg=h/'dec28_segmental/results'
     if (seg/'protocol.json').exists():
         doc+='<h2>Can timing and motor commands be learned together?</h2><p>A second motor learns to issue four chunks per 32 controls. There are 489 legal ways to divide that window into lengths of four to twelve. Training integrates command error over all 489 paths on the same recorded expert observation history. A physical rollout tests what happens once the learned actions change the next observation. At execution the robot reads one frame at a time and decides whether to continue. The matched fixed-eight and direct-gate motors use the same visual initialization and training data.</p>'

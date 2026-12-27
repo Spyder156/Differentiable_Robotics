@@ -41,3 +41,26 @@ def uncertainty(root, table):
 def family(recovery):
     if not (recovery/'family_transfer/index.html').is_file():return ''
     return '<h3>Which recoveries transfer?</h3><p>On 120 requests across ten fresh layouts, a gate trained only on mild grasp errors achieved 73 placements using signed turns and 72 with a matched direct gate. Each spent 60 retries. Random allocation gave 69.5 in expectation. The paired difference spanned −1.7 to +3.3 percentage points. An aperture-only rule reached 79 placements and missed all 20 wrong-mug lifts. Mistaking the object and missing a grasp entirely require different evidence. <a href="dec28_recovery/family_transfer/index.html">Inspect native camera examples, training splits and per-family results</a>.</p>'
+
+
+def native_motor(hdd,table):
+    p=hdd/'dec28_policy/audit/summary.json'
+    if not p.is_file():return ''
+    d=json.loads(p.read_text());o=d['outcomes'];counts=d['counts'];planned=d['planned'];content=''
+    if counts['test']==planned['test']:
+        content+='<h2>Does straightening help a trained chunk motor?</h2><p>Each camera feeds a separately trained action-chunk policy. A fixed clock, a learned signed turn and a direct gate can each run that motor. The table reports physical successes summed over three fits on the same starts. The full comparison also includes held-out tasks and disturbances.</p>'
+        rows=[]
+        for feature,name in [('dino','DINO'),('predictive','Prediction only'),('straight','Unmixed straightening')]:
+            r=[o['test/'+feature+'_'+k] for k in ('fixed','signed','direct')]
+            rows.append([name]+[f"{v['familiar']['success']}/{v['familiar']['n']}" for v in r]+[', '.join(f"{v['heldout']['success']}/{v['heldout']['n']}" for v in r)])
+        content+=table(['Camera','Fixed · familiar','Turn · familiar','Direct · familiar','Held-out · fixed, turn, direct'],rows)
+    if counts['joint']==planned['joint']:
+        content+='<h2>What changes when timing credit reaches vision?</h2><p>For each expert window, the policy can place its next boundary at several times. Training rewards placements whose emitted commands better match the demonstrator. The signed-turn score depends on the mixed camera path, so that loss can also change the visual adapter. The deployment test measures actual task completion.</p>'
+        specs=[('Prior policy','prior'),('Train the full signed-turn policy','joint'),('Block timing credit into vision','stopped'),('Train a direct gate','direct')]
+        rows=[]
+        for name,key in specs:
+            a=o['joint/'+key+'_learned'];b=o['joint/'+key+'_fixed']
+            rows.append([name,f"{a['familiar']['success']}/{a['familiar']['n']}",f"{b['familiar']['success']}/{b['familiar']['n']}",f"{a['heldout']['success']}/{a['heldout']['n']}"])
+        content+=table(['Training','Learned clock · familiar','Same motor, fixed clock · familiar','Learned clock · long tasks'],rows)
+        content+='<p>Both extra successes for the full signed model over its own fixed clock came from one familiar spatial instruction. Blocking the timing gradient into vision retained the same total. These comparisons support the value of training the policy together. Which part deserves the credit remains uncertain. <a href="dec28_policy/audit/summary.json">Complete fits, deployment budgets and uncertainty</a>.</p>'
+    return content
