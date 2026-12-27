@@ -9,7 +9,8 @@ import numpy as np
 
 FLAGS=('natural.complete','forks.complete','readers.complete','redraw.complete','live.complete','broad.complete','fusion_live.complete',
        'continuous/capture.complete','continuous/features.complete','continuous/history.complete','continuous/gradients.complete',
-       'continuous/gradient_native.complete','options/fits.complete','options/native_0.complete','options/native_1.complete')
+       'continuous/gradient_native.complete','options/fits.complete','options/native_0.complete','options/native_1.complete',
+       'metric_replication/fits.complete','metric_replication/native_0.complete','metric_replication/native_1.complete')
 
 
 def verify(root):
@@ -21,7 +22,8 @@ def verify(root):
             'draws/*.npz':72,'live/*.npz':192,'broad_screen/*.npz':156,'broad_test/*.npz':4*cols,'fusion_live/*.npz':96,
             'continuous/scenes/*.npz':66,'continuous/features/*.npz':66,'continuous/history/*.npz':66,
             'continuous/gradients/*.json':9,'continuous/results/*.json':7,'continuous/gradient_native/*.npz':198,
-            'options/models/*.pt':12,'options/models/*.json':12,'options/native/*.json':480,'options/*_parity_*.json':24}
+            'metric_replication/old/*.json':432,'metric_replication/new/*.json':288,'metric_replication/withheld/*.json':72,
+            'metric_replication/models/*.pt':21,'options/models/*.pt':12,'options/models/*.json':12,'options/native/*.json':480,'options/*_parity_*.json':24}
     manifest={}
     for pattern,want in counts.items():
         files=sorted(root.glob(pattern))
