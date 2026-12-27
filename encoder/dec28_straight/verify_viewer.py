@@ -28,6 +28,12 @@ def run(folder):
             result=evaluate("""(()=>{const q=s=>document.querySelector(s);q('#method').value='INERTIA v1c';q('#method').dispatchEvent(new Event('input'));q('#time').value=33;q('#time').dispatchEvent(new Event('input'));q('#goal').value=2;q('#goal').dispatchEvent(new Event('change'));return {frame:q('#tick').textContent,scene:q('#scene').value,choice:q('#physicalstat').textContent,geometry:q('#geom').textContent,representationCount:q('#method').options.length,physicalScenes:q('#scene').options.length,rows:q('#readouts table').rows.length}})()""",201)
             assert 'Frame 66' in result['frame'] and 'translate arm' in result['choice'] and result['representationCount']>=7 and result['physicalScenes']==4 and result['rows']>=5
             evaluate("document.querySelector('#episode').scrollIntoView(); true",202);time.sleep(.2)
+            if evaluate("!document.querySelector('#subpixelsec').hidden",208):
+                text=evaluate("(()=>{const m=document.querySelector('#subname'),q=document.querySelector('#subshift');m.value='INERTIA native';q.value=-6;q.dispatchEvent(new Event('input'));return document.querySelector('#subvalue').textContent})()",209)
+                assert text=='-6 pixels'
+            if evaluate("!document.querySelector('#trueprecision').hidden",210):
+                text=evaluate("(()=>{const w=document.querySelector('#prworld'),g=document.querySelector('#prgoal');w.value='nativebf__native32';g.value=4;g.dispatchEvent(new Event('input'));return document.querySelector('#prdesc').textContent})()",211)
+                assert 'requested +y' in text and 'hand error' in text
             reference=evaluate("document.querySelector('#simple').textContent",205)
             assert '16 nearest' in reference and '31.4%' in reference
             if evaluate("!document.querySelector('#motorsection').hidden",206):
