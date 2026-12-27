@@ -319,6 +319,7 @@ def feedback_reach(h,table):
         if k in stats:
             v=stats[k];rows.append([name,f"{v['final_mm']['mean']:.2f}",f"{100*v['within3']['mean']:.1f}%",f"{100*v['within10']['mean']:.1f}%"])
     out='<h3>Does INERTIA still help when its own actions determine the next image?</h3><p>The robot gets only a starting image and an image reached by a two-leg reference motion. Each high-level action persists for eight controls. Over four successive commands, the controller can use new images or commit to its initial four-command plan. There are 176 requested goal images on 44 fresh physical starts across 22 instructions excluded from calibration.</p>'+table(['Controller','Final hand error · mm','Within 3 mm','Within 10 mm'],rows)
+    out+='<p>INERTIA reached within 10 mm on 73/176 requests and DINO on 29/176 (paired difference +25.0 percentage points, interval +14.2 to +35.2). Mean error was the registered primary outcome. Its paired difference of −7.98 mm spanned −16.62 to +1.03 mm. The 90th-percentile error was 68.7 mm with INERTIA and 63.8 mm with DINO. The gain was concentrated in accurate reaches, with some large misses.</p>'
     if (folder/'index.html').is_file():out+='<p><a href="dec28_straight/closed_reach/index.html">Inspect the desired image and actual sequence of motor decisions</a>.</p>'
     return out+'<p><a href="dec28_straight/closed_reach/results.json">Paired effects by model, feedback, goal amplitude and instruction</a>.</p>'
 
