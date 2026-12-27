@@ -49,4 +49,7 @@ def run(root):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);run(p.parse_args().root)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path)
+    try:run(p.parse_args().root)
+    except RuntimeError as e:
+        print(str(e));raise SystemExit(3)
