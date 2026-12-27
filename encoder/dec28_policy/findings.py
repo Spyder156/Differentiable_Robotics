@@ -5,6 +5,7 @@ import numpy as np
 
 
 def summarize(root,summary):
+    summary['phase_shuffle']={p.stem:json.loads(p.read_text()) for p in sorted((root/'shuffles').glob('*.json'))}
     analysis={}
     for split in ('validation','unseen'):
         sums={}
