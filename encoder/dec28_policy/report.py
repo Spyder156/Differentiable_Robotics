@@ -44,6 +44,8 @@ def make(root):
     compact['expert']={k:v['offline'] for k,v in audit['routers'].items()}
     compact['contrasts']=[c for c in audit['contrasts'] if c['collection'] in ('test','transfer','disturbance','follower','breakdown','joint')]
     tpl=Path(__file__).with_name('report_template.html').read_text()
+    pipeline=root/'figures/pipeline.png'
+    tpl=tpl.replace('/*PIPELINE*/',json.dumps('data:image/png;base64,'+base64.b64encode(pipeline.read_bytes()).decode() if pipeline.exists() else ''))
     content=tpl.replace('/*FIGURES*/',json.dumps(films(root),separators=(',',':'))).replace('/*DATA*/',json.dumps(compact,separators=(',',':')))
     geom=root/'geometry/example.json'
     if geom.exists() and (root/'geometry/frame_000.jpg').exists():

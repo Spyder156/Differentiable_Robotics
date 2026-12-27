@@ -26,7 +26,7 @@ def run(root):
     if len(training)!=432:raise RuntimeError('Missing registered native reward training paths')
     if len(list((root/'locks').glob('*json')))<9:raise RuntimeError('Missing controller locks')
     files=set()
-    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint']:
+    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','figures']:
         for p in (root/folder).rglob('*'):
             if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.part','.mutex'):files.add(p)
     for f in ('design.json','projections.npz','text_clip.npz','tasks.json'):files.add(root/'data'/f)
