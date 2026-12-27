@@ -73,12 +73,15 @@ def run(root):
     control_file=root/'nonvisual_controls.json'
     controls=json.loads(control_file.read_text()) if control_file.exists() else None
     figures={}
-    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry'),('Two-command native plans','two_command_planning')]:
+    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry'),('Two-command native plans','two_command_planning'),('Smooth camera translation','subpixel_camera_response')]:
         pdf=root/(name+'.pdf')
         if pdf.exists():figures[label]=dict(filename=pdf.name,data=base64.b64encode(pdf.read_bytes()).decode())
     extra={}
     for key,path in [('metric','secondary.json'),('feedback','feedback/summary.json'),('actor','pixel_actor/summary.json')]:
         if (root/path).is_file():extra[key]=json.loads((root/path).read_text())
+    if (root/'subpixel/viewer.json').exists():
+        extra['subpixel_view']=json.loads((root/'subpixel/viewer.json').read_text())
+        extra['subpixel']=json.loads((root/'subpixel/summary.json').read_text())
     template_feedback=root/'feedback/template.json'
     if template_feedback.exists() and 'feedback' in extra:
         extra['feedback']['models']['Nearest source effects']=json.loads(template_feedback.read_text())['summary']
