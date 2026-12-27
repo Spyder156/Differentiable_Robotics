@@ -19,8 +19,12 @@ def run(a):
     skip=set(a.skip.split(','))
     policy=None
     if a.part=='verify':
-        from fit import Online
-        policy=Online(a.folder)
+        if a.values:
+            from values import ValueOnline
+            policy=ValueOnline(a.folder,a.base)
+        else:
+            from fit import Online
+            policy=Online(a.folder)
     try:
         for c in cases:
             if c['key'] in skip:continue
@@ -43,7 +47,7 @@ def run(a):
                 k=rgb.tobytes()
                 if k not in memo:memo[k]=camera(rgb)['inertia'].astype(np.float32)
                 return memo[k]
-            arms=['signed','direct'] if policy is not None else ['EE','EL','LE','LL','fixed8']
+            arms=(['signed','direct','lookahead'] if a.values else ['signed','direct']) if policy is not None else ['EE','EL','LE','LL','fixed8']
             rows=[];ends=[];pictures=[];cmds=[];cuts=[];fingers=[];states=[];goals=[]
             for i,arm in enumerate(arms):
                 obs,init,fp,_=reset()
@@ -60,7 +64,9 @@ def run(a):
                         sample.append(np.r_[z,obs['state'],controls[cmd]].astype(np.float32))
                         if phase==4:
                             branch_hist.append(np.stack(sample))
-                            if policy is not None:renew=4 if policy.early(arm,branch_hist[-1],goal_z) else 12
+                            if policy is not None:
+                                choice=policy.early(arm,branch_hist[-1],goal_z,block) if a.values else policy.early(arm,branch_hist[-1],goal_z)
+                                renew=4 if choice else 12
                             elif arm!='fixed8':renew=4 if arm[block]=='E' else 12
                             if renew==4:
                                 cmd=motor.feedback(z,goal_z);issued.append(t)
@@ -81,5 +87,5 @@ def run(a):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('folder',type=Path);p.add_argument('part',choices=['train','val','test','verify']);p.add_argument('--skip',default='')
-    p.add_argument('--port',type=int,default=22172);p.add_argument('--base',type=Path,default=Path('/dev/shm/dec28_closed_reach'));p.add_argument('--episodes',type=Path,default=Path('/dev/shm/dec27_repr/episodes'))
+    p.add_argument('--values',action='store_true');p.add_argument('--port',type=int,default=22172);p.add_argument('--base',type=Path,default=Path('/dev/shm/dec28_closed_reach'));p.add_argument('--episodes',type=Path,default=Path('/dev/shm/dec27_repr/episodes'))
     p.add_argument('--server',type=Path,default=Path('/dev/shm/dec28_straight/code/sim_server.py'));run(p.parse_args())
