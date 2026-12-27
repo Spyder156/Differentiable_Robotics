@@ -55,6 +55,27 @@ def run(root):
             '| One command | 30.5% | 31.4% | 14.3% |',
             '| Two distinct commands | 3.61% | 4.17% | 2.04% |',
             '', 'Learning from seven alternatives at one state improved over the demonstration-only world (30.5% versus 21.4%). A nearest-neighbor reference preserved this improvement using stored source action effects. Reobserving the real intermediate camera changed the learned world’s second move on 65.6% of requests; exact choice changed from 3.61% to 3.41%. The retrieved-effect model improved from 4.17% to 5.00% under the same midpoint intervention. Neither result establishes precise multi-step visual planning.','']
+    precision_path=root/'precision_physical/summary.json'
+    if precision_path.exists():
+        px=load(root,'precision_physical/summary.json')
+        lines+=['## What happens when the camera runs in full precision?','',
+                'An analytic translation of a fixed image produces a 16.5° median quarter-pixel turn in original INERTIA under FP32, versus 76.7° for the same weights and image path under BF16 autocast. Raw DINO gives 93.3° in FP32. These calculations characterize finite perturbations, and cannot establish mathematical nondifferentiability.',
+                '',
+                'An independent physical confirmation used **40 newly generated starts** over 20 distinct instructions. Thirty starts came from 15 familiar instructions; ten starts came from five previously excluded LIBERO-10 instructions. All seven command branches returned eight actual simulator frames and robot states. Separate 240-source / 60-validation local-effect readers selected actions from desired endpoint images.',
+                '',
+                '| Original v1c compute | Forward goal choice | Excluded starts only | Native translation turn | Closure turn | Live camera latency |',
+                '|---|---:|---:|---:|---:|---:|']
+        for key,geo,title in [('native32','native32','FP32'),('nativebf','nativebf','BF16'),('native16',None,'FP16'),('headbf','headbf','BF16 heads only'),('backbonebf','backbonebf','BF16 backbone only')]:
+            scheme=px['schemes'].get(key+'__'+key)
+            if not scheme:continue
+            gr=px['geometry']['by_precision'][geo]['mean'] if geo else None
+            timing=px.get('runtime',{}).get('results',{}).get(key)
+            e1=f'{gr[2][0]:.1f}°' if gr else '—';e2=f'{gr[1][0]:.1f}°' if gr else '—';ms=f"{timing['median_ms']:.2f} ms" if timing else '—'
+            lines.append(f"| {title} | {percentage(scheme['forward']['all']['mean'][1][0])} | {percentage(scheme['forward']['excluded']['mean'][1][0])} | {e1} | {e2} | {ms} |")
+        lines+=['','The higher precision preserved the measured geometric path and brought little change in physical endpoint selection. The output head and final feature rounding account for much of the angular distortion. Wall-clock timing includes 128-pixel camera resizing, host/device copies, full encoder, projection and return to CPU. On this RTX 4090 and batch size one, FP32 was faster than BF16 autocast.','']
+        matched=root/'precision_physical/matched_camera.json'
+        if matched.exists():
+            lines+=['In a secondary equal-width, equal-metric comparison added after the precision results, source-whitened FP32 INERTIA selected the correct endpoint on 69.6% versus 42.9% for DINO. This gain was concentrated on familiar instructions (80.5% versus 44.8%). Both achieved 37.1% on the excluded starts. Each camera retained 17 × 32 principal coordinates.','']
     motor=load(root,'pixel_actor/summary.json')
     if 'offline' in motor:
         lines+=['## Do boundaries receive useful credit from motor error?','',

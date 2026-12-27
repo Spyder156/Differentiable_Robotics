@@ -85,6 +85,7 @@ def run(root,complete,trained=False):
             assert len(files)==expected_count
             for name,h in files.items():assert digest(precision/'features'/name)==h
         assert len(json.loads((precision/'native_latency.json').read_text())['results'])==5
+        assert (precision/'timing_isolated.complete').is_file()
         result['fresh_precision_branches']=len(forks)*7
         block=json.loads((root/'pixel_actor/summary.json').read_text())
         if complete:assert block['native']['complete'] and block['native']['starts']==16 and block['native']['episodes']==256
