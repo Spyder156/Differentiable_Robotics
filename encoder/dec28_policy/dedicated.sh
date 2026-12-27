@@ -17,6 +17,6 @@ if [[ "$1" == clocks ]]; then
   sleep 8
  done
 else
- until [[ -s /workspace/dec28/staged && -s /workspace/dec28/python_ready ]]; do sleep 8; done
+ until [[ -e /workspace/dec28/staged && -e /workspace/dec28/python_ready ]]; do sleep 8; done
  python -u code/dispatch.py --port "$2" --lane "$3"
 fi
