@@ -97,7 +97,16 @@ def run(root):
                 result['groups']={str(k):dict(tasks=int((ix==j).sum()),delta=float(av[j]),leave_one_out=float(x[ix!=j].mean())) for j,k in enumerate(group)}
             results[m]['clusters'][label]=result
         results[m]['crossed_task_weighted_interval']=estimator(x,cross)
-    write(out/'results.json',dict(lock=sha(out/'native_lock.json'),roster=sha(out/'roster.json'),task_ids=ids.tolist(),summary=summary,paired=results,tails=tails,bands=bands,bootstrap_rows=20000,
+    contexts={}
+    metadata=[roster['items'][str(i)] for i in ids]
+    masks={'words_new_to_source_and_previous':np.array([not m['source']['same_words'] and not m['previous_test']['same_words'] for m in metadata]),'scene_family_new_to_previous':np.array([not m['previous_test']['same_scene_label'] for m in metadata]),'scene_family_shared_with_previous':np.array([bool(m['previous_test']['same_scene_label']) for m in metadata])}
+    masks['words_and_scene_both_new']=masks['words_new_to_source_and_previous'] & masks['scene_family_new_to_previous']
+    for group,mask in masks.items():
+        group_weights=cluster_weights(ids[mask])[0];entry={}
+        for m in ('final','within10'):
+            values={a:tasks[a][m][mask] for a in ('dino','inertia')};d=values['inertia']-values['dino'];entry[m]=dict(**{a:float(v.mean()) for a,v in values.items()},delta=float(d.mean()),interval=estimator(d,group_weights))
+        contexts[group]=dict(tasks=ids[mask].tolist(),**entry)
+    write(out/'results.json',dict(contexts=contexts,lock=sha(out/'native_lock.json'),roster=sha(out/'roster.json'),task_ids=ids.tolist(),summary=summary,paired=results,tails=tails,bands=bands,bootstrap_rows=20000,
         valid_crossed_draws=int((cross.sum(1)>0).sum()),missing_cases=[],tasks=78,instructions=roster['distinct_instructions'],scene_families=roster['distinct_scenes']))
     print('Final mm',{arm:summary[arm]['final']['mean'] for arm in arms},results['final']['clusters']['task']['task_weighted_interval'],flush=True)
 
