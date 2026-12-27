@@ -34,6 +34,9 @@ def verify(out):
             per_instruction.setdefault((case['suite'],case['task']),[]).append(difference);n+=len(idx);keys.append(key)
     primary=np.mean([np.mean(v) for v in per_instruction.values()])
     assert n==1056 and len(keys)==176 and len(per_instruction)==22
+    labels=json.loads((out/'geometry/summary.json').read_text());assert labels['decisions']==1408 and labels['selector_mismatches']==0
+    expected=json.loads((out/'geometry/features.json').read_text())['files'];assert len(expected)==176
+    for k,digest in expected.items():assert sha(out/'geometry'/k)==digest
     assert abs(primary-r['paired']['all']['inertia_feedback__minus__dino_feedback']['final_mm']['mean'])<1e-8
     archived={}
     for d in [out.parent/x/'scenes' for x in ('counterfactual','precision_physical','composition','feedback')]+[out.parents[1]/'dec28_clock/continuous/scenes']:
@@ -79,11 +82,12 @@ def verify(out):
             check=ev("({reference:q('#v0').textContent,hold:q('#v1').textContent,case:q('#case').value,w:sheet.naturalWidth,h:sheet.naturalHeight,pixel_variance:(()=>{let v=q('#cam0').getContext('2d').getImageData(0,0,144,144).data;let s=0,ss=0;for(let i=0;i<v.length;i+=4){s+=v[i];ss+=v[i]**2}return ss/(v.length/4)-(s/(v.length/4))**2})()})")
             assert '0.0 mm' in check['reference'] and check['w']==720 and check['h']==1008 and check['pixel_variance']>10
             ev("q('#time').value=1;update();true");assert ev("q('#tick').textContent")=='8'
+            assert ev("!q('#visualgeometry').hidden && q('#visstep').textContent.includes('tick 8') && q('#tantext0').textContent.includes('source plane')")
             ev("q('#case').selectedIndex=0;q('#goal').value=0;q('#arm0').value=1;q('#arm1').value=0;q('#time').value=4;select();true");ready()
             shot=call('Page.captureScreenshot',dict(format='png'));(out/'browser.png').write_bytes(base64.b64decode(shot['data']));ws.close()
         finally:proc.terminate();proc.wait(timeout=15)
     receipt=dict(verified_files=len(keys),verified_trajectories=n,independent_primary_mm=primary,source_bank_sha=plan['bank'],native_lock=sha(out/'native_lock.json'),
-         actual_distinct_origins=len(new_forks),previous_native_prefix_overlap=archived,html=sha(out/'index.html'),figure=sha(out/'closed_loop_reach.pdf'),browser=t,switch_final_goal=check)
+         visual_choices_reconstructed=labels['decisions'],actual_distinct_origins=len(new_forks),previous_native_prefix_overlap=archived,html=sha(out/'index.html'),figure=sha(out/'closed_loop_reach.pdf'),browser=t,switch_final_goal=check)
     (out/'verification.json').write_text(json.dumps(receipt,indent=2));print(receipt)
 
 

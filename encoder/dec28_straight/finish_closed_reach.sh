@@ -11,10 +11,14 @@ while [[ ! -s "$out/results.json" ]]; do
     fi
     sleep 30
 done
+if [[ ! -s "$out/geometry/features.json" ]]; then
+    OPENBLAS_NUM_THREADS=1 "$py" "$code/closed_reach_geometry.py" capture "$out"
+fi
+OPENBLAS_NUM_THREADS=1 "$py" "$code/closed_reach_geometry.py" analyze "$out"
 OPENBLAS_NUM_THREADS=1 "$py" "$code/closed_reach_viewer.py" "$root"
 OPENBLAS_NUM_THREADS=1 "$py" "$code/verify_closed_reach.py" "$out"
 mkdir -p "$out/source"
-for file in closed_reach{,_protocol,_report,_viewer,_parity}.py closed_reach_viewer.html verify_closed_reach.py {run,finish}_closed_reach.sh offgrid_{jacobian,stream}.py counterfactual_capture.py; do
+for file in closed_reach{,_protocol,_report,_viewer,_parity,_geometry}.py closed_reach_viewer.html verify_closed_reach.py {run,finish}_closed_reach.sh offgrid_{jacobian,stream}.py counterfactual_capture.py; do
     cp "$code/$file" "$out/source/$file"
 done
 
