@@ -67,6 +67,7 @@ def extract(root, dest, assets, streams, worlds):
                             zi=z[-5:][None]; act=intervals(a[-4:],stats)
                             # Predict the decision image using only the prior four images and commands.
                             pred=world.predict(zi[:,:4],act)[:,0]
+                            fields['expected_'+name]=describe(pred).flatten().cpu().numpy()
                             per_region=(pred-zi[:,4]).square().mean(-1)
                             fields['error_'+name]=per_region.flatten().cpu().numpy()
                             fields['persist_'+name]=(zi[:,3]-zi[:,4]).square().mean(-1).flatten().cpu().numpy()

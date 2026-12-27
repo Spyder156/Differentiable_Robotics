@@ -17,35 +17,47 @@ class Mixer(nn.Module):
         self.history=nn.GRU(48,32,batch_first=True)
         self.project=nn.Linear(32,2,bias=False)
 
-    def forward(self,history,context,geometry):
+    def forward(self,history,context,method,expected):
         c=self.context(context).tanh()[:,None].expand(-1,history.size(1),-1)
         h,_=self.history(torch.cat([self.input(history).tanh(),c],-1))
         xy=self.project(h[:,-3:])
-        if geometry:
+        if method.startswith('forecast_'):
+            imagined=torch.cat([history[:,:-1],expected[:,None]],1)
+            counter,_=self.history(torch.cat([self.input(imagined).tanh(),c],-1))
+            projected=self.project(counter[:,-1])
+            if method=='forecast_direct':
+                return (xy[:,-1]-projected).mean(-1).tanh()
+            u=F.normalize(projected-xy[:,-2],dim=-1,eps=1.e-4)
+            v=F.normalize(xy[:,-1]-xy[:,-2],dim=-1,eps=1.e-4)
+            return u[:,0]*v[:,1]-u[:,1]*v[:,0]
+        if method=='signed':
             velocities=F.normalize(xy[:,1:]-xy[:,:-1],dim=-1,eps=1.e-4)
             u,v=velocities.unbind(1)
             return u[:,0]*v[:,1]-u[:,1]*v[:,0]
         return xy[:,-1].mean(-1).tanh()
 
 
-def fit(rows,feature,geometry,seed):
+def fit(rows,feature,method,seed):
     torch.manual_seed(seed)
     def tensors(row):
         values=np.concatenate([row[feature],row['q'],row['controls']],axis=1)
         values=np.pad(values,((8-len(values),0),(0,0)),mode='edge')
-        return values,np.r_[row['language'],row['plan'].flatten()]
-    x,c=map(lambda data:torch.tensor(np.stack(data),dtype=torch.float32),zip(*(tensors(r) for r in rows)))
+        last=values[-1].copy()
+        last[:row[feature].shape[1]]=row.get('expected_'+feature,row[feature][-1])
+        return values,np.r_[row['language'],row['plan'].flatten()],last
+    x,c,expected=map(lambda data:torch.tensor(np.stack(data),dtype=torch.float32),zip(*(tensors(r) for r in rows)))
     train=torch.tensor([r['part']=='train' and r['eligible'] for r in rows],dtype=torch.bool)
     y=torch.tensor([float(r['success'][1])-float(r['success'][0]) for r in rows])
-    x=(x-x[train].mean((0,1)))/x[train].std((0,1)).clamp_min(.05)
+    mean=x[train].mean((0,1));sd=x[train].std((0,1)).clamp_min(.05)
+    x=(x-mean)/sd;expected=(expected-mean)/sd
     c=(c-c[train].mean(0))/c[train].std(0).clamp_min(.05)
     model=Mixer(x.size(-1),c.size(-1));opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.02)
     for _ in range(150):
-        pred=model(x[train],c[train],geometry)
+        pred=model(x[train],c[train],method,expected[train])
         loss=F.smooth_l1_loss(pred,y[train])
         opt.zero_grad();loss.backward();nn.utils.clip_grad_norm_(model.parameters(),1.);opt.step()
     with torch.no_grad():
-        return model(x,c,geometry).numpy()
+        return model(x,c,method,expected).numpy()
 
 
 def summarize(rows,score):
@@ -70,9 +82,11 @@ def main(root,out):
     methods={'late':np.zeros(n,bool),'early':np.ones(n,bool),'issued_geo':np.array([r['clock']<=2 for r in rows]),'oracle':y[:,1]>y[:,0]}
     measurements={};thresholds={}
     for feat in ('dino','prediction','straight'):
-        for kind in ('direct','signed'):
+        kinds=['direct','signed']
+        if feat!='dino':kinds+=['forecast_direct','forecast_signed']
+        for kind in kinds:
             name=feat+'_'+kind
-            scores=np.stack([fit(rows,feat,kind=='signed',s) for s in (11,22,33)])
+            scores=np.stack([fit(rows,feat,kind,s) for s in (11,22,33)])
             measurements[name]=scores.tolist()
             methods[name],thresholds[name]=summarize(rows,scores.mean(0))
         if feat=='dino':continue
@@ -90,7 +104,7 @@ def main(root,out):
     t=phase=='test';tasks=np.array([r['task'] for r in rows]);clusters=np.unique(tasks[t])
     bootstrap=np.random.default_rng(48811).integers(len(clusters),size=(12000,len(clusters)))
     contrasts={}
-    for a,b in [('straight_signed','straight_direct'),('straight_signed','prediction_signed'),('straight_signed','dino_signed'),('error_straight','persist_straight')]:
+    for a,b in [('straight_signed','straight_direct'),('straight_signed','prediction_signed'),('straight_signed','dino_signed'),('error_straight','persist_straight'),('straight_forecast_signed','straight_forecast_direct'),('straight_forecast_signed','straight_signed')]:
         delta=y[np.arange(n),methods[a].astype(int)]-y[np.arange(n),methods[b].astype(int)]
         per_task=np.array([delta[t&(tasks==i)].mean() for i in clusters])
         contrasts[a+'_minus_'+b]=dict(mean=float(delta[t].mean()),cluster_interval=np.quantile(per_task[bootstrap].mean(1),[.025,.975]).tolist(),task_delta=per_task.tolist())
