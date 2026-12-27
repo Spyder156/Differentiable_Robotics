@@ -55,7 +55,7 @@ def verify(out):
                 if (Path(tmp)/'DevToolsActivePort').exists():break
                 time.sleep(.1)
             port=(Path(tmp)/'DevToolsActivePort').read_text().splitlines()[0]
-            targets=json.load(urllib.request.urlopen('http://localhost:'+port+'/json/list'));tab=next(t for t in targets if t['type']=='page')
+            targets=json.load(urllib.request.urlopen('http://localhost:'+port+'/json/list'));tab=next(t for t in targets if t['type']=='page' and t['url'].startswith('file:'))
             ws=websocket.create_connection(tab['webSocketDebuggerUrl'],timeout=20,suppress_origin=True)
             seq=0
             def call(method,params):
@@ -72,7 +72,7 @@ def verify(out):
                 return result['result'].get('value')
             def ready():
                 for _ in range(200):
-                    if ev("document.body.dataset.ready==='yes'"):return
+                    if ev("document.body?.dataset.ready==='yes'"):return
                     time.sleep(.1)
                 raise RuntimeError('Native replay sheet did not decode')
             ready();t=ev("({starts:q('#case').options.length,goals:q('#goal').options.length,arms:q('#arm0').options.length,aggregate:q('#aggregate tbody').rows.length,task_count:q('#tasks tbody').rows.length,first_case:q('#case').value})")
