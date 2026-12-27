@@ -61,7 +61,18 @@ def transformed_controllers(folder,plan,xy):
     return raw,worlds,encoders,encode
 
 
-def acquire(folder,episodes,port,skip):
+def register_cross(root):
+    parent=root/'paired_camera'
+    original=json.loads((parent/'protocol.json').read_text())
+    out=parent/'cross';out.mkdir(exist_ok=True);(out/'scenes').mkdir(exist_ok=True)
+    original['allocation']='Complete the remaining two paired fit seeds on every one of the 156 requested images. The initial balanced fit assignment remains a separate prospective analysis. The full factorial analysis first averages all three differences per goal, then both goals per task, then the 78 tasks. Show each seed separately on all 78 identical tasks. Commit the extension before inspecting the new encoder results; the only pilot check was baseline DINO parity.'
+    original['balanced_protocol']=sha(parent/'protocol.json')
+    p=out/'protocol.json';data=json.dumps(original,indent=1)
+    if p.exists() and p.read_text()!=data:raise ValueError('Changed complete-fit protocol')
+    p.write_text(data)
+
+
+def acquire(folder,episodes,port,skip,cross=False):
     import torch
     from closed_reach import Camera,packet,rez
     from sim_client import Sim
@@ -97,29 +108,34 @@ def acquire(folder,episodes,port,skip):
                     if k not in cache:cache[k]=camera(img)['dino']
                     return cache[k]
                 goal_z=features(imgs[-1]);states=[];frames=[];commands=[]
-                for arm in (*METHODS,'dino','replay'):
+                allocation=[(s,m) for s in SEEDS if s!=seed for m in METHODS] if cross else [(seed,m) for m in METHODS]
+                allocation += [(seed,'dino'),(seed,'replay')]
+                arm_names=[f'{m}_{s}' if cross and m in METHODS else m for s,m in allocation]
+                for fit_seed,arm in allocation:
                     actual,start=reset(case,prefix)
                     assert actual==fork and np.array_equal(q0,start['state']) and np.array_equal(rgb0,rez(start['img']))
-                    objective=encode(nets[seed,arm],goal_z) if arm in METHODS else goal_z
+                    objective=encode(nets[fit_seed,arm],goal_z) if arm in METHODS else goal_z
                     def choose(t,obs):
                         if arm=='replay':return reference[t]
                         z=features(rez(obs['img']))
                         if arm=='dino':return raw.feedback(z,objective)
-                        return worlds[seed,arm].feedback(encode(nets[seed,arm],z),objective)
+                        return worlds[fit_seed,arm].feedback(encode(nets[fit_seed,arm],z),objective)
                     q,rgb,seq=execute(choose,start)
                     if arm=='replay':assert np.array_equal(q,ref) and np.array_equal(imgs,rgb)
                     states.append(q);frames.append(rgb);commands.append(seq)
                 packet(key,dict(q=states,rgb=frames,choices=commands,reference_q=ref,rgb_start=rgb0,rgb_goal=imgs[-1],
-                    fork=fork,seed=seed,arms=[*METHODS,'dino','replay'],q_start=q0))
+                    fork=fork,seed=seed,arms=arm_names,q_start=q0))
     finally:sim.close();camera.close()
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('mode',choices=['register','capture','receive']);p.add_argument('root',type=Path)
     p.add_argument('--port',type=int,default=22177);p.add_argument('--episodes',type=Path,default=Path('/dev/shm/dec27_repr/episodes'))
-    p.add_argument('--skip',default='');a=p.parse_args()
-    if a.mode=='register':register(a.root)
-    elif a.mode=='capture':acquire(a.root,a.episodes,a.port,set(a.skip.split(',')))
+    p.add_argument('--skip',default='');p.add_argument('--cross',action='store_true');a=p.parse_args()
+    if a.mode=='register':
+        if a.cross:register_cross(a.root)
+        else:register(a.root)
+    elif a.mode=='capture':acquire(a.root,a.episodes,a.port,set(a.skip.split(',')),a.cross)
     else:
         from counterfactual_capture import receive
         receive(a.root)

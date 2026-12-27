@@ -8,6 +8,7 @@
 <p>We trained pairs of visual encoders that forecast future observations. Both received the same source videos, architecture, appearance constraints and optimizer. The straightened member also learned to align consecutive visual changes. Both cameras steer the same motor using four decisions per goal.</p>
 <p id="primary"></p><table><thead><tr><th>Camera</th><th>Mean terminal hand error</th><th>Within 10 mm</th><th>Within 3 mm</th></tr></thead><tbody id="scores"></tbody></table>
 <div class="controls"><label>Recorded goal<select id="case"></select></label><label>Compare with prediction only<select id="other"><option value="straight">Prediction + straightening</option><option value="dino">DINO</option><option value="inertia">Original INERTIA</option></select></label><label>Command <output id="step">4</output><input id="time" type="range" min="1" max="4" value="4"></label></div>
+<p id="cross"></p><label id="fit-row" hidden>Fit seed to replay<select id="fit"><option>11</option><option>22</option><option>33</option></select></label>
 <div id="frames" class="frames"></div>
 <p>The primary comparison gave each of three frozen fit pairs 26 task IDs. Each ID has one physical start and two requested goal images. This reuses the earlier 78-task reaching panel. The four-arm table includes both original cameras for orientation. Every freshly repeated DINO rollout and reference replay matched the previous observation, command and hand traces exactly.</p>
 <p><a href="goals.csv">Per-goal data</a> · <a href="summary.json">Paired intervals and seed-specific results</a> · <a href="protocol.json">Protocol</a> · <a href="verification.json">Trajectory verification</a> · <a href="../../dec28-study.html">Full study</a></p>
@@ -15,6 +16,11 @@
 const study={{DATA}},labels={prediction:'Prediction only',straight:'Prediction + straightening',dino:'Generic DINO',inertia:'Original INERTIA'};
 const el=id=>document.getElementById(id),out=study.results.all,fmt=(x,n=2)=>x.toFixed(n);
 el('primary').textContent='Straightened minus prediction-only hand error was '+fmt(out.straight_minus_prediction.mm)+' mm, with a 95% task interval from '+fmt(out.straight_minus_prediction.mm95[0])+' to '+fmt(out.straight_minus_prediction.mm95[1])+' mm. A negative difference favors straightening.';
+if(study.cross){
+ const c=study.cross;el('fit-row').hidden=false;
+ el('cross').textContent='We also executed every fit pair on every goal. Across all three fits, prediction alone averaged '+fmt(c.arms.prediction.mm)+' mm and straightening averaged '+fmt(c.arms.straight.mm)+' mm. The paired task interval for the difference was '+fmt(c.task_interval_mm[0])+' to '+fmt(c.task_interval_mm[1])+' mm. The same 156 goals supply all 468 pairs.';
+ const link=document.createElement('a');link.href='cross/goals.csv';link.textContent=' All 468 paired endpoints';el('cross').append(link);
+}else{el('fit-row').style.display='none'}
 for(const [key,r] of Object.entries(out.arms)){const row=el('scores').insertRow();for(const value of [labels[key],fmt(r.mm)+' mm',r.hit10+' / '+r.n,r.hit3+' / '+r.n])row.insertCell().textContent=value}
 for(const key of study.keys){let opt=document.createElement('option');opt.value=opt.textContent=key;el('case').append(opt)}
 let current,version=0;
@@ -22,10 +28,11 @@ function render(){
  if(!current)return;
  const i=Number(el('time').value)-1,k=el('other').value;el('step').textContent=i+1;
  const view=el('frames');view.replaceChildren();
- for(const [src,label] of [[current.start,'Shared start'],[current.target,'Requested goal'],...[ 'prediction',k].map(a=>[current.arms[a].frames[i],labels[a]+' · '+fmt(current.arms[a].mm[i],1)+' mm'])]){
+ const shown=Object.assign({},current.arms,current.extra?.[el('fit').value]);
+ for(const [src,label] of [[current.start,'Shared start'],[current.target,'Requested goal'],...[ 'prediction',k].map(a=>[shown[a].frames[i],labels[a]+' · '+fmt(shown[a].mm[i],1)+' mm'])]){
   const f=document.createElement('figure'),im=document.createElement('img'),cap=document.createElement('figcaption');im.src=src;im.alt=label;cap.textContent=label;f.append(im,cap);view.append(f);
  }
 }
 function load(){const id=++version,s=document.createElement('script');s.src='cases/'+el('case').value+'.js';s.onload=()=>{if(id===version){current=window.cameraTrial;render()}s.remove()};document.body.append(s)}
-el('case').onchange=load;el('other').onchange=render;el('time').oninput=render;load();
+el('case').onchange=load;el('other').onchange=render;el('fit').onchange=render;el('time').oninput=render;load();
 </script></main></html>
