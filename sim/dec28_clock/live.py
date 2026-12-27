@@ -36,8 +36,15 @@ class OnlineClock:
                 model.load_state_dict(record['state']);heads.append((model,record))
             self.ensembles[method]=heads
 
+    def on_issue(self,result):
+        self.issue_result=result
+
+    def context(self,text,plan,method):
+        return torch.cat((text,torch.as_tensor(plan,device=text.device).flatten()))
+
     @torch.no_grad()
     def score(self,images,robot,actions,plan,instruction,method):
+        head=method.removeprefix('fusion_')
         device='cuda'
         task=self.assets.task_id(instruction)
         text=self.assets.words[task][self.assets.wordmask[task].bool()].mean(0)
@@ -53,13 +60,13 @@ class OnlineClock:
         if n<8:
             x=torch.cat((x[:1].expand(8-n,-1),x))
         expected=x[-1].clone()
-        if method.startswith('forecast_') and n>=5:
+        if head.startswith('forecast_') and n>=5:
             pred=self.world.predict(z[-5:-1][None],intervals(a[-4:],self.stats))[:,0]
             expected[:v.shape[-1]]=describe(pred)[0]
-        c=torch.cat((text,torch.as_tensor(plan,device=device).flatten()))
+        c=self.context(text,plan,method)
         scores=[]
         for model,r in self.ensembles[method]:
-            scores.append(model(((x-r['x_mean'])/r['x_sd'])[None],((c-r['c_mean'])/r['c_sd'])[None],method,
+            scores.append(model(((x-r['x_mean'])/r['x_sd'])[None],((c-r['c_mean'])/r['c_sd'])[None],head,
                                 ((expected-r['x_mean'])/r['x_sd'])[None]).item())
         score=np.mean(scores)
         return float(score),2 if score>self.threshold['straight_'+method] else 10
@@ -87,6 +94,7 @@ def execute(path,case,mode,condition,sim,conn,reader):
         if age==0 or age==choose:
             result=infer(conn,obs,seed_at(case,len(queries),'live'))
             queries.append(t);plans.append(result['plan']);issued=t
+            if age==0:reader.on_issue(result)
             if age==0 and mode in ('fixed6','geo'):
                 choose=6 if mode=='fixed6' else int(np.clip(result['k'],2,10));choices.append(choose)
         a=plans[-1][t-issued].copy()
