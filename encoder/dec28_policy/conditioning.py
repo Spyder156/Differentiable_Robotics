@@ -13,7 +13,8 @@ def donor_index(bank, rows):
     for j,r in enumerate(rows):tasks.setdefault(r['task'],[]).append(j)
     idx=torch.arange(bank.n,device='cuda')
     for group in tasks.values():
-        if len(group)<2:raise ValueError('No disjoint donor')
+        if len(group)<2:
+            i,n=bank.ranges[group[0]];idx[i:i+n]=-1;continue
         for k,j in enumerate(group):
             i,n=bank.ranges[j];offset,m=bank.ranges[group[(k+1)%len(group)]]
             idx[i:i+n]=offset+torch.arange(n,device='cuda')*(m-1)//max(n-1,1)
@@ -30,6 +31,7 @@ def evaluate(root,rep,seed,bank,donor,lang,foils,path):
         accum[k]+=v.cpu().numpy()
     with torch.inference_mode():
         indices=torch.cat([torch.arange(i,i+n,17,device='cuda') for i,n in bank.ranges])
+        indices=indices[donor[indices]>=0]
         for ix in indices.split(160):
             v,q,prev,task,a,_,valid=bank.index(ix);dv,dq,dp,*_=bank.index(donor[ix]);y=(a-actor.am)/actor.astd
             values={'intact':(v,q,prev,lang[task]),'camera_donor':(dv,q,prev,lang[task]),
@@ -47,7 +49,7 @@ def evaluate(root,rep,seed,bank,donor,lang,foils,path):
     results={k:dict(all_command_error=float(v[0]/v[1]),next_four_error=float(v[2]/v[3]),
                     gripper_transition_accuracy=float(v[4]/max(1,v[5])),gripper_transitions=int(v[5]),output_change=float(v[6]/v[1]),
                     windows=int(v[7]),targets=int(v[1])) for k,v in accum.items()}
-    atomic(path,dict(actor=digest(source),variant=rep,seed=seed,source_sha=digest(Path(__file__)),results=results))
+    atomic(path,dict(actor=digest(source),variant=rep,seed=seed,source_sha=digest(Path(__file__)),excluded_singleton_frames=int((donor<0).sum()),results=results))
 
 
 def run():
