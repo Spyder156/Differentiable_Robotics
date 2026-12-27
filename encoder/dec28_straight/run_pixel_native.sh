@@ -19,11 +19,14 @@ for variant in legacy initial frozen_signed train_signed frozen_stopped train_st
     if [[ "$variant" == legacy ]]; then
         file="$run/legacy_ref.pt"
     else
-        while ! "${v[@]}" "test -s '$vision/freeze.json'"; do sleep 35; done
-        scp -q -o BatchMode=yes -o "UserKnownHostsFile=$node/known_hosts" -i "$key" -P "$vport" "root@$vip:$vision/models/$variant.pt" "$run/models/$variant.pt"
-        scp -q -o BatchMode=yes -o "UserKnownHostsFile=$node/known_hosts" -i "$key" -P "$vport" "root@$vip:$vision/models/$variant.json" "$run/models/$variant.json"
+        if [[ ! -s "$run/freeze.json" || ! -s "$run/models/$variant.pt" || ! -s "$run/models/$variant.json" ]]; then
+            while ! "${v[@]}" "test -s '$vision/freeze.json'"; do sleep 35; done
+            scp -q -o BatchMode=yes -o "UserKnownHostsFile=$node/known_hosts" -i "$key" -P "$vport" "root@$vip:$vision/models/$variant.pt" "$run/models/$variant.pt"
+            scp -q -o BatchMode=yes -o "UserKnownHostsFile=$node/known_hosts" -i "$key" -P "$vport" "root@$vip:$vision/models/$variant.json" "$run/models/$variant.json"
+            scp -q -o BatchMode=yes -o "UserKnownHostsFile=$node/known_hosts" -i "$key" -P "$vport" "root@$vip:$vision/freeze.json" "$run/freeze.json"
+        fi
         file="$run/models/$variant.pt"
-        "$python_bin" -c 'import json,hashlib,sys;from pathlib import Path;p=Path(sys.argv[1]);assert hashlib.sha256(p.read_bytes()).hexdigest()==json.loads(p.with_suffix(".json").read_text())["sha256"]' "$file"
+        "$python_bin" -c 'import json,hashlib,sys;from pathlib import Path;p=Path(sys.argv[1]);assert hashlib.sha256(p.read_bytes()).hexdigest()==json.loads(p.with_suffix(".json").read_text())["sha256"]==json.loads((p.parent.parent/"freeze.json").read_text())[p.stem]' "$file"
     fi
     input_sha=$(sha256sum "$file" | cut -d' ' -f1)
     scp -q -o BatchMode=yes -i "$key" -P 28201 "$file" "root@213.173.110.156:$orig/active.pt.pending"
