@@ -10,6 +10,7 @@ def write(root):
            *(root/'audit').glob('*.json'),root/'transfer/protocol.json',root/'sources/runtime.json',root/'sources/feature_hashes.json',root/'ema/filter.json']
     files.extend((root/'figures/clips').glob('*'))
     files.extend((root/'reward').glob('clock_pairs_*.json'))
+    files.extend((root/'reward').glob('numeric_*.json'))
     for folder in ('joint_parity','conditioning','adaptation','episodic','models','routers','followers','joint','reward/models','shuffles','clock_geometry','ema/models'):
         files.extend((root/folder).glob('*.json'))
     readme=(

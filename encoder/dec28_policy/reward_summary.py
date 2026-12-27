@@ -17,4 +17,5 @@ def integrate(root,summary,individuals):
     pairs=[(m+'_learned',m+'_fixed') for m in ('prior','full','blocked','clock','motor')]
     pairs.extend((a+'_'+c,b+'_'+c) for a,b in [('full','blocked'),('full','motor'),('full','clock'),('full','prior'),('clock','prior'),('motor','prior'),('blocked','prior')] for c in ('learned','fixed'))
     for a,b in pairs:summary['contrasts'].append(dict(collection='reward',first=a,second=b,results={g:contrast(groups[a],groups[b],expected,g) for g in PARTS}))
+    summary['terminal_numeric']={p.stem:json.loads(p.read_text()) for p in sorted((root/'reward').glob('numeric_*.json'))}
     summary['terminal_fits']={p.stem:json.loads(p.read_text()) for p in sorted((root/'reward/models').glob('*.json'))}

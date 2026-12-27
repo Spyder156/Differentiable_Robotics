@@ -22,6 +22,7 @@ def run(root):
     if len(list((root/'adaptation').glob('*.json')))!=18:raise RuntimeError('Missing native adaptation comparisons')
     if len(list((root/'joint').glob('*.json')))!=9:raise RuntimeError('Missing joint gradient training')
     if len(list((root/'joint_parity').glob('*.json')))!=9:raise RuntimeError('Missing causal prefix fidelity')
+    if len(list((root/'reward').glob('clock_pairs_*.json')))!=2 or len(list((root/'reward').glob('numeric_*.json')))!=2:raise RuntimeError('Missing on-policy timing and numerical audits')
     if len(list((root/'reward/models').glob('*.json')))!=8:raise RuntimeError('Missing terminal-success updates')
     if len(list((root/'reward/source').glob('*/*.npz')))!=192 or len(list((root/'reward/validation').glob('*/*.npz')))!=60:raise RuntimeError('Incomplete native terminal-reward phase')
     if not (root/'sources/runtime.json').exists():raise RuntimeError('Missing model and source dependency hashes')
