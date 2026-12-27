@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+h=/media/raghav/HardDrive1/ActionTokenisation
+base="$h/dec28_workers/clock"
+read -r ip port <"$base/address"
+transport="ssh -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o UserKnownHostsFile=$base/known_hosts -i $HOME/.runpod/ssh/runpodctl-ssh-key -p $port"
+until [[ -s "$h/dec28_clock/forks.complete" ]];do
+ if [[ -e "$base/worker_retired.json" ]];then exit 0;fi
+ sleep 35
+done
+while [[ ! -e "$base/worker_retired.json" ]];do
+ if rsync -rtq --timeout=120 --exclude=authors/ --exclude=__pycache__/ --exclude='*.part' -e "$transport" "root@$ip:/workspace/dec28/clock/" "$h/dec28_clock/";then
+  if [[ -s "$h/dec28_clock/live.complete" ]];then break;fi
+ fi
+ sleep 45
+done
