@@ -31,7 +31,19 @@ def setup(root):
             with temp.open('wb') as h:np.savez_compressed(h,v=outv.astype('float16'))
             temp.replace(out)
     if count!=1693 or len(list(target.glob('*.npz')))!=1693:raise ValueError('Missing source episodes')
-    atomic(exe/'filter.json',dict(alpha=alpha,mean_lag_controls=(1-alpha)/alpha,half_step_observations=3,ninety_percent_observations=9,
+    checks={}
+    for split,rows in spl.items():
+        name=rows[0]['file']
+        with np.load(area/'episodes'/name) as source, np.load(target/name) as stored:
+            raw=torch.as_tensor(source['raw'],dtype=torch.float32,device='cuda')
+            moving=raw[0];stream=[moving.half()]
+            for frame in raw[1:]:
+                moving=alpha*frame+(1-alpha)*moving
+                stream.append(moving.half())
+            equal=np.array_equal(torch.stack(stream).cpu().numpy(),stored['v'])
+            if not equal:raise ValueError('EMA training and streaming precision differ')
+            checks[split]=dict(episode=name,frames=len(raw),all_cells_identical=equal)
+    atomic(exe/'filter.json',dict(alpha=alpha,stream_checks=checks,mean_lag_controls=(1-alpha)/alpha,half_step_observations=3,ninety_percent_observations=9,
            recordings=count,training=1183,validation=131,unseen=379,reference=digest(Path('/workspace/aktok/tokenizer5/tok7_lang_fixed10/log.json')),
            protocol=digest(Path(__file__).with_name('EMA.md'))))
     return exe
@@ -59,8 +71,10 @@ class SmoothEpisode(rt.Episode):
 def run(root):
     # These episode-specific EMA cells are computed once and shared across all motor seeds.
     os.environ.pop('AKTOK_STREAM_VISUAL', None)
+    native_precision=torch.get_float32_matmul_precision()
     local=setup(root)
     for seed in (11,22,33):fit(local,'ema',seed,18000)
+    torch.set_float32_matmul_precision(native_precision)
     rt.Episode=SmoothEpisode;native=rt.Native(root,18840)
     try:
         for seed in (11,22,33):
@@ -68,7 +82,7 @@ def run(root):
             if digest(p)!=r['weight']:raise ValueError('EMA actor identity')
             b.actor.load_state_dict(torch.load(p,weights_only=True));b.ck=r['weight'];b.variant='ema';b.alpha=json.loads((local/'filter.json').read_text())['alpha']
             lock=root/'locks'/f'ema_{seed}.json';spec=dict(visual_source=b.spec_hash,weight=b.ck,
-                  filter=digest(local/'filter.json'),source=digest(Path(__file__)),training=digest(Path(__file__).with_name('train_actor.py')))
+                  filter=digest(local/'filter.json'),native_matmul_precision=native_precision,source=digest(Path(__file__)),training=digest(Path(__file__).with_name('train_actor.py')))
             if lock.exists() and json.loads(lock.read_text())!=spec:raise ValueError('EMA deployment changed')
             atomic(lock,spec);b.spec_hash=digest(lock)
             native.run(b,'fixed',None,0.,'',rt.TEST,root/'native/ema'/f'ema_{seed}_fixed')
