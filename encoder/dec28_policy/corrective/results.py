@@ -70,7 +70,7 @@ def summarize(root):
             reactions[f'{label}/{m}']=dict(n=len(pairs),exact_prefix=len(pairs),eligible=len(eligible),before_next_plan=len(active),
                 mean_delay=float(np.mean([v['first_response'] for v in active])) if active else None,clean=sum(v['clean'] for v in pairs),pulse=sum(v['pulse'] for v in pairs),gains=sum(v['pulse']>v['clean'] for v in pairs),losses=sum(v['pulse']<v['clean'] for v in pairs),rows=pairs)
     return dict(episodes=len(rows),physical_starts=len(reg['cases']),models=reg['seeds'],outcomes=stats,contrasts=effects,reactions=reactions,
-        training={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('*.json'))},registration=digest(root/'registration.json'),lock=sha),list(rows.values())
+        training={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('*.json')) if p.stem.startswith(('innovation_','direct_'))},sensory_knockouts={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('modalities_*.json'))},registration=digest(root/'registration.json'),lock=sha),list(rows.values())
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('folder',nargs='?',type=Path,default=OUT);r=p.parse_args().folder
     a,x=summarize(r);save(r/'audit.json',a);save(r/'trials.json',x);print(a['episodes'])
