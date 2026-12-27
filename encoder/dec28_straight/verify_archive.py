@@ -70,6 +70,14 @@ def run(root,complete):
         assert block['native']['complete'] and block['native']['starts']==16 and block['native']['episodes']==256
         assert len(block['offline']['policies'])==7
         result['true_pixel_actor_rollouts']=block['native']['episodes']
+        actor_causality=json.loads((root/'pixel_actor/causal_audit.json').read_text())
+        assert len(actor_causality['results'])==7
+        for path in (root/'dino/SHA256SUMS').read_text().splitlines():
+            expected_hash,name=path.split()
+            assert digest(root/'dino'/name)==expected_hash
+        stages=json.loads((root/'feedback/raw_stages/manifest.json').read_text())
+        assert len(stages['records'])==20
+        for filename,h in stages['records'].items():assert digest(root/'feedback/raw_stages'/filename)==h
         from verify_pixel_native import run as verify_one
         for case in sorted((root/'pixel_actor/native').iterdir()):
             if not case.is_dir():continue
