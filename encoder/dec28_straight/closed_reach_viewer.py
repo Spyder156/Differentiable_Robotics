@@ -39,7 +39,7 @@ def fig(out,protocol,r):
     ax=figure.add_subplot(g[1,:2])
     for i,arm in enumerate(protocol['arms']):
         s=r['stats']['all'][arm]['error_by_tick'];center=np.asarray(s['mean']);lo,hi=np.asarray(s['interval']);c=color[arm.split('_')[0]]
-        ax.plot(np.arange(33),center,lw=2.2 if i<2 else 1.4,ls='--' if 'open' in arm else ': ' .strip() if i>=4 else '-',color=c,label=LABELS[i])
+        ax.plot(np.arange(33),center,lw=2.2 if i<2 else 1.4,ls='--' if 'open' in arm else ':' if i>=4 else '-',color=c,label=LABELS[i])
         if i<2:ax.fill_between(np.arange(33),lo,hi,color=c,alpha=.1)
     ax.set(xlabel='Native control tick',ylabel='Mean hand-to-goal error (mm)',title='Actual distance after every native control')
     ax.legend(fontsize=8,frameon=False,ncol=2);ax.spines[['top','right']].set_visible(False)
