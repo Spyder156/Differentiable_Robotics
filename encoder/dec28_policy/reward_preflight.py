@@ -18,6 +18,12 @@ def run():
     b['adv']=torch.stack([torch.linspace(-1,1,len(q),device='cuda'),torch.linspace(1,-1,len(q),device='cuda')],1)
     cp=torch.load(ROOT/'joint/joint_11.pt',weights_only=True);net=System('joint').cuda().train();net.load_state_dict(cp['weights'])
     with torch.no_grad():s,mu,z=forward(net,b,cp['threshold'],False)
+    # A terminal block may end before the learned second launch occurs.
+    truncated={**b,'valid':b['valid'].clone(),'taken':b['taken'].clone()}
+    truncated['valid'][:,9:]=False
+    truncated['taken'][:,1:]=0
+    with torch.no_grad():_,partial_mu,_=forward(net,truncated,cp['threshold'],False)
+    assert torch.equal(partial_mu[:,:9],mu[:,:9])
     b.update(oldlogit=s,oldmu=mu,sample=mu+torch.randn_like(mu)*sigma)
     for blocked in (False,True):
         g,m,kg,km,_=terms(net,b,(s,mu),cp['threshold'],blocked,sigma)

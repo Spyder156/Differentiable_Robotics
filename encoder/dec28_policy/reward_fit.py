@@ -67,12 +67,14 @@ def forward(net,b,threshold,block):
     with torch.autocast('cuda',dtype=torch.bfloat16):
         code=net.actor.observe(z,b['q'],b['prev'],b['task'])
         n=len(code);t=torch.arange(20,device=code.device)
-        second=b['taken'][:,6:15].argmax(1)+6
+        observed_second=b['taken'][:,6:15].bool()&b['valid'][:,6:15]
+        second=observed_second.float().argmax(1)+6
         hist2=code[torch.arange(n,device=code.device)[:,None],second[:,None]+torch.arange(H,device=code.device)]
         hist=torch.cat([code[:,:H],hist2]);seq,_,_=net.actor.plan(hist)
     a=net.actor.native(seq.float())[:,:,:6];p0,p1=a.chunk(2)
     age=(t[None]-second[:,None]).clamp_min(0)
-    mu=torch.where((t[None]>=second[:,None])[:,:,None],p1[torch.arange(n,device=code.device)[:,None],age],p0)
+    uses_second=observed_second.any(1)[:,None]&(t[None]>=second[:,None])
+    mu=torch.where(uses_second[:,:,None],p1[torch.arange(n,device=code.device)[:,None],age],p0)
     causal=code[:,H-1:].float();logit=net.clock(causal.detach() if block else causal)-threshold
     return logit,mu,z[:,H-1,0].float()
 
