@@ -23,4 +23,13 @@ python "$EXECUTION/native.py" run "$EXECUTION" --dino "$DINO_SNAPSHOT" --port "$
 python sim/dec28_servo/report.py "$STUDY"
 ```
 
-The adaptive and physical-supervision studies have their own registration, calibration and native runners. `report.py`, `adaptive_report.py`, `pose_report.py`, `trajectory_audit.py`, and `scene_audit.py` read local native packets to regenerate the evidence. Simulator starts, donors, legal commands and all goal sequences are explicit in each `protocol.json`. At receipt, the local archivist checks each transmitted packet against its SHA-256 and verifies the associated frozen launch. Machine-specific worker allocation and file transport wrappers are outside the portable source distribution.
+The follow-ups have separate registration and source calibration. For adaptive control, run `adaptive_register.py`, `adaptive_fit.py`, then `covariance_fit.py`, each with the archive root. For source-supervised visual control, run `pose_fit.py`, then `motion_fit.py` with the same argument. The supplementary packager accepts `penalty`, `adaptive`, or `supervised_pose` after the primary execution directory is ready. For example, the full adaptive cohort can use a single simulator lane.
+
+```bash
+python sim/dec28_servo/package_supplement.py "$STUDY" "$PWD" "$EXECUTION" adaptive
+PYTHONPATH="$EXECUTION" python "$EXECUTION/adaptive/adaptive_native.py" run "$EXECUTION/adaptive" \
+  --dino "$DINO_SNAPSHOT" --port "$SIM_PORT" --shards 1 --shard 0 \
+  | python sim/dec28_servo/adaptive_native.py receive "$STUDY/adaptive"
+```
+
+`pose_native.py` assigns the start-22 cohort to two fixed shards. Run `--shard 0` and `--shard 1`, each on its own available local simulator port. `report.py`, `adaptive_report.py`, `pose_report.py`, `trajectory_audit.py`, and `scene_audit.py` read local native packets to regenerate the evidence. Simulator starts, donors, legal commands and all goal sequences are explicit in each `protocol.json`. At receipt, the local archivist checks each transmitted packet against its SHA-256 and verifies the associated frozen launch. Machine-specific worker allocation and file transport wrappers are outside the portable source distribution.
