@@ -24,12 +24,13 @@ def run(root):
     if len(list((root/'joint_parity').glob('*.json')))!=9:raise RuntimeError('Missing causal prefix fidelity')
     if len(list((root/'reward/models').glob('*.json')))!=8:raise RuntimeError('Missing terminal-success updates')
     if len(list((root/'reward/source').glob('*/*.npz')))!=192 or len(list((root/'reward/validation').glob('*/*.npz')))!=60:raise RuntimeError('Incomplete native terminal-reward phase')
+    if not (root/'sources/runtime.json').exists():raise RuntimeError('Missing model and source dependency hashes')
     if len(predicates)!=72:raise RuntimeError('Missing native goal replays')
     training=sorted((root/'native/train').glob('*/*.npz'))
     if len(training)!=432:raise RuntimeError('Missing registered native reward training paths')
     if len(list((root/'locks').glob('*json')))<9:raise RuntimeError('Missing controller locks')
     files=set()
-    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures','reward']:
+    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures','reward','sources']:
         for p in (root/folder).rglob('*'):
             if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.part','.mutex'):files.add(p)
     for f in ('design.json','projections.npz','text_clip.npz','tasks.json'):files.add(root/'data'/f)
