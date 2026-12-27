@@ -1,0 +1,10 @@
+#!/bin/bash
+set -u
+cd /home/raghav/workspace/research-vault-projects/Action-Tokenisation || exit 1
+h=/media/raghav/HardDrive1/ActionTokenisation
+while true;do
+ if [[ -s "$h/dec28_clock/natural.complete" && ! -s "$h/dec28_clock/natural_report.json" ]];then python sim/dec28_clock/natural_report.py "$h/dec28_clock";fi
+ python paper/dec28_study.py "$h"
+ if [[ -s "$h/dec28_workers/clock/worker_retired.json" && -s "$h/dec28_workers/recovery/worker_retired.json" && -s "$h/dec28_workers/vision/worker_retired.json" && -s "$h/dec28_workers/policy/worker_retired.json" ]];then break;fi
+ sleep 60
+done
