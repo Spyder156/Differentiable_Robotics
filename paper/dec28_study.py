@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from dec28_evidence import family, native_motor, uncertainty, visual_geometry
+from dec28_evidence import browse_sections, continuous, family, feedback_token, native_motor, uncertainty, visual_geometry
 
 
 def img(array):
@@ -103,7 +103,7 @@ def report(h):
         mm=json.loads(metric.read_text())['summary']
         doc+='<h2>Whitening changes the angle INERTIA learned</h2>'+table(['Frame encoder','Original features','Retained PCA, original scale','Same coordinates whitened'],[[title]+[f"{mm[tag+suffix]['macro'][1]:.1f}°" for suffix in ('_full_space','_reduced_unwhitened_all','_reduced_whitened_all')] for title,tag in [('DINO','raw'),('INERTIA v1c','inertia')]])
         doc+='<p>Median adjacent bend per episode, averaged by task across 379 held-out demonstrations. The last two columns contain the same information. Per-coordinate scaling changes which directions dominate an ordinary angle. The new live motor test holds the input constant and changes only the metric for reading the enriched path. <a href="dec28_straight/whitening_changes_geometry.pdf">Figure and matched comparison</a>.</p>'
-    doc+=visual_geometry(straight,table)
+    doc+=visual_geometry(straight,table)+continuous(clock,table)
     doc+='<h2>Does geometry improve an actual policy?</h2>'+clocks(clock)
     if (h/'dec28-flow.html').is_file():
         doc+='<p><a href="dec28-flow.html">Scrub through five matched rollouts and inspect the denoising profile for each issued plan</a>.</p>'
@@ -144,7 +144,7 @@ def report(h):
     rep=recovery/'stable_destination.json'
     if rep.is_file():
         doc+='<h2>Can the same recovery motor follow a pictured destination?</h2><p>On eight fresh layouts, the frozen motor placed the instructed mug on the pictured plate in 64/64 attempts. Always supplying the blue photograph gave 32/64 and swapping the requested photograph gave 0/64. An engineered color matcher supplied live plate coordinates. The first cohort scored 58/64; one plate fell off the table during scene initialization. Both cohorts are retained. <a href="dec28_recovery/fresh_plates/destination/visual_goal.html">Inspect the native goal-image trials</a>.</p>'
-    doc+=native_motor(h,table)
+    doc+=native_motor(h,table)+feedback_token(clock,table)
     seg=h/'dec28_segmental/results'
     if (seg/'protocol.json').exists():
         doc+='<h2>Can timing and motor commands be learned together?</h2><p>A second motor learns to issue four chunks per 32 controls. There are 489 legal ways to divide that window into lengths of four to twelve. Training integrates command error over all 489 paths on the same recorded expert observation history. A physical rollout tests what happens once the learned actions change the next observation. At execution the robot reads one frame at a time and decides whether to continue. The matched fixed-eight and direct-gate motors use the same visual initialization and training data.</p>'
@@ -166,6 +166,7 @@ def report(h):
     if (straight/'index.html').is_file():doc+='<p><a href="dec28_straight/index.html">Inspect the encoder audit with real camera frames, regional maps and native goal-image tests</a>.</p>'
     doc+='<details><summary>Evidence and study scope</summary><p>LIBERO is a simulation benchmark. Each task pairs a language instruction with a success predicate. A placement counts when the simulator predicate fires. A demonstration probe instead measures what can be decoded from recorded actions or states. A signed turn must outperform a direct gate on held-out outcomes to establish a geometry-specific advantage.</p><p><a href="dec28_clock/protocol.json">Frozen native protocol</a> · <a href="dec28_straight/physical/protocol.json">Three-action camera experiment</a> · <a href="dec28_straight/guarded/protocol.json">Encoder training</a> · <a href="dec27-research.html">Previous evidence</a></p></details>'
     doc+=f'<footer><small>Snapshot compiled from local receipts at {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}.</small></footer></main></html>'
+    doc=browse_sections(doc)
     dest=h/'dec28-study.html';tmp=dest.with_suffix('.tmp');tmp.write_text(doc);tmp.replace(dest)
 
 

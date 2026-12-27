@@ -71,3 +71,56 @@ def native_motor(hdd,table):
         content+=table(['Training','Learned clock · familiar','Same motor, fixed clock · familiar','Learned clock · long tasks'],rows)
         content+='<p>Both extra successes for the full signed model over its own fixed clock came from one familiar spatial instruction. Blocking the timing gradient into vision retained the same total. These comparisons support the value of training the policy together. Which part deserves the credit remains uncertain. <a href="dec28_policy/audit/summary.json">Complete fits, deployment budgets and uncertainty</a>.</p>'
     return content
+
+
+def feedback_token(root,table):
+    p=root/'options/summary.json'
+    if not p.is_file():return ''
+    d=json.loads(p.read_text());rates=d['native']['rates']
+    def cell(r,g):
+        a=r[g];return f"{a['success']}/{a['n']}"
+    rows=[[name,cell(r,'familiar'),cell(r,'heldout_long')] for name,r in rates.items()]
+    return '<h2>What if a chunk is a feedback policy?</h2><p>A high-level mixer issues a 32-number action token. The low-level motor keeps that token, reads how the image and gripper have changed since issuance, and chooses the next motor command. That gives it a chance to correct the current movement before paying for a new high-level decision. Each full 32-tick block allows four high-level decisions. All variants still process a camera image each tick.</p>'+table(['Training / deployment','Familiar','Withheld long tasks'],rows)+'<p>“Stale” feeds zero change since issuance into the same low-level motor. “Zero token” removes the issued latent from that motor. “Open” is trained without within-chunk feedback. The fixed-clock runs use the same fitted weights. <a href="dec28_clock/options/summary.json">All paired contrasts and streaming checks</a>.</p>'
+
+
+def continuous(root,table):
+    folder=root/'continuous';p=folder/'numerical_summary.json'
+    if not p.is_file():return ''
+    d=json.loads(p.read_text())
+    rows=[]
+    for name,label in [('raw','DINO'),('guarded_prediction','Predictive camera'),('guarded_straight','Straightened camera')]:
+        m=d['models'][name]
+        rows.append([label]+[f"{100*m[k]['exact']['mean']:.1f}%" for k in ('euclidean_local','action_local','euclidean_inverse','action_privileged')])
+    s='<h2>Can the camera generalize between practiced controls?</h2><p>Give the arm a diagonal target after calibrating only on horizontal and vertical commands. Both test amplitudes and all eight angles are new. Sixteen candidates were physically executed from each of 66 fresh states across 22 instructions. Each choice sees the starting image and one desired image. A random exact choice scores 6.25%.</p>'
+    s+=table(['Camera','Image distance','Motor-calibrated distance','Direct inverse','Five extra physical calibration trials'],rows)
+    if (folder/'viewer/index.html').is_file():s+='<p><a href="dec28_clock/continuous/viewer/index.html">Compare all sixteen physical endpoints on every start</a>.</p>'
+    s+='<p><a href="dec28_clock/continuous/numerical_summary.json">Direction, amplitude, physical displacement error and intervals</a>.</p>'
+    pg=folder/'gradient_native_summary.json'
+    if pg.is_file():
+        g=json.loads(pg.read_text());rows=[]
+        for k,n in [('guarded_prediction','Prediction only'),('guarded_straight','Temporal straightening'),('paired_straight','Straightening plus source action forks')]:
+            v=g['methods'][k];rows.append([n]+[f"{v[q]['mean']:.2f} mm" for q in ('initial_mm','hold_mm','gradient_mm','search_mm')])
+        s+='<h3>What happens if the robot follows the gradient?</h3><p>Here the policy chooses any continuous horizontal command inside a disk. Its learned world predicts the next image. One planner differentiates the error to the desired image, starting from zero command; the other searches 33 commands at the same model-evaluation budget. Both proposed actions were then executed. Every demonstrated reference trajectory was also independently reproduced, including its exact final camera frame.</p>'
+        s+=table(['Learned world','Initial distance','Hold command','Follow gradient','Search commands'],rows)
+        s+='<p>Distance is the measured 3-D hand error after eight controls. There are 132 goals across 66 independent starts. <a href="dec28_clock/continuous/gradient_native_summary.json">Measured continuous-control endpoints</a>.</p>'
+    return s
+
+
+def browse_sections(doc):
+    sections=[
+        ('Where straightening goes','architecture','Architecture'),
+        ('Does it learn a useful visual space?','camera','Camera'),
+        ('Can the camera generalize between practiced controls?','actions','New motor directions'),
+        ('Does geometry improve an actual policy?','clock','GeoAAC'),
+        ('Can outcome teach the mixer when to reconsider?','credit','Boundary credit'),
+        ('Can the robot carry out a recovery?','recovery','Recovery'),
+        ('Does straightening help a trained chunk motor?','motor','Task outcomes'),
+        ('What if a chunk is a feedback policy?','options','Feedback chunks')]
+    links=[]
+    for title,key,label in sections:
+        tag=f'<h2>{title}</h2>'
+        if tag in doc:
+            doc=doc.replace(tag,f'<h2 id="{key}">{title}</h2>',1)
+            links.append(f'<a href="#{key}">{label}</a>')
+    nav='<nav aria-label="Section navigation" style="display:flex;gap:.45rem 1rem;flex-wrap:wrap;margin:14px 0;font-size:.9rem">' + ''.join(links) + '</nav>'
+    return doc.replace('</header>','</header>'+nav,1)
