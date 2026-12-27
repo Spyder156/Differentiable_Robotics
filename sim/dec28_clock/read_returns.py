@@ -37,7 +37,7 @@ class Mixer(nn.Module):
         return xy[:,-1].mean(-1).tanh()
 
 
-def fit(rows,feature,method,seed):
+def fit(rows,feature,method,seed,dest=None):
     torch.manual_seed(seed)
     def tensors(row):
         values=np.concatenate([row[feature],row['q'],row['controls']],axis=1)
@@ -50,12 +50,17 @@ def fit(rows,feature,method,seed):
     y=torch.tensor([float(r['success'][1])-float(r['success'][0]) for r in rows])
     mean=x[train].mean((0,1));sd=x[train].std((0,1)).clamp_min(.05)
     x=(x-mean)/sd;expected=(expected-mean)/sd
-    c=(c-c[train].mean(0))/c[train].std(0).clamp_min(.05)
+    cm=c[train].mean(0);cs=c[train].std(0).clamp_min(.05)
+    c=(c-cm)/cs
     model=Mixer(x.size(-1),c.size(-1));opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.02)
     for _ in range(150):
         pred=model(x[train],c[train],method,expected[train])
         loss=F.smooth_l1_loss(pred,y[train])
         opt.zero_grad();loss.backward();nn.utils.clip_grad_norm_(model.parameters(),1.);opt.step()
+    if dest is not None:
+        dest.mkdir(exist_ok=True,parents=True)
+        torch.save(dict(state=model.state_dict(),x_mean=mean,x_sd=sd,c_mean=cm,c_sd=cs,
+                        width=x.size(-1),context=c.size(-1)),dest/f'{feature}_{method}_{seed}.pt')
     with torch.no_grad():
         return model(x,c,method,expected).numpy()
 
@@ -86,7 +91,7 @@ def main(root,out):
         if feat!='dino':kinds+=['forecast_direct','forecast_signed']
         for kind in kinds:
             name=feat+'_'+kind
-            scores=np.stack([fit(rows,feat,kind,s) for s in (11,22,33)])
+            scores=np.stack([fit(rows,feat,kind,s,out.parent/'mixers') for s in (11,22,33)])
             measurements[name]=scores.tolist()
             methods[name],thresholds[name]=summarize(rows,scores.mean(0))
         if feat=='dino':continue
