@@ -31,3 +31,5 @@ fi
 collect test
 collect verify
 "$py" "$repo/sim/dec28_timing_tree/fit.py" summary "$work"
+
+"$py" "$repo/paper/dec28_tree_view.py" "$work"

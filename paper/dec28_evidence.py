@@ -97,6 +97,21 @@ def uncertainty(root, table):
     return '<h3>What does GeoAAC actually sense?</h3><p>For each of 24 starts and three observations, π0.5 independently drew 32 proposed action sequences. One draw supplied the denoising score. The other 31 measured how much the proposed continuous commands disagreed over ten ticks.</p>'+table(['Physical comparison','Rank correlation','95% task-cluster interval'],[[k,f"{r['spearman']:.2f}",' to '.join(f"{v:.2f}" for v in r['task_interval'])] for k,r in records])+'<p>The last row pairs each image with the same scene after target displacement. As the score rose, the motor’s proposals generally diverged more. Whether spending a policy call there changes the eventual placement requires both physical futures. <a href="dec28_clock/uncertainty_audit.json">Matched draws and intervals</a>.</p>'
 
 
+def timing_tree(h,table):
+    droot=h/'dec28_timing_tree';path=droot/'summary.json'
+    if not path.is_file():return ''
+    s=json.loads(path.read_text());rows=[]
+    for key,label in [('signed','Outcome-trained signed turn'),('direct','Outcome-trained direct gate'),('fixed8','Fixed eight'),('source_constant','Source-selected constant schedule'),('random_expected','Random choice at each decision'),('hindsight','Best of four physical futures')]:
+        a=s['rates'][key];rows.append([label,f"{a['error_mm']['mean']:.2f} mm",f"{100*a['within_5mm']['mean']:.1f}%",' / '.join(f'{x:.1f}' for x in a['by_condition'])])
+    out='<h2>Can terminal outcomes shape a useful renewal geometry?</h2><p>A frozen original INERTIA motor drives toward a goal image. A causal mixer receives the image, goal, hand, gripper and issued command. It chooses whether to replan early or late twice in 32 ticks. Four possible timing schedules give four measured terminal outcomes for each physical start. During training, the model differentiates the average of those outcomes weighted by its own probabilities. This gives credit to the mixer and clock without marking a single demonstration boundary.</p>'
+    out+=table(['Renewal rule','Mean hand error','Within 5 mm','Clean / early gain / late gain · mm'],rows)
+    q=s['paired']['signed_minus_direct']['mm'];interval=q['interval']
+    out+=f'<p>Across {s["instructions"]} excluded instructions, signed minus direct was {q["mean"]:+.2f} mm (instruction-cluster interval {interval[0]:+.2f} to {interval[1]:+.2f}). In {s["some_leaf_hit_and_some_missed"]}/{s["goal_requests"]} requests, one timing schedule reached 5 mm and another missed. All controllers used exactly four motor calls. The target is a local hand displacement.</p>'
+    if s.get('online_exact'):out+=f'<p>All {s["online_exact"]} prospectively selected online replays matched their enumerated native action traces and exact final simulator fingerprints.</p>'
+    if (droot/'viewer/index.html').is_file():out+='<p><a href="dec28_timing_tree/viewer/index.html">Inspect every starting state, goal image and terminal alternative</a>.</p>'
+    return out+'<p><a href="dec28_timing_tree/summary.json">Complete paired estimates and learned decisions</a>.</p>'
+
+
 def family(recovery):
     if not (recovery/'family_transfer/index.html').is_file():return ''
     return '<h3>Which recoveries transfer?</h3><p>On 120 requests across ten fresh layouts, a gate trained only on mild grasp errors achieved 73 placements using signed turns and 72 with a matched direct gate. Each spent 60 retries. Random allocation gave 69.5 in expectation. The paired difference spanned −1.7 to +3.3 percentage points. An aperture-only rule reached 79 placements and missed all 20 wrong-mug lifts. Mistaking the object and missing a grasp entirely require different evidence. <a href="dec28_recovery/family_transfer/index.html">Inspect native camera examples, training splits and per-family results</a>.</p>'
@@ -231,6 +246,7 @@ def browse_sections(doc):
         ('Can the camera generalize between practiced controls?','actions','New motor directions'),
         ('Can visual feedback steer the hand and gripper?','servo','Visual control'),
         ('Does geometry improve an actual policy?','clock','GeoAAC'),
+        ('Can terminal outcomes shape a useful renewal geometry?','timingtree','Outcome-trained turns'),
         ('Can outcome teach the mixer when to reconsider?','credit','Boundary credit'),
         ('Can the robot carry out a recovery?','recovery','Recovery'),
         ('Does straightening help a trained chunk motor?','motor','Task outcomes'),
