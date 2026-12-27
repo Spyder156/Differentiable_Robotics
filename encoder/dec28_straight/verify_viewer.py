@@ -34,6 +34,9 @@ def run(folder):
             if evaluate("!document.querySelector('#trueprecision').hidden",210):
                 text=evaluate("(()=>{const w=document.querySelector('#prworld'),g=document.querySelector('#prgoal');w.value='nativebf__native32';g.value=4;g.dispatchEvent(new Event('input'));return document.querySelector('#prdesc').textContent})()",211)
                 assert 'requested +y' in text and 'hand error' in text
+            if evaluate("!document.querySelector('#offgridsec').hidden",212):
+                off=evaluate("(()=>{const g=document.querySelector('#offgoal');g.value=15;g.dispatchEvent(new Event('input'));return document.querySelector('#offdesc').textContent})()",213)
+                assert '337.5°' in off and 'hand error' in off
             reference=evaluate("document.querySelector('#simple').textContent",205)
             assert '16 nearest' in reference and '31.4%' in reference
             if evaluate("!document.querySelector('#motorsection').hidden",206):

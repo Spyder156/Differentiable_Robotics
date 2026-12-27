@@ -114,6 +114,21 @@ def run(root,complete,trained=False):
                     assert len(json.loads(f.read_text())['scenes'])==16
         result['synchronized_midpoints']=140
         result['native_composite_paths']=980
+    if complete and (root/'offgrid/protocol.json').exists():
+        directory=root/'offgrid'
+        frozen=json.loads((directory/'fit_lock.json').read_text())
+        assert frozen['plan']==digest(directory/'protocol.json') and frozen['source_frames']==digest(directory/'source_frames.npz')
+        deployed=json.loads((directory/'choices_lock.json').read_text())
+        assert deployed['fits']==digest(directory/'fit_lock.json') and deployed['costs']==digest(directory/'blind_costs.npz')
+        files=json.loads((directory/'features.json').read_text())['files']
+        assert len(files)==66 and len(deployed['cases'])==66
+        for filename,h in files.items():assert digest(directory/'features'/filename)==h
+        grid=json.loads((directory/'results.json').read_text())
+        assert grid['choices']==digest(directory/'choices_lock.json') and len(grid['metrics'])==64
+        paired=grid['paired_inertia_minus_dino']['white_euclidean_t8__local']['all']['exact']
+        assert paired['tasks']==22
+        result['offgrid_starts']=66
+        result['offgrid_target_branches']=1056
     result['complete_requested']=complete
     (root/('vision_archive_check.json' if trained and not complete else 'archive_check.json')).write_text(json.dumps(result,indent=2))
     print({k:len(v) if isinstance(v,list) else v for k,v in result.items()})
