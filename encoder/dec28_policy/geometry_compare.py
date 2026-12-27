@@ -12,9 +12,10 @@ def run():
     alpha=json.loads(Path('/workspace/aktok/tokenizer5/tok7_lang_fixed10/log.json').read_text())['cfg']['alpha']
     with np.load(root/'data/projections.npz') as proj:
         scales=np.stack([np.linalg.norm(proj['basis0'],axis=0)]+[np.linalg.norm(proj['basis1'],axis=0)]*16)
-    for mode in ('unwhitened','ema'):
+    for mode in ('unwhitened','ema','inertia_v1c'):
         def read(row):
-            with np.load(root/'data/episodes'/row['file']) as r:v=r['raw'].astype('float32')
+            with np.load(root/'data/episodes'/row['file']) as r:v=r['inertia' if mode=='inertia_v1c' else 'raw'].astype('float32')
+            if mode=='inertia_v1c':return v
             if mode=='unwhitened':return v/scales
             ema=v.copy()
             for t in range(1,len(v)):ema[t]=alpha*v[t]+(1-alpha)*ema[t-1]
