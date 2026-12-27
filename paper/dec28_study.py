@@ -1,0 +1,95 @@
+"""Build the offline study reader from durable native receipts and three-seed validation."""
+import argparse
+from base64 import b64encode
+from datetime import datetime,timezone
+from html import escape
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+
+def img(array):
+    b=io.BytesIO()
+    Image.fromarray(array).save(b,format='JPEG',quality=91)
+    return 'data:image/jpeg;base64,'+b64encode(b.getvalue()).decode()
+
+
+def table(header,rows):
+    return '<div class="scroll"><table><thead><tr>'+''.join('<th>'+escape(h)+'</th>' for h in header)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+escape(str(v))+'</td>' for v in r)+'</tr>' for r in rows)+'</tbody></table></div>'
+
+
+def note(style,title,body):
+    return f'<aside class="{style}"><strong>{title}</strong><p>{body}</p></aside>'
+
+
+def figure(root):
+    roster=sorted((root/'physical/episodes').glob('*.npz'))
+    if not roster:return ''
+    images=[]
+    with np.load(roster[0]) as f:
+        for name,label in [('history','Shared starting scene'),('hold','Hold'),('close','Close fingers'),('translate','Translate hand')]:
+            frame=f[name][-1]
+            images.append(f'<figure><img src="{img(frame)}" alt="{label} from LIBERO"><figcaption>{label}</figcaption></figure>')
+    return '<div class="film">'+''.join(images)+'</div><p class="caption">Native external-camera images, eight control ticks per alternative. Each branch begins with the same simulator fingerprint. The goal image identifies one observed future. A visual-planning test asks the model to select the commands that produced it.</p>'
+
+
+def geometry(root):
+    rows=[]
+    for variant,path,name in [('Original objective',root/'models','prediction'),('Original objective',root/'models','straight'),('Covariance guard',root/'guarded/models','prediction'),('Covariance guard',root/'guarded/models','straight')]:
+        stats=[]
+        for seed in (11,22,33):
+            p=path/f'small_{name}_{seed}.json'
+            if p.exists():
+                r=json.loads(p.read_text())['history'][-1]
+                if r['step']==6000:stats.append(r['val'][0]['mean'])
+        if stats:
+            a=np.mean(stats,axis=0);rows.append([variant,name,len(stats),f'{a[0]:.3f}',f'{a[2]:.2f}',f'{a[5]:.4f}'])
+    return table(['Appearance objective','Temporal objective','Seeds','Turning ↓','Effective rank / 32','3-step latent MSE¹'],rows)+'<p class="caption">One-tick validation windows. Turning is 1 − cosine between consecutive visual changes. Rank measures the number of independent directions carrying variance. ¹Each encoder defines its own target space, so MSE alone cannot rank different encoders.</p>'
+
+
+def clocks(root):
+    specs=json.loads((root/'protocol.json').read_text())
+    files=list((root/'natural').glob('*.npz'));expected=len(specs['natural'])*len(specs['modes'])
+    desc=f'<p><b>{len(files)} / {expected}</b> complete episode records on the HDD. Each of 40 starts runs with all five clocks on the same frozen π0.5 motor. Two inits per instruction, including twelve LIBERO-90 instructions.</p>'
+    if len(files)!=expected:return desc
+    groups={}
+    for path in files:
+        with np.load(path) as f:
+            groups.setdefault(str(f['mode']),[]).append((int(f['success']),len(f['cuts']),float(f['steps'])))
+    return desc+table(['Clock','Task success','Calls / 100 executed ticks'],[[m,f'{sum(v[0] for v in a)}/{len(a)}',f'{100*sum(v[1] for v in a)/sum(v[2] for v in a):.1f}'] for m,a in groups.items()])
+
+
+def native(root):
+    counts=[len(list((root/('branches_'+s)).glob('*.npz'))) for s in ('train','val','test')]
+    d=f'<p>Archived physical continuations, train {counts[0]}/96, validation {counts[1]}/32, held-out tasks {counts[2]}/96. Each physical decision has both futures, executed with shared motor noise and verified state restoration.</p>'
+    if not (root/'readers.json').exists():return d
+    r=json.loads((root/'readers.json').read_text());q=r['partitions']['test']
+    return d+f"<p>Among {q['n']} held-out decisions, early refresh alone succeeded on {q['early_only']}, late refresh alone on {q['late_only']}. Only those decisions can change the binary success rate.</p>"+table(['Decision rule','Successes','Early refreshes'],[[k,v['success'],v['early']] for k,v in q['rates'].items()])
+
+
+def report(h):
+    straight=h/'dec28_straight';clock=h/'dec28_clock';recovery=h/'dec28_recovery'
+    anchor='<div class="flow"><b>Camera frame<br><small>DINO patch tokens</small></b><i>→</i><b>Frame-local encoder<br><small>Predictive or straightened</small></b><i>→</i><b>Causal mixer<br><small>Goal · robot · recent actions</small></b><i>→</i><b>Decision<br><small>Continue or issue a chunk</small></b></div>'
+    doc='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motion geometry and action renewal</title><style>
+    *{box-sizing:border-box}body{margin:0;color:#18272d;background:#f3f3f0;font:16px/1.55 system-ui,sans-serif}main{max-width:1000px;margin:auto;background:#fff;padding:44px clamp(16px,5vw,64px)}header{border-bottom:2px solid #183d41;padding-bottom:18px}h1,h2{line-height:1.1;letter-spacing:-.035em}h1{font:600 clamp(32px,5vw,54px)/1.08 Georgia,serif;margin:5px 0 18px}h2{margin-top:42px;font-size:25px}p{max-width:82ch}.caption,small{color:#566970;font-size:.88em}.scroll{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:14px}th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #ccd4d4}th{background:#eef3f2}aside{border-left:4px solid;padding:11px 16px;margin:10px 0}aside p{margin:3px 0}.good{border-color:#168452;background:#eef9f2}.caution{border-color:#bb862d;background:#fff8e8}.bad{border-color:#b34f46;background:#fff0ee}.flow,.film{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.flow b{background:#eaf2f3;padding:12px;border-top:3px solid #32676a;font-size:14px}.flow i{font-style:normal}.film figure{flex:1;min-width:115px;margin:0}.film img{display:block;width:100%}figcaption{font-size:13px;font-weight:600}a{color:#175d74}summary{cursor:pointer;font-weight:650}details{margin:15px 0}</style><main><header><small>Action Tokenisation · LIBERO study</small><h1>Can a robot learn when its current action has stopped working?</h1><p>Our hypothesis is that an action boundary can be read from a change in a learned, goal-conditioned observation trajectory. Temporal straightening gives us a way to shape the visual trajectory before the mixer sees the instruction.</p></header>'''
+    doc+='<h2>Two papers, two different trajectories</h2><p><b>Temporal Straightening.</b> Consecutive changes in the visual representation are encouraged to keep their direction. An action-conditioned predictor learns to anticipate future visual states. Here, the question is whether that geometry preserves a small, consequential change such as a mug slipping. <a href="https://arxiv.org/html/2603.12231v1">Paper</a></p><p><b>GeoAAC.</b> During one policy call, a flow model refines a noisy action proposal. How the refinement bends for progressively longer action prefixes helps select how many commands to execute. We test its published reader on the released π0.5 motor. A separate trial moves the target <em>after</em> the proposal, when a new observation can change the decision. <a href="https://arxiv.org/html/2609.20776v1">Paper</a> · <a href="https://github.com/todayispdxxx/GeoAAC-code">Implementation</a></p>'
+    doc+='<h2>Where straightening goes</h2>'+anchor+'<p>During training, prior images and known commands predict future image features. Each image at deployment is still encoded individually. The mixer receives only the present and past. At a boundary, the motor issues a sequence of commands. Between boundaries it executes the current sequence.</p>'
+    doc+='<h2>Does it learn a useful visual space?</h2>'+geometry(straight)+note('bad','Aggressive straightening can make the scene nearly one-dimensional.','A large drop in the turning score can reward a representation that discards detail. This reproduces the concern raised for INERTIA.')+note('caution','Preserving covariance changes the trade-off.','A guard on the spread of visual features keeps more usable directions while allowing modest straightening. Whether placement improves is a separate measured outcome.')
+    doc+=figure(straight)
+    doc+='<h2>Does geometry improve an actual policy?</h2>'+clocks(clock)
+    doc+='<details><summary>What the five clocks control</summary><p>GeoAAC uses the authors’ rule. Fixed-eight issues a plan every eight controls. A fixed cadence matches the mean GeoAAC horizon measured on separate calibration trials. A random clock samples those calibration horizons. The final clock places an adaptive query inside every 16-step block while keeping the same two-query budget as fixed-eight.</p></details>'
+    doc+='<h2>Can outcome teach the mixer when to reconsider?</h2><p>Imagine the robot approaching a mug. At the same point in a frozen plan, the simulator either leaves the mug in place or moves it 6.5 cm. In each case, one continuation lets the robot look and refresh at tick two. The other continues until tick ten. Both next refresh at tick twelve. A held-out task tests whether a learned turn or a direct gate chooses the more successful future.</p>'+native(clock)
+    loc=recovery/'locator.json'
+    if loc.exists():
+        d=json.loads(loc.read_text())
+        doc+='<h2>Can the robot carry out a recovery?</h2>'+table(['Camera-derived estimate','Median error','90th percentile'],[[v,f'{x:.1f} mm',f'{y:.1f} mm'] for v,x,y in zip(['White mug grasp','Red mug grasp','Plate'],d['median_mm'],d['p90_mm'])])+'<p class="caption">Camera localization on calibration validation. The recovery motor must still grasp and place the requested mug in fresh physical executions.</p>'
+    doc+='<details><summary>Evidence and study scope</summary><p>LIBERO is a simulation benchmark. Each task pairs a language instruction with a success predicate. A placement counts when the simulator predicate fires. A demonstration probe instead measures what can be decoded from recorded actions or states. A signed turn must outperform a direct gate on held-out outcomes to establish a geometry-specific advantage.</p><p><a href="dec28_clock/protocol.json">Frozen native protocol</a> · <a href="dec28_straight/physical/protocol.json">Three-action camera experiment</a> · <a href="dec28_straight/guarded/protocol.json">Encoder training</a> · <a href="dec27-research.html">Previous evidence</a></p></details>'
+    doc+=f'<footer><small>Snapshot compiled from local receipts at {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}.</small></footer></main></html>'
+    dest=h/'dec28-study.html';tmp=dest.with_suffix('.tmp');tmp.write_text(doc);tmp.replace(dest)
+
+
+if __name__=='__main__':
+    ar=argparse.ArgumentParser();ar.add_argument('hdd',type=Path);report(ar.parse_args().hdd)
