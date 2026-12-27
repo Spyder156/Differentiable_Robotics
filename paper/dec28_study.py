@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 from dec28_memo import build as write_memo
-from dec28_evidence import act_transfer, browse_sections, continuous, corrective, difficult_tasks, execution_risk, family, feedback_reach, feedback_token, final_reach, matched_camera_control, metric_alignment, motor_metric, native_motor, servo, timing_tree, timing_values, turn_transfer, uncertainty, visual_geometry
+from dec28_evidence import act_transfer, browse_sections, continuous, corrective, difficult_tasks, execution_risk, family, feedback_reach, feedback_token, final_reach, matched_camera_control, metric_alignment, motor_metric, native_motor, servo, timing_commands, timing_tree, timing_values, turn_transfer, uncertainty, visual_geometry
 
 
 def img(array):
@@ -126,7 +126,7 @@ def report(h):
     if (h/'dec28-flow.html').is_file():
         doc+='<p><a href="dec28-flow.html">Scrub through five matched rollouts and inspect the denoising profile for each issued plan</a>.</p>'
     doc+='<details><summary>What the five clocks control</summary><p>GeoAAC uses the authors’ rule. Fixed-eight issues a plan every eight controls. A fixed cadence matches the mean GeoAAC horizon measured on separate calibration trials. A random clock samples those calibration horizons. The final clock places an adaptive query inside every 16-step block while keeping the same two-query budget as fixed-eight.</p></details>'
-    doc+=difficult_tasks(clock,table)+uncertainty(clock,table)+timing_tree(h,table)+timing_values(h,table)
+    doc+=difficult_tasks(clock,table)+uncertainty(clock,table)+timing_tree(h,table)+timing_values(h,table)+timing_commands(h,table)
     doc+='<h2>Can outcome teach the mixer when to reconsider?</h2><p>Imagine the robot approaching a mug. At the same point in a frozen plan, the simulator either leaves the mug in place or moves it 6.5 cm. In each case, one continuation lets the robot look and refresh at tick two. The other continues until tick ten. Both next refresh at tick twelve. A held-out task tests whether a learned turn or a direct gate chooses the more successful future.</p>'+native(clock)
     if (h/'dec28-forks/index.html').is_file():
         doc+='<p><a href="dec28-forks/index.html">Inspect all four physical futures, changes in the camera image and gate choices for every held-out start</a>.</p>'

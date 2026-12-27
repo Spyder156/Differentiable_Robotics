@@ -6,6 +6,9 @@ until [[ -s "$h/dec28_timing_values/summary.json" && -s "$h/dec28_straight/confi
  "$py" paper/dec28_study.py "$h"
  sleep 55
 done
+for study in dec28_timing_tree dec28_timing_values;do
+ "$py" sim/dec28_timing_values/decision_audit.py "$h/$study"
+done
 "$py" paper/dec28_brief.py "$h"
 "$py" paper/dec28_study.py "$h"
 "$py" paper/dec28_bundle.py "$h"

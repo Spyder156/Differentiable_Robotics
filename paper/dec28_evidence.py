@@ -367,3 +367,15 @@ def timing_values(h,table):
         r=s['rates'][k];rows.append([name,f"{r['mm']['mean']:.2f}",f"{100*r['hits']['mean']:.1f}%"])
     a=s['paired']['signed minus direct']['mm'];v=a['interval']
     return '<h3>Can the mixer learn which decision caused the final error?</h3><p>We added 180 new physical training requests. A second mixer learns how much terminal error changes when only one renewal decision changes. At the earlier decision, the target uses the choices of a later policy trained on different source instructions. A frozen planner also estimates the cost of both timing schedules in the camera model. Seventy-two fresh goal requests across 24 further instructions test all rules under identical four-call budgets.</p>'+table(['Timing rule','Mean hand error · mm','Within 5 mm'],rows)+f'<p>Signed minus direct averaged {a["mean"]:+.2f} mm (paired instruction interval {v[0]:+.2f} to {v[1]:+.2f}). Timing changed the 5 mm outcome in {s["informative"]}/{s["fresh_test_roots"]} requests. All {s["online_exact"]} selected native replays exactly reproduced their recorded actions and terminal state. <a href="dec28_timing_values/summary.json">All decisions, errors and paired comparisons</a>.</p>'
+
+
+def timing_commands(h,table):
+    rows=[];links=[]
+    for folder,label in [('dec28_timing_tree','Expected terminal error'),('dec28_timing_values','Cost of each timing decision')]:
+        path=h/folder/'decision_audit.json'
+        if not path.exists():continue
+        study=json.loads(path.read_text());d=study['signed_vs_direct']
+        rows.append([label,study['requests'],d['schedule_differs'],d['physical_commands_differ'],d['signed_only'],d['direct_only']])
+        links.append(f'<a href="{folder}/decision_audit.json">{label}</a>')
+    if not rows:return ''
+    return '<h3>When the gates disagree, does the arm actually move differently?</h3><p>Refreshing a chunk can produce the same next command. We checked the selected schedules, every command and the exact final simulator state. The last two columns count goals within 5 mm for only one of the two gates.</p>'+table(['Training loss','Goal requests','Different schedule','Different commands','Signed alone hit','Direct alone hit'],rows)+'<p>Per-trial controller checks. '+' · '.join(links)+'.</p>'

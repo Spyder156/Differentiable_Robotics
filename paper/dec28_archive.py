@@ -63,7 +63,8 @@ def verify(h):
         result=subprocess.run([sys.executable,str(Path(__file__).with_name('dec28_browser_check.py')),str(path)],capture_output=True,text=True)
         if result.returncode:raise RuntimeError(result.stderr)
         browser=read(path/'dec28_clock/offline_browser_check.json')
-    studies=['dec28_timing_values/summary.json','dec28_timing_tree/summary.json','dec28_clock/metric_controls/summary.json',
+    studies=['dec28_timing_values/summary.json','dec28_timing_tree/summary.json','dec28_timing_values/decision_audit.json',
+             'dec28_timing_tree/decision_audit.json','dec28_clock/metric_controls/summary.json',
              'dec28_clock/metric_replication/summary.json','dec28_clock/act_metric/audit.json','dec28_clock/broad_report.json',
              'dec28_clock/fusion_live_report.json','dec28_straight/closed_reach/verification.json','dec28_policy/corrective/verified.json','dec28_servo/verified.json',
              'dec28_straight/confirm_reach/verification.json','dec28_servo/switches/verified.json',
