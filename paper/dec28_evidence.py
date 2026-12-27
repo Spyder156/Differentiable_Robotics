@@ -13,6 +13,21 @@ def visual_geometry(root, table):
         content+=table(['Representation','FP32 arithmetic','BF16 arithmetic','8-bit input, FP32 arithmetic'],[
             [name]+[f"{d[k][name]['median_angles']['mean'][0]:.1f}°" for k in ('float_fp32','float_bf16','sensor8_fp32')] for name in names])
         content+='<p>The numbers are bends between adjacent image-feature changes. Low-precision inference erased much of the original INERTIA smoothness. These finite differences measure sensitivity along a known image path. The specific role of patch boundaries and the value for native task control require their own experiments. <a href="dec28_straight/subpixel_camera_response.pdf">Paired images, response curves and numerical precision</a>.</p>'
+    live=root/'precision_physical/summary.json'
+    if live.is_file():
+        d=json.loads(live.read_text());geo=d['geometry']['by_precision'];data=d['schemes']
+        rows=[]
+        for name,tag in [('FP32','native32'),('BF16','nativebf')]:
+            values=geo[tag]['mean'];menu=data[tag+'__'+tag]['forward']
+            rows.append([name,f"{values[2][0]:.1f}°",f"{values[1][0]:.1f}°",f"{100*menu['all']['mean'][1][0]:.1f}%",f"{100*menu['excluded']['mean'][1][0]:.1f}%"])
+        content+='<h3>Does precision matter when the robot moves?</h3><p>On 40 fresh simulated starts, replay each of seven actual motor commands and re-encode the same exterior camera frames at two precisions. Each precision gets its own source-calibrated goal-image readout. Thirty starts cover fifteen familiar tasks. Ten starts cover five excluded tasks.</p>'
+        content+=table(['Original INERTIA','Arm translation bend','Gripper closure bend','Select 1 of 7 · all','Select 1 of 7 · excluded'],rows)
+        content+='<p>The smoother response reproduced under measured motion. The eight-tick goal choice was similar at both precisions. <a href="dec28_straight/precision_physical/summary.json">Paired physical effects and precision transplants</a>.</p>'
+        matched=root/'precision_physical/matched_camera.json'
+        if matched.is_file():
+            c=json.loads(matched.read_text())['results']
+            content+=table(['Matched 17 × 32 FP32 features','Familiar instruction goal choice','Excluded instruction goal choice'],[[name]+[f"{100*c[key][split]['mean'][1][0]:.1f}%" for split in ('familiar','excluded')] for name,key in [('DINO, whitened','dino_32_white'),('INERTIA, whitened','inertia_32_white'),('DINO, original scale','dino_32_native'),('INERTIA, original scale','inertia_32_native')]])
+            content+='<p>This secondary comparison reuses the same 40 states and the same source-neighbor decision rule. The INERTIA advantage concentrates on familiar tasks. <a href="dec28_straight/precision_physical/matched_camera.json">Per-instruction values</a>.</p>'
     sample=root/'coordinate_world/goals.json'
     if sample.is_file():
         results=json.loads(sample.read_text())['results']['seven']
