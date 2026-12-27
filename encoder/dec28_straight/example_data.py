@@ -36,11 +36,14 @@ def run(root,data,rgbdir):
     assert len(rgb)==len(raw['a'])
     ids=np.arange(len(rgb))[::2]
     taskinfo=json.loads(Path('/workspace/aktok/tasks.json').read_text());models={}
-    for name,source,path in [('DINO','raw',None),('DINO EMA','ema',None),('INERTIA v1c','inertia',None),('JEPA prediction','raw',root/'guarded/models/small_prediction_11.pt'),('Straightened with mild guard','raw',root/'models/small_straight_11.pt'),('Straightened with covariance guard','raw',root/'guarded/models/small_straight_11.pt'),('Spatial transport JEPA','raw',root/'transport/models/transport_11.pt')]:
+    for name,source,path in [('DINO','raw',None),('DINO EMA','ema',None),('INERTIA v1c','inertia',None),('INERTIA v1c · native metric','inertia_native',None),('JEPA prediction','raw',root/'guarded/models/small_prediction_11.pt'),('Straightened with mild guard','raw',root/'models/small_straight_11.pt'),('Straightened with covariance guard','raw',root/'guarded/models/small_straight_11.pt'),('Spatial transport JEPA','raw',root/'transport/models/transport_11.pt')]:
         stream=VisualStream(path,data/'projections.npz')
         def convert(x):
-            a=x['inertia' if source=='inertia' else 'raw']
+            a=x['inertia' if source.startswith('inertia') else 'raw']
             if source=='ema':a=ema(a.astype('float32'))
+            if source=='inertia_native':
+                from metric_runtime import inverse_whitening
+                a=a.astype('float32')*inverse_whitening(data/'projections.npz','inertia',global_normalize=False).numpy()
             with torch.inference_mode():return stream.from_cells(a).cpu().numpy()
         bank=[]
         for task in sorted({r['task'] for r in splits['train']}):

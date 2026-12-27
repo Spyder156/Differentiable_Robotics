@@ -13,7 +13,7 @@ def digest(path):
 def make(root,projections):
     dest=root/'runtime';dest.mkdir(exist_ok=True)
     files={'projections.npz':projections}
-    for name in ['straight_runtime.py','straight_model.py','pixel_camera.py','README.md']:
+    for name in ['straight_runtime.py','straight_model.py','pixel_camera.py','metric_runtime.py','README.md']:
         files[name]=Path(__file__).with_name(name)
     for source in ['guarded/models/small_prediction_11.pt','guarded/models/small_straight_11.pt','models/small_straight_11.pt','transport/models/transport_11.pt','transport/models/same_site_11.pt','guarded/models/large_straight_11.pt','pixel/models/lastblock_straight_11.pt','counterfactual/models/paired_11.pt']:
         p=root/source
