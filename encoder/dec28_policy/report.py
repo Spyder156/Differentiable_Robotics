@@ -45,6 +45,13 @@ def make(root):
     compact['contrasts']=[c for c in audit['contrasts'] if c['collection'] in ('test','transfer','disturbance','follower','breakdown')]
     tpl=Path(__file__).with_name('report_template.html').read_text()
     content=tpl.replace('/*FIGURES*/',json.dumps(films(root),separators=(',',':'))).replace('/*DATA*/',json.dumps(compact,separators=(',',':')))
+    geom=root/'geometry/example.json'
+    if geom.exists() and (root/'geometry/frame_000.jpg').exists():
+        g=json.loads(geom.read_text())
+        g['camera']=[base64.b64encode((geom.parent/f'frame_{i:03}.jpg').read_bytes()).decode() for i in range(0,210,3)]
+        section=Path(__file__).with_name('geometry_snippet.html').read_text()
+        js=Path(__file__).with_name('geometry_ui.js').read_text().replace('/*GEOMETRY*/',json.dumps(g,separators=(',',':')))
+        content=content.replace('<section><h2>Watch an actual',section+'<section><h2>Watch an actual').replace('</script></html>',js+'</script></html>')
     path=root/'index.html';tmp=path.with_suffix('.part');tmp.write_text(content);tmp.replace(path)
     print('Portable report bytes',path.stat().st_size)
 
