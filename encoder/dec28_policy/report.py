@@ -42,7 +42,7 @@ def make(root):
     compact={k:v for k,v in audit.items() if k not in ('routers','episodic','contrasts')}
     compact['adaptation']={k:{field:r[field] for field in ('selection','native_training_episodes','effective_reward_nonzero','validation_base','validation_adapted')} for k,r in audit['episodic'].items()}
     compact['expert']={k:v['offline'] for k,v in audit['routers'].items()}
-    compact['contrasts']=[c for c in audit['contrasts'] if c['collection']=='test']
+    compact['contrasts']=[c for c in audit['contrasts'] if c['collection'] in ('test','transfer')]
     tpl=Path(__file__).with_name('report_template.html').read_text()
     content=tpl.replace('/*FIGURES*/',json.dumps(films(root),separators=(',',':'))).replace('/*DATA*/',json.dumps(compact,separators=(',',':')))
     path=root/'index.html';tmp=path.with_suffix('.part');tmp.write_text(content);tmp.replace(path)
