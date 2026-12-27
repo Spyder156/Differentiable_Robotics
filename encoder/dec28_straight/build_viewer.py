@@ -27,8 +27,34 @@ def planning_example(root,composed):
         for arm in ('demo_only','factual','unpaired','paired'):
             rs=results[arm+'_11'] if composed else results[arm+'_11']['rows'];r=next(r for r in rs if r['key']==key)
             case['worlds'][arm]=r['choices' if composed else 'choice']
+        reference=root/'counterfactual/templates'
+        experiment=reference/('composed.json' if composed else 'seven.json')
+        if experiment.exists():
+            k=str(json.loads((reference/'freeze.json').read_text())['k'])
+            rows=json.loads(experiment.read_text())['results'][k]
+            case['worlds']['Nearest source effects']=next(row['choice'] for row in rows if row['key']==key)
         out[key]=case
     return dict(labels=labels,cases=out)
+
+
+def native_actor_examples(root):
+    directory=root/'pixel_actor/native'
+    result={}
+    for arm in sorted(directory.glob('*')):
+        if not (arm/'verified.json').exists():
+            continue
+        cases={}
+        for path in sorted(arm.glob('*/*.npz')):
+            with np.load(path) as row:
+                suite=str(row['suite']);task=int(row['task']);start=int(row['init'])
+                if suite not in ('object','10') or task!=0 or start!=17:
+                    continue
+                case=cases.setdefault('Object 0' if suite=='object' else 'Long horizon 0',{})
+                case[str(row['kind'])]=dict(success=bool(row['success']),steps=int(row['steps']),
+                    calls=row['calls'].tolist(),frames=row['frames'].tolist(),
+                    rgb=[jpeg(image) for image in row['rgb']])
+        result[arm.name]=cases
+    return result
 
 
 def run(root):
@@ -50,7 +76,18 @@ def run(root):
     for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry')]:
         pdf=root/(name+'.pdf')
         if pdf.exists():figures[label]=dict(filename=pdf.name,data=base64.b64encode(pdf.read_bytes()).decode())
-    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
+    extra={}
+    for key,path in [('metric','secondary.json'),('feedback','feedback/summary.json'),('actor','pixel_actor/summary.json')]:
+        if (root/path).is_file():extra[key]=json.loads((root/path).read_text())
+    reference=root/'counterfactual/templates'
+    if (reference/'freeze.json').is_file():
+        k=str(json.loads((reference/'freeze.json').read_text())['k'])
+        extra['templates']={}
+        for split in ['seven','composed']:
+            rows=json.loads((reference/(split+'.json')).read_text())['results'][k]
+            extra['templates'][split]={key:np.mean([v[key] for v in rows]) for key in ['correct','within','jaw','eef']}
+        extra['templates']['k']=int(k)
+    packed=dict(actorCases=native_actor_examples(root),extra=extra,episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
     html=Path(__file__).with_name('viewer.html').read_text().replace('PACKET',json.dumps(packed,separators=(',',':')).replace('</','<\\/'))
     tmp=root/'index.partial';tmp.write_text(html);tmp.replace(root/'index.html');print(root/'index.html',len(html))
 if __name__=='__main__':

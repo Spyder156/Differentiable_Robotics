@@ -28,7 +28,14 @@ def run(folder):
             result=evaluate("""(()=>{const q=s=>document.querySelector(s);q('#method').value='INERTIA v1c';q('#method').dispatchEvent(new Event('input'));q('#time').value=33;q('#time').dispatchEvent(new Event('input'));q('#goal').value=2;q('#goal').dispatchEvent(new Event('change'));return {frame:q('#tick').textContent,scene:q('#scene').value,choice:q('#physicalstat').textContent,geometry:q('#geom').textContent,representationCount:q('#method').options.length,physicalScenes:q('#scene').options.length,rows:q('#readouts table').rows.length}})()""",201)
             assert 'Frame 66' in result['frame'] and 'translate arm' in result['choice'] and result['representationCount']>=7 and result['physicalScenes']==4 and result['rows']>=5
             evaluate("document.querySelector('#episode').scrollIntoView(); true",202);time.sleep(.2)
-            images=evaluate("[...document.querySelectorAll('img')].map(i=>i.naturalWidth)",203);assert all(n==224 for n in images)
+            reference=evaluate("document.querySelector('#simple').textContent",205)
+            assert '16 nearest' in reference and '31.4%' in reference
+            if evaluate("!document.querySelector('#motorsection').hidden",206):
+                tick=evaluate("(()=>{const q=document.querySelector('#motortime');q.value=52;q.dispatchEvent(new Event('input'));return document.querySelector('#fixeddesc').textContent})()",207)
+                assert 'plans so far' in tick
+            time.sleep(.25)
+            images=evaluate("[...document.querySelectorAll('img')].filter(i=>i.src).map(i=>[i.id,i.naturalWidth])",203)
+            assert all(n==(128 if key in ('fixedframe','adaptiveframe') else 224) for key,n in images),images
             shot=call('Page.captureScreenshot',dict(format='png'),204);(folder/'viewer-evidence.png').write_bytes(base64.b64decode(shot['data']))
             result['image_widths']=images;(folder/'viewer-qa.json').write_text(json.dumps(result,indent=2));print(result);ws.close()
         finally:proc.terminate();proc.wait(timeout=15)

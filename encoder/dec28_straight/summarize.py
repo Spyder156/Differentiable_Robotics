@@ -30,6 +30,13 @@ def display_groups(root):
             w=[json.loads(p.read_text())['results']['4'] for p in wf]
             for key,j in [('forecast_over_persistence_12ticks',13),('conditional_command_rank',7),('command_rank_one',8)]:
                 taskmetric(title,key,[np.array(r['task_means'])[:,j] for r in w])
+        if stem.startswith('pixel_'):
+            arm=stem[len('pixel_'):]
+            pf=[root/'pixel/holdout'/f'{arm}_{s}.json' for s in (11,22,33)]
+            if all(p.is_file() for p in pf):
+                pr=[json.loads(p.read_text()) for p in pf]
+                for key,j in [('expert_command_mae',4),('signed_turn_loss',5),('scene_rank',6),('forecast_over_persistence_12ticks',8)]:
+                    taskmetric(title,key,[np.array(r['task_means'])[:,j] for r in pr])
         if probe:
             pf=[root/'probes'/f'{probe}.json'] if probe in ('raw','ema','inertia') else [root/'probes'/f'{probe}_{s}.json' for s in (11,22,33)]
             if all(p.exists() for p in pf):
