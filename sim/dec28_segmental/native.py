@@ -32,6 +32,13 @@ class Runner:
         i=assets.task_id(task);mask=assets.wordmask[i].bool();self.lang=model.goal(assets.words[i][mask].mean(0)[None])[0]
         self.past=deque(maxlen=CONTEXT);self.states=deque(maxlen=3);self.prev=np.zeros(7,np.float32)
         self.h=None;self.commands=None;self.cuts=[];self.p=[]
+    def set_case(self,case):
+        pass
+
+    def voluntary(self,probability,t):
+        self.survival*=1-probability
+        return self.survival<=.5
+
     def geometry_state(self,x,y):
         return y
 
@@ -59,7 +66,7 @@ class Runner:
             if self.kind=='fixed':new=age==8
             elif age==hi:new=True
             elif lo<=age<hi:
-                self.survival*=1-probability;new=self.survival<=.5
+                new=self.voluntary(probability,t)
         if new:
             if b!=0:self.remaining-=1
             self.started=b;self.survival=1.;self.cuts.append(t)
@@ -76,6 +83,7 @@ def test(sim,case,folder,mode,kind,seed,model,stats,asset,stream,runner_type=Run
     obs=sim.fresh_reset(case['suite'],case['task'],case['init']);initial=sim.fingerprint()
     camera=sha256(obs['img'].tobytes()+obs['wrist'].tobytes()+obs['state'].tobytes()).hexdigest()
     with torch.no_grad():clock=runner_type(model,stats,mode,asset,stream,obs['task'])
+    clock.set_case(case)
     frames=[obs['img'][::2,::2]];timestamps=[0]
     for t in range(obs['max_steps']):
         action=clock.action(t,obs);obs.update(sim.step(action))
