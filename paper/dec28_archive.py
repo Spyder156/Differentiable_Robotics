@@ -65,6 +65,7 @@ def verify(h):
     studies=['dec28_timing_values/summary.json','dec28_timing_tree/summary.json','dec28_clock/metric_controls/summary.json',
              'dec28_clock/metric_replication/summary.json','dec28_clock/act_metric/audit.json','dec28_clock/broad_report.json',
              'dec28_clock/fusion_live_report.json','dec28_straight/closed_reach/verification.json','dec28_policy/corrective/verified.json','dec28_servo/verified.json',
+             'dec28_straight/confirm_reach/verification.json','dec28_servo/switches/verified.json',
              'dec28_segmental/results/study_summary.json','dec28_straight/offgrid/results.json','dec28_straight/turn_transfer/offgrid_summary.json']
     info=dict(receipts={name:digest(h/name) for name in studies},native_counts=checked,retired_workers=workers,
               verified_clock_archive=read(clocks/'local_evidence.json'),portable_exhibits=len(manifest),portable_bytes=bundle.stat().st_size,
