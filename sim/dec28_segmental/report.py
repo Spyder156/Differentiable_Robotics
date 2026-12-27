@@ -7,7 +7,7 @@ import numpy as np
 
 
 def native(folder,expected):
-    paths=sorted(folder.glob('*.json'))
+    paths=sorted(folder.glob('*.json')) if isinstance(folder,Path) else sorted(p for f in folder for p in f.glob('*.json'))
     if len(paths)!=expected:return None
     trials=defaultdict(dict);reset={};roster=set()
     for p in paths:
@@ -37,7 +37,7 @@ def native(folder,expected):
 
 def summary(root):
     files=[('canonical',root/'native',240),('metric_inertia',root/'metric/live_inertia',384),('metric_dino',root/'metric/live_raw',384),
-           ('execute_direct',root/'execution/native_direct',432),('execute_signed',root/'execution/native_signed',432)]
+           ('execute_direct',root/'execution/native_direct',432),('execute_signed',root/'execution/native_signed',432),('execute_joint',[root/'execution/native_signed',root/'execution/native_direct'],864)]
     out={}
     for key,folder,n in files:
         r=native(folder,n)

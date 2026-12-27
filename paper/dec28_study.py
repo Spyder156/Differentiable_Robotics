@@ -109,7 +109,7 @@ def report(h):
     loc=recovery/'locator.json'
     if loc.exists():
         d=json.loads(loc.read_text())
-        doc+='<h2>Can the robot carry out a recovery?</h2>'+table(['Camera-derived estimate','Median error','90th percentile'],[[v,f'{x:.1f} mm',f'{y:.1f} mm'] for v,x,y in zip(['White mug grasp','Red mug grasp','Plate'],d['median_mm'],d['p90_mm'])])+'<p class="caption">Camera localization on calibration validation. The recovery motor must still grasp and place the requested mug in fresh physical executions.</p>'
+        doc+='<h2>Can the robot carry out a recovery?</h2>'+table(['Camera-derived estimate','Median error','90th percentile'],[[v,f'{x:.1f} mm',f'{y:.1f} mm'] for v,x,y in zip(['White mug grasp','Red mug grasp','Plate'],d['median_mm'],d['p90_mm'])])+'<p class="caption">Source static tracker on its calibration validation set. The final recovery motor below uses a tracker trained with additional on-policy images.</p>'
     mechanism=recovery/'actor_mechanism.json'
     if mechanism.exists():
         stats=json.loads(mechanism.read_text())['groups']['all']

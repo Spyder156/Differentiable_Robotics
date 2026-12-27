@@ -53,11 +53,7 @@ class OnlineClock:
         if n<8:
             x=torch.cat((x[:1].expand(8-n,-1),x))
         expected=x[-1].clone()
-        if method.startswith('forecast_'):
-            if n<5:
-                extra=5-n
-                z=torch.cat((z[:1].expand(extra,-1,-1),z))
-                a=torch.cat((torch.zeros(extra,7,device=device),a))
+        if method.startswith('forecast_') and n>=5:
             pred=self.world.predict(z[-5:-1][None],intervals(a[-4:],self.stats))[:,0]
             expected[:v.shape[-1]]=describe(pred)[0]
         c=torch.cat((text,torch.as_tensor(plan,device=device).flatten()))
