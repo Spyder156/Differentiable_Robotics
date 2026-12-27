@@ -39,7 +39,7 @@ class Runner:
         vision=m.view(m.encoder(x).flatten(-2))[0]
         q=(torch.as_tensor(obs['state'],device=vision.device)-n['qm'])/n['qs']
         prev=(torch.as_tensor(self.prev,device=vision.device)-n['am'])/n['as']
-        token=torch.cat([vision,self.lang,q,prev])
+        token=torch.cat([vision,q,prev,self.lang])
         if b==0:
             history=list(self.past) if self.past else [token]*CONTEXT
             _,self.h=m.mix(torch.stack(history)[None])
