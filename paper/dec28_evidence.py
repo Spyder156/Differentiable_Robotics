@@ -334,3 +334,26 @@ def act_transfer(h,table):
     result='<h3>Does the training effect transfer to a stronger ACT?</h3><p>The strongest earlier ACT uses the prediction-only DINO camera. Its training-time boundary scorer can also read a separate INERTIA path. Every deployed policy receives the same predictive DINO stream and issues two plans per twenty controls. The additional INERTIA encoder costs zero calls during execution. Source training sees 72,000 sampled windows per continuation and fit seed.</p>'+table(['How the ACT was trained','30 familiar instructions','10 excluded long instructions'],rows)
     if (folder/'index.html').is_file():result+='<p><a href="dec28_clock/act_metric/index.html">Inspect the ACT placement trials and boundary-mass control</a>.</p>'
     return result+'<p><a href="dec28_clock/act_metric/audit.json">400 paired native trials and seed-specific outcomes</a>.</p>'
+
+
+def final_reach(h,table):
+    folder=h/'dec28_straight/confirm_reach';p=folder/'results.json'
+    if not p.is_file():return ''
+    d=json.loads(p.read_text());rows=[]
+    for key,label in [('inertia','INERTIA'),('dino','DINO')]:
+        r=d['summary'][key];tail=d['tails'][key]
+        rows.append([label,f"{r['final']['mean']:.2f}",f"{tail['p50']:.2f}",f"{tail['p90']:.2f}",f"{100*r['within10']['mean']:.1f}%"])
+    out='<h3>Independent confirmation on the remaining 78 LIBERO-90 task IDs</h3><p>After the first reaching result, the entire remaining roster was frozen. Every controller used the same weights, source examples and command selector as before. Two new requests per task produced 156 goals from 78 independent starting poses. The 78 BDDL files contain 65 distinct normalized instructions and 20 physical scene setups. Forty-one task IDs share a setup with the prior panel. Each reach asks for a physical goal image, independently of the original language-task success predicate.</p>'
+    out+=table(['Camera','Mean hand error · mm','Median · mm','90th percentile · mm','Within 10 mm'],rows)
+    if (folder/'index.html').is_file():out+='<p><a href="dec28_straight/confirm_reach/index.html">Inspect the complete confirmation cohort, scene families and extreme errors</a>.</p>'
+    return out+'<p><a href="dec28_straight/confirm_reach/results.json">Instruction-, task- and scene-cluster analyses</a>.</p>'
+
+
+def timing_values(h,table):
+    path=h/'dec28_timing_values/summary.json'
+    if not path.is_file():return ''
+    s=json.loads(path.read_text());rows=[]
+    for k,name in [('signed','Decision-specific terminal value · signed turn'),('direct','Decision-specific terminal value · direct gate'),('lookahead','Simulate the two schedules in the camera world'),('expanded_signed','Expected terminal error · signed turn · 252 source requests'),('expanded_direct','Expected terminal error · direct · 252 source requests'),('original_signed','Prior signed reader · 72 source requests'),('original_direct','Prior direct reader · 72 source requests'),('fixed8','Fixed eight'),('hindsight','Best of four measured futures')]:
+        r=s['rates'][k];rows.append([name,f"{r['mm']['mean']:.2f}",f"{100*r['hits']['mean']:.1f}%"])
+    a=s['paired']['signed minus direct']['mm'];v=a['interval']
+    return '<h3>Can the mixer learn which decision caused the final error?</h3><p>We added 180 new physical training requests. A second mixer learns how much terminal error changes when only one renewal decision changes. At the earlier decision, the target uses the choices of a later policy trained on different source instructions. A frozen planner also estimates the cost of both timing schedules in the camera model. Seventy-two fresh goal requests across 24 further instructions test all rules under identical four-call budgets.</p>'+table(['Timing rule','Mean hand error · mm','Within 5 mm'],rows)+f'<p>Signed minus direct averaged {a["mean"]:+.2f} mm (paired instruction interval {v[0]:+.2f} to {v[1]:+.2f}). Timing changed the 5 mm outcome in {s["informative"]}/{s["fresh_test_roots"]} requests. All {s["online_exact"]} selected native replays exactly reproduced their recorded actions and terminal state. <a href="dec28_timing_values/summary.json">All decisions, errors and paired comparisons</a>.</p>'
