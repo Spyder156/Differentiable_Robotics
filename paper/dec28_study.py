@@ -81,6 +81,8 @@ def report(h):
     if (h/'dec28-geometry.html').exists():
         doc+='<p><a href="dec28-geometry.html">Open the synchronized camera and four rotatable representation trajectories</a></p>'
     doc+=figure(straight)
+    if (h/'dec28_policy/index.html').is_file():
+        doc+='<p><a href="dec28_policy/index.html">Explore the 4 × 4 patch features and the trajectory after the goal and gripper have been mixed in</a>.</p>'
     doc+='<h2>Does geometry improve an actual policy?</h2>'+clocks(clock)
     doc+='<details><summary>What the five clocks control</summary><p>GeoAAC uses the authors’ rule. Fixed-eight issues a plan every eight controls. A fixed cadence matches the mean GeoAAC horizon measured on separate calibration trials. A random clock samples those calibration horizons. The final clock places an adaptive query inside every 16-step block while keeping the same two-query budget as fixed-eight.</p></details>'
     doc+='<h2>Can outcome teach the mixer when to reconsider?</h2><p>Imagine the robot approaching a mug. At the same point in a frozen plan, the simulator either leaves the mug in place or moves it 6.5 cm. In each case, one continuation lets the robot look and refresh at tick two. The other continues until tick ten. Both next refresh at tick twelve. A held-out task tests whether a learned turn or a direct gate chooses the more successful future.</p>'+native(clock)
@@ -92,6 +94,8 @@ def report(h):
     if mechanism.exists():
         stats=json.loads(mechanism.read_text())['groups']['all']
         doc+=note('good','Component breakthrough · visually guided recovery',f"The object-relative controller placed the requested mug in {stats['success']['relative']}/{stats['n']} validation requests. The same trained controller with frozen camera input placed {stats['success']['relative_stale']}/{stats['n']}.")
+        if (recovery/'learned_recovery_camera.png').exists():
+            doc+='<figure><img style="max-width:100%;height:auto" src="dec28_recovery/learned_recovery_camera.png" alt="Native camera sequences following the displaced mug and plate with live and frozen camera input"></figure>'
         doc+='<p>Training used simulator landmark annotations and demonstrated object-relative action targets. Execution used live camera estimates, the selected mug color and measured hand position. The forced-retry benchmark measures how to carry out recovery. The outcome-trained gate must decide when it is worth invoking.</p><p><a href="dec28_recovery/actor_viewer_v2.html">Inspect the physical recovery trials</a> · <a href="dec28_recovery/actor_mechanism.json">Paired results</a></p>'
     doc+='<details><summary>Evidence and study scope</summary><p>LIBERO is a simulation benchmark. Each task pairs a language instruction with a success predicate. A placement counts when the simulator predicate fires. A demonstration probe instead measures what can be decoded from recorded actions or states. A signed turn must outperform a direct gate on held-out outcomes to establish a geometry-specific advantage.</p><p><a href="dec28_clock/protocol.json">Frozen native protocol</a> · <a href="dec28_straight/physical/protocol.json">Three-action camera experiment</a> · <a href="dec28_straight/guarded/protocol.json">Encoder training</a> · <a href="dec27-research.html">Previous evidence</a></p></details>'
     doc+=f'<footer><small>Snapshot compiled from local receipts at {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}.</small></footer></main></html>'
