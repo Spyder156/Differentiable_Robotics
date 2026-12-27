@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 from dec28_memo import build as write_memo
-from dec28_evidence import browse_sections, continuous, difficult_tasks, execution_risk, family, feedback_token, matched_camera_control, metric_alignment, motor_metric, native_motor, servo, timing_tree, turn_transfer, uncertainty, visual_geometry
+from dec28_evidence import act_transfer, browse_sections, continuous, corrective, difficult_tasks, execution_risk, family, feedback_reach, feedback_token, matched_camera_control, metric_alignment, motor_metric, native_motor, servo, timing_tree, turn_transfer, uncertainty, visual_geometry
 
 
 def img(array):
@@ -114,7 +114,7 @@ def report(h):
         mm=json.loads(metric.read_text())['summary']
         doc+='<h2>Whitening changes the angle INERTIA learned</h2>'+table(['Frame encoder','Original features','Retained PCA, original scale','Same coordinates whitened'],[[title]+[f"{mm[tag+suffix]['macro'][1]:.1f}°" for suffix in ('_full_space','_reduced_unwhitened_all','_reduced_whitened_all')] for title,tag in [('DINO','raw'),('INERTIA v1c','inertia')]])
         doc+='<p>Median adjacent bend per episode, averaged by task across 379 held-out demonstrations. The last two columns contain the same information. Per-coordinate scaling changes which directions dominate an ordinary angle. The new live motor test holds the input constant and changes only the metric for reading the enriched path. <a href="dec28_straight/whitening_changes_geometry.pdf">Figure and matched comparison</a>.</p>'
-    doc+=visual_geometry(straight,table)+turn_transfer(straight,table)+matched_camera_control(straight,table)+continuous(clock,table)+servo(h,table)
+    doc+=visual_geometry(straight,table)+turn_transfer(straight,table)+matched_camera_control(straight,table)+feedback_reach(h,table)+continuous(clock,table)+servo(h,table)
     doc+='<h2>Does geometry improve an actual policy?</h2>'+clocks(clock)
     if (h/'dec28-flow.html').is_file():
         doc+='<p><a href="dec28-flow.html">Scrub through five matched rollouts and inspect the denoising profile for each issued plan</a>.</p>'
@@ -155,7 +155,7 @@ def report(h):
     rep=recovery/'stable_destination.json'
     if rep.is_file():
         doc+='<h2>Can the same recovery motor follow a pictured destination?</h2><p>On eight fresh layouts, the frozen motor placed the instructed mug on the pictured plate in 64/64 attempts. Always supplying the blue photograph gave 32/64 and swapping the requested photograph gave 0/64. An engineered color matcher supplied live plate coordinates. The first cohort scored 58/64; one plate fell off the table during scene initialization. Both cohorts are retained. <a href="dec28_recovery/fresh_plates/destination/visual_goal.html">Inspect the native goal-image trials</a>.</p>'
-    doc+=native_motor(h,table)+feedback_token(clock,table)
+    doc+=native_motor(h,table)+feedback_token(clock,table)+corrective(h,table)
     seg=h/'dec28_segmental/results'
     if (seg/'protocol.json').exists():
         doc+='<h2>Can timing and motor commands be learned together?</h2><p>A second motor learns to issue four chunks per 32 controls. There are 489 legal ways to divide that window into lengths of four to twelve. Training integrates command error over all 489 paths on the same recorded expert observation history. A physical rollout tests what happens once the learned actions change the next observation. At execution the robot reads one frame at a time and decides whether to continue. The matched fixed-eight and direct-gate motors use the same visual initialization and training data.</p>'
@@ -168,7 +168,7 @@ def report(h):
             results=d['native']['canonical']['rates']
             doc+=table(['Fitted motor / runtime clock','Familiar tasks','Held-out long tasks'],[[k,f"{v['familiar']['success']}/{v['familiar']['n']}",f"{v['heldout_long']['success']}/{v['heldout_long']['n']}"] for k,v in results.items()])
             doc+='<p>The signed-trained motor placed more often than the separately fitted direct-gate motor on these starts. Forcing fixed-eight on that same signed-trained motor retained its performance. These results support a training effect more clearly than a deployment advantage for adaptive timing. <a href="dec28_segmental/results/study_summary.json">Matched outcomes and task-cluster intervals</a>.</p>'
-    doc+=motor_metric(h,table)+metric_alignment(h,table)+execution_risk(h,table)
+    doc+=motor_metric(h,table)+metric_alignment(h,table)+act_transfer(h,table)+execution_risk(h,table)
     for study,title in [('live','Repeated decisions by a frozen motor'),('fusion_live','Combining the proposed plan and later visual evidence')]:
         path=clock/(study+'_report.json')
         if path.is_file():

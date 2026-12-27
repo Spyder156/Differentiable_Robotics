@@ -297,3 +297,37 @@ def metric_alignment(h,table):
         r=d['rates'][key];rows.append([name,success(r),r['per_seed']['44'],r['per_seed']['55']])
     q=d['contrasts']['native_minus_permutation_mean'];bounds=q['interval']
     return '<h3>Does the orientation of the learned camera geometry matter?</h3><p>Changing which camera coordinates receive the large metric weights preserves the entire spectrum of the metric. Two independently randomized versions test whether the original directions earned their importance. Two other controls remove the learned contextual deformation or exchange the timing probabilities of independent training examples. All motors run at fixed-eight on the same 48 fresh initial states across 24 instructions.</p>'+table(['Training condition','Task successes','Fit seed 44','Fit seed 55'],rows)+f'<p>Original metric minus the mean of both permutations was {100*q["difference"]:+.1f} percentage points (instruction-cluster interval {100*bounds[0]:+.1f} to {100*bounds[1]:+.1f}). <a href="dec28_clock/metric_controls/summary.json">Full mechanism comparison and paired counts</a>.</p>'
+
+
+def corrective(h,table):
+    folder=h/'dec28_policy/corrective'
+    if not (folder/'verified.json').is_file():return ''
+    data=json.loads((folder/'audit.json').read_text())['outcomes'];rows=[]
+    for name,key in [('Execute the fixed-ten chunk','open'),('Query the same ACT every tick','fresh'),('Correct from forecast error','innovation'),('Correct from current state directly','direct'),('Same correction head with zero forecast error','zero')]:
+        groups=[data[f'familiar/{s}/{key}'] for s in (0,1)]
+        rows.append([name]+[f"{d['goals']}/{d['n']}" for d in groups]+[f"{100*groups[1]['plans']/groups[1]['commands']:.1f}"])
+    return '<h3>Could fresh feedback correct a held chunk?</h3><p>We fitted a cheap correction head to imitate the command that a fresh ACT query would issue, using 192 actual on-policy source trajectories. One head saw the difference between the expected and observed state. A matched head saw the current state. The undisturbed and actuator-pulsed trials began from identical states.</p>'+table(['Execution','Familiar · clean','Familiar · pulse','ACT calls / 100 ticks · pulse'],rows)+'<p>Both feedback heads changed the next command within one tick on all 24 pulsed pairs. The target for distillation was itself a poor execution policy. Taking only the first command of every new ACT plan achieved 0/24 on clean starts. Its replayed actions could grasp and lift the object and still fail at placement. All tested methods also failed on both small held-out instruction panels. <a href="dec28_policy/corrective/index.html">Inspect all trajectories, object contacts and the source objective</a>.</p>'
+
+
+def feedback_reach(h,table):
+    folder=h/'dec28_straight/closed_reach';path=folder/'results.json'
+    if not path.is_file():return ''
+    stats=json.loads(path.read_text())['stats']['all'];rows=[]
+    for k,name in [('inertia_feedback','INERTIA · live images'),('inertia_open','INERTIA · plan once'),('dino_feedback','DINO · live images'),('dino_open','DINO · plan once'),('hold','Hold'),('replay','Replay reference')]:
+        if k in stats:
+            v=stats[k];rows.append([name,f"{v['final_mm']['mean']:.2f}",f"{100*v['within3']['mean']:.1f}%",f"{100*v['within10']['mean']:.1f}%"])
+    out='<h3>Does INERTIA still help when its own actions determine the next image?</h3><p>The robot gets only a starting image and an image reached by a two-leg reference motion. Each high-level action persists for eight controls. Over four successive commands, the controller can use new images or commit to its initial four-command plan. There are 176 requested goal images on 44 fresh physical starts across 22 instructions excluded from calibration.</p>'+table(['Controller','Final hand error · mm','Within 3 mm','Within 10 mm'],rows)
+    if (folder/'index.html').is_file():out+='<p><a href="dec28_straight/closed_reach/index.html">Inspect the desired image and actual sequence of motor decisions</a>.</p>'
+    return out+'<p><a href="dec28_straight/closed_reach/results.json">Paired effects by model, feedback, goal amplitude and instruction</a>.</p>'
+
+
+def act_transfer(h,table):
+    folder=h/'dec28_clock/act_metric'
+    if not (folder/'verified.json').is_file():return ''
+    s=json.loads((folder/'audit.json').read_text())['groups'];rows=[]
+    for k,name in [('prior','Original predictive ACT'),('fixed','Fine-tuned with fixed boundaries'),('white','Whitened training angle'),('permuted','Direction-permuted native metric'),('original','Original INERTIA training angle')]:
+        a,b=[s[g]['total'][k] for g in ('familiar','withheld')]
+        rows.append([name,f"{a['goals']}/{a['runs']}",f"{b['goals']}/{b['runs']}"])
+    result='<h3>Does the training effect transfer to a stronger ACT?</h3><p>The strongest earlier ACT uses the prediction-only DINO camera. Its training-time boundary scorer can also read a separate INERTIA path. Every deployed policy receives the same predictive DINO stream and issues two plans per twenty controls. The additional INERTIA encoder costs zero calls during execution. Source training sees 72,000 sampled windows per continuation and fit seed.</p>'+table(['How the ACT was trained','30 familiar instructions','10 excluded long instructions'],rows)
+    if (folder/'index.html').is_file():result+='<p><a href="dec28_clock/act_metric/index.html">Inspect the ACT placement trials and boundary-mass control</a>.</p>'
+    return result+'<p><a href="dec28_clock/act_metric/audit.json">400 paired native trials and seed-specific outcomes</a>.</p>'
