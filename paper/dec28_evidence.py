@@ -434,4 +434,6 @@ def matched_straightening(h,table):
             direct=refs['prediction_minus_dino'];inertia=refs['prediction_minus_inertia']
             out+=f'<p>For context, prediction-only minus generic DINO was {direct["mm"]:+.2f} mm (paired interval {direct["mm95"][0]:+.2f} to {direct["mm95"][1]:+.2f}). Prediction-only minus original INERTIA was {inertia["mm"]:+.2f} mm ({inertia["mm95"][0]:+.2f} to {inertia["mm95"][1]:+.2f}). These comparisons change the whole camera recipe. The prediction versus straightening comparison above changes just the extra training term.</p>'
         out+='<p><a href="dec28_straight/paired_camera/cross/goals.csv">All 468 paired endpoints</a> · <a href="dec28_straight/paired_camera/cross/summary.json">Paired effects</a> · <a href="dec28_straight/paired_camera/cross/protocol.json">Complete-fit protocol</a> · <a href="dec28_straight/paired_camera/cross/verification.json">Native trace verification</a>.</p>'
+        if (root/'source_versions.json').exists():
+            out+='<p><a href="dec28_straight/paired_camera/source_versions.json">Exact deployed camera programs, repository revisions and checksums</a>.</p>'
     return out

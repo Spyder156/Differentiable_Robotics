@@ -52,6 +52,8 @@ def verify(h):
               'dec28_timing_tree/viewer/index.html','dec28_timing_values/summary.json','dec28_clock/act_metric/index.html',
               'dec28_servo/index.html','dec28_straight/closed_reach/index.html','dec28_policy/corrective/index.html',
               'dec28_clock/broad_report.json','dec28_clock/metric_controls/summary.json','dec28_clock/continuous/gradient_native_summary.json']
+    deployment='dec28_straight/paired_camera/source_versions.json'
+    if (h/deployment).is_file():required.append(deployment)
     html=doc.read_text()
     if any(p not in html for p in required):raise ValueError('Incomplete reader references: '+str([p for p in required if p not in html]))
     with tempfile.TemporaryDirectory(prefix='final-reader-test-',dir=h) as work:
@@ -73,7 +75,9 @@ def verify(h):
              'dec28_clock/metric_replication/summary.json','dec28_clock/act_metric/audit.json','dec28_clock/broad_report.json',
              'dec28_clock/fusion_live_report.json','dec28_straight/closed_reach/verification.json','dec28_policy/corrective/verified.json','dec28_servo/verified.json',
              'dec28_straight/confirm_reach/verification.json','dec28_servo/switches/verified.json','dec28_straight/paired_camera/cross/verification.json',
+             'dec28_straight/paired_camera/command_contrast.json',
              'dec28_segmental/results/study_summary.json','dec28_straight/offgrid/results.json','dec28_straight/turn_transfer/offgrid_summary.json']
+    if (h/deployment).is_file():studies.append(deployment)
     info=dict(receipts={name:digest(h/name) for name in studies},native_counts=checked,retired_workers=workers,
               verified_clock_archive=read(clocks/'local_evidence.json'),portable_exhibits=len(manifest),portable_bytes=bundle.stat().st_size,
               bundle_sha256=digest(bundle),offline_browser=browser,reader_sha256=digest(doc))
