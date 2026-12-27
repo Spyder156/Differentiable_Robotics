@@ -66,8 +66,15 @@ def build(h):
                 f'{c["mean"]:+.2f} mm (95% task interval {ci[0]:+.2f} to {ci[1]:+.2f}).')
     else:
         timing='On 132 held-out reaches, the outcome-trained signed-turn and direct readers both averaged 19.5 mm error. Fixed timing averaged 18.9 mm. Choosing the best observed schedule in hindsight gave 16.5 mm.'
+    camera_text='The new encoder aligned neighboring visual displacements before context mixing. At fixed timing, prediction alone solved 68/72 familiar trials. Adding straightening solved 64/72, as did DINO. All three scored 0/24 on withheld long tasks. The original INERTIA reaching gain combines several losses and adaptation to robot images.'
+    matched=h/'dec28_straight/paired_camera/cross/summary.json'
+    if matched.is_file():
+        r=read(matched)['all'];arms=r['arms'];lo,hi=r['task_interval_mm']
+        camera_text=(f'On all 156 reaches and three matched fits, prediction alone averaged {arms["prediction"]["mm"]:.1f} mm. '
+                     f'Adding straightening before mixing gave {arms["straight"]["mm"]:.1f} mm (difference interval {lo:+.1f} to {hi:+.1f} mm). '
+                     'At fixed timing, prediction alone solved 68/72 familiar manipulation trials and adding straightening solved 64/72. Both scored 0/24 on withheld long tasks.')
     template=Path(__file__).with_name('dec28_brief.html').read_text()
-    values=dict(FRAMES=frames,PATH=illustration,CASE=html.escape(case['key']),DINO=f'{case["dino_mm"][-1]:.1f}',INERTIA=f'{case["inertia_mm"][-1]:.1f}',TIMING=timing)
+    values=dict(FRAMES=frames,PATH=illustration,CASE=html.escape(case['key']),DINO=f'{case["dino_mm"][-1]:.1f}',INERTIA=f'{case["inertia_mm"][-1]:.1f}',TIMING=timing,CAMERA=camera_text)
     for key,value in values.items():template=template.replace('{{'+key+'}}',value)
     doc=h/'dec28-brief.html';doc.write_text(template)
     output=h/'dec28-brief.pdf'

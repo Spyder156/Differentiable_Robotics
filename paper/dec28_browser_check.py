@@ -10,7 +10,7 @@ from urllib.request import urlopen
 import websocket
 
 
-def gallery_test(panel):
+def gallery_test(panel,tick_id='tick'):
     return """(async()=>{
         const field = id => document.getElementById(id);
         const image = () => document.querySelector('#PANEL img');
@@ -22,14 +22,14 @@ def gallery_test(panel):
         select.dispatchEvent(new Event('change'));
         for(let i=0; image().src===previous && i<150; i++) await wait();
         const changed = image().src !== previous;
-        const tick = field('tick');
+        const tick = field('TICK_ID');
         tick.value = tick.max;
         tick.dispatchEvent(new Event('input'));
         const frames = [...document.querySelectorAll('#PANEL img')];
         await Promise.all(frames.map(f => f.decode()));
         return {cases:select.options.length, changed, frames:frames.length,
                 decoded:frames.every(f => f.naturalWidth > 0)};
-    })()""".replace('PANEL',panel)
+    })()""".replace('PANEL',panel).replace('TICK_ID',tick_id)
 
 
 def check(h):
@@ -61,6 +61,8 @@ def check(h):
             galleries=[('dec28_servo/index.html',gallery_test('tiles'))]
             if (h/'dec28_servo/switches/index.html').is_file():
                 galleries.append(('dec28_servo/switches/index.html',gallery_test('frames')))
+            if (h/'dec28_straight/paired_camera/index.html').is_file():
+                galleries.append(('dec28_straight/paired_camera/index.html',gallery_test('frames','time')))
             for filename,script in galleries+[
                 ('dec28-study.html','({headings:document.querySelectorAll("h2").length,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0)})'),
                 ('dec28-geometry.html','(()=>{const r=document.getElementById("range");r.value=13;r.dispatchEvent(new Event("input"));return {tick:document.getElementById("tick").textContent,canvases:document.querySelectorAll("canvas").length,camera:document.getElementById("rgb").src.startsWith("data:image")}})()'),
@@ -77,6 +79,12 @@ def check(h):
                 if filename=='dec28-study.html':assert info['headings']>=7 and info['images']
                 elif filename=='dec28_servo/index.html':assert info==dict(cases=72,changed=True,frames=4,decoded=True)
                 elif filename=='dec28_servo/switches/index.html':assert info==dict(cases=12,changed=True,frames=3,decoded=True)
+                elif 'paired_camera/index' in filename:
+                    assert info==dict(cases=156,changed=True,frames=4,decoded=True)
+                    if (h/'dec28_straight/paired_camera/cross/summary.json').is_file():
+                        seeds=js("""(async()=>{const el=id=>document.getElementById(id);const seed=Object.keys(current.extra)[0];el('fit').value=seed;el('fit').dispatchEvent(new Event('change'));const f=document.querySelectorAll('#frames img')[2];await f.decode();return {seed,correct:f.src===current.extra[seed].prediction.frames[3]}})()""")
+                        assert seeds['correct'] and seeds['seed'] in ('11','22','33')
+                        info['switched_fit']=seeds['seed']
                 elif filename=='dec28-geometry.html':assert int(info['tick'])>0 and info['canvases']==4 and info['camera']
                 elif filename=='dec28-forks/index.html':assert info==dict(cases=24,panels=4,decoded=True,timeOK=True,hasSuccess=True)
                 elif 'timing_tree' in filename:assert info==dict(cases=132,chosen=1,branches=5,decoded=True)

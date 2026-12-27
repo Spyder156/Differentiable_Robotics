@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 from dec28_memo import build as write_memo
-from dec28_evidence import act_transfer, browse_sections, continuous, corrective, difficult_tasks, execution_risk, family, feedback_reach, feedback_token, final_reach, matched_camera_control, metric_alignment, motor_metric, native_motor, servo, timing_commands, timing_tree, timing_values, turn_transfer, uncertainty, visual_geometry
+from dec28_evidence import act_transfer, browse_sections, continuous, corrective, difficult_tasks, execution_risk, family, feedback_reach, feedback_token, final_reach, matched_camera_control, matched_straightening, metric_alignment, motor_metric, native_motor, servo, timing_commands, timing_tree, timing_values, turn_transfer, uncertainty, visual_geometry
 
 
 def img(array):
@@ -122,7 +122,7 @@ def report(h):
         mm=json.loads(metric.read_text())['summary']
         doc+='<h2>Whitening changes the angle INERTIA learned</h2>'+table(['Frame encoder','Original features','Retained PCA, original scale','Same coordinates whitened'],[[title]+[f"{mm[tag+suffix]['macro'][1]:.1f}°" for suffix in ('_full_space','_reduced_unwhitened_all','_reduced_whitened_all')] for title,tag in [('DINO','raw'),('INERTIA v1c','inertia')]])
         doc+='<p>Median adjacent bend per episode, averaged by task across 379 held-out demonstrations. The last two columns contain the same information. Per-coordinate scaling changes which directions dominate an ordinary angle. The new live motor test holds the input constant and changes only the metric for reading the enriched path. <a href="dec28_straight/whitening_changes_geometry.pdf">Figure and matched comparison</a>.</p>'
-    doc+=visual_geometry(straight,table)+turn_transfer(straight,table)+matched_camera_control(straight,table)+feedback_reach(h,table)+final_reach(h,table)+continuous(clock,table)+servo(h,table)
+    doc+=visual_geometry(straight,table)+turn_transfer(straight,table)+matched_camera_control(straight,table)+feedback_reach(h,table)+final_reach(h,table)+matched_straightening(h,table)+continuous(clock,table)+servo(h,table)
     doc+='<h2>Does geometry improve an actual policy?</h2>'+clocks(clock)
     if (h/'dec28-flow.html').is_file():
         doc+='<p><a href="dec28-flow.html">Scrub through five matched rollouts and inspect the denoising profile for each issued plan</a>.</p>'

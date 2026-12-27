@@ -14,6 +14,7 @@ GALLERIES = {
     'dec28-forks/index.html': 'cases',
     'dec28_clock/continuous/viewer/index.html': 'cases',
     'dec28_timing_tree/viewer/index.html': 'cases',
+    'dec28_straight/paired_camera/index.html': 'cases',
     'dec28_servo/index.html': 'viewer_cases',
     'dec28_servo/switches/index.html': 'camera',
 }

@@ -33,6 +33,10 @@ def verify(h):
     assert (b['goal_requests'],b['online_exact'])==(132,16)
     counts('dec28_straight/closed_reach/scenes','*.npz',176)
     counts('dec28_straight/confirm_reach/scenes','*.npz',156)
+    for part in ('scenes','cross/scenes'):
+        counts('dec28_straight/paired_camera/'+part,'*.npz',156)
+    full=read(h/'dec28_straight/paired_camera/cross/verification.json')
+    assert full['learned_rollouts_across_both_panels']==936 and full['original_dino_exact']==156
     counts('dec28_servo/native','*.npz',72)
     for p,w in [('dec28_policy/corrective/verified.json',('episodes',320)),('dec28_clock/act_metric/verified.json',('native',400)),
                 ('dec28_straight/closed_reach/verification.json',('visual_choices_reconstructed',1408))]:
@@ -44,6 +48,7 @@ def verify(h):
     if len({x['id'] for x in workers.values()})!=4 or any(x['id']=='irm18g4r43vnmm' for x in workers.values()):raise ValueError('Worker inventory')
     doc=h/'dec28-study.html';bundle=h/'dec28-study-offline.zip'
     required=['dec28-brief.pdf','dec28-brief.html','dec28_straight/confirm_reach/decisions.json','dec28_servo/switches/index.html',
+              'dec28_straight/paired_camera/index.html','dec28_straight/paired_camera/cross/goals.csv',
               'dec28_timing_tree/viewer/index.html','dec28_timing_values/summary.json','dec28_clock/act_metric/index.html',
               'dec28_servo/index.html','dec28_straight/closed_reach/index.html','dec28_policy/corrective/index.html',
               'dec28_clock/broad_report.json','dec28_clock/metric_controls/summary.json','dec28_clock/continuous/gradient_native_summary.json']
@@ -67,7 +72,7 @@ def verify(h):
              'dec28_timing_tree/decision_audit.json','dec28_clock/metric_controls/summary.json',
              'dec28_clock/metric_replication/summary.json','dec28_clock/act_metric/audit.json','dec28_clock/broad_report.json',
              'dec28_clock/fusion_live_report.json','dec28_straight/closed_reach/verification.json','dec28_policy/corrective/verified.json','dec28_servo/verified.json',
-             'dec28_straight/confirm_reach/verification.json','dec28_servo/switches/verified.json',
+             'dec28_straight/confirm_reach/verification.json','dec28_servo/switches/verified.json','dec28_straight/paired_camera/cross/verification.json',
              'dec28_segmental/results/study_summary.json','dec28_straight/offgrid/results.json','dec28_straight/turn_transfer/offgrid_summary.json']
     info=dict(receipts={name:digest(h/name) for name in studies},native_counts=checked,retired_workers=workers,
               verified_clock_archive=read(clocks/'local_evidence.json'),portable_exhibits=len(manifest),portable_bytes=bundle.stat().st_size,

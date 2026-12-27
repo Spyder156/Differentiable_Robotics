@@ -188,6 +188,13 @@ def servo(h,table):
                 out.append([name]+[f'{int(r["sum"])}/{r["n"]}' for r in groups])
             content+='<h3>Can new observations repair an inaccurate motor model?</h3><p>We changed the physical gain of the actuators without changing the command sent by the controller. One controller kept its source-calibrated local model. Its paired competitor updated the model after observing how the command moved the camera features. Each had four calls. A hit requires both the hand and the jaw to finish within 5 mm of target.</p>'+table(['Motor model','Ordinary gain','Changed gain','All goals'],out)
             content+='<p>Conditioning the frozen model on the current visual state improved the global model by 2.8 percentage points (95% task interval +0.3 to +5.6). The online response update selected different commands on 255/320 requests. Its success rate fell by 5.9 percentage points relative to freezing the local model (95% task interval −9.7 to −2.5). This tests one way to update a motor model from its most recent visual error.</p>'
+    pose=root/'supervised_pose/scores.json'
+    if pose.is_file():
+        results=json.loads(pose.read_text())['arms']['all'];rows=[]
+        for key,label in [('raw_metric','Motor-calibrated DINO'),('raw_direct','Direct action predictor'),('pose_servo','Supervised coordinates from DINO'),('motion_servo','Supervised optical displacement')]:
+            r=results[key];rows.append([label,f'{int(r["hit"]["sum"])}/{r["hit"]["n"]}',f'{r["ee_mm"]["mean"]:.2f}',f'{r["jaw_mm"]["mean"]:.2f}'])
+        content+='<h3>Which part of the movement does each camera recover?</h3><p>Two additional controllers saw measured physical shifts during source training. Both used only current and requested images when deployed. The 80 paired goals cover 16 held-out task starts.</p>'+table(['Image readout','Both errors within 5 mm','Mean hand error · mm','Mean jaw error · mm'],rows)
+        content+='<p>The optical displacement readout reduced mean hand error by 5.53 mm relative to action-calibrated DINO and increased mean jaw error by 5.11 mm. Accurate arm tracking and accurate gripper feedback can respond differently to the same training signal.</p>'
     for folder,label in [('adaptive','Inspect the hidden actuator changes'),('supervised_pose','Visual pose-supervision control'),('switches','Action switches in source training and four-phase goal images')]:
         item=root/folder/'index.html'
         if item.is_file():content+=f'<p><a href="dec28_servo/{folder}/index.html">{label}</a>.</p>'
@@ -390,3 +397,22 @@ def timing_commands(h,table):
         links.append(f'<a href="{folder}/decision_audit.json">{label}</a>')
     if not rows:return ''
     return '<h3>When the gates disagree, does the arm actually move differently?</h3><p>Refreshing a chunk can produce the same next command. We checked the selected schedules, every command and the exact final simulator state. The last two columns count goals within 5 mm for only one of the two gates.</p>'+table(['Training loss','Goal requests','Different schedule','Different commands','Signed alone hit','Direct alone hit'],rows)+'<p>Per-trial controller checks. '+' · '.join(links)+'.</p>'
+
+
+def matched_straightening(h,table):
+    root=h/'dec28_straight/paired_camera';p=root/'summary.json'
+    if not p.exists():return ''
+    d=json.loads(p.read_text())['all'];a=d['arms'];gap=d['straight_minus_prediction'];ci=gap['mm95']
+    out='<h3>What happens if the only training change is straightening?</h3><p>On the same 156 goal images, we replaced the original camera with two matched compact encoders. Both forecast future observations, with the same source videos, architecture, covariance controls, optimizer and initial weights within each seed. One also pays a loss when successive visual changes turn. Both steer the same sixteen-neighbor controller. The first comparison assigned 26 task IDs to each of three paired fits.</p>'
+    out+=table(['Unmixed camera','Mean hand error','Within 10 mm'],[[name,f'{a[k]["mm"]:.2f} mm',f'{a[k]["hit10"]}/{a[k]["n"]}'] for k,name in [('prediction','Prediction only'),('straight','Prediction plus straightening'),('dino','DINO control'),('inertia','Original INERTIA')]])
+    out+=f'<p>The paired difference was {gap["mm"]:+.2f} mm, with a 95% task interval of {ci[0]:+.2f} to {ci[1]:+.2f}. Negative differences favor straightening. Each of the 156 repeated DINO rollouts reproduced its earlier physical commands, camera frames and hand positions. <a href="dec28_straight/paired_camera/index.html">Compare the actual camera trajectories</a> · <a href="dec28_straight/paired_camera/verification.json">Reproduction checks</a>.</p>'
+    cross=root/'cross/summary.json'
+    if cross.is_file():
+        study=json.loads(cross.read_text());rows=[]
+        for label,r in [('All three fits',study['all'])]+[(f'Fit seed {seed}',v) for seed,v in study['by_seed'].items()]:
+            pred=r['arms']['prediction'];straight=r['arms']['straight'];lo,hi=r['task_interval_mm']
+            rows.append([label,f'{pred["mm"]:.2f}',f'{straight["mm"]:.2f}',f'{lo:+.2f} to {hi:+.2f}',f'{pred["within10"]} / {straight["within10"]} of {pred["n"]}'])
+        out+='<h4>Every trained pair on every goal</h4><p>Before viewing the new encoder scores, we fixed a second comparison that supplies the other two fit seeds for each task. This removes the dependence of the seed-specific results on which tasks were originally assigned to each seed. The pooled interval resamples the 78 task IDs while keeping both goals and all three fits together.</p>'
+        out+=table(['Same 156 goal images','Prediction · mm','Straight · mm','Difference interval · mm','Within 10 mm · prediction / straight'],rows)
+        out+='<p><a href="dec28_straight/paired_camera/cross/goals.csv">All 468 paired endpoints</a> · <a href="dec28_straight/paired_camera/cross/summary.json">Paired effects</a> · <a href="dec28_straight/paired_camera/cross/protocol.json">Complete-fit protocol</a> · <a href="dec28_straight/paired_camera/cross/verification.json">Native trace verification</a>.</p>'
+    return out
