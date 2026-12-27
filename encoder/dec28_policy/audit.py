@@ -153,6 +153,8 @@ def run(root):
     from recovery_audit import integrate as recovery
     recovery(root,result,individuals)
     dest=root/'audit';dest.mkdir(exist_ok=True)
+    from joint_summary import integrate as joint_fits
+    joint_fits(root,result,individuals)
     from findings import summarize as write_findings
     write_findings(root,result)
     from forks import run as control_prefixes

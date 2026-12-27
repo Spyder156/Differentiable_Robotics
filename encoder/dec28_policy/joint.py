@@ -31,7 +31,7 @@ class System(nn.Module):
         return float(ck['threshold']),dict(visual=digest(loc),actor=r['weight'],clock=digest(clock))
 
     def forward(self,raw,q,previous,task,truth,stop=None):
-        z=self.image(raw);a=self.actor
+        z=self.image(raw).half().float();a=self.actor
         with torch.autocast('cuda',dtype=torch.bfloat16):
             mixed=a.observe(z,q,previous,task);histories=torch.stack([mixed[:,t:t+H] for t in OPTIONS],1)
             y,_,_=a.plan(histories.reshape(-1,H,histories.shape[-1]))
