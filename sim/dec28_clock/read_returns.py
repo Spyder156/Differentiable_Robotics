@@ -46,7 +46,7 @@ def fit(rows,feature,method,seed,dest=None,utility=None):
         last[:row[feature].shape[1]]=row.get('expected_'+feature,row[feature][-1])
         return values,np.r_[row['language'],row['plan'].flatten()],last
     x,c,expected=map(lambda data:torch.tensor(np.stack(data),dtype=torch.float32),zip(*(tensors(r) for r in rows)))
-    train=torch.tensor([r['part']=='train' and r['eligible'] for r in rows],dtype=torch.bool)
+    train=torch.tensor([r['part']=='train' and bool(r['eligible']) for r in rows],dtype=torch.bool)
     label=np.stack([r['success'] for r in rows]) if utility is None else utility
     y=torch.tensor(label[:,1].astype(float)-label[:,0].astype(float),dtype=torch.float32)
     mean=x[train].mean((0,1));sd=x[train].std((0,1)).clamp_min(.05)
