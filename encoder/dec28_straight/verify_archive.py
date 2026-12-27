@@ -67,6 +67,25 @@ def run(root,complete,trained=False):
         result['raw_rgb_sha256']=source_hash.split()[0]
         pix=json.loads((root/'pixel/cache_receipt.json').read_text())
         assert pix['windows']==2876 and pix['verified_shape']==[28,257,768]
+        prefix_seal=json.loads((root/'pixel/prefix_buffers.json').read_text())
+        assert prefix_seal['window_manifest']==pix['manifest_sha'] and prefix_seal['count']==2876
+        result['regenerable_prefix_bytes']=prefix_seal['bytes']
+        precision=root/'precision_physical'
+        forks=json.loads((precision/'native_capture.json').read_text())
+        assert len(forks)==40
+        for name,expected_hash in forks.items():assert digest(precision/'scenes'/name)==expected_hash
+        residual=json.loads((precision/'native_results.json').read_text())
+        for mode in ('native32__native32','nativebf__nativebf','native32__nativebf','nativebf__native32'):
+            assert len(residual['paired'][mode]['forward'])==40
+        checkpoint=json.loads((precision/'lineage.json').read_text())
+        assert checkpoint['literal_native_parity']==0
+        assert (precision/'fp16/native_results.json').exists()
+        for packet,expected_count in [('features_source',300),('features_fresh',40)]:
+            files=json.loads((precision/(packet+'.json')).read_text())['files']
+            assert len(files)==expected_count
+            for name,h in files.items():assert digest(precision/'features'/name)==h
+        assert len(json.loads((precision/'native_latency.json').read_text())['results'])==5
+        result['fresh_precision_branches']=len(forks)*7
         block=json.loads((root/'pixel_actor/summary.json').read_text())
         if complete:assert block['native']['complete'] and block['native']['starts']==16 and block['native']['episodes']==256
         assert len(block['offline']['policies'])==7
