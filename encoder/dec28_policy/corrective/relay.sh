@@ -9,7 +9,7 @@ while ! test -s "$R/verified.json"; do
   rsync -rtq -e "$RSH" "$HOST:$D/models/" --exclude='joint_*.pt' --exclude='*.part' "$R/models/"
   rsync -rtq -e "$RSH" "$HOST:$D/rows/" --exclude='*.part' "$R/receipts/"
   rsync -rtq -e "$RSH" --exclude='*.part' "$HOST:$D/outbox/" "$R/native/"
-  python encoder/dec28_policy/corrective/confirm.py "$R"
+  /usr/bin/python3 encoder/dec28_policy/corrective/confirm.py "$R"
   if test -s "$R/.confirmed"; then
     $RSH "$HOST" 'cd /dev/shm/dec28_corrective/outbox && xargs -r -d "\n" rm -f --' < "$R/.confirmed"
   fi
