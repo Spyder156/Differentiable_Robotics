@@ -55,7 +55,7 @@ def extract(root, dest, assets, streams, worlds):
                                   success=np.array([l['success'], e['success']], dtype=np.int8),
                                   lengths=np.array([l['n'], e['n']], dtype=np.int32), horizon=int(p['max_steps']), q=q,
                                   controls=np.vstack((np.zeros((1,7),dtype=np.float32), actions)),
-                                  plan=p['plan'][-1], language=text, eligible=bool(e['eligible']),
+                                  plan=p['plan'][-1], language=text, eligible=bool(e['eligible']), near_approach=bool(p['eligible']),
                                   clock=int(p['geo'][-1]), pre_queries=len(p['query']))
                     visual=assets.vision_batch(rgb)
                     a=torch.as_tensor(actions,dtype=torch.float32,device=visual.device)

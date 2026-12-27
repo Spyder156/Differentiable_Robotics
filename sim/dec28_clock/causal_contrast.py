@@ -32,7 +32,7 @@ def analyze(root):
         q_diff=max(q_diff,float(np.abs(a['q']-b['q']).max()))
         action_diff=max(action_diff,float(np.abs(a['controls']-b['controls']).max()),float(np.abs(a['plan']-b['plan']).max()))
         gains=[int(x['success'][1])-int(x['success'][0]) for x in (a,b)]
-        cells.append(dict(case=key,task=a['task'],sham_gain=gains[0],moved_gain=gains[1],contrast=gains[1]-gains[0],
+        cells.append(dict(case=key,task=a['task'],near_approach=bool(a['near_approach']),decision_available=bool(a['eligible']),sham_gain=gains[0],moved_gain=gains[1],contrast=gains[1]-gains[0],
                           moved_observation={k:float(s[j]-s[i]) for k,s in scores.items()}))
     if q_diff>1e-6 or action_diff>1e-7:raise ValueError(('Nonvisual input changed across native matched variants',q_diff,action_diff))
     truth=np.asarray([r['contrast'] for r in cells]);informative=truth!=0;results={}
@@ -42,7 +42,10 @@ def analyze(root):
         results[name]=dict(shock_raises=int((values>1e-8).sum()),shock_lowers=int((values< -1e-8).sum()),matched=len(values),
                            payoff_direction_correct=int((d>1e-8).sum()),payoff_direction_ties=int((abs(d)<=1e-8).sum()),informative=len(d),
                            spearman=(float(spearmanr(values,truth).statistic) if meaningful and len(np.unique(values))>1 and len(np.unique(truth))>1 else None))
-    payload=dict(scope='Each native physical start has the same prior camera history, issued plan, and robot. The only manipulated variable is target XY. Compare the effect on the early-minus-late terminal return against the change in the reader score.',
+    strata={}
+    for near in (False,True):
+        sel=np.array([r['near_approach']==near and r['decision_available'] for r in cells]);strata['approach' if near else 'fallback']=dict(starts=int(sel.sum()),changed_value=int((sel & informative).sum()))
+    payload=dict(strata=strata,scope='Each native physical start has the same prior camera history, issued plan, and robot. The only manipulated variable is target XY. Compare the effect on the early-minus-late terminal return against the change in the reader score.',
                  n=len(cells),nonzero=int(informative.sum()),identical_robot_max=q_diff,identical_control_max=action_diff,cases=cells,models=results)
     tmp=root/'intervention_credit.part';tmp.write_text(json.dumps(payload,allow_nan=False,indent=2));tmp.replace(root/'intervention_credit.json')
 
