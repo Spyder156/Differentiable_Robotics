@@ -25,7 +25,11 @@ def run(root):
         d=json.loads((root/'composition/results.json').read_text())['results'];comp={k:np.mean([r['distinct_commands']['model'] for seed in [11,22,33] for r in d[f'{k}_{seed}']],axis=0).tolist() for k in ['demo_only','factual','unpaired','paired']}
     control_file=root/'nonvisual_controls.json'
     controls=json.loads(control_file.read_text()) if control_file.exists() else None
-    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls)
+    figures={}
+    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry')]:
+        pdf=root/(name+'.pdf')
+        if pdf.exists():figures[label]=dict(filename=pdf.name,data=base64.b64encode(pdf.read_bytes()).decode())
+    packed=dict(episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures)
     html=Path(__file__).with_name('viewer.html').read_text().replace('PACKET',json.dumps(packed,separators=(',',':')).replace('</','<\\/'))
     tmp=root/'index.partial';tmp.write_text(html);tmp.replace(root/'index.html');print(root/'index.html',len(html))
 if __name__=='__main__':
