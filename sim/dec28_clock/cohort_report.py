@@ -47,7 +47,7 @@ def live(root,fusion):
 
 def broad(root):
     s=json.loads((root/'broad_protocol.json').read_text());p=json.loads((root/'broad_selected.json').read_text())
-    result={}
+    result={};pooled={}
     for name,ts in p['selected'].items():
         if not ts:result[name]=dict(n=0);continue
         methods=s['methods']+(s['extremes'] if name=='middle' else [])
@@ -64,13 +64,17 @@ def broad(root):
                 rows[('90',t,i)]=rs
         cmp=[('geo','cadence'),('budget_geo','fixed8'),('geo','draw')]+([('fixed2','fixed10')] if name=='middle' else [])
         result[name]=paired(rows,methods,cmp)
+        pooled.update(rows)
+    shared=s['methods']
+    result['selected_all']=paired(pooled,shared,[('geo','fixed8'),('geo','cadence'),('geo','draw'),('budget_geo','fixed8')])
     return result
 
 
 def main(root):
     for phase,fn in [('live',lambda:live(root,False)),('fusion_live',lambda:live(root,True)),('broad',lambda:broad(root))]:
         dest=root/(phase+'_report.json')
-        if not (root/(phase+'.complete')).is_file() or dest.is_file():continue
+        if not (root/(phase+'.complete')).is_file():continue
+        if dest.is_file() and (phase!='broad' or 'selected_all' in json.loads(dest.read_text())):continue
         tmp=dest.with_suffix('.part');tmp.write_text(json.dumps(fn(),indent=2,allow_nan=False));tmp.replace(dest)
 
 

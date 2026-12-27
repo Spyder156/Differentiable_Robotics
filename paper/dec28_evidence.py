@@ -197,6 +197,9 @@ def difficult_tasks(clock,table):
             if key not in rates:continue
             r=rates[key]
             rows.append([name,label,f"{r['solves']}/{r['n']}",f"{100*r['calls']/r['controls']:.1f}"])
+    if 'selected_all' in d:
+        pooled=d['selected_all'];r=pooled['rates'];v=pooled['paired']['budget_geo_minus_fixed8'];lo,hi=v['cluster_interval']
+        content+=f'<p>Across these {pooled["tasks"]} selected instructions ({pooled["starts"]} fresh starts), GeoAAC placed {r["geo"]["solves"]}, fixed-eight placed {r["fixed8"]["solves"]}, and a random source-calibrated clock placed {r["draw"]["solves"]}. A constrained GeoAAC variant at the fixed-eight call budget placed {r["budget_geo"]["solves"]}. Its paired advantage was {100*v["delta"]:+.1f} points (interval {100*lo:+.1f} to {100*hi:+.1f}). The cohort deliberately includes tasks from all three difficulty groups.</p>'
     return content+table(['Screening group','Clock','Complete tasks','Calls / 100 controls'],rows)+'<p><a href="dec28_clock/broad_report.json">Paired task-cluster intervals and action-call counts</a>.</p>'
 
 
