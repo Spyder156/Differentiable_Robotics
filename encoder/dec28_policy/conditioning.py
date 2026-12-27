@@ -44,7 +44,7 @@ def evaluate(root,rep,seed,bank,donor,lang,foils,path):
                 if name=='intact':intact=pred.float()
                 changed=(pred.float()-intact).abs().mean(-1)
                 counts=[(err*valid).sum(),valid.sum(),(err[:,:4]*valid[:,:4]).sum(),valid[:,:4].sum(),
-                        ((grip[:,1:]*a[:,1:,6]>0)&transitions).sum(),transitions.sum(),(changed*valid).sum(),len(ix)]
+                        ((grip[:,1:]*a[:,1:,6]>0)&transitions).sum(),transitions.sum(),(changed*valid).sum(),ix.new_tensor(len(ix))]
                 add(name,torch.stack(counts).double())
     results={k:dict(all_command_error=float(v[0]/v[1]),next_four_error=float(v[2]/v[3]),
                     gripper_transition_accuracy=float(v[4]/max(1,v[5])),gripper_transitions=int(v[5]),output_change=float(v[6]/v[1]),
