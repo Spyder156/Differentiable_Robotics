@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from dec28_evidence import browse_sections, continuous, family, feedback_token, motor_metric, native_motor, uncertainty, visual_geometry
+from dec28_evidence import browse_sections, continuous, difficult_tasks, execution_risk, family, feedback_token, motor_metric, native_motor, servo, uncertainty, visual_geometry
 
 
 def img(array):
@@ -103,12 +103,12 @@ def report(h):
         mm=json.loads(metric.read_text())['summary']
         doc+='<h2>Whitening changes the angle INERTIA learned</h2>'+table(['Frame encoder','Original features','Retained PCA, original scale','Same coordinates whitened'],[[title]+[f"{mm[tag+suffix]['macro'][1]:.1f}°" for suffix in ('_full_space','_reduced_unwhitened_all','_reduced_whitened_all')] for title,tag in [('DINO','raw'),('INERTIA v1c','inertia')]])
         doc+='<p>Median adjacent bend per episode, averaged by task across 379 held-out demonstrations. The last two columns contain the same information. Per-coordinate scaling changes which directions dominate an ordinary angle. The new live motor test holds the input constant and changes only the metric for reading the enriched path. <a href="dec28_straight/whitening_changes_geometry.pdf">Figure and matched comparison</a>.</p>'
-    doc+=visual_geometry(straight,table)+continuous(clock,table)
+    doc+=visual_geometry(straight,table)+continuous(clock,table)+servo(h,table)
     doc+='<h2>Does geometry improve an actual policy?</h2>'+clocks(clock)
     if (h/'dec28-flow.html').is_file():
         doc+='<p><a href="dec28-flow.html">Scrub through five matched rollouts and inspect the denoising profile for each issued plan</a>.</p>'
     doc+='<details><summary>What the five clocks control</summary><p>GeoAAC uses the authors’ rule. Fixed-eight issues a plan every eight controls. A fixed cadence matches the mean GeoAAC horizon measured on separate calibration trials. A random clock samples those calibration horizons. The final clock places an adaptive query inside every 16-step block while keeping the same two-query budget as fixed-eight.</p></details>'
-    doc+=uncertainty(clock,table)
+    doc+=difficult_tasks(clock,table)+uncertainty(clock,table)
     doc+='<h2>Can outcome teach the mixer when to reconsider?</h2><p>Imagine the robot approaching a mug. At the same point in a frozen plan, the simulator either leaves the mug in place or moves it 6.5 cm. In each case, one continuation lets the robot look and refresh at tick two. The other continues until tick ten. Both next refresh at tick twelve. A held-out task tests whether a learned turn or a direct gate chooses the more successful future.</p>'+native(clock)
     if (h/'dec28-forks/index.html').is_file():
         doc+='<p><a href="dec28-forks/index.html">Inspect all four physical futures, changes in the camera image and gate choices for every held-out start</a>.</p>'
@@ -157,7 +157,7 @@ def report(h):
             results=d['native']['canonical']['rates']
             doc+=table(['Fitted motor / runtime clock','Familiar tasks','Held-out long tasks'],[[k,f"{v['familiar']['success']}/{v['familiar']['n']}",f"{v['heldout_long']['success']}/{v['heldout_long']['n']}"] for k,v in results.items()])
             doc+='<p>The signed-trained motor placed more often than the separately fitted direct-gate motor on these starts. Forcing fixed-eight on that same signed-trained motor retained its performance. These results support a training effect more clearly than a deployment advantage for adaptive timing. <a href="dec28_segmental/results/study_summary.json">Matched outcomes and task-cluster intervals</a>.</p>'
-    doc+=motor_metric(h,table)
+    doc+=motor_metric(h,table)+execution_risk(h,table)
     for study,title in [('live','Repeated decisions by a frozen motor'),('fusion_live','Combining the proposed plan and later visual evidence')]:
         path=clock/(study+'_report.json')
         if path.is_file():

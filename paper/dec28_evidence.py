@@ -85,7 +85,73 @@ def native_motor(hdd,table):
             rows.append([name,f"{a['familiar']['success']}/{a['familiar']['n']}",f"{b['familiar']['success']}/{b['familiar']['n']}",f"{a['heldout']['success']}/{a['heldout']['n']}"])
         content+=table(['Training','Learned clock · familiar','Same motor, fixed clock · familiar','Learned clock · long tasks'],rows)
         content+='<p>Both extra successes for the full signed model over its own fixed clock came from one familiar spatial instruction. Blocking the timing gradient into vision retained the same total. These comparisons support the value of training the policy together. Which part deserves the credit remains uncertain. <a href="dec28_policy/audit/summary.json">Complete fits, deployment budgets and uncertainty</a>.</p>'
+    if counts['reward']==planned['reward']:
+        content += '<h3>Does actual terminal success give the mixer a usable learning signal?</h3><p>The simulator starts at the same state and changes either the clock sample or the motor sample. Each rollout receives one reward when the instructed task succeeds. We use those rewards for a policy-gradient update alongside imitation, then deploy each fitted policy on fresh starts.</p>'
+        fits=[d['terminal_fits'][f'full_{seed}'] for seed in (11,22)]
+        content += table(['Training seed','Clock changed outcome','Motor changed outcome'], [
+            [v['seed'],f"{v['discordant_clock_pairs']} / {v['route_pairs']}",f"{v['discordant_motor_pairs']} / {v['route_pairs']}"] for v in fits])
+        rows=[]
+        for name,key in [('Before reward training','prior'),('Update all parts','full'),('Block timing credit into the representation','blocked'),('Update clock only','clock'),('Update motor only','motor')]:
+            a=o['reward/'+key+'_learned'];b=o['reward/'+key+'_fixed']
+            rows.append([name,success(a['familiar']),success(b['familiar']),success(a['heldout'])])
+        content += table(['Terminal training','Learned timing · familiar','Fixed timing · same motor','Learned timing · long tasks'],rows)
+        content += '<p>The source pairs show why timing is difficult to teach with a sparse reward. Changing the motor sample changed the final task result much more often. The gradient reached the visual adapter and mixer, but blocking that route retained the full model’s familiar-task success count. <a href="dec28_policy/audit/summary.json">Gradients, paired changes and held-out outcomes</a>.</p>'
+    if counts['ema']==planned['ema'] and 'ema/ema_fixed' in o:
+        rate=o['ema/ema_fixed']
+        content+=f'<p>Training the fixed-clock motor with causal exponential smoothing of the DINO input gave {success(rate["familiar"])} familiar successes and {success(rate["heldout"])} on withheld long tasks. <a href="dec28_policy/index.html">Camera and policy controls</a>.</p>'
     return content
+
+
+def success(rate):
+    return f"{rate['success']}/{rate['n']}"
+
+
+def servo(h,table):
+    root=h/'dec28_servo'
+    path=root/'scores.json'
+    if not path.is_file():return ''
+    data=json.loads(path.read_text())
+    audit=data['audit']
+    if audit['case_count']!=audit['case_expected']:return ''
+    rates=data['arms']['all']
+    rows=[]
+    for arm,label in [('raw_euclidean','DINO · feature distance'),('raw_metric','DINO · motor-calibrated distance'),('straight_euclidean','Straightened · feature distance'),('straight_metric','Straightened · motor-calibrated distance'),('raw_direct','DINO · direct inverse'),('straight_direct','Straightened · direct inverse'),('hold','Hold position'),('oracle','Replay the reference commands')]:
+        r=rates[arm]
+        rows.append([label,f"{int(r['hit']['sum'])}/{r['hit']['n']}",f"{r['ee_mm']['mean']:.1f}",f"{r['jaw_mm']['mean']:.1f}"])
+    content='<h2>Can visual feedback steer the hand and gripper?</h2><p>Each goal is a camera image reached by four recorded commands. Starting from the same initial state, each controller gets four decisions and sixteen control ticks. Success requires both the hand position and the jaw opening to finish within 5 mm of their targets. This measures reaching a local pose. A tabletop instruction can require many such movements.</p>'
+    content+=table(['Controller','Goals reached','Hand error · mm','Jaw error · mm'],rows)
+    content+='<p><a href="dec28_servo/index.html">Compare observed trajectories and per-task outcomes</a>.</p>'
+    for folder,label in [('adaptive','Follow-up with hidden actuator changes'),('supervised_pose','Visual pose-supervision control')]:
+        item=root/folder/'index.html'
+        if item.is_file():content+=f'<p><a href="dec28_servo/{folder}/index.html">{label}</a>.</p>'
+    return content
+
+
+def difficult_tasks(clock,table):
+    path=clock/'broad_report.json'
+    if not path.is_file():return ''
+    d=json.loads(path.read_text())
+    content='<h3>What happens away from the easiest benchmark starts?</h3><p>A fixed-eight π0.5 policy first attempted two starts on each of 78 additional LIBERO-90 task IDs. A predetermined selection rule sampled tasks from each difficulty group. All clocks then ran on four fresh starts per selected task. The groups describe the screening outcomes of this particular motor.</p>'
+    rows=[]
+    for cohort,name in [('hard','0 of 2 screening successes'),('middle','1 of 2'),('easy','2 of 2')]:
+        rates=d[cohort].get('rates',{})
+        if not rates:continue
+        for key,label in [('fixed8','Fixed eight'),('geo','GeoAAC'),('cadence','Matched mean cadence'),('draw','Random calibrated duration'),('budget_geo','GeoAAC at matched budget'),('fixed2','Fixed two'),('fixed10','Fixed ten')]:
+            if key not in rates:continue
+            r=rates[key]
+            rows.append([name,label,f"{r['solves']}/{r['n']}",f"{100*r['calls']/r['controls']:.1f}"])
+    return content+table(['Screening group','Clock','Complete tasks','Calls / 100 controls'],rows)+'<p><a href="dec28_clock/broad_report.json">Paired task-cluster intervals and action-call counts</a>.</p>'
+
+
+def execution_risk(h,table):
+    path=h/'dec28_segmental/results/study_summary.json'
+    if not path.is_file():return ''
+    data=json.loads(path.read_text())['native'].get('execute_joint')
+    if not data:return ''
+    rows=[]
+    for name,groups in data['rates'].items():
+        rows.append([name,success(groups['familiar']),success(groups['heldout_long'])])
+    return '<h3>Can training on the expected command error of executed chunks improve timing?</h3><p>At each expert state, a causal hazard gives a probability to continuing or refreshing. One objective averages motor error over the paths that hazard would actually sample. A second objective favors whichever partition explains the demonstration after observing the entire window. The robot sees only its current history at execution. Forced fixed timing and blocked timing gradients help identify where any gain originates.</p>'+table(['Fitting objective / deployment','Familiar','Withheld long tasks'],rows)+'<p><a href="dec28_segmental/results/study_summary.json">All 864 physical outcomes, paired by initialization and fit seed</a>.</p>'
 
 
 def feedback_token(root,table):
@@ -126,6 +192,7 @@ def browse_sections(doc):
         ('Where straightening goes','architecture','Architecture'),
         ('Does it learn a useful visual space?','camera','Camera'),
         ('Can the camera generalize between practiced controls?','actions','New motor directions'),
+        ('Can visual feedback steer the hand and gripper?','servo','Visual control'),
         ('Does geometry improve an actual policy?','clock','GeoAAC'),
         ('Can outcome teach the mixer when to reconsider?','credit','Boundary credit'),
         ('Can the robot carry out a recovery?','recovery','Recovery'),
