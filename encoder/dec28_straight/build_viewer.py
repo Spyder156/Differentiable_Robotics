@@ -79,6 +79,9 @@ def run(root):
     extra={}
     for key,path in [('metric','secondary.json'),('feedback','feedback/summary.json'),('actor','pixel_actor/summary.json')]:
         if (root/path).is_file():extra[key]=json.loads((root/path).read_text())
+    template_feedback=root/'feedback/template.json'
+    if template_feedback.exists() and 'feedback' in extra:
+        extra['feedback']['models']['Nearest source effects']=json.loads(template_feedback.read_text())['summary']
     reference=root/'counterfactual/templates'
     if (reference/'freeze.json').is_file():
         k=str(json.loads((reference/'freeze.json').read_text())['k'])
