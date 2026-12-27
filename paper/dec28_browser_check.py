@@ -1,0 +1,59 @@
+"""Exercise the actual offline controls in Chrome and verify decoded camera frames."""
+import argparse
+import base64
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+from urllib.request import urlopen
+import websocket
+
+
+def check(h):
+    out=h/'dec28_clock';rows={}
+    with tempfile.TemporaryDirectory(prefix='browser-verification-',dir=out) as prof:
+        process=subprocess.Popen(['google-chrome','--headless=new','--disable-gpu','--disable-dev-shm-usage','--disable-background-networking',
+                                  '--no-sandbox','--remote-debugging-port=0','--remote-allow-origins=http://localhost','--window-size=1280,840',
+                                  '--user-data-dir='+prof,'about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            port_file=Path(prof)/'DevToolsActivePort'
+            for _ in range(100):
+                if port_file.exists():break
+                time.sleep(.1)
+            port=int(port_file.read_text().splitlines()[0])
+            tab=next(x for x in json.load(urlopen(f'http://127.0.0.1:{port}/json/list')) if x['type']=='page')
+            ws=websocket.create_connection(tab['webSocketDebuggerUrl'],suppress_origin=True,timeout=15);i=0
+            def call(m,params=None):
+                nonlocal i
+                i+=1;ws.send(json.dumps(dict(id=i,method=m,params=params or {})))
+                while True:
+                    msg=json.loads(ws.recv())
+                    if msg.get('id')==i:
+                        if 'error' in msg:raise RuntimeError(msg['error'])
+                        return msg['result']
+            def js(s):
+                r=call('Runtime.evaluate',dict(expression=s,returnByValue=True,awaitPromise=True))
+                if 'exceptionDetails' in r:raise RuntimeError(r['exceptionDetails'])
+                return r['result'].get('value')
+            for filename,script in [
+                ('dec28-study.html','({headings:document.querySelectorAll("h2").length,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0)})'),
+                ('dec28-geometry.html','(()=>{const r=document.getElementById("range");r.value=13;r.dispatchEvent(new Event("input"));return {tick:document.getElementById("tick").textContent,canvases:document.querySelectorAll("canvas").length,camera:document.getElementById("rgb").src.startsWith("data:image")}})()'),
+                ('dec28-flow.html','(()=>{const s=document.getElementById("case");s.selectedIndex=1;s.dispatchEvent(new Event("change"));const r=document.getElementById("slider");r.value=80;r.dispatchEvent(new Event("input"));return {tick:document.getElementById("time").textContent,cards:document.querySelectorAll("article canvas").length,labels:[...document.querySelectorAll("article small")].map(x=>x.textContent)}})()')]:
+                call('Page.navigate',dict(url=(h/filename).as_uri()))
+                for _ in range(100):
+                    time.sleep(.1)
+                    if js('location.href.endsWith('+json.dumps(filename)+')&&document.readyState==="complete"'):break
+                info=js(script)
+                if filename=='dec28-study.html':assert info['headings']>=7 and info['images']
+                elif filename=='dec28-geometry.html':assert int(info['tick'])>0 and info['canvases']==4 and info['camera']
+                else:assert info['tick']=='80' and info['cards']==5 and all('Image tick' in x for x in info['labels'])
+                rows[filename]=info
+            ws.close()
+        finally:
+            process.terminate();process.wait(timeout=12)
+    (out/'offline_browser_check.json').write_text(json.dumps(rows,indent=2));print(rows)
+
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser();ap.add_argument('hdd',type=Path);check(ap.parse_args().hdd.resolve())
