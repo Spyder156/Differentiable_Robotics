@@ -40,7 +40,7 @@ class OnlineClock:
         self.issue_result=result
 
     def context(self,text,plan,method):
-        return torch.cat((text,torch.as_tensor(plan,device=text.device).flatten()))
+        return torch.cat((text,torch.as_tensor(plan,device=text.device,dtype=torch.float32).flatten()))
 
     @torch.no_grad()
     def score(self,images,robot,actions,plan,instruction,method):
@@ -49,7 +49,7 @@ class OnlineClock:
         task=self.assets.task_id(instruction)
         text=self.assets.words[task][self.assets.wordmask[task].bool()].mean(0)
         z=self.stream.from_raw(self.assets.vision_batch(list(images)),native=True)
-        q=torch.as_tensor(np.stack(robot),device=device)
+        q=torch.as_tensor(np.stack(robot),device=device,dtype=torch.float32)
         n=len(q)
         a=torch.as_tensor(np.asarray(list(actions)[-(n-1):]),device=device,dtype=torch.float32)
         # The preceding command for the initial history observation is zero in the training extractor.
@@ -63,7 +63,7 @@ class OnlineClock:
         if head.startswith('forecast_') and n>=5:
             pred=self.world.predict(z[-5:-1][None],intervals(a[-4:],self.stats))[:,0]
             expected[:v.shape[-1]]=describe(pred)[0]
-        c=self.context(text,plan,method)
+        c=self.context(text,plan,method).float()
         scores=[]
         for model,r in self.ensembles[method]:
             scores.append(model(((x-r['x_mean'])/r['x_sd'])[None],((c-r['c_mean'])/r['c_sd'])[None],head,
