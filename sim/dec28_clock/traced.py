@@ -34,7 +34,10 @@ def serve(root,checkpoint,socket):
                 profile=geometric_profile(pred.velocities,pred.flow_times,spec['geometry_dims'])
                 motion=end_effector_delta_motion(pred.actions)
                 cut=select_horizon(profile,motion,alpha=spec['alpha'],k_min=spec['k_min'])
-                conn.send(dict(plan=pred.actions,k=cut.k,profile=profile,motion=motion,geometry=cut.k_geometry,floor=cut.k_motion))
+                reply=dict(plan=pred.actions,k=cut.k,profile=profile,motion=motion,geometry=cut.k_geometry,floor=cut.k_motion)
+                if r.get('uncorrected'):
+                    reply['raw_profile']=geometric_profile(pred.velocities,pred.flow_times,spec['geometry_dims'],corrected=False)
+                conn.send(reply)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('checkpoint',type=Path);p.add_argument('socket')
     s=p.parse_args();serve(s.root,s.checkpoint,s.socket)
