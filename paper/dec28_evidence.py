@@ -51,6 +51,20 @@ def visual_geometry(root, table):
     return content
 
 
+def matched_camera_control(root,table):
+    path=root/'offgrid/results.json'
+    if not path.is_file():return ''
+    d=json.loads(path.read_text());rows=[]
+    for metric,label in [('white','Source-whitened'),('native','Original feature scale')]:
+        for camera,name in [('inertia','INERTIA'),('dino','DINO')]:
+            key=f'{camera}_{metric}_euclidean_t8__local'
+            if key not in d['metrics']:continue
+            v=d['metrics'][key]['all']
+            rows.append([label,name,f"{100*v['exact']['mean']:.1f}%",f"{100*v['correct_radius']['mean']:.1f}%",f"{v['mean_degrees']['mean']:.1f}°",f"{v['mean_tip_error_mm']['mean']:.2f} mm"])
+    return '<h3>Can INERTIA choose a command for an unfamiliar direction?</h3><p>The goal image shows where the hand should go. The robot knows which camera changes followed four practiced cardinal commands on 240 source starts. It now chooses from sixteen new commands at angles and amplitudes it never practiced. Both cameras run in full precision, retain the same number of coordinates, use the same local linear predictor, and independently selected the same number of source neighbors in validation.</p>'+table(['Distance used by the predictor','Camera','Exact command','Correct amplitude','Bearing error','Endpoint error'],rows)+'<p>Under the registered source-whitened distance, INERTIA gained 11.9 percentage points in exact selection across 22 excluded instructions (task-cluster interval +6.7 to +17.3). It estimated bearing more accurately and amplitude less accurately. Changing the distance to the original retained coordinate scale removed the exact-selection advantage. Every candidate was executed in LIBERO from the same initial state. <a href="dec28_straight/offgrid/results.json">Paired differences and both suites</a>.</p>'
+
+
+
 def turn_transfer(root,table):
     folder=root/'turn_transfer';path=folder/'summary.json'
     if not path.is_file():return ''
@@ -184,7 +198,7 @@ def feedback_token(root,table):
     def cell(r,g):
         a=r[g];return f"{a['success']}/{a['n']}"
     rows=[[name,cell(r,'familiar'),cell(r,'heldout_long')] for name,r in rates.items()]
-    return '<h2>What if a chunk is a feedback policy?</h2><p>A high-level mixer issues a 32-number action token. The low-level motor keeps that token, reads how the image and gripper have changed since issuance, and chooses the next motor command. That gives it a chance to correct the current movement before paying for a new high-level decision. Each full 32-tick block allows four high-level decisions. All variants still process a camera image each tick.</p>'+table(['Training / deployment','Familiar','Withheld long tasks'],rows)+'<p>“Stale” feeds zero change since issuance into the same low-level motor. “Zero token” removes the issued latent from that motor. “Open” is trained without within-chunk feedback. The fixed-clock runs use the same fitted weights. <a href="dec28_clock/options/summary.json">All paired contrasts and streaming checks</a>.</p>'
+    return '<h2>What if a chunk is a feedback policy?</h2><p>A high-level mixer issues a 32-number action token. The low-level motor keeps that token, reads how the image and gripper have changed since issuance, and chooses the next motor command. That gives it a chance to correct the current movement before paying for a new high-level decision. Each full 32-tick block allows four high-level decisions. All variants still process a camera image each tick.</p>'+table(['Training / deployment','Familiar','Withheld long tasks'],rows)+'<p>The separately trained open-loop token solved 20/36 familiar trials. Its live-feedback counterpart solved 7/36, as did the direct live gate. Removing the token or freezing observations within the signed live controller gave 0/36. The motor used both inputs, but imitation of expert feedback did not make it a better deployed controller. “Stale” feeds zero change since issuance into the same low-level motor. “Zero token” removes the issued latent from that motor. “Open” is trained without within-chunk feedback. The fixed-clock runs use the same fitted weights. <a href="dec28_clock/options/summary.json">All paired contrasts and streaming checks</a>.</p>'
 
 
 def continuous(root,table):
