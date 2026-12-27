@@ -84,11 +84,14 @@ def summarize(root):
                 nxt=t+1 if m=='fresh' else (t//10+1)*10;end=min(n,nxt)
                 delta=np.max(abs(x[1][t+1:end]-y[1][t+1:end]),axis=1) if t+1<end else np.array([])
                 d=np.flatnonzero(delta>1e-6)
-                pairs.append(dict(case=c,seed=s,eligible=bool(len(delta)),first_response=int(d[0])+1 if len(d) else None,max_early_command=float(np.max(delta,initial=0.)),
+                boundary=(t//10+1)*10
+                pose_gap_at_boundary=float(1000*np.linalg.norm(x[0][boundary,:3]-y[0][boundary,:3])) if boundary<n else None
+                pairs.append(dict(case=c,seed=s,eligible=bool(len(delta)),pose_gap_mm_at_boundary=pose_gap_at_boundary,first_response=int(d[0])+1 if len(d) else None,max_early_command=float(np.max(delta,initial=0.)),
                     clean=clear['success'],pulse=pert['success']))
             eligible=[v for v in pairs if v['eligible']];active=[v for v in eligible if v['first_response'] is not None]
+            gaps=[v['pose_gap_mm_at_boundary'] for v in pairs if v['pose_gap_mm_at_boundary'] is not None]
             reactions[f'{label}/{m}']=dict(n=len(pairs),exact_prefix=len(pairs),eligible=len(eligible),before_next_plan=len(active),
-                mean_delay=float(np.mean([v['first_response'] for v in active])) if active else None,clean=sum(v['clean'] for v in pairs),pulse=sum(v['pulse'] for v in pairs),gains=sum(v['pulse']>v['clean'] for v in pairs),losses=sum(v['pulse']<v['clean'] for v in pairs),rows=pairs)
+                mean_delay=float(np.mean([v['first_response'] for v in active])) if active else None,mean_peak_command_change=float(np.mean([v['max_early_command'] for v in eligible])) if eligible else None,mean_pose_gap_mm=float(np.mean(gaps)) if gaps else None,pose_gap_pairs=len(gaps),clean=sum(v['clean'] for v in pairs),pulse=sum(v['pulse'] for v in pairs),gains=sum(v['pulse']>v['clean'] for v in pairs),losses=sum(v['pulse']<v['clean'] for v in pairs),rows=pairs)
     return dict(episodes=len(rows),physical_starts=len(reg['cases']),models=reg['seeds'],outcomes=stats,contrasts=effects,reactions=reactions,diagnostic_replays=diagnostic,
         training={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('*.json')) if p.stem.startswith(('innovation_','direct_'))},sensory_knockouts={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('modalities_*.json'))},registration=digest(root/'registration.json'),lock=sha),list(rows.values())
 if __name__=='__main__':
