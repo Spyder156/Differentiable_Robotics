@@ -178,7 +178,7 @@ def servo(h,table):
     if (root/'geometry/forecasts.html').is_file():
         content+='<p>In an exploratory check on eight held-out states, the source-calibrated DINO predictor ranked two possible future controls correctly 62.2% of the time, versus 49.3% with ordinary feature distance. When shown both <em>actual successor images</em>, the ordering reversed, 62.7% versus 66.4%. The calibration helped predict the visual consequences of commands. <a href="dec28_servo/geometry/forecasts.html">Inspect the measured and predicted successors</a>.</p>'
 
-    for folder,label in [('adaptive','Follow-up with hidden actuator changes'),('supervised_pose','Visual pose-supervision control')]:
+    for folder,label in [('adaptive','Follow-up with hidden actuator changes'),('supervised_pose','Visual pose-supervision control'),('switches','Action switches in source training and four-phase goal images')]:
         item=root/folder/'index.html'
         if item.is_file():content+=f'<p><a href="dec28_servo/{folder}/index.html">{label}</a>.</p>'
     return content
@@ -348,6 +348,13 @@ def final_reach(h,table):
         rows.append([label,f"{r['final']['mean']:.2f}",f"{tail['p50']:.2f}",f"{tail['p90']:.2f}",f"{100*r['within10']['mean']:.1f}%"])
     out='<h3>Independent confirmation on the remaining 78 LIBERO-90 task IDs</h3><p>After the first reaching result, the entire remaining roster was frozen. Every controller used the same weights, source examples and command selector as before. Two new requests per task produced 156 goals from 78 independent starting poses. The 78 BDDL files contain 65 distinct normalized instructions and 20 physical scene setups. Forty-one task IDs share a setup with the prior panel. Each reach asks for a physical goal image, independently of the original language-task success predicate.</p>'
     out+=table(['Camera','Mean hand error · mm','Median · mm','90th percentile · mm','Within 10 mm'],rows)
+    decisions=folder/'decisions.json'
+    if decisions.is_file():
+        study=json.loads(decisions.read_text());sequence=study['decisions'];first=study['after_first_difference']
+        out+='<h4>At which command did the cameras start to differ?</h4>'
+        out+=table(['Mean distance to the goal','After command 1','After command 2','After command 3','After command 4'],[
+            [label]+[f'{v:.1f} mm' for v in sequence[k]] for k,label in [('dino_mm','DINO'),('inertia_mm','INERTIA')]])
+        out+=f'<p>In {first["requests"]} requests the cameras eventually issued different commands. Through the last shared command, both robots had identical hand traces and images. Immediately after the first differing command, INERTIA was closer on {first["closer_inertia"]} requests and DINO on {first["closer_dino"]}. Later commands follow different physical histories. <a href="dec28_straight/confirm_reach/decisions.json">Exploratory command-by-command analysis</a>.</p>'
     if (folder/'index.html').is_file():out+='<p><a href="dec28_straight/confirm_reach/index.html">Inspect the complete confirmation cohort, scene families and extreme errors</a>.</p>'
     return out+'<p><a href="dec28_straight/confirm_reach/results.json">Instruction-, task- and scene-cluster analyses</a>.</p>'
 
