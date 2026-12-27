@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 HDD=Path('/media/raghav/HardDrive1/ActionTokenisation')
@@ -36,7 +37,7 @@ def close(role):
     count=sum(1 for p in dest.rglob('*') if p.is_file())
     if not count:raise RuntimeError(f'{role} empty archive')
     (control/'close_archive.json').write_text(json.dumps(dict(utc=datetime.now(timezone.utc).isoformat(),files=count,root=str(dest),remote=remote)))
-    subprocess.run(['python','artifacts/dec28/workers.py','retire',role],check=True)
+    subprocess.run([sys.executable,'artifacts/dec28/workers.py','retire',role],check=True)
 
 
 if __name__=='__main__':
