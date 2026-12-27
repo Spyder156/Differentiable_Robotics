@@ -73,7 +73,7 @@ def main(root):
     summary=['# Closed-loop image-goal reaching','',lead,'',comparisons,'','| Controller | Final hand error (mm) | Within 10 mm | Within 3 mm |','|---|---:|---:|---:|']
     for k,l in zip(plan['arms'],LABELS):summary.append(f"| {l} | {m[k]['final_mm']['mean']:.2f} | {100*m[k]['within10']['mean']:.1f}% | {100*m[k]['within3']['mean']:.1f}% |")
     summary+=['','Both cameras used the frozen 240-state source cardinal bank, independent 60-state calibration, K=16 neighbors and 17 × 32 whitened coordinates. Both arms ran in FP32 before coding projected cells to half. All 176 reachable goals and all 1,056 paired deployments passed independent prefix, camera, first-block and physical replay verification.',
-              '','The benchmark tests planar motor correction to a supplied goal image. It provides no full-task success endpoint. New native initializations were evaluated on the same 22 excluded tasks as the preceding off-axis action-identification experiment.']
+              '','The benchmark tests planar motor correction to a supplied goal image. It provides no full-task success endpoint. Both methods use source-whitened coordinates. The preceding one-step experiment found that changing coordinate scaling changed the encoder comparison. New native initializations were evaluated on the same 22 excluded tasks as the preceding off-axis action-identification experiment.']
     (out/'FINDINGS.md').write_text('\n'.join(summary)+'\n');fig(out,plan,r)
     print(out/'index.html',len(cases),'cases',len(cases)*4,'native goal replays')
 
