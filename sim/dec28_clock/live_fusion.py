@@ -19,8 +19,8 @@ class FusedClock(OnlineClock):
         for kind in ('signed','direct'):
             name='fusion_'+kind;heads=[]
             for seed in (11,22,33):
-                p=torch.load(root/'fusion_mixers'/f'straight_{kind}_{seed}.pt',map_location='cuda',weights_only=True)
-                m=Mixer(p['width'],p['context']).cuda().eval();m.load_state_dict(p['state']);heads.append((m,p))
+                p=torch.load(root/'fusion_mixers'/f'straight_{kind}_{seed}.pt',map_location='cpu',weights_only=True)
+                m=Mixer(p['width'],p['context']).eval();m.load_state_dict(p['state']);heads.append((m,p))
             self.ensembles[name]=heads;self.threshold['straight_'+name]=d['thresholds'][name]
 
     def on_issue(self,result):

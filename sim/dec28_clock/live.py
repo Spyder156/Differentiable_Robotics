@@ -31,8 +31,8 @@ class OnlineClock:
         for method in ('direct','signed','forecast_direct','forecast_signed'):
             heads=[]
             for seed in (11,22,33):
-                record=torch.load(root/'mixers'/f'straight_{method}_{seed}.pt',map_location='cuda',weights_only=True)
-                model=Mixer(record['width'],record['context']).cuda().eval()
+                record=torch.load(root/'mixers'/f'straight_{method}_{seed}.pt',map_location='cpu',weights_only=True)
+                model=Mixer(record['width'],record['context']).eval()
                 model.load_state_dict(record['state']);heads.append((model,record))
             self.ensembles[method]=heads
 
@@ -63,7 +63,8 @@ class OnlineClock:
         if head.startswith('forecast_') and n>=5:
             pred=self.world.predict(z[-5:-1][None],intervals(a[-4:],self.stats))[:,0]
             expected[:v.shape[-1]]=describe(pred)[0]
-        c=self.context(text,plan,method).float()
+        c=self.context(text,plan,method).float().cpu()
+        x=x.cpu();expected=expected.cpu()
         scores=[]
         for model,r in self.ensembles[method]:
             scores.append(model(((x-r['x_mean'])/r['x_sd'])[None],((c-r['c_mean'])/r['c_sd'])[None],head,

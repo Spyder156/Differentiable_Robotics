@@ -39,6 +39,7 @@ def check(h):
             for filename,script in [
                 ('dec28-study.html','({headings:document.querySelectorAll("h2").length,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0)})'),
                 ('dec28-geometry.html','(()=>{const r=document.getElementById("range");r.value=13;r.dispatchEvent(new Event("input"));return {tick:document.getElementById("tick").textContent,canvases:document.querySelectorAll("canvas").length,camera:document.getElementById("rgb").src.startsWith("data:image")}})()'),
+                ('dec28-forks/index.html',"""(async()=>{const id=k=>document.getElementById(k);id('better').click();for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,50));if(data&&data.key===id('case').value)break}const s=id('scrub');s.value=s.max;s.dispatchEvent(new Event('input'));id('view').value='wrist';id('view').dispatchEvent(new Event('change'));await Promise.all([...document.querySelectorAll('article img')].map(x=>x.decode()));return {cases:id('case').options.length,panels:document.querySelectorAll('article img').length,decoded:[...document.querySelectorAll('article img')].every(x=>x.naturalWidth>0),timeOK:+id('t').textContent===+s.max,hasSuccess:!id('better').disabled}})()"""),
                 ('dec28-flow.html','(()=>{const s=document.getElementById("case");s.selectedIndex=1;s.dispatchEvent(new Event("change"));const r=document.getElementById("slider");r.value=80;r.dispatchEvent(new Event("input"));return {tick:document.getElementById("time").textContent,cards:document.querySelectorAll("article canvas").length,labels:[...document.querySelectorAll("article small")].map(x=>x.textContent)}})()')]:
                 call('Page.navigate',dict(url=(h/filename).as_uri()))
                 for _ in range(100):
@@ -47,6 +48,7 @@ def check(h):
                 info=js(script)
                 if filename=='dec28-study.html':assert info['headings']>=7 and info['images']
                 elif filename=='dec28-geometry.html':assert int(info['tick'])>0 and info['canvases']==4 and info['camera']
+                elif filename=='dec28-forks/index.html':assert info==dict(cases=24,panels=4,decoded=True,timeOK=True,hasSuccess=True)
                 else:assert info['tick']=='80' and info['cards']==5 and all('Image tick' in x for x in info['labels'])
                 rows[filename]=info
             ws.send(json.dumps(dict(id=i+1,method='Browser.close')))
