@@ -39,6 +39,9 @@ def summarize(root,summary):
     if all(rep in analysis['unseen'] and rep in analysis['validation'] for rep in ('dino','predictive','straight')):
         fmt=lambda split: '/'.join(f"{analysis[split][r]['intact']['all_command_error']:.3f}" for r in ('dino','predictive','straight'))
         results.append(f"In expert histories, mean normalized command errors for DINO / predictive / straight were {fmt('validation')} on familiar validation and {fmt('unseen')} on withheld instructions. Each number averages three motor fits.")
+    if len(summary['actors'])==9:
+        chosen={a['chosen'] for a in summary['actors'].values()}
+        if len(chosen)==1:results.append(f'All nine 18,000-update ACT fits selected update {next(iter(chosen)):,} using familiar validation. Additional optimization past this checkpoint increased validation loss in every fit.')
     def get(a,b,cohort,group):
         return next((c['results'][group] for c in summary['contrasts'] if c['collection']==cohort and (c['first'],c['second'])==(a,b) and group in c['results'] and c['results'][group]['complete']),None)
     for a,b in [('straight_fixed','dino_fixed'),('straight_signed','straight_fixed'),('straight_signed','straight_direct')]:
