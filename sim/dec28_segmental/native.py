@@ -32,6 +32,12 @@ class Runner:
         i=assets.task_id(task);mask=assets.wordmask[i].bool();self.lang=model.goal(assets.words[i][mask].mean(0)[None])[0]
         self.past=deque(maxlen=CONTEXT);self.states=deque(maxlen=3);self.prev=np.zeros(7,np.float32)
         self.h=None;self.commands=None;self.cuts=[];self.p=[]
+    def geometry_state(self,x,y):
+        return y
+
+    def clock_score(self,states):
+        return self.m.hazard(states,self.kind)
+
     @torch.no_grad()
     def action(self,t,obs):
         m=self.m;n=self.n;b=t%TICKS
@@ -44,9 +50,9 @@ class Runner:
             history=list(self.past) if self.past else [token]*CONTEXT
             _,self.h=m.mix(torch.stack(history)[None])
             self.states.clear();self.remaining=CHUNKS;self.started=0;self.survival=1.
-        y,self.h=m.mix(token[None,None],self.h);self.states.append(y[0,0]);self.past.append(token)
+        y,self.h=m.mix(token[None,None],self.h);self.states.append(self.geometry_state(x,y[0,0]));self.past.append(token)
         h=torch.stack(tuple(self.states))[None]
-        probability=torch.sigmoid(m.hazard(h,self.kind)[0,-1]).item();self.p.append(probability)
+        probability=torch.sigmoid(self.clock_score(h)[0,-1]).item();self.p.append(probability)
         new=b==0
         if not new and self.remaining>1:
             age=b-self.started;lo,hi=allowed(self.started,self.remaining)
@@ -63,13 +69,13 @@ class Runner:
         self.prev=action;return action
 
 
-def test(sim,case,folder,mode,kind,seed,model,stats,asset,stream):
+def test(sim,case,folder,mode,kind,seed,model,stats,asset,stream,runner_type=Runner):
     key="{suite}_t{task:02}_i{init:02}".format(**case)+f'_{kind}_{seed}_{mode}'
     target=folder/(key+'.json')
     if target.is_file():return
     obs=sim.fresh_reset(case['suite'],case['task'],case['init']);initial=sim.fingerprint()
     camera=sha256(obs['img'].tobytes()+obs['wrist'].tobytes()+obs['state'].tobytes()).hexdigest()
-    with torch.no_grad():clock=Runner(model,stats,mode,asset,stream,obs['task'])
+    with torch.no_grad():clock=runner_type(model,stats,mode,asset,stream,obs['task'])
     frames=[obs['img'][::2,::2]];timestamps=[0]
     for t in range(obs['max_steps']):
         action=clock.action(t,obs);obs.update(sim.step(action))
