@@ -173,6 +173,9 @@ def servo(h,table):
     content='<h2>Can visual feedback steer the hand and gripper?</h2><p>Each goal is a camera image reached by four recorded commands. Starting from the same initial state, each controller gets four decisions and sixteen control ticks. Success requires both the hand position and the jaw opening to finish within 5 mm of their targets. This measures reaching a local pose. A tabletop instruction can require many such movements.</p>'
     content+=table(['Controller','Goals reached','Hand error · mm','Jaw error · mm'],rows)
     content+='<p><a href="dec28_servo/index.html">Compare observed trajectories and per-task outcomes</a>.</p>'
+    if (root/'geometry/forecasts.html').is_file():
+        content+='<p>In an exploratory check on eight held-out states, the source-calibrated DINO predictor ranked two possible future controls correctly 62.2% of the time, versus 49.3% with ordinary feature distance. When shown both <em>actual successor images</em>, the ordering reversed, 62.7% versus 66.4%. The calibration helped predict the visual consequences of commands. <a href="dec28_servo/geometry/forecasts.html">Inspect the measured and predicted successors</a>.</p>'
+
     for folder,label in [('adaptive','Follow-up with hidden actuator changes'),('supervised_pose','Visual pose-supervision control')]:
         item=root/folder/'index.html'
         if item.is_file():content+=f'<p><a href="dec28_servo/{folder}/index.html">{label}</a>.</p>'
