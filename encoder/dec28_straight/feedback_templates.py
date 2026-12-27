@@ -28,6 +28,9 @@ def run(root):
     original = {r['key']:r['choice'] for r in json.loads((prior/'composed.json').read_text())['results'][str(k)]}
     camera = PixelCamera(root/'dino',root/'data/projections.npz').cuda().eval()
     rows = []
+    features = feedback/'raw_stages'
+    features.mkdir(exist_ok=True)
+    manifest = {}
     eligible = np.flatnonzero(np.arange(49)//7 != np.arange(49)%7)
     for row in items:
         key=row['key']
@@ -37,6 +40,13 @@ def run(root):
             # Match the exact batch boundaries of the original source-effect control.
             z=torch.cat([camera.cells(camera.prefix(part)) for part in np.array_split(imgs,3)]).cpu().numpy()
             goal=z[4:];first=z[:4];mid=camera.cells(camera.prefix(mids)).cpu().numpy()
+            out=features/(key+'.npz')
+            with out.with_suffix('.part').open('wb') as dest:
+                np.savez_compressed(dest,initial=first[-1:],midpoint=mid,endpoint=goal,
+                    commands=case['actions'],midpoint_q=measured['q'],endpoint_q=case['state'],
+                    task=np.asarray(row['task']),key=np.asarray(key))
+            out.with_suffix('.part').replace(out)
+            manifest[out.name]=sha(out)
             preds=predict(bank,first,k,composed=True).reshape(7,7,17,32)
             old=original[key]
             blind=((preds.reshape(49,17,32)[:,None]-goal[None])**2).mean((2,3)).argmin(0)
@@ -56,6 +66,7 @@ def run(root):
                         reobserve=stats(new,eligible,goal,ends,case['state']),
                         changed=int(np.sum(new[eligible]!=blind[eligible]))))
     assert len(rows)==20
+    atomic(features/'manifest.json',dict(records=manifest,cells='Frozen source-projected DINO scene + 16 patch cells, native RGB scale and source whitening, float32',order='endpoint 7 * first_command_index + second_command_index; midpoint first_command_index',stages=sha(feedback/'score_lock.json')))
     means={name:np.stack([np.mean([r[name] for r in rows if r['task']==t],axis=0) for t in range(10)]) for name in ['open','reobserve']}
     summary={name:group_stats(value) for name,value in means.items()}
     summary['paired_delta']=group_stats(means['reobserve']-means['open'])

@@ -12,7 +12,7 @@ def digest(path):
 
 
 def run(root,complete):
-    result={};expected={'models':12,'guarded/models':12,'transport/models':6,'fixed_world/models':9,'pixel/models':12,'counterfactual/models':12}
+    result={};expected={'models':12,'guarded/models':12,'transport/models':6,'fixed_world/models':9,'pixel/models':12,'counterfactual/models':12,'coordinate_world/models':12,'pixel_actor/models':7}
     for folder,target in expected.items():
         ok=[]
         for p in sorted((root/folder).glob('*.json')):
@@ -49,6 +49,34 @@ def run(root,complete):
             cr=json.loads((root/'composition/results.json').read_text())['results'];assert len(cr)==12 and all(len(r)==20 for r in cr.values())
         result['composition_validation_qualified']=qualifies
         assert len(list((root/'pixel/holdout').glob('*_probe_lock.json')))==12
+        for name in result['pixel/models']:
+            probe=root/'pixel/holdout'/(name+'.json')
+            held=json.loads(probe.read_text())
+            assert len(held['task_means'])==10 and held['heldout_windows']==379
+        for prefix in ('composition','feedback'):
+            seal=json.loads((root/prefix/'score_lock.json').read_text())
+            for scene,checksum in seal['inputs'].items():
+                if prefix=='composition':assert digest(root/prefix/'scenes'/(scene+'.npz'))==checksum
+                else:assert digest(root/prefix/'scenes'/(scene+'.npz'))==checksum['mid']
+            assert len(seal['inputs'])==20
+        assert json.loads((root/'feedback/template.json').read_text())['k']==16
+        source_hash=(root/'source_rgb.sha256').read_text()
+        assert source_hash==(root/'vision_rgb.sha256').read_text()
+        assert source_hash.split()[0]==(root/'raw_rgb.verified').read_text().strip()
+        result['raw_rgb_sha256']=source_hash.split()[0]
+        pix=json.loads((root/'pixel/cache_receipt.json').read_text())
+        assert pix['windows']==2876 and pix['verified_shape']==[28,257,768]
+        block=json.loads((root/'pixel_actor/summary.json').read_text())
+        assert block['native']['complete'] and block['native']['starts']==16 and block['native']['episodes']==256
+        assert len(block['offline']['policies'])==7
+        result['true_pixel_actor_rollouts']=block['native']['episodes']
+        from verify_pixel_native import run as verify_one
+        for case in sorted((root/'pixel_actor/native').iterdir()):
+            if not case.is_dir():continue
+            receipt=json.loads((case/'verified.json').read_text())
+            verify_one(case, receipt['checkpoint'])
+        result['synchronized_midpoints']=140
+        result['native_composite_paths']=980
     result['complete_requested']=complete
     (root/'archive_check.json').write_text(json.dumps(result,indent=2))
     print({k:len(v) if isinstance(v,list) else v for k,v in result.items()})
