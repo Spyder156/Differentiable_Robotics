@@ -1,5 +1,4 @@
 """Train and deploy the previous project's causal DINO EMA with a matched, otherwise unchanged ACT."""
-import argparse
 import hashlib
 import json
 import os
@@ -7,19 +6,19 @@ from pathlib import Path
 import numpy as np
 import torch
 import native_engine as rt
-from policy import Actor
 from train_actor import ROOT,atomic,digest,fit
 
 
 def setup(root):
     exe=root/'ema';area=exe/'data';area.mkdir(parents=True,exist_ok=True)
+    (exe/'models').mkdir(exist_ok=True)
     for name in ('episodes','design.json','text_clip.npz','projections.npz','tasks.json'):
         link=area/name
         if not link.exists():link.symlink_to(root/'data'/name,target_is_directory=name=='episodes')
     spl=json.loads((area/'design.json').read_text())['splits']
     alpha=float(json.loads(Path('/workspace/aktok/tokenizer5/tok7_lang_fixed10/log.json').read_text())['cfg']['alpha'])
     if alpha!=.25:raise ValueError('Original project EMA changed')
-    target=area/'ema';target.mkdir(exist_ok=True);count=0;max_response=0.
+    target=area/'ema';target.mkdir(exist_ok=True);count=0
     for rows in spl.values():
         for row in rows:
             name=row['file'];out=target/name;count+=1
@@ -58,6 +57,8 @@ class SmoothEpisode(rt.Episode):
 
 
 def run(root):
+    # These episode-specific EMA cells are computed once and shared across all motor seeds.
+    os.environ.pop('AKTOK_STREAM_VISUAL', None)
     local=setup(root)
     for seed in (11,22,33):fit(local,'ema',seed,18000)
     rt.Episode=SmoothEpisode;native=rt.Native(root,18840)
