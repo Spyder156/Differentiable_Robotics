@@ -42,7 +42,7 @@ def fit(root,base,text_path):
                 rng=np.random.default_rng(seed+918);torch.manual_seed(seed)
                 m=MetricMotor(text.size(-1),scale).cuda();opt=torch.optim.AdamW(m.parameters(),lr=.0003,weight_decay=.005)
                 for step in range(1,plan['steps']+1):
-                    ids=rng.integers(len(rows),size=48);off=(rng.random(len(rows))*(tr.size[ids]-CONTEXT-TICKS+1)).astype(int)
+                    ids=rng.integers(len(rows),size=48);off=(rng.random(len(ids))*(tr.size[ids]-CONTEXT-TICKS+1)).astype(int)
                     x,q,p,g,y=tr.read(ids,off,stats,text)
                     u,h,_=m.outputs(x,q,p,g,kind);loss=objective(m,u,h,y,kind,.025)
                     if not torch.isfinite(loss):raise ValueError(key)
