@@ -52,6 +52,9 @@ def main(root):
     parsed=json.loads((out/'bddl_overlap.json').read_text())
     alias+=f" Parsing physical setup and goal conditions also finds {parsed['distinct']['setup_and_goal']} distinct full definitions. They reduce to {parsed['distinct']['setup_only']} distinct setup specifications when goal conditions are omitted. {parsed['counts']['previous_test']['setup_only']} of the 78 definitions reuse a previous test setup exactly, while {parsed['counts']['source']['goal_predicates']} reuse source goal predicates with changed setup."
     capture='All 156 goal images were independently generated and reproduced by exact reference replay. All 78 post-prefix physical fingerprints differ from the preceding 44-start camera cohort. No registered task or goal was omitted.'
+    primary+=f" This is {100*(1-v/d):.1f}% lower mean error at the same four calls and 32 controls." if v<d else ''
+    sub=r['contexts']['words_and_scene_both_new'];si=sub['final'];alias+=f" In a descriptive check on the {len(sub['tasks'])} IDs with both previously unseen wording and a new prior-test setup, the mean difference was {si['delta']:+.1f} mm (task interval {si['interval'][0]:+.1f} to {si['interval'][1]:+.1f})."
+    extreme=r['tails']['inertia']['worst'][0];ix=np.asarray(mm['per_task']);capture+=f" INERTIA had lower mean error in {(ix<0).sum()} of the 78 task contexts. Its largest failure was {extreme['final']:.1f} mm on task {extreme['task']} in {extreme['scene']}, from a starting distance of {extreme['initial']:.1f} mm. DINO's largest miss was {r['tails']['dino']['p100']:.1f} mm. The worst-case controls above open the recorded trials."
     clusters=[]
     for k,label in [('task','Official task IDs'),('instruction','Normalized language'),('scene','Numbered scenes')]:
         a=mm['clusters'][k];b=hit['clusters'][k];clusters.append(dict(label=label,n=a['n'],mean=v-d,interval=a['task_weighted_interval'],hit=b['task_weighted_interval']))
