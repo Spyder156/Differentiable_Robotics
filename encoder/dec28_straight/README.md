@@ -1,0 +1,50 @@
+# Temporal straightening before robot action mixing
+
+This directory learns a visual representation of an exterior camera frame. The encoder receives a scene token and sixteen image-region tokens. Their ordering remains fixed throughout training. A separate action-conditioned recurrent model predicts three future visual states using four observed images and the measured commands between them. The image encoder never receives the goal, robot coordinates, a previous motor output or a future image.
+
+## Two independently testable questions
+
+1. Does the image representation become straighter while retaining scene and interaction information?
+2. Can a model predict the consequences of different commands accurately enough to choose an action from a goal image?
+
+Adjacent-velocity straightening follows Wang and colleagues. For successive scene-token differences (v_1,v_2), the penalty is one minus their signed cosine similarity. The control uses the same prediction loss with zero straightening weight. The guarded extension matches source-DINO scene and velocity covariance; the published baseline remains available with its original mild guard. A regional alternative allows the predictor to transfer feature content between 4×4 image locations. Its control mixes the same number of candidate feature banks within each location. [Temporal Straightening for Latent Planning](https://proceedings.mlr.press/v306/wang26n.html)
+
+## Source and physical evaluations
+
+The registered source split has 1,183 training demonstrations over 30 LIBERO instructions, 131 source-validation demonstrations, and 379 demonstrations over ten excluded LIBERO-10 instructions. Source PCA is fitted separately for the scene and regional features. The first training study uses 6,000 batches per seed and condition. It compares compact residual and larger spatial-attention encoders, three seeds, covariance guards and matched prediction controls. The pixel study continues the final DINO transformer block on real 224×224 images, with three matched seeds and source-only initialization. The source program also includes a frozen-image control and a frozen INERTIA v1c baseline.
+
+The initial native assay gives the world one of three actual eight-step endpoint images. It chooses a sequence using only the shared visual history and specified candidate commands. Success means it chose the actual native branch that produced the supplied goal. Physical end-effector/jaw error measures the effect of a wrong choice. A separate source-calibrated classifier distinguishes actuation from true one-pixel translations on the same images.
+
+The counterfactual study runs seven native action alternatives from one shared state on 240 source-task starts, 60 familiar validation starts and 30 starts from task-excluded instructions. Images, controller state and recorded history must match before branches separate. Every future frame is physically generated. Held-out task selection and actor training are separate. Terminal task placement is evaluated by the policy and recovery teams.
+
+## Streaming inference
+
+Copy a frozen checkpoint and the original source-fitted projections alongside the modules. Add this source directory to your import path.
+
+```python
+from straight_runtime import VisualStream
+
+camera = VisualStream("small_straight_11.pt", "projections.npz", device="cuda")
+visual = camera.from_raw(raw_dino)   # [..., 13056] -> [..., 17, 32]
+visual = camera.from_cells(cells)    # [..., 17, 32] -> [..., 17, 32]
+```
+
+The DINO input concatenates the 768-dimensional class token and 16 spatially pooled 768-dimensional patch vectors. The INERTIA control accepts a 256-dimensional scene vector plus 16×128 patch values using `source="inertia"` and no checkpoint. The larger model also exposes its full 17×96 native result through `native=True`. The common width-32 readout uses the corresponding first 32 trained coordinates. Per-episode caches store `z[T,17,32]` as half precision, with one source-checkpoint and file digest per entry in the manifest.
+
+A pixel continuation requires a locally available unmodified DINOv2-base snapshot. Load `PixelCamera(backbone_dir, projections).cuda().load_continuation(checkpoint)`, call `.from_rgb(uint8_batch)` with correctly oriented 224×224 RGB, and pass the output to the downstream mixer. The final block and layernorm are restored only for the adapted condition. The implementation normalizes RGB using ImageNet statistics; scaling or rotating the image in a different convention changes the result.
+
+## Reproduction entry points
+
+| Study | Entry point | Receipt or result |
+|---|---|---|
+| Small and spatial-attention JEPA | `train.py`, `guarded.py` | `{models,guarded/models}/*.json` |
+| Regional transport and matched same-site world | `transport.py` | `transport/models/*.json` |
+| Raw DINO, EMA and v1c predictive controls | `fixed_world.py` | `fixed_world/models/*.json` |
+| Final-layer pixel continuation | `pixel_cache.py`, `pixel_fit.py`, `pixel_holdout.py` | `pixel/{windows,training}.json`, `pixel/holdout/` |
+| Independent camera, dynamics and physical probes | `probes.py`, `world_audit.py`, `physical_readout.py` | `probes/`, `world_audit/`, `assay/` |
+| New native action alternatives | `counterfactual_capture.py`, `counterfactual_features.py`, `counterfactual_fit.py` | `counterfactual/{protocol,models_frozen,novel}.json` |
+| New two-action goal images | `composition_capture.py`, `composition_score.py` | `composition/{protocol,score_lock,results}.json` |
+| Standalone interactive evidence | `example_data.py`, `build_viewer.py`, `verify_viewer.py` | `index.html`, `viewer-qa.json` |
+
+Per-model confidence intervals average model seeds before bootstrapping task means, retaining all paired start states. Multiple views and goals from one scene share its physical starting state. All relative forecast scores use a same-representation persistence denominator. The holdout is new to each fitted model, while its LIBERO tasks have been studied in prior project work. Native coordinates and future labels are restricted to scoring and defined source supervision.
+
