@@ -20,12 +20,13 @@ def verify(out):
     assert sha(out/'bank.npz')==plan['bank']==native['bank'] and sha(out/'protocol.json')==native['protocol']
     assert sha(out/'native_lock.json')==r['native_lock']
     # Recompute the primary scalar outside the code that generated the score tables.
-    per_instruction={};keys=[];n=0
+    per_instruction={};keys=[];n=0;new_initial=set();new_forks=set()
     for case in plan['cases']:
         for j in range(4):
             key=case['key']+f'_g{j}';p=out/'scenes'/(key+'.npz')
             assert sha(p)==native['files'][p.name]
             with np.load(p,allow_pickle=False) as f:
+                new_initial.add(str(f['initial']));new_forks.add(str(f['fork']))
                 idx=f['arms'].tolist();goal=f['reference_q'][-1,:3].astype(float)
                 points=[f['q'][idx.index(a),-1,:3].astype(float) for a in ('inertia_feedback','dino_feedback')]
                 difference=1000*(np.linalg.norm(points[0]-goal)-np.linalg.norm(points[1]-goal))
@@ -34,6 +35,16 @@ def verify(out):
     primary=np.mean([np.mean(v) for v in per_instruction.values()])
     assert n==1056 and len(keys)==176 and len(per_instruction)==22
     assert abs(primary-r['paired']['all']['inertia_feedback__minus__dino_feedback']['final_mm']['mean'])<1e-8
+    archived={}
+    for d in [out.parent/x/'scenes' for x in ('counterfactual','precision_physical','composition','feedback')]+[out.parents[1]/'dec28_clock/continuous/scenes']:
+        starts=set();forks=set()
+        for p in sorted(d.glob('*.npz')):
+            with np.load(p,allow_pickle=False) as f:
+                a=next(k for k in ('initial','start','initial_fingerprint') if k in f)
+                b=next(k for k in ('fork','fork_fingerprint') if k in f)
+                starts.add(str(f[a]));forks.add(str(f[b]))
+        archived[d.parent.name]=dict(previous_prefixes=len(forks),shared_reset_hashes=len(starts&new_initial),shared_postprefix_hashes=len(forks&new_forks))
+    assert len(new_forks)==44
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         proc=subprocess.Popen(['google-chrome','--headless=new','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--remote-allow-origins=*','--remote-debugging-port=0','--window-size=1500,1100','--user-data-dir='+tmp,(out/'index.html').as_uri()],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
@@ -72,7 +83,7 @@ def verify(out):
             shot=call('Page.captureScreenshot',dict(format='png'));(out/'browser.png').write_bytes(base64.b64decode(shot['data']));ws.close()
         finally:proc.terminate();proc.wait(timeout=15)
     receipt=dict(verified_files=len(keys),verified_trajectories=n,independent_primary_mm=primary,source_bank_sha=plan['bank'],native_lock=sha(out/'native_lock.json'),
-         html=sha(out/'index.html'),figure=sha(out/'closed_loop_reach.pdf'),browser=t,switch_final_goal=check)
+         actual_distinct_origins=len(new_forks),previous_native_prefix_overlap=archived,html=sha(out/'index.html'),figure=sha(out/'closed_loop_reach.pdf'),browser=t,switch_final_goal=check)
     (out/'verification.json').write_text(json.dumps(receipt,indent=2));print(receipt)
 
 
