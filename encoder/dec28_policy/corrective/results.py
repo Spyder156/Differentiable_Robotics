@@ -36,9 +36,29 @@ def summarize(root):
             if stress:want[on:on+6,int(f['axis'])]=float(f['override'])
             if not np.array_equal(ap,want) or np.any(~np.isfinite(cmd)) or not np.array_equal(np.unique(np.abs(ap[:,6])),[1.]):raise ValueError('Unexpected actuation')
             if len(q)!=n or len(f['frames'])!=len(f['rgb']) or f['frames'][-1]!=n:raise ValueError('Incomplete camera/sensor record')
-            rows[key]=dict(case=case,seed=seed,mode=mode,stress=stress,success=int(f['success']),steps=n,calls=len(calls),feedback=len(feed),start=[str(f['start']),str(f['camera'])],path=path.name)
+            early=min(n,80);xyz=q[:early,:3];path_m=float(np.linalg.norm(np.diff(xyz,axis=0),axis=1).sum())
+            behavior=dict(early_controls=early,early_path_m=path_m,early_displacement_m=float(np.linalg.norm(xyz[-1]-xyz[0])),
+                positive_gripper_first80=int(np.any(cmd[:early,6]>0)),gripper_switches=int(np.count_nonzero(np.diff(cmd[:,6]))),
+                terminal_step_mm=float(1000*np.linalg.norm(np.diff(q[-30:,:3],axis=0),axis=1).mean()))
+            rows[key]=dict(behavior=behavior,case=case,seed=seed,mode=mode,stress=stress,success=int(f['success']),steps=n,calls=len(calls),feedback=len(feed),start=[str(f['start']),str(f['camera'])],path=path.name)
             sensors[key]=(q,cmd,ap,on,f['innovation'])
     if set(rows)!=expected:raise ValueError(f'Native study incomplete: {len(rows)} of {len(expected)}')
+    for (case,seed,mode,pulse),record in rows.items():
+        baseline=sensors[case,seed,'open',pulse]
+        other=sensors[case,seed,mode,pulse]
+        if not np.array_equal(baseline[1][0],other[1][0]):raise ValueError('Different action at the shared first token')
+    replay=[json.loads(p.read_text()) for p in sorted((root/'diagnostics').glob('*.json'))]
+    if len(replay)!=18:raise ValueError('Missing object diagnostic replay')
+    diagnostic={}
+    for mode in ('open','fresh','innovation'):
+        checked=[v for v in replay if v['mode']==mode and v['verified']]
+        def held(r,typ):
+            return any(obj[typ] is not None for obj in r['objects'].values())
+        def target(r,typ):
+            return any(o in r['goal_objects'] and record[typ] is not None for o,record in r['objects'].items())
+        diagnostic[mode]=dict(verified=len(checked),planned=6,goals=sum(r['success'] for r in checked),
+            any_grasp=sum(held(r,'first_grasp') for r in checked),any_held_lift=sum(held(r,'first_held_lift') for r in checked),
+            target_grasp=sum(target(r,'first_grasp') for r in checked),target_held_lift=sum(target(r,'first_held_lift') for r in checked))
     groups={'familiar':{'spatial','object','goal'},'heldout10':{'10'},'unseen90':{'90'}}
     stats={};effects=[];reactions={}
     for label,suites in groups.items():
@@ -46,7 +66,7 @@ def summarize(root):
             for m in reg['arms']:
                 sub=[r for (case,s,mode,e),r in rows.items() if case[0] in suites and e==stress and mode==m]
                 stats[f'{label}/{stress}/{m}']=dict(goals=sum(r['success'] for r in sub),n=len(sub),plans=sum(r['calls'] for r in sub),commands=sum(r['steps'] for r in sub),
-                    feedback=sum(r['feedback'] for r in sub),by_seed={s:sum(r['success'] for r in sub if r['seed']==s) for s in reg['seeds']})
+                    feedback=sum(r['feedback'] for r in sub),behavior_mean={k:float(np.mean([r['behavior'][k] for r in sub])) for k in sub[0]['behavior']},by_seed={s:sum(r['success'] for r in sub if r['seed']==s) for s in reg['seeds']})
             for a,b in [('innovation','open'),('innovation','direct'),('innovation','zero'),('innovation','fresh'),('direct','open'),('fresh','open'),('zero','open')]:
                 keys=sorted((c,s) for (c,s,m,e) in rows if m==a and e==stress and c[0] in suites)
                 dx=[];g=l=0
@@ -69,7 +89,7 @@ def summarize(root):
             eligible=[v for v in pairs if v['eligible']];active=[v for v in eligible if v['first_response'] is not None]
             reactions[f'{label}/{m}']=dict(n=len(pairs),exact_prefix=len(pairs),eligible=len(eligible),before_next_plan=len(active),
                 mean_delay=float(np.mean([v['first_response'] for v in active])) if active else None,clean=sum(v['clean'] for v in pairs),pulse=sum(v['pulse'] for v in pairs),gains=sum(v['pulse']>v['clean'] for v in pairs),losses=sum(v['pulse']<v['clean'] for v in pairs),rows=pairs)
-    return dict(episodes=len(rows),physical_starts=len(reg['cases']),models=reg['seeds'],outcomes=stats,contrasts=effects,reactions=reactions,
+    return dict(episodes=len(rows),physical_starts=len(reg['cases']),models=reg['seeds'],outcomes=stats,contrasts=effects,reactions=reactions,diagnostic_replays=diagnostic,
         training={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('*.json')) if p.stem.startswith(('innovation_','direct_'))},sensory_knockouts={p.stem:json.loads(p.read_text()) for p in sorted((root/'models').glob('modalities_*.json'))},registration=digest(root/'registration.json'),lock=sha),list(rows.values())
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('folder',nargs='?',type=Path,default=OUT);r=p.parse_args().folder
