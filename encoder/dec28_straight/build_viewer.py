@@ -73,7 +73,7 @@ def run(root):
     control_file=root/'nonvisual_controls.json'
     controls=json.loads(control_file.read_text()) if control_file.exists() else None
     figures={}
-    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry')]:
+    for label,name in [('Camera trajectories','heldout_trajectory'),('Physical readout and planning','physical_readout_vs_planning'),('Whitening changes geometry','whitening_changes_geometry'),('Two-command native plans','two_command_planning')]:
         pdf=root/(name+'.pdf')
         if pdf.exists():figures[label]=dict(filename=pdf.name,data=base64.b64encode(pdf.read_bytes()).decode())
     extra={}

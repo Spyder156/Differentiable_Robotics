@@ -61,3 +61,18 @@ The sixteen patch cells share a scale vector. The scene cell has its own vector.
 
 Per-model confidence intervals average model seeds before bootstrapping task means, retaining all paired start states. Multiple views and goals from one scene share its physical starting state. All relative forecast scores use a same-representation persistence denominator. The holdout is new to each fitted model, while its LIBERO tasks have been studied in prior project work. Native coordinates and future labels are restricted to scoring and defined source supervision.
 
+
+## Physical planning and the action policy
+
+The short-horizon planning reference retrieves the 16 nearest source starting views (validation selected) and averages the measured command effects. Compare it with a learned world using the exact same native target and achieved camera. The single-command study asks seven goal questions per starting scene. The two-command test enumerates 49 physically executed sequences and scores the 42 sequences made of distinct commands. The feedback experiment checks both suffix planners at the same call budget and changes only their access to the measured midpoint. The archive contains the camera, jaws and end-effector measurements from each branch.
+
+The separate ACT continuation starts with the tested straightened seed-11 camera and the competent fixed-horizon ACT from the policy study. The independent visual-world predictor uses four camera observations and the intervening applied actions. The frame-local vision encoder sees only the current image. The ACT receives six camera-plus-robot observations at each planner call. Its field for previous action always uses the actually executed robot command at deployment. Model-to-model comparisons on expert data are explicitly teacher-forced. The action loss evaluates every eligible replan phase against a genuine 20-command expert block. The frozen-camera, trainable-camera and stopped-boundary arms retain identical candidate menus and one compulsory first plan per block. The stopped-credit arm blocks only the boundary derivative upstream of the mixed state; motor imitation still trains those parameters. One actor initialization is used for the seven exported ACT variants.
+
+| Study | Source | Archive output |
+|---|---|---|
+| Matched physical planning and retrieved-effect controls | `effect_templates.py`, `feedback_score.py`, `feedback_templates.py` | `counterfactual/templates/`, `feedback/{summary,template}.json` |
+| Actual DINO-to-action adaptation and routing credit | `pixel_action.py` | `pixel_actor/{protocol,freeze,summary}.json` |
+| Physical reconstructions from exactly matched initial conditions | `pixel_actor_native.py`, `verify_pixel_native.py`, `pixel_actor_results.py` | `pixel_actor/native/<variant>/<schedule>/` |
+| Published visual evidence | `planning_figure.py`, `whitening_figure.py`, `paper_figure.py` | `two_command_planning.pdf`, `whitening_changes_geometry.pdf`, `heldout_trajectory.pdf`, `index.html` |
+
+The image-resolution input, the source PCA metric and the downstream controller receive separate measurements. The native action policy compares direct, geometric and fixed boundaries on matched initial states. Every complete 20-control block has exactly two planner calls. Task-level uncertainty from six familiar or two excluded native tasks is descriptive; the smaller panel supports much less precision than the independent expert-action corpus.
