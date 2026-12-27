@@ -70,6 +70,8 @@ def loss(raw,cost,scores,z,reference,threshold):
 
 
 def gradient_test(net,batch,reference,threshold):
+    # cuDNN needs the training forward tape for GRU derivatives. The clock and motor use zero dropout.
+    net.train()
     def one(stop):
         cost,scores,z=net(*batch,stop=stop);_,routing=loss(batch[0],cost,scores,z,reference,threshold)
         groups=(list(net.image.parameters()),list(net.actor.sensor.parameters()),list(net.clock.parameters()))
