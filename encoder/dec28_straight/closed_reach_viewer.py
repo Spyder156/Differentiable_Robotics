@@ -71,6 +71,10 @@ def main(root):
     rows=json.loads((out/'trajectories.json').read_text())
     v,d=[np.array([x['final_mm'] for x in rows if x['arm']==arm]) for arm in ('inertia_feedback','dino_feedback')]
     comparisons+=f" Across individual goals, median error was {np.median(v):.1f} mm for INERTIA and {np.median(d):.1f} mm for DINO. The 90th percentiles were {np.percentile(v,90):.1f} and {np.percentile(d,90):.1f} mm, respectively."
+    from closed_reach_identical_views import main as identical
+    identical(out)
+    plane=json.loads((out/'geometry/paired.json').read_text())['first']['explained']
+    mechanism=f"On the identical starting and goal images, the two source motion directions accounted for {100*plane['inertia']:.1f}% of the desired squared displacement in INERTIA and {100*plane['dino']:.1f}% in DINO. The paired difference was {100*plane['delta']:+.1f} percentage points [95% interval {100*plane['interval'][0]:+.1f} to {100*plane['interval'][1]:+.1f}]. Each fraction uses that encoder’s own visual metric."
     geometry_file=out/'geometry/display.json'
     geometry=json.loads(geometry_file.read_text()) if geometry_file.is_file() else {}
     cases=[]
@@ -78,12 +82,12 @@ def main(root):
         cases.append(dict(key=c['key'],suite='LIBERO-'+c['suite'],instruction=r['instructions'][c['suite']+'_'+str(c['task'])],init=c['init'],
                           goals=[dict(**jpeg_sheet(out/'scenes'/(c['key']+f'_g{g}.npz')),geometry=geometry.get(c['key']+f'_g{g}')) for g in range(4)]))
     data=dict(cases=cases,arms=plan['arms'],labels=LABELS,bands=r['band_labels'],all=m,
-              tasknames=[k.split('_')[0]+' · '+r['instructions'][k] for k in r['instructions_sorted']],lead=lead,comparisons=comparisons)
+              tasknames=[k.split('_')[0]+' · '+r['instructions'][k] for k in r['instructions_sorted']],lead=lead,comparisons=comparisons,mechanism=mechanism)
     template=Path(__file__).with_name('closed_reach_viewer.html').read_text()
     (out/'index.html').write_text(template.replace('__REACH__',json.dumps(data,separators=(',',':')).replace('</','<\\/')))
     summary=['# Closed-loop image-goal reaching','',lead,'',comparisons,'','| Controller | Final hand error (mm) | Within 10 mm | Within 3 mm |','|---|---:|---:|---:|']
     for k,l in zip(plan['arms'],LABELS):summary.append(f"| {l} | {m[k]['final_mm']['mean']:.2f} | {100*m[k]['within10']['mean']:.1f}% | {100*m[k]['within3']['mean']:.1f}% |")
-    summary+=['','Both cameras used the frozen 240-state source cardinal bank, independent 60-state calibration, K=16 neighbors and 17 × 32 whitened coordinates. Both arms ran in FP32 before coding projected cells to half. All 176 reachable goals and all 1,056 paired deployments passed independent prefix, camera, first-block and physical replay verification.',
+    summary+=['',mechanism,'','Both cameras used the frozen 240-state source cardinal bank, independent 60-state calibration, K=16 neighbors and 17 × 32 whitened coordinates. Both arms ran in FP32 before coding projected cells to half. All 176 reachable goals and all 1,056 paired deployments passed independent prefix, camera, first-block and physical replay verification.',
               '','The benchmark tests planar motor correction to a supplied goal image. It provides no full-task success endpoint. Both methods use source-whitened coordinates. The preceding one-step experiment found that changing coordinate scaling changed the encoder comparison. New native initializations were evaluated on the same 22 excluded tasks as the preceding off-axis action-identification experiment.']
     (out/'FINDINGS.md').write_text('\n'.join(summary)+'\n');fig(out,plan,r)
     print(out/'index.html',len(cases),'cases',len(cases)*4,'native goal replays')
