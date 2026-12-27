@@ -238,7 +238,7 @@ def continuous(root,table):
             v=g['methods'][k];rows.append([n]+[f"{v[q]['mean']:.2f} mm" for q in ('initial_mm','hold_mm','gradient_mm','search_mm')])
         s+='<h3>What happens if the robot follows the gradient?</h3><p>Here the policy chooses any continuous horizontal command inside a disk. Its learned world predicts the next image. One planner differentiates the error to the desired image, starting from zero command; the other searches 33 commands at the same model-evaluation budget. Both proposed actions were then executed. Every demonstrated reference trajectory was also independently reproduced, including its exact final camera frame.</p>'
         s+=table(['Learned world','Initial distance','Hold command','Follow gradient','Search commands'],rows)
-        s+='<p>Distance is the measured 3-D hand error after eight controls. There are 132 goals across 66 independent starts. <a href="dec28_clock/continuous/gradient_native_summary.json">Measured continuous-control endpoints</a>.</p>'
+        s+='<p>Distance is the measured 3-D hand error after eight controls. There are 132 goals across 66 independent starts. With demonstration-only dynamics, gradient planning increased error compared with holding the command. Training on source actions executed separately from identical states reduced this error. The paired gradient result still overlaps holding still, and the matched search planner has lower mean error. <a href="dec28_clock/continuous/gradient_native_summary.json">Measured continuous-control endpoints</a>.</p>'
     return s
 
 
