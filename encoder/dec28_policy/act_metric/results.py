@@ -62,7 +62,12 @@ def report(root):
         blocks=np.array([[[costs[(s,t,k,a)]-costs[(s,t,k,b)] for k in reg['seeds']] for t in range(10)] for s in suites])
         rng=np.random.default_rng(29155);sample=rng.integers(0,10,(len(suites),12000,10))
         effect=blocks.mean(2)[np.arange(len(suites))[:,None,None],sample].mean((0,2))*100
-        return dict(gained=int((blocks>0).sum()),lost=int((blocks<0).sum()),paired_episodes=blocks.size,
+        by_seed={}
+        for j,seed in enumerate(reg['seeds']):
+            d=blocks[:,:,j];draws=d[np.arange(len(suites))[:,None,None],sample].mean((0,2))*100
+            by_seed[str(seed)]=dict(gained=int((d>0).sum()),lost=int((d<0).sum()),paired_episodes=d.size,
+                                   delta_pp=float(d.mean()*100),interval_pp=np.percentile(draws,[2.5,97.5]).tolist())
+        return dict(gained=int((blocks>0).sum()),lost=int((blocks<0).sum()),paired_episodes=blocks.size,by_seed=by_seed,
             delta_pp=float(blocks.mean()*100),interval_pp=np.percentile(effect,[2.5,97.5]).tolist(),
             task_gains={s:{str(t):int(blocks[i,t].sum()) for t in range(10)} for i,s in enumerate(suites)})
     groups={'familiar':FAMILIAR,'withheld':('10',)}
