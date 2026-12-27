@@ -41,7 +41,9 @@ def extract(root, dest, assets, streams, worlds):
                 if out.exists() or not (early.is_file() and late.is_file()):
                     continue
                 with np.load(early) as e, np.load(late) as l, np.load(root/'prefixes'/(key+'.npz')) as p:
-                    assert str(e['post']) == str(l['post']) and np.array_equal(e['decision_rgb'], l['decision_rgb'])
+                    assert str(e['post']) == str(l['post'])
+                    for field in ('decision_rgb','decision_wrist','decision_q'):
+                        if not np.array_equal(e[field],l[field]):raise ValueError(f'Unmatched pre-action sensor {field} in {key}')
                     rgb = np.concatenate((p['rgb'][-8:-1], e['decision_rgb'][None,::2,::2]))
                     q = np.concatenate((p['state'][-8:-1], e['decision_q'][None]))
                     actions = p['action'][-(len(q)-1):]
