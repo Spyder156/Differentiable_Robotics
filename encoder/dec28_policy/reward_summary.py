@@ -4,6 +4,8 @@ from audit import PARTS,SUITES,contrast,read_trial,summarize
 
 
 def integrate(root,summary,individuals):
+    from reward_pairs import integrate as audit_pairs
+    audit_pairs(root,summary)
     groups=defaultdict(list)
     for p in sorted((root/'native/reward').glob('*/*.npz')):
         method,seed,mode=p.parent.name.split('_')
