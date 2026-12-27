@@ -60,7 +60,7 @@ def run(root):
             assert runtime is None or runtime==meta
             runtime=meta;rows.extend(data);files[p.name]=sha(p);names[case['suite']+'_'+str(case['task'])]=n
     assert len(rows)==1056 and len(files)==176 and len(names)==22
-    write(out/'native_lock.json',dict(files=files,protocol=sha(out/'protocol.json'),bank=sha(out/'bank.npz'),camera=runtime,reference_actions_native=176,policy_trajectories=len(rows),
+    write(out/'native_lock.json',dict(files=files,protocol=sha(out/'protocol.json'),bank=sha(out/'bank.npz'),camera=runtime,source_camera_states=240,source_native_paths_used=1200,calibration_camera_states=60,calibration_native_paths_used=300,reference_actions_native=176,policy_trajectories=len(rows),
          first_block_open_feedback_equal_native_and_rgb=True,every_reference_exact=True,all_root_fingerprints_equal=True,native_actions=len(rows)*32+len(files)*32))
     write(out/'trajectories.json',rows)
     with (out/'trajectory_scores.csv').open('w',newline='') as f:
