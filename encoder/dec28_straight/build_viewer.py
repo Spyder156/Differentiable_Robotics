@@ -52,6 +52,30 @@ def precision_examples(root):
     return dict(cases=cases,summary=json.loads((d/'summary.json').read_text()))
 
 
+def offgrid_examples(root):
+    out=root/'offgrid';raw=root.parent/'dec28_clock/continuous'
+    if not (out/'results.json').is_file():return None
+    report=json.loads((out/'results.json').read_text());scored=json.loads((out/'scene_scores.json').read_text())
+    meta=json.loads((raw/'protocol.json').read_text());metrics={};cases={}
+    for encoder in ('dino','inertia'):
+        for scale in ('white','native'):
+            for metric in ('euclidean','action'):
+                tag=f'{encoder}_{scale}_{metric}_t8__local'
+                metrics[tag]={s:{k:v['mean'] for k,v in group.items()} for s,group in report['metrics'][tag].items()}
+    for suite in ('10','90'):
+        row=next(r for r in meta['cases'] if r['suite']==suite);key=row['key']
+        with np.load(raw/'scenes'/(key+'.npz')) as f:
+            image=f['images'][5:];state=f['state'][5:]
+            case=dict(image=jpeg(f['rgb']),end=[[jpeg(v) for v in p] for p in image],
+                      ee=(1000*state[:,:,:3]).tolist(),decisions={})
+        for encoder in ('dino','inertia'):
+            for coordinates in ('white','native'):
+                tag=f'{encoder}_{coordinates}_euclidean'
+                case['decisions'][tag]=[next(q['choices'] for q in scored[f'{tag}_t{t}__local'] if q['key']==key) for t in (4,8)]
+        cases[key]=case
+    return dict(metrics=metrics,cases=cases,actions=meta['commands_xy'][5:])
+
+
 def native_actor_examples(root):
     directory=root/'pixel_actor/native'
     result={}
@@ -108,7 +132,7 @@ def run(root):
             rows=json.loads((reference/(split+'.json')).read_text())['results'][k]
             extra['templates'][split]={key:np.mean([v[key] for v in rows]) for key in ['correct','within','jaw','eef']}
         extra['templates']['k']=int(k)
-    packed=dict(precision=precision_examples(root),actorCases=native_actor_examples(root),extra=extra,episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
+    packed=dict(offgrid=offgrid_examples(root),precision=precision_examples(root),actorCases=native_actor_examples(root),extra=extra,episode=example,native=native,viewWorlds=world,summary=summary,comp=comp,controls=controls,figures=figures,newPlanning=planning_example(root,False),composedPlanning=planning_example(root,True))
     html=Path(__file__).with_name('viewer.html').read_text().replace('PACKET',json.dumps(packed,separators=(',',':')).replace('</','<\\/'))
     tmp=root/'index.partial';tmp.write_text(html);tmp.replace(root/'index.html');print(root/'index.html',len(html))
 if __name__=='__main__':
