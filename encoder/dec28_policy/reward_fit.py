@@ -124,7 +124,7 @@ def fit(root,seed):
         if method=='blocked' and audit['terminal_clock']['frame']!=0:raise ValueError('Stopped terminal gradient reached vision')
         if method!='blocked' and replay.starts_with_signal and audit['terminal_clock']['frame']<=0:raise ValueError('No terminal clock gradient reached vision')
         updates=0;history=[]
-        for epoch in range(4):
+        for epoch in range(4 if replay.starts_with_signal else 0):
             rows=[]
             for ix in torch.randperm(len(replay),device='cuda',generator=rng).split(24):
                 b=replay.batch(ix,lang)

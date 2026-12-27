@@ -21,6 +21,7 @@ def gpu():
 def main():
     # Keep the paired primary runners intact. Each extra lane may start four long-lived native environments.
     scripts={
+        'reward_native':(['reward_native.py'],'reward',320),
         'joint_native':(['joint_native.py'],'joint',384),
         'breakdown':(['breakdown.py','native'],'breakdown',256),
         'transfer':(['transfer.py'],'transfer',216),
@@ -32,7 +33,7 @@ def main():
         path=ROOT/'adaptation' if job=='adaptation' else ROOT/'native'/folder
         return sum(1 for p in path.glob('*.json' if job=='adaptation' else '*/*.npz'))>=count
     def ready(job):
-        need={'transfer':['dino_11','predictive_11','straight_11','dino_22','predictive_22','straight_22'],
+        need={'reward_native':[f'{r}_{s}' for s in (11,22,33) for r in ('dino','predictive','straight')],'transfer':['dino_11','predictive_11','straight_11','dino_22','predictive_22','straight_22'],
               'breakdown':['dino_11','straight_11'],'joint_native':[],'adaptation':[f'{r}_{s}' for s in (11,22,33) for r in ('dino','predictive','straight')]}
         if not all((ROOT/'native'/(tag+'.complete')).exists() for tag in need[job]):return False
         if job=='joint_native':return len(list((ROOT/'joint').glob('*.json')))==9 and len(list((ROOT/'native/follower').glob('*/*.npz')))==192

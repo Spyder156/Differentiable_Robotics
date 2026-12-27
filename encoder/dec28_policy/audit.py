@@ -155,6 +155,8 @@ def run(root):
     dest=root/'audit';dest.mkdir(exist_ok=True)
     from joint_summary import integrate as joint_fits
     joint_fits(root,result,individuals)
+    from reward_summary import integrate as terminal_fits
+    terminal_fits(root,result,individuals)
     from findings import summarize as write_findings
     write_findings(root,result)
     from forks import run as control_prefixes

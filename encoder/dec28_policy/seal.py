@@ -22,12 +22,14 @@ def run(root):
     if len(list((root/'adaptation').glob('*.json')))!=18:raise RuntimeError('Missing native adaptation comparisons')
     if len(list((root/'joint').glob('*.json')))!=9:raise RuntimeError('Missing joint gradient training')
     if len(list((root/'joint_parity').glob('*.json')))!=9:raise RuntimeError('Missing causal prefix fidelity')
+    if len(list((root/'reward/models').glob('*.json')))!=8:raise RuntimeError('Missing terminal-success updates')
+    if len(list((root/'reward/source').glob('*/*.npz')))!=192 or len(list((root/'reward/validation').glob('*/*.npz')))!=60:raise RuntimeError('Incomplete native terminal-reward phase')
     if len(predicates)!=72:raise RuntimeError('Missing native goal replays')
     training=sorted((root/'native/train').glob('*/*.npz'))
     if len(training)!=432:raise RuntimeError('Missing registered native reward training paths')
     if len(list((root/'locks').glob('*json')))<9:raise RuntimeError('Missing controller locks')
     files=set()
-    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures']:
+    for folder in ['models','routers','episodic','native','followers','locks','code','encoders','transfer','geometry','audit','breakdown','conditioning','predicates','adaptation','joint','joint_parity','figures','reward']:
         for p in (root/folder).rglob('*'):
             if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.part','.mutex'):files.add(p)
     for f in ('design.json','projections.npz','text_clip.npz','tasks.json'):files.add(root/'data'/f)
@@ -36,7 +38,7 @@ def run(root):
     lines=[sha(p)+'  '+str(p.relative_to(root)) for p in sorted(files)]
     tmp=register.with_suffix('.part');tmp.write_text('\n'.join(lines)+'\n');tmp.replace(register)
     receipt=dict(evidence_sha256=sha(register),files=len(files),bytes=sum(p.stat().st_size for p in files),
-                 native=summary['counts'],native_training=len(training),
+                 native=summary['counts'],native_training=len(training),terminal_training=192,terminal_validation=60,
                  calibration_rollouts=len(list((root/'native/calibration').glob('*/*/*.npz'))),
                  diagnostic_replay_verified=sum(json.loads(p.read_text())['replay_exact'] for p in predicates),
                  diagnostic_replays=len(predicates))

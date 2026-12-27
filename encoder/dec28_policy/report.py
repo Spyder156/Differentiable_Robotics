@@ -20,7 +20,7 @@ def jpg(frames):
 def films(root):
     out={}
     for group,init,task,seed,suites in [('test',9,0,11,('object','10')),('disturbance',18,0,11,('object',)),
-            ('follower',12,0,11,('object',)),('transfer',23,None,11,('90',)),('breakdown',11,1,11,('object',)),('joint',6,1,11,('object',))]:
+            ('follower',12,0,11,('object',)),('transfer',23,None,11,('90',)),('breakdown',11,1,11,('object',)),('joint',6,1,11,('object',)),('reward',19,3,11,('object',))]:
         for p in sorted((root/'native'/group).glob('*/*.npz')):
             name=p.parent.name
             if not re.search(f'_{seed}_',name):continue
@@ -42,7 +42,7 @@ def make(root):
     compact={k:v for k,v in audit.items() if k not in ('routers','episodic','contrasts')}
     compact['adaptation']={k:{field:r[field] for field in ('selection','native_training_episodes','effective_reward_nonzero','validation_base','validation_adapted')} for k,r in audit['episodic'].items()}
     compact['expert']={k:v['offline'] for k,v in audit['routers'].items()}
-    compact['contrasts']=[c for c in audit['contrasts'] if c['collection'] in ('test','transfer','disturbance','follower','breakdown','joint')]
+    compact['contrasts']=[c for c in audit['contrasts'] if c['collection'] in ('test','transfer','disturbance','follower','breakdown','joint','reward')]
     tpl=Path(__file__).with_name('report_template.html').read_text()
     pipeline=root/'figures/pipeline.png'
     tpl=tpl.replace('/*PIPELINE*/',json.dumps('data:image/png;base64,'+base64.b64encode(pipeline.read_bytes()).decode() if pipeline.exists() else ''))
