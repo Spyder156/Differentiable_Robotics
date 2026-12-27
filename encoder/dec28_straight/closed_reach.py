@@ -75,9 +75,9 @@ def acquire(args):
     skip=set(args.skip.split(','));arms=plan['arms']
     def reset(case,prefix):
         obs=sim.fresh_reset(case['suite'],case['task'],case['init'])
-        initial=sim.fingerprint()
+        initial=sim.fingerprint();instruction=obs['task']
         for u in prefix:obs=sim.step(u)
-        return (initial,sim.fingerprint(),rez(obs['img']),obs['state'].copy(),obs['task'])
+        return (initial,sim.fingerprint(),rez(obs['img']),obs['state'].copy(),instruction)
     def roll(policy):
         state=[];photos=[];choices=[]
         last=None
