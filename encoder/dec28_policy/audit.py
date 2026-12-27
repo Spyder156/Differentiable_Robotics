@@ -146,6 +146,8 @@ def run(root):
     result=dict(counts=totals,planned={'test':864,'disturbance':432,'follower':192},actors=receipts('models'),
                 followers=receipts('followers'),routers=receipts('routers'),episodic=receipts('episodic'),outcomes=outcomes,contrasts=contrasts,
                 uncertainty='95% percentile interval over tasks sampled within suite, jointly retaining all native starts and fit seeds per sampled task. One-task-per-suite stress/follower panels have no across-task uncertainty.')
+    from interaction import integrate as interactions
+    interactions(result,modes,expected)
     from summary_transfer import integrate
     integrate(root,result,individuals)
     from recovery_audit import integrate as recovery
