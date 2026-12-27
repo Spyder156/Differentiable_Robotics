@@ -16,6 +16,8 @@ until [[ -S "$sock" ]]; do kill -0 "$pid"; sleep 1; done
 export PYTHONPATH="$root/code:$foundation/code:/workspace/aktok/multichunk/code:/workspace/encoder:/workspace/sim"
 if [[ $phase == natural ]]; then
  python -u "$root/code/natural.py" "$root" "$sock" "$foundation/code/sim_server.py"
+elif [[ $phase == broad ]]; then
+ python -u "$root/code/broad.py" "$root" "$sock" "$foundation/code/sim_server.py"
 elif [[ $phase == live ]]; then
  python -u "$root/code/live.py" "$root" "$sock" "$root/code/server.py"
 elif [[ $phase == redraw ]]; then

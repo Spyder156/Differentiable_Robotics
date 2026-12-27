@@ -32,7 +32,7 @@ def infer(conn,obs,seed):
 
 def interval(mode,call,t,case,outcome,cal):
     if mode=='geo':return outcome['k']
-    if mode=='fixed8':return 8
+    if mode in ('fixed2','fixed8','fixed10'):return int(mode[5:])
     if mode=='budget_geo':
         if t%16==0:return int(np.clip(outcome['k'],6,10))
         return 16-t%16
