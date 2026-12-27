@@ -30,6 +30,8 @@ def build(h):
     if (camera/'closed_reach/results.json').is_file():
         lines+=['','## From goal images to closed-loop movement','',
                 'With four actions and fresh camera feedback, INERTIA reached within 10 mm on 73/176 unfamiliar goal images, versus 29/176 for DINO (+25.0 percentage points, task interval +14.2 to +35.2). The registered primary outcome was mean endpoint error, 24.10 versus 32.09 mm (difference −7.98 mm, interval −16.62 to +1.03). Both encoders improved when allowed to see the result of their previous action. INERTIA reached more goals precisely and still had large misses. [All simulated reaches](dec28_straight/closed_reach/results.json)']
+    if (camera/'confirm_reach/results.json').is_file():
+        lines+=['','**Confirmatory breakthrough.** On all 78 remaining LIBERO-90 task IDs, the frozen original INERTIA and DINO controllers reached mean errors of 18.52 and 30.73 mm. The paired reduction was 12.21 mm (95% task interval 6.52–17.82 mm). INERTIA reached within 10 mm on 80/156 goals and DINO reached 28/156. The direction of the primary effect survived grouping by 65 instruction texts, by 20 scene families, and by both together. Forty-one task IDs reused a previous scene setup. The worst INERTIA miss reached 167 mm. This establishes a benefit on four-step simulated visual reaching and motivates an object-manipulation transfer test. [Frozen confirmation and sensitivity analyses](dec28_straight/confirm_reach/results.json)']
     replication=clock/'metric_replication/summary.json'
     if replication.exists():
         new=read(replication)
