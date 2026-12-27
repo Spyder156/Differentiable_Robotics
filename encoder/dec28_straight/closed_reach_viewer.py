@@ -59,7 +59,18 @@ def main(root):
     def difftext(d):return f"{d['mean']:+.1f} mm (95% interval {d['interval'][0]:+.1f} to {d['interval'][1]:+.1f})"
     primary=diff['inertia_feedback__minus__dino_feedback']['final_mm']
     lead=f"With four camera-informed decisions, the hand finished {m['inertia_feedback']['final_mm']['mean']:.1f} mm from the requested goal with INERTIA and {m['dino_feedback']['final_mm']['mean']:.1f} mm with DINO. The paired difference was {difftext(primary)}."
+    hit=diff['inertia_feedback__minus__dino_feedback']['within10']
+    h1=round(176*m['inertia_feedback']['within10']['mean']);h2=round(176*m['dino_feedback']['within10']['mean'])
+    if primary['interval'][0]<=0<=primary['interval'][1]:lead+=' The interval includes zero, leaving the difference in mean error uncertain.'
+    lead+=f" INERTIA reached within 10 mm on {h1}/176 goals and DINO on {h2}/176. This prespecified secondary difference was {100*hit['mean']:+.1f} percentage points [95% interval {100*hit['interval'][0]:+.1f} to {100*hit['interval'][1]:+.1f}]."
+    interaction=np.asarray(diff['inertia_feedback__minus__inertia_open']['final_mm']['per_task'])-diff['dino_feedback__minus__dino_open']['final_mm']['per_task']
+    draws=np.random.default_rng(594821).integers(len(interaction),size=(10000,len(interaction)))
+    interaction_ci=np.quantile(interaction[draws].mean(1),[.025,.975])
     comparisons='Using a fresh image after each eight-tick command changed final error by '+difftext(diff['inertia_feedback__minus__inertia_open']['final_mm'])+' for INERTIA and '+difftext(diff['dino_feedback__minus__dino_open']['final_mm'])+' for DINO, relative to planning all four actions at the start.'
+    comparisons+=f" The difference between these feedback benefits was {interaction.mean():+.1f} mm [95% interval {interaction_ci[0]:+.1f} to {interaction_ci[1]:+.1f}]."
+    rows=json.loads((out/'trajectories.json').read_text())
+    v,d=[np.array([x['final_mm'] for x in rows if x['arm']==arm]) for arm in ('inertia_feedback','dino_feedback')]
+    comparisons+=f" Across individual goals, median error was {np.median(v):.1f} mm for INERTIA and {np.median(d):.1f} mm for DINO. The 90th percentiles were {np.percentile(v,90):.1f} and {np.percentile(d,90):.1f} mm, respectively."
     geometry_file=out/'geometry/display.json'
     geometry=json.loads(geometry_file.read_text()) if geometry_file.is_file() else {}
     cases=[]
