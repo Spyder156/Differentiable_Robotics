@@ -139,3 +139,29 @@ def browse_sections(doc):
             links.append(f'<a href="#{key}">{label}</a>')
     nav='<nav aria-label="Section navigation" style="display:flex;gap:.45rem 1rem;flex-wrap:wrap;margin:14px 0;font-size:.9rem">' + ''.join(links) + '</nav>'
     return doc.replace('</header>','</header>'+nav,1)
+
+
+def motor_metric(h,table):
+    p=h/'dec28_segmental/results/study_summary.json'
+    if not p.is_file():return ''
+    d=json.loads(p.read_text())['native']
+    if not ('metric_inertia' in d and 'metric_dino' in d):return ''
+    rows=[]
+    for key,label in [('metric_inertia','INERTIA'),('metric_dino','DINO')]:
+        r=d[key]['rates']
+        rows.append([label]+[f"{r[k]['all']['success']}/{r[k]['all']['n']}" for k in ('native/native','native/whitened','native/fixed','whitened/fixed','fixed/fixed')])
+    out='<h3>Does the angle used during training change what the motor learns?</h3><p>The motor always receives the same standardized camera coordinates. Change only the inner product used to read turns during fitting. Then force both motors to issue commands every eight ticks. Any difference in that comparison must come from the weights learned during training.</p>'
+    out+=table(['Camera','Original angle at train/test','Same weights, whitened angle','Original-angle fit, fixed execution','Whitened-angle fit, fixed execution','Fixed training & execution'],rows)
+    out+='<p>In the first INERTIA panel the original-angle fit solved 11 starts the whitened-angle fit lost, with zero switches the other way, under fixed execution. Each count includes three fits on 16 starts. Actually deploying adaptive timing scored lower than forcing fixed-eight on those same original-angle weights. <a href="dec28_segmental/results/study_summary.json">All swaps, individual outcomes and paired intervals</a>.</p>'
+    rep=h/'dec28_clock/metric_replication/summary.json'
+    if rep.is_file():
+        new=json.loads(rep.read_text());rows=[]
+        for k,name in [('old','Independent task roster · original fits'),('new','Independent task roster · two new fit seeds'),('withheld','Six instruction IDs omitted from motor training')]:
+            if k not in new:continue
+            v=new[k];rates=v['rates'];ci=v['contrast']['native_minus_whitened']['interval']
+            rows.append([name]+[f"{rates[j]['success']}/{rates[j]['n']}" for j in ('native','whitened','fixed')]+[' to '.join(f'{100*x:.1f} pp' for x in ci)])
+        if rows:
+            out+='<h3>Independent confirmation at a fixed clock</h3><p>The follow-up was registered after seeing the original 21 versus 10. All 24 other familiar instruction IDs and both new initial states per instruction were retained. A separate run omitted all motor demonstrations for six of those instructions, using the same pretrained camera.</p>'
+            out+=table(['Cohort','Original metric','Whitened metric','Fixed-time training','Paired interval, original minus whitened'],rows)
+            out+='<p><a href="dec28_clock/metric_replication/summary.json">Every task cluster, seed and paired contrast</a>.</p>'
+    return out
