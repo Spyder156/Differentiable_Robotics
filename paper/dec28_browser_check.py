@@ -12,7 +12,7 @@ import websocket
 
 def check(h):
     out=h/'dec28_clock';rows={}
-    with tempfile.TemporaryDirectory(prefix='browser-verification-',dir=out) as prof:
+    with tempfile.TemporaryDirectory(prefix='browser-verification-',dir=out,ignore_cleanup_errors=True) as prof:
         process=subprocess.Popen(['google-chrome','--headless=new','--disable-gpu','--disable-dev-shm-usage','--disable-background-networking',
                                   '--no-sandbox','--remote-debugging-port=0','--remote-allow-origins=http://localhost','--window-size=1280,840',
                                   '--user-data-dir='+prof,'about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -49,9 +49,13 @@ def check(h):
                 elif filename=='dec28-geometry.html':assert int(info['tick'])>0 and info['canvases']==4 and info['camera']
                 else:assert info['tick']=='80' and info['cards']==5 and all('Image tick' in x for x in info['labels'])
                 rows[filename]=info
+            ws.send(json.dumps(dict(id=i+1,method='Browser.close')))
             ws.close()
         finally:
-            process.terminate();process.wait(timeout=12)
+            try:process.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                process.terminate();process.wait(timeout=12)
+            time.sleep(.4)
     (out/'offline_browser_check.json').write_text(json.dumps(rows,indent=2));print(rows)
 
 

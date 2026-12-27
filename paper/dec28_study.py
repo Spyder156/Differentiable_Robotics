@@ -127,6 +127,16 @@ def report(h):
         doc+=table(['Inputs','Direct gate · solves / 200','Signed turn · solves / 200'],pairs)
         doc+=note('caution','Recovery transfers to fresh layouts. A geometry advantage remains open.',f"Random allocation gives {d['random_expected']} expected placements at this budget. An oracle knowing both futures places {d['oracle_same_calls']}. The raw-image direct and signed heads place {models['raw_scalar_ensemble']['success']} and {models['raw_signed_ensemble']['success']} respectively.")
         doc+='<p><a href="dec28_recovery/online_budget.json">Sealed per-policy decisions and paired uncertainty</a>.</p>'
+    goalflip=clock/'recovery_goal_flip.json'
+    if goalflip.is_file():
+        report=json.loads(goalflip.read_text());scores=report['models']
+        doc+='<h2>Does the same physical motion mean something different under a different goal?</h2>'
+        doc+=f"<p>For each of {report['total']} physical histories, change only the requested mug. In {report['different']} histories, the two requests assigned different values to retrying. The direction of this payoff difference favored white {report['prefer_white']} times and red {report['prefer_red']} times. Which request did the frozen gate score as the better reason to retry?</p>"
+        doc+=table(['Reader','Correct ordering on the 84 informative histories'],[[v,f"{scores[k]['correct']} / {report['different']}"] for k,v in [('raw_scalar_ensemble','DINO direct'),('raw_signed_ensemble','DINO signed turn'),('inertia_scalar_ensemble','INERTIA direct'),('inertia_signed_ensemble','INERTIA signed turn'),('proprio_scalar_ensemble','Robot state direct')]])
+        doc+='<p>Vision and the goal together carried information a gripper-only reader missed. The paired goal-flip analysis uses scores committed before the native action. It is a retrospective diagnostic, independent of the original budget threshold. <a href="dec28_clock/recovery_goal_flip.json">Per-history scores and intervals</a>.</p>'
+    rep=recovery/'stable_destination.json'
+    if rep.is_file():
+        doc+='<h2>Can the same recovery motor follow a pictured destination?</h2><p>On eight fresh layouts, the frozen motor placed the instructed mug on the pictured plate in 64/64 attempts. Always supplying the blue photograph gave 32/64 and swapping the requested photograph gave 0/64. An engineered color matcher supplied live plate coordinates. The first cohort scored 58/64; one plate fell off the table during scene initialization. Both cohorts are retained. <a href="dec28_recovery/fresh_plates/destination/visual_goal.html">Inspect the native goal-image trials</a>.</p>'
     seg=h/'dec28_segmental/results'
     if (seg/'protocol.json').exists():
         doc+='<h2>Can timing and motor commands be learned together?</h2><p>A second motor learns to issue four chunks per 32 controls. There are 489 legal ways to divide that window into lengths of four to twelve. Training integrates command error over all 489 paths on the same recorded expert observation history. A physical rollout tests what happens once the learned actions change the next observation. At execution the robot reads one frame at a time and decides whether to continue. The matched fixed-eight and direct-gate motors use the same visual initialization and training data.</p>'
