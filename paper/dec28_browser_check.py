@@ -10,6 +10,28 @@ from urllib.request import urlopen
 import websocket
 
 
+def gallery_test(panel):
+    return """(async()=>{
+        const field = id => document.getElementById(id);
+        const image = () => document.querySelector('#PANEL img');
+        const wait = () => new Promise(resolve => setTimeout(resolve, 40));
+        for(let i=0; !image() && i<150; i++) await wait();
+        const previous = image().src;
+        const select = field('case');
+        select.selectedIndex = select.options.length - 1;
+        select.dispatchEvent(new Event('change'));
+        for(let i=0; image().src===previous && i<150; i++) await wait();
+        const changed = image().src !== previous;
+        const tick = field('tick');
+        tick.value = tick.max;
+        tick.dispatchEvent(new Event('input'));
+        const frames = [...document.querySelectorAll('#PANEL img')];
+        await Promise.all(frames.map(f => f.decode()));
+        return {cases:select.options.length, changed, frames:frames.length,
+                decoded:frames.every(f => f.naturalWidth > 0)};
+    })()""".replace('PANEL',panel)
+
+
 def check(h):
     out=h/'dec28_clock';rows={}
     with tempfile.TemporaryDirectory(prefix='browser-verification-',dir=out,ignore_cleanup_errors=True) as prof:
@@ -36,7 +58,10 @@ def check(h):
                 r=call('Runtime.evaluate',dict(expression=s,returnByValue=True,awaitPromise=True))
                 if 'exceptionDetails' in r:raise RuntimeError(r['exceptionDetails'])
                 return r['result'].get('value')
-            for filename,script in [
+            galleries=[('dec28_servo/index.html',gallery_test('tiles'))]
+            if (h/'dec28_servo/switches/index.html').is_file():
+                galleries.append(('dec28_servo/switches/index.html',gallery_test('frames')))
+            for filename,script in galleries+[
                 ('dec28-study.html','({headings:document.querySelectorAll("h2").length,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0)})'),
                 ('dec28-geometry.html','(()=>{const r=document.getElementById("range");r.value=13;r.dispatchEvent(new Event("input"));return {tick:document.getElementById("tick").textContent,canvases:document.querySelectorAll("canvas").length,camera:document.getElementById("rgb").src.startsWith("data:image")}})()'),
                 ('dec28-forks/index.html',"""(async()=>{const id=k=>document.getElementById(k);id('better').click();for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,50));if(data&&data.key===id('case').value)break}const s=id('scrub');s.value=s.max;s.dispatchEvent(new Event('input'));id('view').value='wrist';id('view').dispatchEvent(new Event('change'));await Promise.all([...document.querySelectorAll('article img')].map(x=>x.decode()));return {cases:id('case').options.length,panels:document.querySelectorAll('article img').length,decoded:[...document.querySelectorAll('article img')].every(x=>x.naturalWidth>0),timeOK:+id('t').textContent===+s.max,hasSuccess:!id('better').disabled}})()"""),
@@ -50,6 +75,8 @@ def check(h):
                     if js('location.href.endsWith('+json.dumps(filename)+')&&document.readyState==="complete"'):break
                 info=js(script)
                 if filename=='dec28-study.html':assert info['headings']>=7 and info['images']
+                elif filename=='dec28_servo/index.html':assert info==dict(cases=72,changed=True,frames=4,decoded=True)
+                elif filename=='dec28_servo/switches/index.html':assert info==dict(cases=12,changed=True,frames=3,decoded=True)
                 elif filename=='dec28-geometry.html':assert int(info['tick'])>0 and info['canvases']==4 and info['camera']
                 elif filename=='dec28-forks/index.html':assert info==dict(cases=24,panels=4,decoded=True,timeOK=True,hasSuccess=True)
                 elif 'timing_tree' in filename:assert info==dict(cases=132,chosen=1,branches=5,decoded=True)

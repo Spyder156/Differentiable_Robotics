@@ -4,8 +4,19 @@ from hashlib import sha256
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 from urllib.parse import unquote,urlsplit
 from zipfile import ZipFile,ZIP_DEFLATED
+
+
+# These galleries request their case scripts after the reader chooses a trial.
+GALLERIES = {
+    'dec28-forks/index.html': 'cases',
+    'dec28_clock/continuous/viewer/index.html': 'cases',
+    'dec28_timing_tree/viewer/index.html': 'cases',
+    'dec28_servo/index.html': 'viewer_cases',
+    'dec28_servo/switches/index.html': 'camera',
+}
 
 
 class Links(HTMLParser):
@@ -40,8 +51,15 @@ def build(hdd):
                     b=s.encode()
                 links=Links();links.feed(s)
                 queue.extend(f.parent/x for x in links.local)
-                if f.parent.name in ('dec28-forks','viewer') and (f.parent/'cases').is_dir():
-                    queue.extend((f.parent/'cases').glob('*.js'))
+                if k in GALLERIES:
+                    cases=sorted((f.parent/GALLERIES[k]).glob('*.js'))
+                    if not cases:raise ValueError(f'Gallery has no camera recordings: {k}')
+                    queue.extend(cases)
+            elif f.suffix=='.md':
+                for target in re.findall(r'\[[^\]]+\]\(([^\s)]+)\)',b.decode()):
+                    link=urlsplit(target)
+                    if link.path and not link.scheme and not link.netloc:
+                        queue.append(f.parent/unquote(link.path))
             digest[k]=sha256(b).hexdigest()
             z.writestr(k,b)
         z.writestr('evidence-manifest.json',json.dumps(digest,indent=1))
