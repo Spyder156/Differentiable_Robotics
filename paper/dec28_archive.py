@@ -43,7 +43,8 @@ def verify(h):
     workers={n:read(h/'dec28_workers'/n/'worker_retired.json') for n in ('clock','vision','recovery','policy')}
     if len({x['id'] for x in workers.values()})!=4 or any(x['id']=='irm18g4r43vnmm' for x in workers.values()):raise ValueError('Worker inventory')
     doc=h/'dec28-study.html';bundle=h/'dec28-study-offline.zip'
-    required=['dec28_timing_tree/viewer/index.html','dec28_timing_values/summary.json','dec28_clock/act_metric/index.html',
+    required=['dec28-brief.pdf','dec28-brief.html','dec28_straight/confirm_reach/decisions.json','dec28_servo/switches/index.html',
+              'dec28_timing_tree/viewer/index.html','dec28_timing_values/summary.json','dec28_clock/act_metric/index.html',
               'dec28_servo/index.html','dec28_straight/closed_reach/index.html','dec28_policy/corrective/index.html',
               'dec28_clock/broad_report.json','dec28_clock/metric_controls/summary.json','dec28_clock/continuous/gradient_native_summary.json']
     html=doc.read_text()

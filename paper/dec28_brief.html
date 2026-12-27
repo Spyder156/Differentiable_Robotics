@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning when to replan from the geometry of robot motion</title>
+<style>
+@page{size:A4;margin:14mm 16mm 10mm}
+*{box-sizing:border-box}body{margin:auto;max-width:178mm;color:#203437;font:10.1pt/1.32 Lato,Arial,sans-serif}
+header{border-bottom:1px solid #acb9b8;padding-bottom:2.5mm}header p{margin:0}
+.meta{display:flex;justify-content:space-between;letter-spacing:.07em;font-size:8pt;text-transform:uppercase;color:#516b6c}
+h1{margin:3mm 0;font:500 27pt/1.01 Georgia,"Liberation Serif",serif;letter-spacing:-.025em;color:#142d32}h2{margin:1mm 0 2mm;font-size:15.8pt;letter-spacing:-.02em;line-height:1.13}
+h3{font-size:11.5pt;margin:0 0 1mm;line-height:1.12}p{margin:1.3mm 0}section{margin-top:4mm}
+.status{font-size:8pt;font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:#087365}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:2.5mm 0}
+.stats div{padding:2mm 3mm;background:#eff6f3;border-left:2px solid #238472}
+.stats b{display:block;font-size:17pt;line-height:1.1}.stats span{font-size:8.7pt}.imageblock{border-block:1px solid #c6d1d0;margin-top:2.4mm;padding:2mm 0}
+.record{display:grid;grid-template-columns:1.39fr repeat(4,1fr);align-items:center;gap:1.4mm}
+figure{margin:0;min-width:0}img,svg{display:block;width:100%;height:auto}.record figcaption{font-size:7.6pt;line-height:1.1;margin-top:1mm}
+.caption{font-size:8.1pt;line-height:1.27;color:#465c5e}.small{font-size:8.5pt}.split{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.split>div{border-top:2px solid #bc974b;padding-top:2mm}.split>div+div{border-color:#a45d55}
+.teal{color:#087365}.plum{color:#78547d}.proposal{border-left:2px solid #183f49;padding-left:3mm}
+footer{margin-top:3mm;border-top:1px solid #c6d1d0;padding-top:1.7mm;color:#52666a;font-size:7.8pt}a{color:#1a5a68}
+@media screen{body{padding:16px;max-width:800px}footer{margin-bottom:14px}}
+@media(max-width:580px){.split{grid-template-columns:1fr}.record{grid-template-columns:repeat(2,1fr)}.record figure:first-child{grid-column:span 2;max-width:200px}}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.web{display:none}}
+</style>
+<header>
+<div class="meta"><span>Mecka · Action Tokenisation</span><span>Internal research brief · 27 Dec 2026</span></div>
+<h1>Learning when to replan from the geometry of robot motion</h1>
+<p>A visual encoder maps camera frames into a continuous trajectory. A causal mixer adds the goal, gripper state and issued actions. We want a turn in that mixed trajectory to signal when the current action chunk has stopped serving the goal.</p>
+</header>
+<section>
+<span class="status">Confirmed component result · closed-loop visual reaching</span>
+<h2>Original INERTIA improved the robot’s next move.</h2>
+<p>Given a picture of where the hand should end up, the robot issued four commands and observed each result. DINO and INERTIA used the same frozen control algorithm and the same source calibration. Every requested image and starting state was paired.</p>
+<div class="stats"><div><b>18.52 vs 30.73 mm</b><span>Mean final error, INERTIA vs DINO. Reduction 12.21 mm, 95% task interval 6.52 to 17.82.</span></div>
+<div><b>80 vs 28 of 156</b><span>Goals reached within 10 mm. The 78 LIBERO-90 task definitions covered 20 scene setups.</span></div></div>
+<div class="imageblock"><div class="record">
+<figure>{{PATH}}<figcaption>Measured hand path in the horizontal plane</figcaption></figure>{{FRAMES}}
+</div><p class="caption"><b class="teal">INERTIA</b> ended {{INERTIA}} mm away and <b class="plum">DINO</b> {{DINO}} mm away in this trial. The square marks the start, the ring marks the goal and dots mark command endpoints. The example has the median-sized gain among trials where only INERTIA reached 10 mm. The aggregate includes every miss.</p></div>
+<p class="small">At the first differing command from an identical physical state, INERTIA moved closer on 100 requests and DINO on 54. Two requests followed identical commands throughout. The average lead across all requests grew from 2.9 mm after one command to 12.2 mm after four.</p>
+</section>
+<section class="split">
+<div><h3>Does straightening help the motor?</h3><p>The new encoder aligned neighboring visual displacements <em>before</em> context mixing. At fixed timing, prediction alone solved 68/72 familiar trials. Adding straightening solved 64/72, as did DINO. All three scored 0/24 on withheld long tasks. The reaching result above used the original INERTIA checkpoint.</p></div>
+<div><h3>Can outcomes teach chunk timing?</h3><p>{{TIMING}}</p><p class="small">The simulator physically executed each timing alternative. Both learned readers received outcome credit and the same number of motor calls.</p></div>
+</section>
+<section class="proposal"><h3>Next experiment</h3><p>Transfer the verified camera into contact-rich manipulation. Start at the same attempted grasp, then execute both continuing and recovering. Train on their difference in eventual placement success. Freeze the motor and compare geometric, direct and fixed timing on new task families under equal call budgets.</p></section>
+<footer>All trials used simulation. The reaching task asks for an image-defined hand displacement. The ACT trials score original LIBERO task predicates. Prior work covers <a href="https://arxiv.org/html/2603.12231v1">temporal straightening for latent planning</a> and <a href="https://arxiv.org/html/2609.20776v1">GeoAAC’s denoising-based horizon</a>. <span class="web"><a href="dec28-study.html">Interactive study and full evidence</a>.</span></footer>
+</html>
