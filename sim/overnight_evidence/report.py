@@ -99,6 +99,11 @@ def main():
     sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
     out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,three_seed_turns=ensemble,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],causal_precision_check=exact,small_physical_changes=motion["small_motion"],realized_physical_excursions=motion["physical"],
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
+    out["sampling_units"]=dict(episodes=len(manifest),target_tape_groups=len({r["group"] for r in manifest}),native_instruction_init=len({(r["task_name"],r["init"]) for r in manifest}),instruction_names=len({r["task_name"] for r in manifest}),tape_target_phases=len({(r["case"],r["target_idx"]) for r in manifest}))
+    out["relative_evidence"]={"complete_terminal_recovery":"recovery/outcomes.json","single_landmark_exact_null":"recovery/stratified_calls.json","two_landmark_exact_null":"recovery/timing_null.json","pose_free_tracker":"tracking/outcomes.json","bounded_contact_replication":"gentle/summary.json"}
+    gentle=R/"gentle/summary.json"
+    if gentle.is_file():
+        g=json.loads(gentle.read_text());out["bounded_contact_replication"]={k:g[k] for k in ("n","groups","unique_native_starts","selection","physical","physical_checks")}
     savejson(R/"summary.json",out)
     roster={k:dict(conditions=sum(r["split"]==k for r in manifest),task_initializations=len({(r["task_name"],r["init"]) for r in manifest if r["split"]==k}),instructions=len({r["task_name"] for r in manifest if r["split"]==k}),tapes=len({r["case"] for r in manifest if r["split"]==k})) for k in ("train","validation","newlayout","newtask")}
     savejson(R/"roster_counts.json",roster)

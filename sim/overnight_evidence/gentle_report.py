@@ -133,6 +133,9 @@ def main():
     visibility("score")
     from gentle_reader import build
     build()
+    from report import main as update_index
+    from publish import main as render_index
+    update_index();render_index()
     put(G/"published.json",dict(summary_sha256=sha(G/"summary.json"),index_sha256=sha(G/"index.html"),native_cases=1228,prospective=588,matched_groups=147,receipts=[out["acquisition_receipt"],out["retention_receipt"]]))
     print("Complete",out["selection"],out["physical_checks"],flush=True)
 if __name__=="__main__":main()
