@@ -8,8 +8,14 @@ def main():
     s=R/"tracking";frozen=json.loads((S/"decision_lock.json").read_text());threshold=frozen["rules"]["prefix_all_decision_b50"]["threshold"]
     with Listener(("127.0.0.1",22597),authkey=b"paired-native-evidence") as server:
         (s/"live.ready").touch()
-        for _ in range(27):
-            with server.accept() as c:
+        server._listener._socket.settimeout(3);count=0
+        while count<27:
+            try:client=server.accept()
+            except TimeoutError:
+                if (s/"live.complete").exists():break
+                continue
+            count+=1
+            with client as c:
                 d=c.recv();x=reader.extract(d);score=reader.predict(x,d["close"],d["decision"])["prefix_all"][0]
                 c.send(dict(score=score,threshold=threshold,retry=bool(score<threshold)))
     (s/"live_reader.complete").touch()

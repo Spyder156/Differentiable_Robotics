@@ -172,7 +172,7 @@ def main():
     trak=json.loads((R/"tracking/outcomes.json").read_text())
     f=json.loads((R/"tracking/fit.json").read_text())
     text+=["","## Correcting visual reacquisition after occlusion","",
-          "A calibration case exposed a failure of single-image re-localization after opening the gripper. This separate study trained one softmax mixture across reset, before-opening and after-opening views. Source-only true displacement labels covered 360 training trials and 120 source-validation trials across six tasks. Deployed estimation used the source visual reference, current camera and robot measurements. Nine instructions, two fresh native starts and five physical variants give 90 new cases.",
+          "A calibration case exposed a failure of single-image re-localization after opening the gripper. This separate study trained one softmax mixture across reset, before-opening and after-opening views. The registered localization pool includes 360 training trials and 120 source-validation trials across six tasks; a trial terminating before the re-observation contributes no invented localization target. Deployed estimation used the source visual reference, current camera and robot measurements. Nine instructions, two fresh native starts and five physical variants give 90 new cases.",
           "","| Correction after the same opportunity | Validation mean XY error | Native goals if always called | Goals under the same frozen recognition gate |","|---|---:|---:|---:|"]
     for mode in ("current","initial","bounded","learned"):
         allc=trak["policies"]["all"]

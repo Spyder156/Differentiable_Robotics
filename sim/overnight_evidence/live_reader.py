@@ -9,8 +9,13 @@ def main():
     threshold=lock["rules"]["prefix_all_decision_b50"]["threshold"];count=0
     with Listener(("127.0.0.1",22596),authkey=b"paired-native-evidence") as server:
         (S/"live_ready").write_text(str(os.getpid()))
+        server._listener._socket.settimeout(3)
         while count<27:
-            with server.accept() as conn:
+            try:client=server.accept()
+            except TimeoutError:
+                if (S/"live_test.complete").exists():break
+                continue
+            with client as conn:
                 d=conn.recv();x=net.extract(d);s=net.predict(x,d["close"],d["decision"])["prefix_all"][0]
                 conn.send(dict(score=s,threshold=threshold,retry=bool(s<threshold)));count+=1
     (S/"live_reader.complete").write_text(str(count))

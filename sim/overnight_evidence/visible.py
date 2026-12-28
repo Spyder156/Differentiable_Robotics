@@ -32,7 +32,7 @@ def main():
             i=np.flatnonzero(tick<=int(f["decision"]))[-1]
             measures.append(dict(id=p["id"],group=p["group"],split=p["split"],mode=p["mode"],opposite=p["opposite"],
                             first_pixel_ms=pix,first_typical_DINO_step_ms=onset,
-                            peak_prefork=float(np.max(dd[pre])) if pre.any() else None,at_decision_in_typical_steps=(dd[i]/scale).tolist()))
+                            peak_prefork=float(np.max(dd[pre])) if pre.any() else None,at_decision_in_typical_steps=[float(x) if np.isfinite(x) else None for x in dd[i]/scale]))
     sums={}
     for sp in ("newlayout","newtask"):
         for m in ("slick","slip","both"):

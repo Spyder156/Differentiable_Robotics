@@ -43,9 +43,9 @@ def one(row,meta,c,ref,stage,arm,out,ref_xy=None,tracker=None,expected=None):
                 if expected is not None:assert expected["reobserve"]==point
                 if stage=="fit":
                     target_xy=physical.positions()[physical.index,:2]-ref_xy
-                    write(out,dict(**row,matches=matches,states=startq,features=feats,candidates=candidates,truth_xy=target_xy,initial=sd,fork=fork,reobserve=point));return
+                    write(out,dict(**row,matches=matches,states=startq,features=feats,candidates=candidates,truth_xy=target_xy,eligible=True,initial=sd,fork=fork,reobserve=point));return
                 if stage=="prefix":
-                    write(out,dict(**row,matches=matches,states=startq,features=feats,candidates=candidates,initial=sd,fork=fork,reobserve=point,
+                    write(out,dict(**row,matches=matches,states=startq,features=feats,candidates=candidates,eligible=True,decision_available=True,initial=sd,fork=fork,reobserve=point,
                         rgb=imgs,wrist=wrist,q=states,prev=previous,ticks=clock,instruction=instruction,target=meta["object"],source_close=c["close"],decision=go));return
                 delta,which=select("learned" if run=="live" else run,matches,startq,tracker)
                 source.delta=delta
@@ -58,8 +58,14 @@ def one(row,meta,c,ref,stage,arm,out,ref_xy=None,tracker=None,expected=None):
             elif t<len(ac):u=ac[t]
             else:u=np.r_[np.zeros(6),ac[-1,6]].astype(np.float32)
             actions.append(u.copy());physical.force(row,t,c);o,_,done,_=e.step(u.astype(float).tolist());prev=u.copy()
-        assert stage not in ("fit","prefix"),(row["id"],"terminal before reobservation",t)
-        write(out,dict(**row,initial=sd,fork=fork,go=go,reobserve=point or "",terminal_tick=t,started=go if retry and t>go else -1,
+        if stage in ("fit","prefix"):
+            # An official success can end a trajectory before the next registered query. Preserve it without inventing sensor/target observations.
+            assert done and t<go+8,(row["id"],t,go)
+            write(out,dict(**row,eligible=False,decision_available=t>=go,initial=sd,fork=fork or "",reobserve="",
+                   rgb=imgs,wrist=wrist,q=states,prev=previous,ticks=clock,instruction=instruction,target=meta["object"],
+                   source_close=c["close"],decision=go,terminal_tick=t,terminal_goal=bool(done)))
+            return
+        write(out,dict(**row,initial=sd,fork=fork or "",go=go,reobserve=point or "",terminal_tick=t,started=go if retry and t>go else -1,
             goal=bool(done),arm=arm,online_score=json.dumps(live_score),delta=np.asarray(delta if delta is not None else [0,0,0]),
             weights=np.asarray(which if which is not None else [0,0,0]),rgb=film,wrist=wfilm,frames=frames,q=qlog,actions=actions,
             truth_target=physical.index,truth_z0=physical.z0,truth_positions=np.asarray(xyz,np.float32),truth_objects=physical.names,
