@@ -87,7 +87,7 @@ def main():
         d=json.loads(p.read_text());turns.setdefault(d["split"],{})[d["rep"]]=d["tests"]
     for p in (R/"latency").glob("*.json"):
         d=json.loads(p.read_text());lat.setdefault(d["split"],{})[d["mode"]]=d["timing"]
-    motion=json.loads((R/"realized_motion.json").read_text());vis=json.loads((R/"visible_changes.json").read_text());rec=json.loads((R/"recovery/outcomes.json").read_text())
+    exact=json.loads((R/"revision_precision.json").read_text());motion=json.loads((R/"realized_motion.json").read_text());vis=json.loads((R/"visible_changes.json").read_text());rec=json.loads((R/"recovery/outcomes.json").read_text())
     audits=[r for p in sorted((R/"initial_audit").glob("*.json")) for r in json.loads(p.read_text())]
     ar={}
     for mode in ("nominal","offset_near","offset_far"):
@@ -96,7 +96,7 @@ def main():
              requested_xy_error_mm_median=float(np.median([r["intended_xy_error_mm"] for r in aa])),
              non_target_position_delta_mm_max=max(r["other_max_mm"] for r in aa),robot_delta_max=max(r["robot_initial_delta"] for r in aa))
     sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
-    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],small_physical_changes=motion["small_motion"],realized_physical_excursions=motion["physical"],
+    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],causal_precision_check=exact,small_physical_changes=motion["small_motion"],realized_physical_excursions=motion["physical"],
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
     savejson(R/"summary.json",out)
     roster={k:dict(conditions=sum(r["split"]==k for r in manifest),task_initializations=len({(r["task_name"],r["init"]) for r in manifest if r["split"]==k}),instructions=len({r["task_name"] for r in manifest if r["split"]==k}),tapes=len({r["case"] for r in manifest if r["split"]==k})) for k in ("train","validation","newlayout","newtask")}
@@ -136,6 +136,8 @@ def main():
             parts.append(f"{camera} {d['p10_p50_p90'][1]:.0f} ms ({d['n']}/{v['n']} pairs reached the scale)" if d["n"] else f"{camera} no threshold crossings")
         q=re[k]["models"]["prefix_all"]["full_dimensional"];rank=np.mean([x["revision_effective_rank"] for x in q]);latest=np.mean([x["latest_effective_rank"] for x in q])
         text.append(f"**{k}.** Median full-DINO change after a hidden intervention that flipped acquisition: "+", ".join(parts)+f". Across three fitted observers, the 128-coordinate latest token has effective rank {latest:.1f}, while the closure-token revision from close to decision has effective rank {rank:.1f}.")
+        causal_max=max(x["max_coordinate"] for x in exact[k]["causal_all"].values());prefix_norm=float(np.mean([v["median_l2"] for v in exact[k]["prefix_all"].values()]))
+        text.append(f"With identical tensor shapes and full-precision inference, allowing later observed frames changes at most {causal_max:.2g} in any causal closure-token coordinate. The prefix mixer shows a median full-vector displacement of {prefix_norm:.2f} across seeds. Mixed-precision changes close to zero can alter the ordering of tied scores.")
         vals=lat[k]["prefix_all"]
         ts=[m+" "+(str(vals[m]["first_sustained_ms"])+" ms" if vals[m]["first_sustained_ms"] is not None else "no sustained crossing") for m in ("slick","slip")]
         text.append("For the seed-11 full-prefix reader, the first three consecutive scoring times above 65% pair ranking with the task-cluster interval above chance were "+", ".join(ts)+". Source-event alignment and the limited number of task clusters constrain exact timing conclusions.")
