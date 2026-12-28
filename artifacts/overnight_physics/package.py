@@ -10,7 +10,7 @@ def package(root):
         if not src.is_file():raise FileNotFoundError(src)
         files[dst]=src
     for name in ('architecture.png','architecture.pdf'):add(reader/name,name)
-    for name in ('mixer-trace.png','mixer-trace.pdf'):
+    for name in ('mixer-trace.png','mixer-trace.pdf','camera-motion.png','camera-motion.pdf'):
         if (reader/name).is_file():add(reader/name,name)
     for c in data['clips']:
         for p in c['paths']:

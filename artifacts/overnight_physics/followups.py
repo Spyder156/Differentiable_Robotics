@@ -111,3 +111,19 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Physical time · geometric versus direct decisions",color="mixed",
             text=f"On the same {v['n']} native trials, the physical-time geometric clock solved {v['a']} and the direct clock solved {v['b']}. Geometry gained {v['wins']} individual trials and lost {v['losses']}. The task-cluster interval for the success difference was {v['task_cluster_ci95_points'][0]:+.1f} to {v['task_cluster_ci95_points'][1]:+.1f} points.",
             href="../physical_time/native_summary.json"))
+    readout=root/"encoder_ablation/motion_readout"
+    if (readout/"paired_scores.json").is_file():
+        diff=json.loads((readout/"paired_scores.json").read_text())
+        data=json.loads((readout/"scores.json").read_text())
+        vals=diff["unseen_1"]["hand_all"]
+        rows=[]
+        for arm,name in (("ordered","Ordered camera objective"),("static","Spatial and semantic objectives")):
+            s=data["arms"][arm]["1"]["splits"]["unseen"];g=s["grades"]["vision"]
+            rows.append([name,f"{s['geometry']['effective_rank']:.1f}",f"{100*s['geometry']['top_three_variance']:.1f}%",
+                f"{g['all']['hand_mm']:.2f}",f"{g['fast_hand']['hand_mm']:.2f}",f"{g['fast_jaw']['aperture_mm']:.2f}"])
+        sections.append(dict(title="Do fast movements and high-dimensional information survive?",
+            note="From two exterior images 100 ms apart, an independent source-trained linear readout estimates the observed hand and finger displacement. The cameras saw identical training images. The test covers ten long instructions excluded from both camera pretraining and motor training. Fast means above the familiar-training 90th percentile for the measured hand or fingers. Effective rank is the squared sum of covariance eigenvalues divided by their sum of squares.",
+            head=["Camera","Effective change rank","Top 3 variance","Hand error, mm","Fast hand error, mm","Fast finger error, mm"],rows=rows))
+        parts.append(dict(name="Camera calibration · motion on held-out tasks",color="mixed",
+            text=f"At {vals['frames']:,} matched frame pairs across {vals['tasks']} unexposed tasks, visual estimates of measured 100 ms hand displacement had mean errors of {vals['ordered_mm']:.2f} mm for the ordered objective and {vals['static_mm']:.2f} mm for its matched control. The paired task-level difference ranged from {vals['task_interval_mm'][0]:+.2f} to {vals['task_interval_mm'][1]:+.2f} mm in the 95% interval. Results use all 2,304 camera coordinates.",
+            href="../encoder_ablation/motion_readout/paired_scores.json"))
