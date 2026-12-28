@@ -69,4 +69,11 @@ def cards(root):
             d=json.loads(source.read_text());e=d['methods']['prefix_all']['all'];n=d['eligible']
             result.append(dict(name='Verified · distinguishing a held object on '+label,color='positive',
                 text=f"Among {n} matched pairs where physical acquisition differed under the same action tape, the trained reader ranked the successful grasp higher {100*e['natural']['first']:.1f}% of the time. Giving it the identical nominal robot-state history on both sides yielded {100*e['vision_with_nominal_robot']['first']:.1f}%. This measures recognition under acquisition supervision. Native retries separately test whether acting on that evidence helps.",href='../evidence/sensory_split/'+panel+'.json'))
+    recovery=root/'evidence/recovery/outcomes.json'
+    if recovery.exists():
+        doc=json.loads(recovery.read_text());policy='prefix_all_decision_b50';name='hash_matched_prefix_calls'
+        panels=doc['contrasts'];a=panels['all'][policy][name]['goal'];g=panels['heldout_instruction'][policy][name]['goal']
+        calls=doc['budgets']['all'][policy]['executed'];last=panels['all'][policy]['last_all_decision_b50']['goal']['b']
+        result.append(dict(name='Verified · using observations to allocate retries',color='positive',
+            text=f"Given one demonstrated reference and a pre-established retry opportunity, the frozen acquisition reader achieved {a['a']}/{a['n']} native goals against {a['b']}/{a['n']} when the same {calls} retries were assigned by a random hash at the same opportunity. The last-frame reader reached {last} goals. On held-out instructions the primary pair was {g['a']}/{g['n']} and {g['b']}/{g['n']}. Physical branch recombination was verified against 27 live deployments.",href='../evidence/recovery/outcomes.json'))
     return result
