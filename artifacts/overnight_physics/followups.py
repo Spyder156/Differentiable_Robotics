@@ -1,0 +1,45 @@
+"""Display follow-up tests only when their complete native outcomes are available."""
+import json
+
+
+def integrate(root, sections, parts):
+    camera = root / "encoder_ablation/motor_scores.json"
+    if camera.exists():
+        d = json.loads(camera.read_text())
+        if d["complete"]:
+            rows = []
+            for section in ("familiar", "unseen", "goal", "spatial", "object"):
+                g = d["groups"][section]["rates"]
+                rates = [g[a] for a in ("ordered","static")]
+                rows.append([section,*[f"{x['successes']} / {x['trials']}" for x in rates]])
+            sections.append(dict(title="What did temporal camera training contribute?",
+                note="Both full DINO backbones and visual heads started identically and received the same 96,000 image triplets in 6,000 updates. Both saw familiar motor-validation images during visual pretraining. Each of six new action policies trained on the same motor episodes and windows. Each trial here runs the robot to its native goal or time limit.",
+                head=["Tasks","Temporal objective","Spatial and semantic objectives only"],rows=rows))
+            g=d["groups"]["familiar"]
+            a,b=(g["rates"][s] for s in ("ordered","static"))
+            parts.append(dict(name="Attribution · temporal camera objective",color="mixed",
+                text=f"The ordered camera solved {a['successes']}/{a['trials']} familiar trials. The equal-training control solved {b['successes']}/{b['trials']}. This isolates the combined triplet-straightening and pixel-pace objectives at one camera training seed. The action policy has three seeds per camera.",
+                href="../encoder_ablation/motor_scores.json"))
+    goal=root/"goal_binding/scores.json"
+    if goal.exists():
+        d=json.loads(goal.read_text())
+        if d["complete"]:
+            labels={"fixed/own":"Fixed clock", "direct/own":"Direct clock","turn/own":"Geometric clock","turn/other_clock":"Same geometric motor, other destination at clock only"}
+            rows=[]
+            for arm,label in labels.items():
+                v=d["methods"][arm]
+                rows.append([label,f"{v['requested']} / {v['n']}",v["other"],v["timeout"],f"{v['both_instructions_reached_their_own_goal']} / {v['paired_world_seeds']}"])
+            sections.append(dict(title="Two instructions, one physical starting state",
+                note="The bowl can go to the stove or the plate. The bottle can go to the rack or the cabinet. Both destinations exist in every corresponding scene. A trial ends at the first destination or after 300 controls. Each method sees 12 world states under two instructions and three seeds. The last column counts paired trials where the robot could reach either requested destination from the identical world state.",
+                head=["Policy","Requested first","Other first","Timeout","Both requests obeyed"],rows=rows))
+            v=d["clock_language_only"]
+            parts.append(dict(name="Intervention · instruction at the boundary",color="mixed",
+                text=f"Changing only the cutter’s destination instruction changed {v['changed_schedules']}/{v['comparisons']} schedules. Using the correct instruction at the cutter gained {v['correct_goal_gains']} requested destinations and lost {v['correct_goal_losses']}. The same motor always received the requested instruction.",
+                href="../goal_binding/scores.json"))
+    context=root/"joint/plan_context/summary.json"
+    if context.exists():
+        d=json.loads(context.read_text())
+        parts.append(dict(name="Does the cutter use the held action sequence?",color="mixed",
+            text=f"The clock reads the unexecuted commands and the age of the current plan. Training compares the cost of keeping versus replacing the remaining ordered commands on aligned demonstration blocks. {d['native_trajectories']:,} native trajectories cover {d['distinct_starts']} physical starts. The report includes direction-sensitive timing, the same motor with alignment removed, fixed timing, and matched duration draws.",
+            href="../joint/plan_context/summary.json"))
+

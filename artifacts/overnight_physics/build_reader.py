@@ -94,6 +94,8 @@ def build(root):
             parts.append(dict(name='Physical consequence of the first timing change · '+('primary panel' if panel=='rollout' else 'transfer suite'),text=text,href='../clock/first_timing_change.json'))
     from component_cards import cards
     parts.extend(cards(root))
+    from followups import integrate
+    integrate(root,sections,parts)
     reference=list((croot/'reference').glob('*.npz'));forks=list((croot/'forks').glob('*.npz'))
     source=croot/'source_credit.json';smoke=croot/'smoke.log'
     if smoke.exists():
