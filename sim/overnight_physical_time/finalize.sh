@@ -16,5 +16,6 @@ fi
 until [[ -f clock_only/native.complete && -f audit.complete && -f rank.complete && -f cadence.complete && -f precision.complete && -f geometry_reader.complete ]];do sleep 12;done
 [[ -f clock_only/summary.json ]] || python -u code/score_surgery.py "$r"
 [[ -f films.complete ]] || python -u code/reader_data.py films
+python -u code/paper_figures.py "$r"
 python -u code/assemble_report.py "$r"
 python -u code/archive_time.py seal "$r"
