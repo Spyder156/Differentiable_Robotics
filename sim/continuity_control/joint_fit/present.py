@@ -70,6 +70,14 @@ def explain(rr,score,domain):
         for m in LABEL:
             u=domain["results"][f"{m}_{s}"]["total"]
             lines.append(f"| {s} · {LABEL[m]} | {u['normalized_l1']:.4f} | {u['native_arm_mae']:.4f} | {u['jaw_disagreement']}/{u['ten_valid']} | {u['closing_misses']}/{u['closing_slots']} |")
+    lines+=["","## Training receipts","","| Fit | Shared ACT input assignment | Best validation update / 18,000 | Validation action L1 |","| ---: | --- | ---: | ---: |"]
+    for s in (11,22):
+        for mode in ("ema_ema","ema_raw","raw_raw"):
+            model=json.loads((rr/"models"/f"{mode}_{s}.json").read_text());step=model["chosen"]
+            lines.append(f"| {s} | {mode.replace('_',' / ')} | {step:,} | {model['validation'][str(step)]:.4f} |")
+    smoke=json.loads((rr/"recorder_roster_smoke.json").read_text())
+    assert len(smoke)==10
+    lines+=["","The simulator's calibration-only instrumentation classified the middle-drawer opening and stove activation as fixture goals. Opening the upper drawer and placing the bowl inside has a named movable target. The drawer supplement adds four previously unscored initial-state indices on the first of these tasks. Source-validation action L1 is used for checkpoint selection only."]
     gaps=json.loads((rr/"disagreements.json").read_text())
     parity=json.loads((rr/"objective_parity.json").read_text())
     lines+=["","## What is independently checkable?","",
@@ -143,7 +151,10 @@ def render(root):
     (root/"index.html").write_text(tmpl.replace("<!--CASE_OPTIONS-->",cases).replace("<!--MODE_OPTIONS-->",modes))
     with zipfile.ZipFile(root/"native_viewer.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=5)as archive:
         for f in [*(assets.glob("*.js")),*(root/n for n in ("index.html","design.pdf","design.png","FINDINGS.md","disagreements.json","scores.json","native_lock.json","unseen.json","protocol.json","sentinel.json","objective_parity.json"))]:
-            archive.write(f,f.relative_to(root))
+            if f.name=="index.html":
+                archive.writestr("index.html",f.read_text().replace('<a href="native_viewer.zip">Download the offline replay</a>',''))
+            else:
+                archive.write(f,f.relative_to(root))
     files={str(p.relative_to(root)):digest(p)for p in sorted(root.rglob("*"))if p.is_file() and not any(k in ("logs","__pycache__")for k in p.relative_to(root).parts)and p.name not in ("complete","verified.json")and p.suffix!=".part"}
     receipt=root/"verified.json";receipt.write_text(json.dumps(dict(files=files,native=sc["trajectories"],fits=6,reference=2,mismatches=sc["mismatches"]),indent=2)+"\n")
     (root/"complete").write_text(digest(receipt)+"\n")

@@ -54,7 +54,9 @@ function draw(){
 $('different').oninput=()=>{
   const options=[...$('case').options];
   for(const option of options)option.hidden=$('different').checked&&option.dataset.d!=='1';
-  if($('case').selectedOptions[0].hidden){$('case').value=options.find(o=>!o.hidden).value;load()}
+  const next=options.find(o=>!o.hidden);
+  if(!next){$('different').checked=false;for(const option of options)option.hidden=false;return}
+  if($('case').selectedOptions[0].hidden){$('case').value=next.value;load()}
 };
 for(const k of ['left','right','tick'])$(k).oninput=draw;
 $('case').onchange=load;
