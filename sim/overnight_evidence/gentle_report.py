@@ -16,7 +16,7 @@ def win(a,b):
 def aggregate(items):
     if not items:return {"n":0,"accuracy":None,"tasks":0,"ci95":None}
     names=sorted({q[0] for q in items});scores=np.asarray([np.sum([z for t,z in items if t==k]) for k in names]);counts=np.asarray([sum(t==k for t,z in items) for k in names]);rs=np.random.default_rng(229).integers(len(names),size=(6000,len(names)))
-    return dict(n=len(items),accuracy=float(scores.sum()/counts.sum()),tasks=len(names),ci95=np.quantile(scores[rs].sum(1)/counts[rs].sum(1),[.025,.975]).tolist(),
+    return dict(n=len(items),accuracy=float(scores.sum()/counts.sum()),tasks=len(names),ci95=np.quantile(scores[rs].sum(1)/counts[rs].sum(1),[.025,.975]).tolist() if len(names)>1 else None,
                 by_task={k:dict(n=int(n),correct=float(s),fraction=float(s/n)) for k,n,s in zip(names,counts,scores)})
 
 
