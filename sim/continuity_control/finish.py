@@ -1,4 +1,4 @@
-"""Render numerical conclusions and independently hash both native studies."""
+"""Render numerical conclusions and independently hash all three native studies."""
 from pathlib import Path
 import datetime,json,sys
 import numpy as np
@@ -13,7 +13,7 @@ def add_rows(root):
         '| Runtime camera input | Raw-trained ACT, primary | EMA-trained ACT, primary | Raw-trained ACT, replication | EMA-trained ACT, replication |','| --- | ---: | ---: | ---: | ---: |']
     for f in FILTERS:
         vals=[s['tables'][scope][m+'_'+f]['success']for scope in ('primary','replication')for m in MOTORS];st.append('| '+f.replace('_',' ')+' | '+' | '.join(f"{int(x['sum'])}/{x['n']}"for x in vals)+' |')
-    st+=['',f"The primary on-contact versus twenty-controls-later intervention on the EMA-trained policy yielded {primary['wins']} wins and {primary['losses']} losses on paired starts. The change in native success was {fmt(primary['change'])}, with a 95% task-cluster interval. The second fit yielded {primary_rep['wins']} wins and {primary_rep['losses']} losses ({fmt(primary_rep['change'])}).",'']
+    st+=['',f"The primary on-contact versus twenty-controls-later intervention on the EMA-trained policy yielded {primary['wins']} wins and {primary['losses']} losses on paired starts. The change in native success was {fmt(primary['change'])}, with an empirical 95% task-cluster bootstrap interval. Resampling twelve observed task identities produces a zero-width interval whenever all paired outcomes agree; prevalence of a benefit on untested tasks remains uncertain. The second fit yielded {primary_rep['wins']} wins and {primary_rep['losses']} losses ({fmt(primary_rep['change'])}).",'']
     for m in MOTORS:
         v=s['paired']['primary'];st.append(f"- {m.capitalize()}-trained, continuous EMA minus unfiltered camera: {fmt(v[m+'_ema minus raw all']['change'])}. Three-tick delay minus unfiltered camera: {fmt(v[m+'_delay3 minus raw all']['change'])}. Pure delay and the quarter-rate EMA share a three-control mean lag.")
     st+=['',f"The paired training-by-deployment-filter interaction was {fmt(s['cross_training']['primary']['interaction'])}. This compares the change induced by continuous smoothing on the raw-trained motor with the change from the same input substitution on the EMA-trained motor.",'','## Did the restored images actually enter a plan?','']
@@ -41,6 +41,17 @@ def add_rows(root):
             q=dg['deployed_command_mae'];st.append(f"- Seed {seed}: mean deployed command MAE {q['means']['constant']:.4f} at the fitted constant, {q['means']['sensor']:.4f} with the trained adaptive gate, and {q['per_window_oracle']:.4f} when the future expert sequence chooses its preferred static gain independently per window.")
     st+=['','## Scope and audit','',f"{s['pulse_prefixes']} pulse interventions were checked against continuous smoothing through the earliest action launch that could receive a changed image. The audit checked {s['matched_prefix_controls']:,} applied prefix controls with {len(s['prefix_mismatches'])} flagged comparisons. The independent learned panel checked {a['shared_first_action_blocks']} same-motor first-action blocks with {len(a['prefix_mismatch'])} mismatches. All native starts and file hashes are archived. This is a test of camera bandwidth in a fixed-ten ACT policy. The 17×32 source-PCA DINO cells are distinct from the project's full INERTIA frame encoder and its separate learned action-boundary experiments.",'',
         '[Interactive camera and contact replay](index.html) · [Learned regional gains and camera replay](adaptive/index.html) · [Complete intervention statistics](scores.json) · [Learned results](adaptive/scores.json) · [Reference parity](sentinel.json).']
+    utility=root/'utility/scores.json'
+    if utility.is_file():
+        v=json.loads(utility.read_text());sources=json.loads((root/'utility/sources.json').read_text());st+=['','## Can explicit action utility choose the bandwidth?','',
+          f"Two frozen EMA-trained ACT motors each generated six genuinely alternative ten-action plans at {sources['training_windows']:,} source queries. The utility reader saw the relative error against the same ten demonstrated commands. It used {sources['calibration_windows']} queries from whole reserved source episodes for global calibration; {sources['audit_windows']} queries from other episodes provided a source audit. At native deployment it chose one bandwidth before one ACT call.",'',
+          '| Controller | Primary successes | Replication successes |','| --- | ---: | ---: |']
+        for arm in ('raw_reference','ema_reference','source_best','continuous','utility_visual','utility_sensor','frequency'):
+            q=v['tables']['primary'][arm]['success'];t=v['tables']['replication'][arm]['success'];st.append(f"| {arm.replace('_',' ')} | {int(q['sum'])}/{q['n']} | {int(t['sum'])}/{t['n']} |")
+        for scope,seed in [('primary',11),('replication',22)]:
+            p=v['paired'][scope]['utility_sensor minus source_best'];fq=v['paired'][scope]['utility_sensor minus frequency'];val=v['fits'][f'sensor_{seed}']['audit'];st+=['',
+             f"{scope.capitalize()} utility routing versus calibrated constant: {p['wins']} paired wins, {p['losses']} losses, {fmt(p['change'])}. Versus the source-frequency clock: {fq['wins']} wins and {fq['losses']} losses. Source audit native command MAE was {val['cost']:.5f} for the learned selector, {val['constant']:.5f} for the calibrated constant and {val['oracle']:.5f} for a hindsight selector with access to the future expert actions."]
+        st+=['',f"All {v['rollouts']} additional physical runs were completed, with one actual ACT proposal per decision and {v['native_queries']:,} recorded launches. Across {v['first_plan_checks']} same-motor initial action-block comparisons, {len(v['first_plan_mismatches'])} were flagged. The utility panel used new initial states 24 and 43. Its touch and height diagnostics cover the recorded pre-action observations; actual native task success also includes the final control. The previously observed validation oracle motivated this additional prospectively frozen study.",'','[Inspect the actual single-query camera choices](utility/index.html) · [Utility paired scores](utility/scores.json).']
     (root/'FINDINGS.md').write_text('\n'.join(st)+'\n')
 def audit(root):
     p=root/'design.json';d=json.loads(p.read_text())
@@ -51,10 +62,14 @@ def audit(root):
     s=json.loads((root/'scores.json').read_text());a=json.loads((root/'adaptive/scores.json').read_text())
     for k,h in s['receipts'].items():assert checksum(root/'native'/(k+'.npz'))==h
     for k,h in a['files'].items():assert checksum(root/'adaptive/native'/(k+'.npz'))==h
+    u=json.loads((root/'utility/scores.json').read_text());ud=json.loads((root/'utility/protocol.json').read_text())
+    assert u['rollouts']==252 and len(list((root/'utility/native').glob('*.npz')))==252 and len(list((root/'utility/sentinel').glob('*.npz')))==2
+    for f,h in ud['code'].items():assert checksum(root/'utility/code'/f)==h
+    for k,h in u['files'].items():assert checksum(root/'utility/native'/(k+'.npz'))==h
     add_rows(root);files={}
     for p in sorted(root.rglob('*')):
         rel=p.relative_to(root)
         if p.is_file()and not any(k in ('logs','__pycache__')for k in rel.parts)and p.name not in ('verified.json','complete')and p.suffix!='.part':files[str(rel)]=checksum(p)
-    save(root/'verified.json',dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),files=files,native=756,reference=2,gate_fits=6,main_prefix_flags=len(s['prefix_mismatches']),adaptive_prefix_flags=len(a['prefix_mismatch'])))
+    save(root/'verified.json',dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),files=files,native=1008,reference=4,gate_fits=6,utility_fits=4,utility_first_plan_flags=len(u['first_plan_mismatches']),main_prefix_flags=len(s['prefix_mismatches']),adaptive_prefix_flags=len(a['prefix_mismatch'])))
     (root/'complete').write_text(checksum(root/'verified.json')+'\n')
 if __name__=='__main__':audit(Path(sys.argv[1]))
