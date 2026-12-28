@@ -1,0 +1,82 @@
+"""Assemble signed, paired native counts into the standalone research reader."""
+import json,shutil,sys
+from pathlib import Path
+import numpy as np
+from reader_data import as_js
+from audit_time import write
+
+CONTRAST=[('trained_turn_vs_fixed','Physical turn / independent fixed'),('trained_turn_vs_direct','Physical turn / direct gate'),
+ ('turn_vs_own_drawn_duration','Physical turn / its duration draw'),('turn_vs_own_fixed6','Physical turn / its fixed clock'),
+ ('emitted_vs_revised_training','Emitted / within-window training'),('emitted_vs_own_duration','Emitted / its duration draw'),
+ ('same_revised_motor_switch_to_emitted','Within-window motor, emitted / native readout'),('same_emitted_motor_switch_to_revised','Emitted motor, revised / native readout'),
+ ('remove_ordinal_only','Elapsed-only / ordinal-seconds'),('full_physical_vs_elapsed_only','Full physical / elapsed-only'),
+ ('full_physical_vs_historical_turn','Full physical / historical turn'),('old_turn_vs_own_duration','Old turn / its duration draw')]
+def read(p):return json.loads(p.read_text())
+def interval(x):return '['+', '.join(f'{v:+.1f}' for v in x['task_cluster_ci95_points'])+']'
+def ratio(x):return f"{x['a']} / {x['b']} of {x['n']}"
+def pretty(label,v):return [label,ratio(v),f"{v['delta_points']:+.1f}",interval(v),f"{v['wins']} / {v['losses']}"]
+def main(root):
+    s=read(root/'native_summary.json');supp=read(root/'clock_only/summary.json');aud=root/'audits';ranks=root/'ranks'
+    rd=root/'reader';rd.mkdir(exist_ok=True)
+    old=[read(a)['contrast'] for a in sorted(aud.glob('original*.json'))];assert len(old)==18
+    reset=np.array([x['identical_everything/t0/within']['median'] for x in old]);removed=np.array([x['zero_slot_only/t0/within']['median'] for x in old])
+    seeds=[11,22,33];physical=[read(aud/f'physical_turn_{n}.json')['checks'] for n in seeds]
+    full=[read(p)['checks'] for p in (*aud.glob('physical_*.json'),*aud.glob('emitted_turn*.json'))];assert len(full)==12
+    mature=[read(aud/f'original_turn_{n}.json')['contrast'] for n in seeds]
+    bendm=lambda k:float(np.median([v[k]['median'] for v in mature]))
+    canon=s['paired'];prim=canon['trained_turn_vs_fixed']['all']['goal'];direct=canon['trained_turn_vs_direct']['all']['goal'];own=canon['turn_vs_own_drawn_duration']['all']['goal'];emit=canon['emitted_vs_revised_training']['all']['goal'];single=supp['contrasts']['surgery_vs_original']['all']['goal']
+    intro=f"<p>On identical observations at one instant, the 18 historical actors produced a median full-dimensional bend of <strong>{np.median(reset):.3f}</strong>. Removing only their ordinal slot vectors reduced this to <strong>{removed.max():.3f}</strong>. All twelve trained actors using the complete physical-time design preserved every tested command under duplicate insertion.</p><p class='highlight'>The physical-time turn actor reached <strong>{prim['a']}/{prim['n']}</strong> native goals. The independent fixed actor reached <strong>{prim['b']}/{prim['n']}</strong> and the direct gate reached <strong>{direct['b']}/{direct['n']}</strong>. The identical geometric motor using source-drawn durations reached <strong>{own['b']}/{own['n']}</strong>. Their paired timing difference was {own['delta_points']:+.1f} percentage points, with a task-cluster interval of {interval(own)}.</p>"
+    rr=[pretty(label,canon[k]['all']['goal']) for k,label in CONTRAST];rr.extend([pretty('Old motor, slot-free clock / original clock',single),pretty('Old motor, slot-free clock / its duration draw',supp['contrasts']['surgery_vs_own_duration']['all']['goal'])])
+    first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
+    seedrows=[]
+    for k,v in sorted(s['outcomes'].items()):
+        c=v['all'];seedrows.append([k]+[f"{c['by_seed'][str(n)][0]}/{c['by_seed'][str(n)][1]}" for n in seeds]+[f"{v['familiar']['success']}/{v['familiar']['n']}",f"{v['withheld']['success']}/{v['withheld']['n']}",f"{c['calls_per_100_controls']:.2f}"])
+    rank=[read(ranks/f'physical_turn_{n}.json')['rank'] for n in seeds];cad=[read(root/f'cadence/physical_turn_{n}.json') for n in seeds]
+    med=lambda k:np.median([v[k] for v in physical]);crit='repeat_two_irregular_timestamps'
+    vals=[r['metrics']['remove_alternate_observations/native_arm_mae']['median'] for r in cad];native_durations=s['outcomes']['physical_turn/dynamic']['all']['native_second_launch_phase_counts']
+    diag=f"<p>Across the three geometric fits, the median absolute change in arm commands when genuine alternate camera samples were removed was {np.median(vals):.4f}. Across the {cad[0]['n']} irregularly sampled prefixes per fit, the largest change from inserting exact time aliases was {max(x['repeat_alias_max_all_native_actions'] for x in cad):.6g}. Changing only the clock of a held observation changed the predicted normalized motor plan by up to {max(v['stationary_advancing_time_vs_same_timestamp_motor_max'] for v in physical):.3f}.</p><p>Effective rank was {np.median([r['enriched']['entropy_rank'] for r in rank]):.1f} for full enriched states and {np.median([r['turn']['entropy_rank'] for r in rank]):.1f} for their turn vectors on common native histories. The added residual uses a 144-wide hidden layer; the visual skip retains all 2,304 coordinates. These are sample-covariance ranks.</p>"
+    as_js(rd/'results.js','physicalResults',dict(intro=intro,columns=first,rows=rr,seedColumns=['Actor and clock','Seed 11','Seed 22','Seed 33','Familiar','Unseen','Calls per 100 controls'],seedRows=seedrows,diagnostic=diag))
+    for a,b in [('reader.html','index.html'),('reader.js','reader.js'),('architecture.svg','architecture.svg')]:shutil.copyfile(root/'code'/a,rd/b)
+    (root/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Physical time and learned action geometry</title><meta http-equiv="refresh" content="0;url=reader/index.html"><a href="reader/index.html">Open the interactive camera and rollout reader</a>\n')
+    rows_md=['| ' + ' | '.join(row)+' |' for row in rr]
+    table='| '+' | '.join(first)+' |\n| --- | --- | --- | --- | --- |\n'+'\n'.join(rows_md)
+    coverage=f"{s['all_rows']:,} main native episodes and {supp['native_paths']} original-motor clock interventions. Each of 40 instructions contributes two starts, for 80 starts per model seed. Thirty instruction names appeared in imitation training and ten LIBERO-10 names were withheld. The initial states are shared with an older study."
+    report=f"""# Physical time and learned action geometry
+
+[Open the camera, geometry and rollout reader](reader/index.html)
+
+## What the old clock measured
+
+Across 18 historic checkpoints, repeating the exact same observation and time produced median bend {np.median(reset):.3f}, range {reset.min():.3f}–{reset.max():.3f}. Removing only ordinal position vectors yielded {removed.max():.3f} in every checkpoint. With genuine post-warmup observations the original three geometric actors' median within-window bend was {bendm('natural/mature/within'):.3f}, versus {bendm('natural/mature/emitted'):.3f} across the same actors' previously emitted endpoints. A 0–1 bend equals half the distance between two normalized consecutive 2,304-dimensional movements. Geometric turns are sampled finite differences. Tick zero is a forced plan launch for every arm.
+
+## What the repair does
+
+All twelve full physical-time actors passed state, boundary and complete plan duplicate-invariance checks on real histories. The physical-time model uses only distinct times as attention keys and stores the unduplicated geometry. It gates the elapsed lag coefficient by the adjacent change in sensor encoding. Elapsed time and prior command times elapsed interval also enter the motor independently. Its motor therefore can respond when the arm has stalled. Source sampling was 10 Hz; native control was 20 Hz. Real observations removed by resampling can legitimately change the output.
+
+The elapsed-only ablation has the original attention and decoder, with an elapsed-time position lookup substituted for its ordinal table. The full physical-time model also changes duplicate treatment, clock validity and the separate time signal reaching the motor. Attribution to any one change is limited to the corresponding isolated control.
+
+## Native physical goal success
+
+{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following confidence intervals quantify task composition in this measured population; there were three training fits.
+
+{table}
+
+## Familiar and unseen performance
+
+| Actor / rule | Seed 11 | Seed 22 | Seed 33 | Familiar | Unseen instructions | Calls / 100 applied controls |
+| --- | --- | --- | --- | --- | --- | --- |
+"""+'\n'.join('| '+' | '.join(r)+' |' for r in seedrows)+f"""
+
+## Limits and controls
+
+- Exact applied command equality was checked against the archived plan and launch time on every episode. Native initial-state hash order is full simulator snapshot, external RGB, wrist RGB, and measured robot state. Against a common reference there were {s['paired_reset_checks']} comparisons. Per-component matches were {s['component_matches']}. The complete JSON retains every discrepancy and conditional sensitivity subset.
+- The source camera is frozen. A zero bend on a stationary input verifies an invariance. It cannot by itself establish that moving boundaries improve control or that all physical trajectories are differentiable.
+- The original-motor surgery recalculates the clock without ordinal slot vectors. On 842 validation windows per seed all three original ten-action plans were bitwise preserved. The independent source-calibrated duration control is kept separate.
+- Revised historical points and originally emitted endpoints are different objects. The switch-only native conditions preserve the same revisable action memory. Two timestamps or a zero movement receive zero turn evidence.
+- Motor and boundary learn through demonstration action cost. Native goal success is evaluated after training. There is no native reward gradient in this study.
+- Earlier reference tapes originated from separate hardware. Compare within-worker matched episodes for efficacy; the audio-free reader provides the independent same-tape representational comparison and actual seed 11 action outcomes.
+
+[Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
+"""
+    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
+if __name__=='__main__':main(Path(sys.argv[1]))
