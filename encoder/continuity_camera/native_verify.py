@@ -34,6 +34,9 @@ def verify(base):
         rg=np.random.default_rng(9917+seed);schedule=[batch(rg) for _ in range(600)]
         rec[seed]=hashlib.sha256(json.dumps(schedule,separators=(',',':')).encode()).hexdigest()
     unique_test={r['key'] for r in split['native'] if r['part']=='test'};assert len(unique_test)==40
+    f=np.load(base/'physical/actual_native.npz')['fork'];assert len(f)==340 and len(set(f))==340
+    a={h for h,r in zip(f,split['native']) if r['part']=='test'};b={h for h,r in zip(f,split['native']) if r['part']!='test'}
+    assert len(a)==40 and len(b)==300 and not a&b
     for tag,arm in fit['arms'].items():
         p=root/'models'/(tag+'.pt');met=load(root/'models'/(tag+'.json'));s=int(tag.rsplit('_',1)[1]);assert met['seed']==s and arm['fixed_sha']==sha(p)
         assert met['calibration']==load(root/'models'/f'calibration_{s}.json')
@@ -45,7 +48,7 @@ def verify(base):
         assert all(len({(r['view'],r['horizon']) for r in rows if r['key']==k})==4 for k in unique_test)
         with np.load(root/'physical'/(tag+'_exact.npz')) as raw:assert raw['conditional'].shape==(148,2,2,7,4) and raw['absolute'].shape==(148,2,2,7,11)
     out=dict(cameras=15,native_training=192,source_cross_task_validation=60,additional_same_task_source_validation=48,independent_native_starts=40,demo_samples=split['demo_stats'],
-             source_training_tasks=sorted(tr),cross_task_validation=sorted(va),source_schedule_shape=[600,2,4],source_schedule_hashes=rec,
+             distinct_native_state_fingerprints=len(set(f)),test_source_state_fingerprint_intersection=0,source_training_tasks=sorted(tr),cross_task_validation=sorted(va),source_schedule_shape=[600,2,4],source_schedule_hashes=rec,
              schedule_audit='Reconstructed the registered deterministic per-seed source sequence; replayed and independently matched the four actually logged source calibration batches per seed.',
              physical_rollout_origins='Actual measured counterfactual runs in prior independently recorded starting scenes, reused in this secondary evaluation.',
              camera_lock=sha(root/'fit_lock.json'),source_probe_lock=sha(root/'source_probe_lock.json'),completion=sha(root/'complete.json'))
