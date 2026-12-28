@@ -37,10 +37,19 @@ def audit(kind):
             for f in files:read_case(f,'clock')
         dirs='models reference forks rollout replication'
     else:
-        if not(dest/'native.complete').exists():return False
+        if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete')):return False
         expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']
                   for timing in ([m,'duration_draw'] if m in ('turn','inertial_turn') else [m])}
-        folder=dest/'native';dirs='models locks native'
+        folder=dest/'native';free=json.loads((dest/'renewal_protocol.json').read_text())
+        nf=0
+        for rule in free['rules']:
+            for seed in free['seeds']:
+                for timing in ([rule,'duration_draw'] if rule=='turn' else [rule]):
+                    files=sorted((dest/'renewal_native'/f'{rule}_{seed}_{timing}').glob('*.npz'))
+                    if len(files)!=len(free['cases']):return False
+                    for f in files:read_case(f,'renewal')
+                    nf+=len(files)
+        dirs='models locks native renewal_models renewal_native'
     for name,n in expected.items():
         files=sorted((folder/name).glob('*.npz'))
         if len(files)!=n:return False
@@ -54,7 +63,7 @@ def audit(kind):
         checked+=1
     assert checked>=sum(expected.values())
     (dest/'producer_sha256.txt').write_text(remote)
-    (dest/'closure.json').write_text(json.dumps(dict(native_trials=sum(expected.values()),replication_trials=(len(rep['methods'])*len(rep['cases']) if kind=='clock' else 0),methods=expected,
+    (dest/'closure.json').write_text(json.dumps(dict(native_trials=sum(expected.values()),replication_trials=(len(rep['methods'])*len(rep['cases']) if kind=='clock' else 0),free_running_trials=(nf if kind=='joint' else 0),methods=expected,
        matched_remote_digests=checked,verified_utc=time.strftime('%Y-%m-%d %H:%M:%S UTC',time.gmtime())),indent=2))
     subprocess.run([sys.executable,'artifacts/dec28/workers.py','retire',role],check=True)
     return (rec/'worker_retired.json').exists()

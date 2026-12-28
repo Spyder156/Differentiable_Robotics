@@ -21,10 +21,11 @@ def read_case(f,kind):
             row.update(predicates=float(z['history'][-1].mean()))
             if len(z['decision_ticks']):
                 row.update(margin=float(z['margin'].mean()),bend=float(z['turn'].mean()),revision=float(z['previous_token_revision'].mean()))
-        two=not(kind=='clock' and f.parent.name=='full10')
+        two=kind!='renewal' and not(kind=='clock' and f.parent.name=='full10')
+        if kind=='renewal':assert np.all((np.diff(cuts)>=2)&(np.diff(cuts)<=10))
         if two:
             for t in range(0,n-11,12):assert sum((cuts>=t)&(cuts<t+12))==2,f
-        row['duration']=dict(Counter(int(cuts[j+1]-cuts[j]) for j in range(len(cuts)-1) if cuts[j]%12==0))
+        row['duration']=dict(Counter(int(cuts[j+1]-cuts[j]) for j in range(len(cuts)-1) if kind=='renewal' or cuts[j]%12==0))
         return row
 def key(r):return (r['suite'],r['task'],r['init'],r['cond'])
 def groupkey(r):return r['suite']+'/'+str(r['task'])
@@ -55,8 +56,8 @@ def main(root):
         k=str(f.relative_to(root));st=f.stat();sig=[st.st_size,st.st_mtime_ns]
         if k not in cache or cache[k][0]!=sig:cache[k]=[sig,read_case(f,kind)]
         return cache[k][1]
-    for dataset,kind,sub in [('clock','clock','rollout'),('joint','joint','native'),('replication','clock','replication')]:
-        directory=root/kind/sub;groups={}
+    for dataset,kind,host,sub in [('clock','clock','clock','rollout'),('joint','joint','joint','native'),('replication','clock','clock','replication'),('renewal','renewal','joint','renewal_native')]:
+        directory=root/host/sub;groups={}
         if directory.exists():
             for folder in sorted(directory.iterdir()):
                 if folder.is_dir():
@@ -68,7 +69,7 @@ def main(root):
                 p=paired(groups.get(a,[]),groups.get(b,[]))
                 if p:contrasts[a+' vs '+b]=p
         else:
-            for repla in ('direct','fixed','duration_draw','detached_turn'):
+            for repla in (('direct','fixed','duration_draw','integral') if kind=='renewal' else ('direct','fixed','duration_draw','detached_turn')):
                 combined=[]
                 for seed in (11,22,33):
                     a=f'turn_{seed}_turn';b=(f'turn_{seed}_duration_draw' if repla=='duration_draw' else f'{repla}_{seed}_{repla}')
