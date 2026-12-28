@@ -1,7 +1,7 @@
 """Prospective matched deployment of the two conditioned visual streams and untouched ACT."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import argparse,json,os,sys
+import argparse,fcntl,json,os,sys
 import numpy as np
 import torch
 from compact import FullMotor,Projection,RegionalController,load_stream
@@ -12,6 +12,8 @@ from vector import store
 
 @torch.inference_mode()
 def run(root,seed,width,port,only=None):
+    permit=(Path(__file__).resolve().parents[1]/"secondary_native.mutex").open("a")
+    fcntl.flock(permit,fcntl.LOCK_EX)
     study=root/"camera_study";protocol=study/"protocol.json";spec=json.loads(protocol.read_text());tags=spec["actors"]
     base=root/"models"/f"causal_{seed}.pt";weights={k:(base if k=="frozen_full"else study/"models"/f"{k}_{seed}.pt") for k in tags}
     lock=study/"locks"/f"seed{seed}.json"

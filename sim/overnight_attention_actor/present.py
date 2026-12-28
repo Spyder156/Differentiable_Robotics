@@ -58,7 +58,7 @@ def architecture(root,page,row):
         for j in range(4):
             ax.add_patch(Rectangle((5.95+j*.14,3.15-k*.14),.12,.12,color=accent if j<=k else "#e4ebe8"));ax.add_patch(Rectangle((7.1+j*.14,3.15-k*.14),.12,.12,color=accent))
     txt(5.92,2.60,"Causal           Observed window");txt(5.92,2.13,"12 enriched 192-D tokens.\nA GRU uses the same inputs.\nOther fits add patch tracking\nand future-state objectives.")
-    box(8.9,1.0,2.3,3.3);title(9.04,4.1,"ACT sequence decoder");txt(9.05,3.55,"20 action queries attend\nto the enriched visual path.\nOrdered output: arm delta\n(6D) and gripper (1D).")
+    box(8.9,1.0,2.3,3.3);title(9.04,4.1,"ACT sequence decoder");txt(9.05,3.55,"20 action queries attend\nto the enriched visual path.\nEach control has arm delta\n(6D) and gripper (1D).")
     for i in range(10):ax.add_patch(Rectangle((9.06+i*.18,1.70),.14,.36,color=accent if i<5 else "#d2dfdd"))
     txt(9.04,1.46,"Execute the first 10 controls.")
     box(11.76,.95,2.05,3.35);title(11.88,4.1,"Physical evaluation");ax.imshow(last,extent=(11.93,13.15,2.05,3.28),zorder=3);txt(11.88,1.86,"Native task completion\nNamed contact and grasp\n25 mm held target lift")
@@ -76,6 +76,13 @@ def build(root):
     writejs(page/"records.js","records",slim);writejs(page/"scores.js","scores",outcome)
     ablations={p.stem:json.loads(p.read_text())for p in (root/"offline").glob("*.json")}
     writejs(page/"demo.js","demonstrations",ablations)
+    studies={}
+    for name,relative in (("camera","camera_study/scores.json"),("fragments","fragments/scores.json"),("revision","revision/scores.json"),("coverage","coverage/scores.json"),("regional","contrast/scores.json")):
+        source=root/relative
+        if source.exists():
+            data=json.loads(source.read_text());studies[name]={k:data[k]for k in ("observed","expected","required","complete","score","groups")if k in data}
+    calibrations={p.stem:json.loads(p.read_text())for p in (root/"revision/calibration").glob("*.json")}
+    writejs(page/"additional.js","supplementary",{"studies":studies,"revision_calibration":calibrations})
     code=Path(__file__).parent
     for name in ("reader.html","reader.js","reader.css"):(page/("index.html" if name=="reader.html"else name)).write_bytes((code/name).read_bytes())
     print(str(page/"index.html"),len(available),"camera replays, native rows",outcome["observed"],"/",outcome["expected"])

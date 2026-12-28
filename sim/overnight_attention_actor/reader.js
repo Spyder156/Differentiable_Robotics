@@ -72,4 +72,22 @@ function show(){
  drawCurve(ct,d.raw,0,0,600,197,act,"Exterior camera · every control",d.fraction[0]);drawCurve(ct,d.mixed,0,197,600,198,l,"Enriched state · actual decision calls",d.fraction[1]);drawCurve(ct,d.window[l],0,396,600,172,11,"Twelve tokens at decision "+d.launch[l],d.fraction[1]);}
 }
 els("time").oninput=show;els("angle").oninput=show;els("play").onclick=()=>{if(playing){clearInterval(playing);playing=null;els("play").textContent="Play";return}els("play").textContent="Pause";if(+els("time").value>=+els("time").max)els("time").value=0;playing=setInterval(()=>{const t=Number(els("time").value)+1;els("time").value=t;show();if(t>=+els("time").max){clearInterval(playing);playing=null;els("play").textContent="Play"}},50)};
-summary();if(records.length)setup();
+function extra(){
+ if(!window.supplementary)return;
+ const studies=supplementary.studies,cal=supplementary.revision_calibration;
+ const titles={camera:"Can the learned physical camera improve a strong ACT?",fragments:"Can the motor reuse a demonstrated action fragment?",revision:"Does revising an earlier token change physical control?",coverage:"Does five-demonstration instruction coverage unlock long tasks?",regional:"How do equal-capacity camera interfaces compare?"};
+ const explanation={camera:"All variants retain the complete 2,304-D visual measurement. The two fine-tuned alternatives add identically sized residual adapters to original PCA cells or a causal camera trained to encode displacement. Ordinary temporal attention receives the same upstream physical training as displacement.",fragments:"A learned readout searches 18,500 source fragments using the live scene, instruction and measured robot state. The associated-value control shuffles which historical action sequence each source key returns. Each ACT decoder and planner cadence stays fixed.",revision:"Both conditions keep the exact same most recent enriched state, ACT weights and decoder. The diagnostic changes whether earlier tokens can use later frames already observed within the twelve-frame window. A triangular actor is the numerical control.",coverage:"Each original long instruction is tested twice at equal training exposure. One actor receives five demonstrations for that instruction. The other receives 25 demonstrations covering five other long instructions. This is a few-shot experiment with native start indices 5 and 35.",regional:"Original DINO, causal EMA-DINO and original INERTIA each supply 17 independently projected spatial cells of 32 values. All nine models receive the same training examples, parameters and planning interval."};
+ const label={frozen_full:"Unchanged ACT",original_cells:"Original-cell adapter",learned_cells:"Learned displacement adapter",ordinary_attention:"Ordinary physical attention adapter",paired_memory:"Associated demonstrations",shuffled_memory:"Shuffled associations",causal_revised:"Causal · full history",causal_prefix_only:"Causal · per-token prefix",bidi_revised:"Observed window · full history",bidi_prefix_only:"Observed window · per-token prefix",no_extra:"Original ACT",own_five:"Five for this instruction",other_tasks:"Five other instructions",raw:"Raw DINO",ema:"Causal EMA-DINO",v1c:"Original INERTIA"};
+ for(const [key,title] of Object.entries(titles)){const box=elt("details");box.append(elt("summary",title));box.append(elt("p",explanation[key]));const s=studies[key];if(s){
+ const n=s.expected||s.required;
+ box.append(elt("p",s.observed+" / "+n+" registered trajectories archived."));
+ const groups=s.groups||s.score;let display=groups.long||groups.all||groups.familiar;let arms=display.rates||display.arms;const table=elt("table"),head=elt("tr"),body=elt("tbody");
+ for(const name of ["Motor","Whole goal","Held target lift"])head.append(elt("th",name));table.append(head,body);
+ if(key==="regional")display=groups.all;
+ for(const [k,a]of Object.entries(arms))row(body,[label[k]||k,fraction(a),fraction(a,"held_lift_25mm","eligible")]);box.append(table);
+ if(key==="coverage")box.append(elt("p","The table above uses only the ten long instructions. Six familiar probe starts per fit measure retention separately."));
+ }
+ if(key==="revision"&&cal.bidi_11){const x=cal.bidi_11.bf16;box.append(elt("p","On "+x.windows+" held-source histories, replacing revisited earlier states changed "+x.changed_jaw+" / "+x.tested_commands+" jaw commands in the first bidirectional fit. The newest token had maximum difference "+x.last_token_max_abs+"."));}
+ els("additional").append(box);}
+}
+summary();extra();if(records.length)setup();
