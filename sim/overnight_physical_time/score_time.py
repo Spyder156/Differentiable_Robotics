@@ -1,6 +1,6 @@
 """Compare complete paired physics rows, clustering the three model fits and starts within tasks."""
 from pathlib import Path
-import collections,json,sys
+import collections,csv,json,sys
 import numpy as np
 from audit_time import write
 
@@ -40,12 +40,15 @@ def read(path):
         assert all(((cut>=t)&(cut<t+12)).sum()==2 for t in range(0,n-11,12))
         ix=np.searchsorted(cut,np.arange(n),side='right')-1;assert np.array_equal(act,plans[ix,np.arange(n)-cut[ix]])
         target=f['terminals'].astype(int);gr=f['grasp'];rise=f['rise']
+        checks=f['valid_bend'] if 'valid_bend' in f.files else np.ones(len(f['boundary_ticks']),bool)
+        candidates=f['boundary_ticks'];actual_score=f['turn'];hazard=f['hazard'] if 'hazard' in f.files else f['boundary_hazard']
         held=(gr[:,target]&(rise[:,target]>=.025)) if len(target) else np.zeros((n+1,0),bool)
         sustained=(held[:-2]&held[1:-1]&held[2:]).any()
         d=np.diff(np.r_[cut,n]);second=(cut%12)[(cut%12)!=0]
         return dict(goal=bool(f['success']),held=bool(sustained),actions=n,calls=len(cut),last_partial=n%12,
                     start=f['start'].tolist(),weight=str(f['checkpoint']),mean_horizon=float(d.mean()),splits=collections.Counter(map(int,second)),
-                    case=path.stem,task=f"{str(f['suite'])}/{int(f['task']):02d}",init=int(f['init']),suite=str(f['suite']))
+                    eligible_clock_queries=len(candidates),geometry_guard_suppressed=int((~checks).sum()),mean_bend=float(np.mean(actual_score)) if len(actual_score) else None,
+                    mean_hazard=float(np.mean(hazard)) if len(hazard) else None,case=path.stem,task=f"{str(f['suite'])}/{int(f['task']):02d}",init=int(f['init']),suite=str(f['suite']))
 
 def main(root,complete=False):
     spec=json.loads((root/'protocol.json').read_text());seeds=spec['seeds'];canon=lambda c:f"{c['suite']}_t{c['task']:02}_i{c['init']:02}"
@@ -78,7 +81,7 @@ def main(root,complete=False):
             choices=collections.Counter()
             for g in group:choices.update(g['splits'])
             rates[tag][split]=dict(n=len(group),success=sum(x['goal'] for x in group),held=sum(x['held'] for x in group),native_controls=sum(x['actions'] for x in group),
-                                   planner_calls=sum(x['calls'] for x in group),calls_per_100_controls=100*sum(x['calls'] for x in group)/sum(x['actions'] for x in group),
+                                   planner_calls=sum(x['calls'] for x in group),eligible_clock_queries=sum(x['eligible_clock_queries'] for x in group),geometry_guard_suppressed=sum(x['geometry_guard_suppressed'] for x in group),calls_per_100_controls=100*sum(x['calls'] for x in group)/sum(x['actions'] for x in group),
                                    native_second_launch_phase_counts=dict(choices),nonempty_partial_blocks=sum(x['last_partial']>0 for x in group),
                                    by_seed={str(s):[sum(x['goal'] for x in store[k].values() if split=='all' or (x['suite']=='10')==(split=='withheld')),sum(split=='all' or (x['suite']=='10')==(split=='withheld') for x in store[k].values())] for s,k in zip(seeds,models)})
     for name,((m1,d1),(m2,d2)) in CONTRASTS.items():
@@ -114,6 +117,18 @@ def main(root,complete=False):
                                  first_action_delta_at=int(where[0]) if len(where) else None,first_command_max=float(e[0]),same_exterior=np.array_equal(f['start'][1],g['start'][1]),same_wrist=np.array_equal(f['start'][2],g['start'][2]),same_q=np.array_equal(f['start'][3],g['start'][3]),same_full_actions=np.array_equal(f['a'],g['a']))
     out=dict(case_count=len(ids),seeds=seeds,counts=counts,all_rows=sum(counts.values()),conditions=len(configs)*len(seeds),paired_reset_checks=checks,
              reset_hash_order=['native_snapshot','exterior','wrist','measured_q'],component_matches=component_counts.tolist(),reset_disagreements=discrepancies,outcomes=rates,paired=endpoints,old_device_reference=history,calculation='Physical success occurs at native task goal. Held requires native named bilateral grasp + 25mm rise for three successive real ticks in any instructed moveable target. All timings enforce two launches per completed 12-step block; actual calls include terminal partial blocks. Three fit seeds and both scene starts remain together within 40 task-cluster bootstrap units. Withheld = ten LIBERO-10 instruction names absent from imitation fitting.')
+    if complete:
+        path=root/'native_trials.csv';temp=path.with_suffix('.part')
+        fields=['mode','seed','rule','suite','task','init','goal','held','actions','calls','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard','fingerprint','exterior_sha256','wrist_sha256','q_sha256','raw_trace']
+        with temp.open('w',newline='') as f:
+            writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader()
+            for mode,rule in configs:
+                for seed in seeds:
+                    label=f'{mode}_{seed}_{rule}'
+                    for uid in ids:
+                        v=store[label][uid]
+                        writer.writerow(dict(mode=mode,seed=seed,rule=rule,**{k:v[k] for k in ('suite','task','init','goal','held','actions','calls','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard')},**dict(zip(('fingerprint','exterior_sha256','wrist_sha256','q_sha256'),v['start'])),raw_trace=f'native/{label}/{uid}.npz'))
+        temp.replace(path)
     write(root/('native_summary.json' if complete else 'native_interim.json'),out)
     print(len(store),len(counts),sum(counts.values()),flush=True)
 if __name__=='__main__':main(Path(sys.argv[1]),'--complete' in sys.argv)

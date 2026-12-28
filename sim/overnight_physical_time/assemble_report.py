@@ -88,7 +88,7 @@ Keep RGB, measured robot pose and the previously applied command constant over t
 - Motor and boundary learn through demonstration action cost. Native goal success is evaluated after training. There is no native reward gradient in this study.
 - Earlier reference tapes originated from separate hardware. Compare within-worker matched episodes for efficacy; the audio-free reader provides the independent same-tape representational comparison and actual seed 11 action outcomes.
 
-[Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
+[All 3,600 trial records](native_trials.csv) · [Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
 """
     (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
 if __name__=='__main__':main(Path(sys.argv[1]))
