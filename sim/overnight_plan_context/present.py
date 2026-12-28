@@ -1,0 +1,50 @@
+"""Build a small offline film and numerical report from the verified native archive."""
+import argparse,html,json
+from pathlib import Path
+from PIL import Image
+import numpy as np
+
+def render(root):
+    data=json.loads((root/'summary.json').read_text());spec=json.loads((root/'protocol.json').read_text())
+    report=root/'report';report.mkdir(exist_ok=True)
+    assets=report/'frames';assets.mkdir(exist_ok=True)
+    names={'reference_fixed6':'Original fixed-six motor','visible_turn_learned':'Plan + turn magnitude',
+           'blind_turn_learned':'Age + turn magnitude','visible_direct_learned':'Plan + direct score',
+           'blind_direct_learned':'Age + direct score','visible_signed_learned':'Plan + directional prediction error',
+           'visible_signed_no_alignment':'Same weights, turn alignment removed','visible_signed_duration':'Same weights, source duration',
+           'visible_signed_fixed6':'Same weights, fixed six'}
+    rows=[]
+    for name,label in names.items():
+        row=data['outcomes'][name];n=row['all'];spans=np.array(n['spans']);counts=' · '.join(str(int(i)) for i in spans)
+        rows.append(f"<tr><th>{html.escape(label)}</th><td>{row['familiar']['success']} / {row['familiar']['n']}</td><td>{row['unseen']['success']} / {row['unseen']['n']}</td><td>{100*n['calls']/n['steps']:.2f}</td><td>{counts}</td></tr>")
+    comparisons=[]
+    for condition,groups in data['paired'].items():
+        if condition not in ('visible_turn_learned vs blind_turn_learned','visible_direct_learned vs blind_direct_learned','visible_signed_learned vs visible_turn_learned','visible_signed_learned vs visible_signed_no_alignment','visible_signed_learned vs visible_signed_duration'):continue
+        desc=' vs '.join(names.get(k,k) for k in condition.split(' vs '));cells=[]
+        for part in ('familiar','unseen'):
+            v=groups[part];cells.append(f"<td>{100*v['delta']:+.1f} [{100*v['lo']:+.1f}, {100*v['hi']:+.1f}]</td>")
+        comparisons.append('<tr><th>'+html.escape(desc)+'</th>'+''.join(cells)+'</tr>')
+    movies={}
+    for suite in ['object','10']:
+        clips={}
+        for arm,mode in [('visible_signed','learned'),('visible_turn','learned'),('visible_direct','learned'),('blind_turn','learned'),('visible_signed','no_alignment'),('reference','fixed6')]:
+            key=f'{arm}_{mode}';folder=root/'native'/f'{arm}_11_{mode}';src=folder/f'{suite}_t00_i19.npz'
+            with np.load(src) as z:
+                filenames=[]
+                for tick,img in zip(z['frames'],z['rgb']):
+                    name=f'{suite}_{key}_{int(tick):03}.webp';Image.fromarray(img).save(assets/name,'WEBP',quality=78);filenames.append('frames/'+name)
+                clips[key]=dict(frames=filenames,ticks=z['frames'].tolist(),launches=z['launch'].tolist(),
+                                instruction=str(z['task_name']),solved=bool(z['success']),steps=int(z['steps']),start=str(z['start'][0])[:15])
+        assert len({v['start'] for v in clips.values()})==1;movies[suite]=clips
+    css="body{max-width:1080px;margin:45px auto;padding:0 20px;background:#faf9f5;color:#142f32;font:16px/1.55 system-ui}h1{font: bold 42px/1.1 Georgia,serif;max-width:840px}h2{margin-top:36px}figure{margin:0}img{width:100%;image-rendering:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #c8d7d2;padding:8px}td{font-variant-numeric:tabular-nums}.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px}.flow{padding:14px;background:#e8f0eb}small{color:#3c5552}input{width:58%}select{padding:5px}"
+    heading="<h1>When a robot can read its current plan, does it know when to replace it?</h1><p>One actor may benefit from seeing a missed grasp in the current image. Another may benefit from knowing which commands are already coming. This study separates those possibilities in native LIBERO manipulations.</p>"
+    architecture="<div class='flow'><b>At block start</b> · exterior RGB + instruction + robot history → 10 ordered commands<br><b>While the plan executes</b> · observed prefix + age + remaining commands → 2,304-dimensional path → refresh probability<br><b>At a refresh</b> · the decoder issues a new ordered sequence from the same enriched path</div><p>The visible and blind models see the same command slots and age. The blind model hides the command values. The signed model forecasts the full signed change of tangent from seven preceding observations, then compares that forecast to the observed eight-frame turn. All five models train this predictor. Removing the directional alignment at inference preserves both lengths.</p>"
+    film="<h2>Two registered physical starts</h2><p>These are seed 11, task 0, initialization 19 in the object and LIBERO-10 suites. Every actor receives the same initial scene. Move the control to compare the actual camera views at the same time; shorter episodes hold their last recorded view.</p><label>Task <select id='scene'><option value='object'>Object task</option><option value='10'>LIBERO-10 task</option></select></label> <label>Native tick <input id='time' type='range' min='0' value='0' step='8'></label> <span id='tick'></span><p id='goal'></p><div id='films' class='panel'></div>"
+    table="<h2>Native task completion</h2><p>Each domain aggregates 3 training seeds, 2 initializations and either 30 familiar or 10 demonstration-excluded instructions. Each complete 12-control block issues two plans. The reported call rate also includes terminal partial blocks.</p><table><tr><th>Controller</th><th>Familiar solved</th><th>Excluded solved</th><th>Plans / 100 ticks</th><th>First span 2 · 4 · 6 · 8 · 10</th></tr>"+''.join(rows)+"</table><h2>Paired success change</h2><p>Percentage points, with 95% paired intervals resampling complete instructions. Seeds and physical starts stay together inside their task.</p><table><tr><th>Comparison</th><th>Familiar</th><th>Excluded</th></tr>"+''.join(comparisons)+'</table>'
+    js="""const e=k=>document.getElementById(k);function draw(){const g=movies[e('scene').value],t=Number(e('time').value);e('time').max=Math.max(...Object.values(g).map(v=>v.ticks.at(-1)));e('tick').textContent=t;e('films').replaceChildren();e('goal').textContent=Object.values(g)[0].instruction;for(const [name,v] of Object.entries(g)){const ix=Math.max(0,v.ticks.findLastIndex(x=>x<=t)),fig=document.createElement('figure'),im=new Image(),cap=document.createElement('figcaption'),line=document.createElement('small');im.src=v.frames[ix];im.alt=v.instruction;cap.textContent=names[name];line.textContent='tick '+v.ticks[ix]+' · most recent plan '+v.launches.filter(x=>x<=Math.min(t,v.steps-1)).at(-1)+' · '+(v.solved?'goal reached':'goal incomplete');fig.append(im,cap,line);e('films').append(fig)}}e('scene').onchange=()=>{e('time').value=0;draw()};e('time').oninput=draw;draw()"""
+    doc='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plan-conditioned motion timing</title><style>'+css+'</style><body>'+heading+architecture+film+table
+    doc+="<p><a href='../summary.json'>Complete paired estimates</a> · <a href='../protocol.json'>Prospective cohort and protocol</a> · <a href='../verified.json'>Verification receipt</a></p><script>const movies="+json.dumps(movies)+";const names="+json.dumps(names)+";"+js+"</script></body></html>"
+    (report/'index.html').write_text(doc)
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);render(p.parse_args().root)
+
