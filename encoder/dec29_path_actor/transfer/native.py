@@ -37,7 +37,7 @@ def contents(spec):
     return weights,parents
 def locked(spec,weights):
     body=dict(registration=sha(R/'protocol.json'),models=weights,original_sources=spec['parent_weights'],new_language=sha(R/'new_language.npz'),
-        runtime={str(p.relative_to(BASE)):sha(p) for p in [R/'code/native.py',R/'code/fit_subset.py',*[BASE/'code'/name for name in ('study.py','sim_client.py','sim_server.py','policy.py','straight_model.py','straight_runtime.py','native_anchor.py')]]},
+        runtime={str(p.relative_to(BASE)):sha(p) for p in [R/'code/native.py',R/'code/components_server.py',R/'code/fit_subset.py',*[BASE/'code'/name for name in ('study.py','sim_client.py','sim_server.py','policy.py','straight_model.py','straight_runtime.py','native_anchor.py')]]},
         gpu=torch.cuda.get_device_name(),torch=str(torch.__version__),fit={r:sha(R/'regimes'/r/'fit.complete') for r in ('quarter','half')})
     assert body['new_language']==spec['clipped_text']
     with (R/'logs/lock.mutex').open('a') as fd:
@@ -83,8 +83,11 @@ def trial(sim,assets,encoder,projection,language,newlang,newwords,case,actor,net
         obs=sim.step(actual);prev=torch.tensor(actual[None],device='cuda')
         if obs['success']:break
     ticks.append(t+1);rgb.append(obs['img'][::2,::2].copy())
+    sim._send(dict(cmd='finished_components'));clauses=sim._recv()
+    assert len(clauses['history'])==t+2
     tag=f"{case['suite']}_{case['task']}_{case['init']}_{seed}_{stress}_{regime}_{mode}";p=R/'test'/(tag+'.npz');tmp=p.with_suffix('.part')
     with tmp.open('wb') as f:np.savez_compressed(f,suite=case['suite'],task=case['task'],init=case['init'],family=case['family'],instruction=case['instruction'],seed=seed,stress=stress,regime=regime,mode=mode,
+        goal_clauses=json.dumps(clauses['labels']),goal_history=np.asarray(clauses['history'],dtype=bool),
         onset=onset,axis=axis,override=override,success=bool(obs['success']),steps=t+1,horizon=horizon,start=phys,camera=startcam,port=port,lock=seal,
         q=vq,action=acts,applied=applied,mixed=ms,turn=theta,score=logit,threshold=th,calls=calls,token=tokens,plan=plans,fresh_plan=rawplans,permutation=maps,feedback=fbrows,frames=ticks,rgb=rgb)
     tmp.replace(p);dump(R/'receipts'/(tag+'.json'),dict(file=p.name,bytes=p.stat().st_size,sha256=sha(p)))
@@ -102,7 +105,7 @@ def execute(lane):
     with np.load(R/'new_language.npz') as d:external=torch.tensor((d['tokens']*d['mask'][...,None]).sum(1)/d['mask'].sum(1)[:,None],dtype=torch.float32,device='cuda')
     # Order is specified before scoring; each physical scene and all its interventions stay on one worker and lane.
     cases=[dict(c,init=i) for i in spec['inits'] for c in spec['cohort']]
-    port=22380+lane;sim=Sim(port=port,server=str(BASE/'code/sim_server.py'),log=str(R/'logs'/f'sim{lane}.log'))
+    port=22380+lane;sim=Sim(port=port,server=str(R/'code/components_server.py'),log=str(R/'logs'/f'sim{lane}.log'))
     try:
         for i,case in enumerate(cases):
             ct=f"{case['suite']}_{case['task']}_{case['init']}"

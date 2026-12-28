@@ -76,9 +76,12 @@ def verify(root):
                             data['max_endpoint_error']=max(endpoint,data['max_endpoint_error']);data['max_multiset_error']=max(multiset,data['max_multiset_error'])
                         assert np.array_equal(ids,ix[j])
                     assert d['frames'][0]==0 and d['frames'][-1]==n and len(d['frames'])==len(d['rgb'])
+                    flags=d['goal_history'];assert len(flags)==n+1 and flags.shape[1]==len(json.loads(str(d['goal_clauses'])))
+                    assert bool(flags[-1].all())==bool(ok)
+                    eligible=~flags[0];anynew=flags[:,eligible].any(0);finalnew=flags[-1,eligible]
                     phases=(calls[calls%20!=0]%20).tolist()
                     row=dict(suite=case['suite'],task=case['task'],init=init,family=case['family'],seed=seed,stress=stress,controller=label,success=ok,steps=n,calls=len(calls),
-                        phases=phases,feedback_ticks=int((abs(feedback).max(1)>1e-7).sum()),file=p.name,port=int(d['port']))
+                        phases=phases,components=len(eligible),initially_false=int(eligible.sum()),new_by_end=int(finalnew.sum()),ever_new=int(anynew.sum()),feedback_ticks=int((abs(feedback).max(1)>1e-7).sum()),file=p.name,port=int(d['port']))
                     rows[(case['suite'],case['task'],init,seed,stress,label)]=row
                     traces[stress,label]=dict(c=calls,q=q,u=u,m=m,tok=d['token'],raw=raw,app=app)
           for label in modes:
@@ -108,7 +111,7 @@ def verify(root):
         rr=[r for r in rows.values() if r['family'] in subset and r['stress']==stress and r['controller']==label and (seed is None or r['seed']==seed)]
         phases=[v for r in rr for v in r['phases']]
         return dict(goals=sum(r['success'] for r in rr),n=len(rr),plans=sum(r['calls'] for r in rr),steps=sum(r['steps'] for r in rr),
-                    feedback_ticks=sum(r['feedback_ticks'] for r in rr),phase_hist=np.bincount(np.array(phases,dtype=int)-6,minlength=9).tolist())
+                    feedback_ticks=sum(r['feedback_ticks'] for r in rr),new_clause_ever=sum(r['ever_new']>0 for r in rr),new_clause_at_end=sum(r['new_by_end']>0 for r in rr),phase_hist=np.bincount(np.array(phases,dtype=int)-6,minlength=9).tolist())
     def paired(subset,a,b,stress,otherstress=None):
         diffs={};g=l=0
         for (s,t,i,k,st,m),r in rows.items():
