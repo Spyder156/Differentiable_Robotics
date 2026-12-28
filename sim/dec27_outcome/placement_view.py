@@ -1,0 +1,15 @@
+"""Standalone native two-goal placement browser with synchronized counterfactual endpoints."""
+from pathlib import Path
+import json,sys,base64,io
+import numpy as np
+from PIL import Image
+root=Path(sys.argv[1]);choices=json.loads((root/'decisions.json').read_text())['fresh'];modes=list(choices);items=[]
+def encode(frame):
+    buf=io.BytesIO();Image.fromarray(frame).save(buf,'WEBP',quality=72);return 'data:image/webp;base64,'+base64.b64encode(buf.getvalue()).decode()
+for uid in sorted(choices[modes[0]]):
+    stem,color=uid.rsplit('_',1);idx=int(color=='red');actual=json.loads((root/'forks'/(stem+'.json')).read_text())['success']
+    with np.load(root/'forks'/(stem+'.npz')) as f,np.load(root/'forks'/(stem+'_terminal.npz')) as e:
+        phases=[encode(v)for v in f['rgb'][[0,12,24,31]]];ends=[encode(e['rgb'][j])for j in [0,1+idx]]
+    items.append(dict(id=uid,color=color,phases=phases,ends=ends,goals=[actual[0][idx],actual[1+idx][idx]],decision={m:choices[m][uid]['budget'] for m in modes}))
+html='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physical placement forks</title><style>body{font:16px/1.55 system-ui;max-width:900px;margin:2em auto;padding:0 1.2em;color:#183a34}img{width:135px}figure{display:inline-block;margin:.35em}select{font:inherit}strong{color:#1a5a44}</style><h1>Which mug reaches the plate?</h1><p>One physical history has two possible goals. All frozen scores allocate exactly 32 retries across the 64 requests. The native robot executed every displayed branch. Its retry executor had access to the instructed mug position.</p><label>Layout and goal <select id="case"></select></label> <label>Reader <select id="mode"></select></label><h2>Approach, closure and initial lift</h2><div id="frames"></div><h2>Two real endpoints</h2><div id="ends"></div><strong id="answer"></strong><script>const rows=ROWS,selection=document.getElementById('case'),mode=document.getElementById('mode');rows.forEach((x,i)=>selection.add(new Option(x.id,i)));for(const m of Object.keys(rows[0].decision))mode.add(new Option(m,m));function frame(v,label){let f=document.createElement('figure'),im=new Image(),c=document.createElement('figcaption');im.src=v;im.alt=label;c.textContent=label;f.append(im,c);return f}function draw(){let r=rows[+selection.value];document.getElementById('frames').replaceChildren(...r.phases.map((x,i)=>frame(x,['Approach','Descent','Grasp','After lift'][i])));document.getElementById('ends').replaceChildren(...r.ends.map((x,i)=>frame(x,(i?'Retry':'Continue')+' · '+(r.goals[i]?'goal reached':'goal missed'))));let d=+r.decision[mode.value];document.getElementById('answer').textContent='Instructed '+r.color+' mug. This reader selected '+(d?'retry':'continue')+' and the native episode '+(r.goals[d]?'succeeded.':'failed.')}selection.onchange=mode.onchange=draw;draw()</script></html>'''
+(root/'viewer.html').write_text(html.replace('ROWS',json.dumps(items,separators=(',',':'))))
