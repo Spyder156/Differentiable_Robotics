@@ -26,7 +26,7 @@ def make(root):
         assert (root/tag).exists(),tag
     counts={"data":3590,"loss_labels":3590,"features":3590,"turns/raw":3590,"models":39,"observers_unpaired":6,
             "observers_shuffled":3,"observers_permuted":3,"recovery/prefix":240,"recovery/branches":960,"recovery/live":27,
-            "tracking/fit":480,"tracking/prefix":90,"tracking/paths":450,"tracking/live":27}
+            "gentle/data/source":640,"gentle/data/newlayout":448,"gentle/data/newtask":140,"tracking/fit":480,"tracking/prefix":90,"tracking/paths":450,"tracking/live":27}
     for group,n in counts.items():
         pat="*.pt" if group in ("models","observers_unpaired","observers_shuffled","observers_permuted") else "*.npz"
         got=len(list((root/group).rglob(pat)))

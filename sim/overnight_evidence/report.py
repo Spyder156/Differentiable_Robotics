@@ -192,6 +192,14 @@ def main():
     e=trak["paired"]["all"]["always_learned"]["always_current"]["goal"];li=trak["live"]
     text+=["",f"At identical open/retreat/approach timing and action budget, the learned actuator gained {e['wins']} goals and lost {e['losses']} versus the current image alone. Paired effect {e['difference']*100:+.1f} points, task-cluster interval [{e['task_cluster_ci95'][0]*100:.1f},{e['task_cluster_ci95'][1]*100:.1f}]. The independent fully online gate and learned actuator solved {sum(v['goal'] for v in li)}/{len(li)}, with {sum(v['same_commands'] for v in li)}/{len(li)} full action arrays matching the sealed selected branch.",
            "", "[Inspect actual outcome-changing and unchanged rollouts](control_reader/index.html) · [All actuator and gate contrasts](tracking/outcomes.json)"]
+    condition_file=R/"recovery/stratified_calls.json"
+    if condition_file.is_file():
+        ctrl=json.loads(condition_file.read_text())["policies"]["prefix_all_decision_b50"]
+        a,b,c=ctrl["all"],ctrl["exclude_severe_pulse"],ctrl["heldout_instruction"]
+        text.extend(["","## Does identifying the disruption explain the gain?","",
+            f"The frozen gate solves {a['goals']}/{a['n']}. Randomly assigning exactly the same number of calls within each instruction and physical intervention gives {a['exact_expected_goals_at_identical_cell_budgets']:.2f} expected goals. Each of the {a['strata']} cells contains four new native starts. The exact conditional randomization tail is {a['exact_null_tail_probability_ge_observed']:.2g}. Removing the severe horizontal force leaves {b['goals']}/{b['n']} versus {b['exact_expected_goals_at_identical_cell_budgets']:.2f} expected. Withheld instructions alone give {c['goals']}/{c['n']} versus {c['exact_expected_goals_at_identical_cell_budgets']:.2f} expected. This is a sensitivity analysis of already sealed native outcomes. [Every allocation and grouped interval](recovery/stratified_calls.json)"])
+    text.extend(["","## Bounded physical replication","",
+           "A second protocol selects weaker contact changes on familiar source starts, then sends every unchanged and changed pair from seven fresh layouts through the frozen observers. The separate acquisition and pre-opening retention landmarks use the original dual cameras and measured robot state. [Physical effects, full denominators and actual camera pairs](gentle/index.html)."])
     (R/"summary.md").write_text("\n".join(text)+"\n")
 
 
