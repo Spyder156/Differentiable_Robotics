@@ -113,6 +113,11 @@ def main():
     for kind,mode in (("acquisition","grip_selected"),("retention","retention_selected")):
         cc=paired[f"{kind}/{mode}/all"]["counts"];p=phy["by_mode"][mode]["xy_mm"]
         lines.append(f'<tr><td>{kind.capitalize()} · {html.escape(sel["chosen"][mode.split("_")[0]])}</td><td>{cc["all_matched"]}</td><td>{cc.get("eligible",0)}</td><td>{cc.get("nominal_positive",0)}</td><td>{cc.get("perturbed_positive",0)}</td><td>{cc.get("hurts",0)} / {cc.get("helps",0)}</td><td>{p["median"]:.1f} / {p["p90"]:.1f} mm</td></tr>')
+    lines.append('</table></div><h2>How far the named target actually moved</h2><p>Distances are the peak difference from the nominal trajectory at any observed control up to the relevant landmark. The source selection constrained horizontal motion. XYZ also includes a target rising or dropping.</p><div class="scroll"><table><tr><th>Condition</th><th>XY median / P90 / max</th><th>XYZ median / P90 / max</th><th>XYZ ≤25 mm</th><th>XY >150 mm</th></tr>')
+    for mode in ("grip_selected","retention_selected"):
+        b=phy["by_mode"][mode];a,c=b["xy_mm"],b["xyz_mm"]
+        f=lambda x:" / ".join(f"{x[k]:.1f}" for k in ("median","p90","maximum"))+" mm"
+        lines.append(f'<tr><td>{mode}</td><td>{f(a)}</td><td>{f(c)}</td><td>{b["small_3d"]}/{b["all_pairs"]}</td><td>{a["above_150mm"]}/{b["all_pairs"]}</td></tr>')
     lines.extend(['</table></div>','<p>Horizontal divergence is measured from the matching nominal object trajectory. Vertical changes still count as changes in physical outcome. All 147 sham runs were checked for exact equality of both camera streams, measured robot state, control, named contact and task clauses.</p>',
                   '<h2>Frozen sensor readouts</h2><p>When the same controls produce opposite physical outcomes, does the observer give the successful member the higher score? The table gives the fraction correctly ordered. A dash indicates no informative pairs. Task-cluster intervals and the full unchanged denominators are available in the machine-readable summary.</p>',
                   '<div class="scroll"><table><tr><th>Endpoint</th><th>Instruction</th><th>Changed pairs</th>'])
