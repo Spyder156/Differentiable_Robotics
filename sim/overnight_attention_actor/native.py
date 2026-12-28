@@ -100,10 +100,10 @@ def parity(root):
     atomic_json(root/"camera_parity.json",dict(frames=len(x),reference=sha(root/"inputs/source_pixels.npz"),precision=output,acquisition="PIL bicubic 224; original v1c global head and 4x4 pooled learned spatial cells; ImageNet RGB normalization; eight-padded evaluation. Selected BF16 with f16 output by source convention."))
 
 
-def observe_trial(env,cam,actor,root,tag,c,obs,lockhash):
+def observe_trial(env,cam,actor,root,tag,c,obs,lockhash,controller=Controller,weight_hash=None):
     task=cam.ids[cam.clean(obs["task"])];language=cam.language[task]
     start=[env.fingerprint(),array_hash(obs["img"]),array_hash(obs["wrist"]),array_hash(obs["state"])]
-    policy=Controller(actor,language)
+    policy=controller(actor,language)
     trace={k:[]for k in ("img","q","a","z","launch","memory","proposal","rgb","frames")}
     for tick in range(obs["max_steps"]):
         digest=array_hash(obs["img"])
@@ -118,10 +118,11 @@ def observe_trial(env,cam,actor,root,tag,c,obs,lockhash):
     trace["frames"].append(tick+1);trace["rgb"].append(obs["img"][::2,::2].copy())
     env._send({"cmd":"end_metrics"});ground=env._recv();fields={k:np.asarray(v,dtype=np.float32 if k in ("rise","pos","pad","center")else bool)for k,v in ground["fields"].items()}
     assert all(len(v)==tick+2 for v in fields.values())
-    data=dict(**c,**trace,**fields,actor=tag,checkpoint=sha(root/"models"/(tag+".pt")),lock=lockhash,steps=tick+1,success=bool(obs["success"]),
+    data=dict(**c,**trace,**fields,actor=tag,checkpoint=weight_hash or sha(root/"models"/(tag+".pt")),lock=lockhash,steps=tick+1,success=bool(obs["success"]),
               task_name=obs["task"],task_index=task,start=start,end=env.fingerprint(),end_state=obs["state"],end_img=array_hash(obs["img"]),
               goals=json.dumps(ground["goals"]),objects=np.array(ground["objects"],dtype=str),fixtures=np.array(ground["fixtures"],dtype=str),
               terminals=np.array(ground["terminals"],int),receivers=np.array(ground["receivers"],int))
+    if hasattr(policy,"measurements"):data.update(policy.measurements())
     return data
 
 
