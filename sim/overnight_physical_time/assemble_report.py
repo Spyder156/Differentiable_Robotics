@@ -6,7 +6,7 @@ from reader_data import as_js
 from audit_time import write
 
 CONTRAST=[('trained_turn_vs_fixed','Physical turn / independent fixed'),('trained_turn_vs_direct','Physical turn / direct gate'),
- ('turn_vs_own_drawn_duration','Physical turn / its duration draw'),('turn_vs_own_fixed6','Physical turn / its fixed clock'),
+ ('turn_vs_own_drawn_duration','Physical turn / its duration draw'),('turn_vs_own_fixed6','Physical turn / its fixed clock'),('geometrically_trained_motor_vs_fixed_motor_both_fixed6','Turn-trained / fixed-trained motor, both fixed clock'),
  ('emitted_vs_revised_training','Emitted / within-window training'),('emitted_vs_own_duration','Emitted / its duration draw'),
  ('same_revised_motor_switch_to_emitted','Within-window motor, emitted / native readout'),('same_emitted_motor_switch_to_revised','Emitted motor, revised / native readout'),
  ('remove_ordinal_only','Elapsed-only / ordinal-seconds'),('full_physical_vs_elapsed_only','Full physical / elapsed-only'),
@@ -35,6 +35,7 @@ def main(root):
         rr.append(pretty(label+' motor, independent draw / identical-uniform hazard',cm['independent_draw_vs_common']['all']))
     risk=common['modes']['physical_turn']['adaptive_vs_common']['all'];erisk=common['modes']['emitted_turn']['adaptive_vs_common']['all']
     intro+=f"<p>With the exact same per-candidate uniform draws, the revised geometric gate reached <strong>{risk['a']}/{risk['n']}</strong> goals and the same motor on the source-only time hazard reached <strong>{risk['b']}/{risk['n']}</strong>. The difference was {risk['delta_points']:+.1f} points, {interval(risk)}. This is a separately registered mechanism control.</p>"
+    decomp=s['fixed_schedule_decomposition']['all/goal']
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
     for k,v in sorted(s['outcomes'].items()):
@@ -80,6 +81,10 @@ Keep RGB, measured robot pose and the previously applied command constant over t
 {coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following confidence intervals quantify task composition in this measured population; there were three training fits.
 
 {table}
+
+## Training the motor versus choosing the live cut
+
+The total difference against the independently fixed-trained actor is {decomp['total_success_count_difference']:+d} goals out of {decomp['n']}. Follow the shared fixed-six schedule to separate this contrast. Switching the same turn-trained motor from fixed to its live adaptive clock accounts for {decomp['same_turn_motor_adaptive_minus_fixed_clock']:+d} goals. Under fixed timing for both, switching from the fixed-trained motor to the turn-trained motor accounts for {decomp['both_fixed_clock_turn_trained_minus_fixed_trained_motor']:+d}. These two measured counts add exactly. This decomposition describes the chosen fixed-clock intervention. It does not identify an independent motor effect under every possible timing policy.
 
 ## Control for random timing noise
 

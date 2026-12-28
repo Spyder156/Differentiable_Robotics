@@ -7,6 +7,7 @@ from audit_time import write
 R=Path('/workspace/physical_time')
 CONTRASTS={
     'trained_turn_vs_fixed':(('physical_turn','dynamic'),('physical_fixed','fixed')),
+    'geometrically_trained_motor_vs_fixed_motor_both_fixed6':(('physical_turn','fixed'),('physical_fixed','fixed')),
     'trained_turn_vs_direct':(('physical_turn','dynamic'),('physical_direct','dynamic')),
     'turn_vs_own_drawn_duration':(('physical_turn','dynamic'),('physical_turn','duration_draw')),
     'turn_vs_own_fixed6':(('physical_turn','dynamic'),('physical_turn','fixed')),
@@ -113,6 +114,14 @@ def main(root,complete=False):
                             if a['start']==b['start']:full.append(row)
                     endpoints[name][pop]['identical_sensory_start_goal']=paired(sensory) if len(sensory)!=len(rows) else {'same_as':'goal','n':len(rows)}
                     endpoints[name][pop]['identical_full_start_goal']=paired(full) if len(full)!=len(rows) else {'same_as':'goal','n':len(rows)}
+    decomposition={}
+    for population in ('all','familiar','withheld'):
+        needed=['trained_turn_vs_fixed','turn_vs_own_fixed6','geometrically_trained_motor_vs_fixed_motor_both_fixed6']
+        if not all(k in endpoints for k in needed):continue
+        for outcome in ['goal','held']:
+            total,clock,motor=[endpoints[k][population][outcome] for k in needed]
+            assert total['n']==clock['n']==motor['n'] and total['a']-total['b']==clock['a']-clock['b']+motor['a']-motor['b']
+            decomposition[population+'/'+outcome]=dict(total_success_count_difference=total['a']-total['b'],same_turn_motor_adaptive_minus_fixed_clock=clock['a']-clock['b'],both_fixed_clock_turn_trained_minus_fixed_trained_motor=motor['a']-motor['b'],n=total['n'],method='Exact additive comparison along the preregistered common fixed-six schedule. Each physical condition is separately executed and whole-task paired intervals are reported for each constituent contrast. These are conditional contrasts, not a causal mediation effect.')
     history={};old_ref=root/'legacy_tapes/native/fixed_11_fixed'
     if 'legacy_fixed_11_fixed' in store:
         for uid,v in store['legacy_fixed_11_fixed'].items():
@@ -121,7 +130,7 @@ def main(root,complete=False):
                 history[uid]=dict(old_goal=bool(f['success']),new_goal=v['goal'],same_reset=np.array_equal(f['start'],g['start']),old_steps=len(f['a']),new_steps=len(g['a']),
                                  first_action_delta_at=int(where[0]) if len(where) else None,first_command_max=float(e[0]),same_exterior=np.array_equal(f['start'][1],g['start'][1]),same_wrist=np.array_equal(f['start'][2],g['start'][2]),same_q=np.array_equal(f['start'][3],g['start'][3]),same_full_actions=np.array_equal(f['a'],g['a']))
     out=dict(case_count=len(ids),seeds=seeds,counts=counts,all_rows=sum(counts.values()),conditions=len(configs)*len(seeds),paired_reset_checks=checks,
-             reset_hash_order=['native_snapshot','exterior','wrist','measured_q'],component_matches=component_counts.tolist(),reset_disagreements=discrepancies,outcomes=rates,paired=endpoints,old_device_reference=history,calculation='Physical success occurs at native task goal. Held requires native named bilateral grasp + 25mm rise for three successive real ticks in any instructed moveable target. All timings enforce two launches per completed 12-step block; actual calls include terminal partial blocks. Three fit seeds and both scene starts remain together within 40 task-cluster bootstrap units. Withheld = ten LIBERO-10 instruction names absent from imitation fitting.')
+             reset_hash_order=['native_snapshot','exterior','wrist','measured_q'],component_matches=component_counts.tolist(),reset_disagreements=discrepancies,outcomes=rates,paired=endpoints,fixed_schedule_decomposition=decomposition,old_device_reference=history,calculation='Physical success occurs at native task goal. Held requires native named bilateral grasp + 25mm rise for three successive real ticks in any instructed moveable target. All timings enforce two launches per completed 12-step block; actual calls include terminal partial blocks. Three fit seeds and both scene starts remain together within 40 task-cluster bootstrap units. Withheld = ten LIBERO-10 instruction names absent from imitation fitting.')
     if complete:
         path=root/'native_trials.csv';temp=path.with_suffix('.part')
         fields=['mode','seed','rule','suite','task','init','goal','held','actions','calls','mixer_windows','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard','fingerprint','exterior_sha256','wrist_sha256','q_sha256','raw_trace']
