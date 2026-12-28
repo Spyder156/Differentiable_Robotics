@@ -21,7 +21,7 @@ def audit(kind):
     if not specfile.exists():return False
     spec=json.loads(specfile.read_text())
     if kind=='clock':
-        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication','credit','active_eval','metric_eval')):return False
+        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication','credit','active_eval','metric_eval','time_eval')):return False
         if not (dest/'heldout_credit.json').exists():return False
         ncases=sum(c['split']=='test' for c in spec['cases'])
         lock=json.loads((dest/'fit.lock.json').read_text());methods=set(lock['modes'])|{'fixed6','full10','geo_flow','blind'}
@@ -51,9 +51,17 @@ def audit(kind):
             if len(physical)!=len(active['test']):return False
             for f in physical:read_case(f,'clock')
         if not (dest/'metric_heldout_credit.json').exists():return False
-        dirs='models reference forks rollout replication credit_test active_source active_fit active_rollout metric_fit metric_rollout'
+        corrected=json.loads((dest/'time_protocol.json').read_text())
+        for panel in ('comparison','new'):
+            pairs=[('measured',m) for m in (corrected['modes'] if panel=='comparison' else ('prefix_turn','prefix_direct'))]
+            if panel=='new':pairs.append(('nominal','prefix_direct'))
+            for label,m in pairs:
+                files=sorted((dest/'time_rollout'/panel/label/m).glob('*.npz'))
+                if len(files)!=len(corrected[panel]):return False
+                for f in files:read_case(f,'clock')
+        dirs='time_fit time_rollout models reference forks rollout replication credit_test active_source active_fit active_rollout metric_fit metric_rollout'
     else:
-        if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete','strong_native.complete')):return False
+        if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete','strong_native.complete','seconds/native.complete')):return False
         expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']
                   for timing in ([m,'duration_draw'] if m in ('turn','inertial_turn') else [m])}
         folder=dest/'native';totals={}
@@ -67,7 +75,13 @@ def audit(kind):
                         for f in files:read_case(f,family)
                         count+=len(files)
             totals[family]=count
-        dirs='models locks native renewal_models renewal_native strong_models strong_native strong_source'
+        measured=json.loads((dest/'seconds/protocol.json').read_text())
+        for seed in measured['seeds']:
+            for mode in ('inertial_turn','duration_draw'):
+                files=sorted((dest/'seconds/native'/f'inertial_turn_{seed}_{mode}').glob('*.npz'))
+                if len(files)!=len(measured['cases']):return False
+                for f in files:read_case(f,'joint')
+        dirs='seconds/models seconds/native seconds/locks models locks native renewal_models renewal_native strong_models strong_native strong_source'
     for name,n in expected.items():
         files=sorted((folder/name).glob('*.npz'))
         if len(files)!=n:return False
