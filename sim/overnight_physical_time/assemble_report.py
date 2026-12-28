@@ -80,7 +80,7 @@ The frozen raw state had empirical entropy rank {np.median([v['raw']['entropy_ra
 
 ## Native physical goal success
 
-{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following confidence intervals quantify task composition in this measured population; there were three training fits.
+{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following intervals quantify task composition in the measured population, with three training fits. A stratum with zero discordant outcomes can have a zero-width empirical bootstrap interval. This does not establish equivalence on future instructions.
 
 {table}
 
