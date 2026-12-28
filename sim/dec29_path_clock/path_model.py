@@ -30,6 +30,9 @@ class PathClock(nn.Module):
         self.offset = nn.Parameter(torch.tensor(-1.0))
         self.log_gain = nn.Parameter(torch.tensor(1.0))
 
+    def geometric_benefit(self, a, b, stable, context, turn):
+        return self.offset + F.softplus(self.log_gain) * turn
+
     def forward(self, x, context, kind):
         instruction_plan = self.context(context)[:, None].expand(-1, x.shape[1], -1)
         h = self.memory(torch.cat([self.sensor(x).tanh(), instruction_plan], dim=-1))[0]
@@ -42,7 +45,7 @@ class PathClock(nn.Module):
         stable = (first.norm(dim=-1) > 1e-5) & (second.norm(dim=-1) > 1e-5)
         turn = torch.where(stable, (b-a).norm(dim=-1) / 2, 0.)
         if kind == 'geometry':
-            benefit = self.offset + F.softplus(self.log_gain) * turn
+            benefit = self.geometric_benefit(a, b, stable, instruction_plan[:, -1], turn)
         elif kind == 'direct':
             benefit = self.direct(torch.cat([z[:, -1], first, second], dim=-1)).squeeze(-1)
         else:
