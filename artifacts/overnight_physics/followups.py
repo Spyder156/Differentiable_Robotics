@@ -36,6 +36,17 @@ def integrate(root, sections, parts):
             parts.append(dict(name="Intervention · instruction at the boundary",color="mixed",
                 text=f"Changing only the cutter’s destination instruction changed {v['changed_schedules']}/{v['comparisons']} schedules. Using the correct instruction at the cutter gained {v['correct_goal_gains']} requested destinations and lost {v['correct_goal_losses']}. The same motor always received the requested instruction.",
                 href="../goal_binding/scores.json"))
+    gentle=root/"joint/gentle_transfer/scores.json"
+    if gentle.exists():
+        d=json.loads(gentle.read_text());r=d["results"]
+        def count(model,desc):
+            vals=r[model+"/natural"][desc]["grip_selected"]
+            return sum(v["points"] for v in vals.values())
+        a=r["turn_ensemble/natural"]["signed_turn"]["grip_selected"]
+        n=sum(v["pairs"] for v in a.values())
+        parts.append(dict(name="Replication · smaller changes in grip",color="mixed",
+            text=f"All {d['query_rows']} new recordings passed the input checks. In {n} pairs grip friction changed whether the object was held. Signed turns from the geometric motor ranked {count('turn_ensemble','signed_turn'):.0f}/{n} correctly. Signed turns from the direct motor ranked {count('direct_ensemble','signed_turn'):.0f}/{n}, and its entire latest motor state ranked {count('direct_ensemble','motor_state'):.0f}/{n}. Only {a['newtask']['pairs']} informative pairs came from acquisition-held-out instructions.",
+            href="../joint/gentle_transfer/scores.json"))
     context=root/"joint/plan_context/summary.json"
     if context.exists():
         d=json.loads(context.read_text())
