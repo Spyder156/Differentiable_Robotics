@@ -75,6 +75,8 @@ def generate():
         ('Arm and fingers respond differently','Across 36 matched starts the first changed motor command was in the arm on every start. The raw and smoothed jaw commands began to produce different physical apertures much later.','../continuity_control/channels/index.html'),
         ('Trainable ACT visual filter','A learned patch-level gain competes with raw and uniform filters using the same motor and new starts.','../continuity_control/adaptive/index.html'),
         ('Relearn the gripper','The two gripper readouts share the same six control steps of multimodal history. Source demonstration scores and physical actuation are measured separately.','../continuity_grip/index.html'),
+        ('Train on executed physical motion','Across 40 independent native starts, supervising INERTIA with executed action branches lowered image-only hand displacement error from 7.756 to 6.887 mm and raised primitive identification from 57.1% to 62.0%. The command-average control reached 6.896 mm and 63.6%.','../continuity_camera/native_training/index.html'),
+        ('One successful reference demonstration','An annotated goal-object crop in a prior successful demonstration supplies a grasp and lift reference. The fresh rollout uses camera observations and robot feedback. Compare visual relocation, zero shift, action replay and ACT.','../continuity_reference/index.html'),
         ('Train the camera itself','Matched visual-tail fits compare penalties on successive physical frames with consistency across two views of the very same physical instant.','../continuity_camera/index.html')]:
         if (OUT/url).exists():evidence.append(dict(title=title,body=body,url=url))
     methods=NAMES.copy()
