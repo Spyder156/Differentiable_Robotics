@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One ACT, two visual timescales</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#20382e;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:36px 24px 70px}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.07}
+h1{font-size:clamp(37px,6vw,66px);max-width:860px}h2{font-size:33px;margin-top:34px}p{max-width:88ch}
+a{color:#175940}.study{width:100%;height:auto;display:block;border:1px solid #d3dbcf}
+.controls{display:flex;gap:11px;align-items:flex-end;flex-wrap:wrap}label{display:grid;font-size:.86rem;gap:3px}
+select,button{max-width:100%;padding:8px;background:white;color:#213a30;border:1px solid #96a694;border-radius:3px}
+.filter{display:flex;align-items:center;gap:6px;padding:9px 0}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.pair img{width:100%;height:clamp(145px,27vw,278px);background:#293c31;object-fit:contain}.pair p{font-size:.85rem}
+.pair h3{font-size:1rem}.pair svg{background:#e3e9db;display:block;width:100%}input[type=range]{width:100%}.links{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:550px){main{padding:22px 12px 45px}.pair{gap:5px}.controls label{max-width:100%}}
+</style></head><body><main>
+<h1>Can one policy learn separate visual speeds for reaching and gripping?</h1>
+<p>The split policy computes the arm commands from a smoothed view and the gripper command from the current view. Both readings pass through one shared ACT. The training loss evaluates their combined 20-command action sequence. Two equally trained controls use a common visual bandwidth for every actuator.</p>
+<a href="design.pdf"><img src="design.png" class="study" alt="Shared-parameter ACT, channel-specific training targets and native task completions"></a>
+<p class="links"><a href="FINDINGS.md">Findings and paired intervals</a><a href="disagreements.json">Every outcome disagreement</a><a href="unseen.json">Withheld-task command errors</a><a href="native_lock.json">Frozen weights</a><a href="native_viewer.zip">Download the offline replay</a></p>
+<h2>Inspect the same physical start</h2>
+<p>Each controller sees its own exterior camera and receives the command it actually issued at the previous tick. Colored rows show command and contact on native physics time. The slider uses the same control index across both robots.</p>
+<div class="controls"><label>Seed and simulator start<select id="case"><!--CASE_OPTIONS--></select></label><label>Left controller<select id="left"><!--MODE_OPTIONS--></select></label><label>Right controller<select id="right"><!--MODE_OPTIONS--></select></label><button id="play">Play</button></div>
+<label class="filter"><input type="checkbox" id="different"> Show starts where any controllers disagree on success</label>
+<p id="task"></p><div class="pair" id="pair"></div><label>Native control index<input type="range" id="tick" min="0" step="1" value="0"></label><p id="status"></p>
+<p><a href="protocol.json">Registered comparisons</a> · <a href="scores.json">Task success and acquisition statistics</a> · <a href="sentinel.json">Canonical live parity</a></p>
+</main><script>
+const $=id=>document.getElementById(id);
+$('left').value='trained_ema_raw';$('right').value='trained_ema_ema';
+let data,epoch=0,timer;
+function load(){
+  const v=++epoch,s=document.createElement('script');s.src='replay/'+$('case').value+'.js';
+  s.onload=()=>{if(v===epoch){data=window.record;$('tick').value=0;draw()}s.remove()};document.body.append(s)
+}
+function strip(values,n,color,y){return values.map((v,k)=>v?'<rect x="'+k*500/n+'" y="'+y+'" width="'+(500/n+.1)+'" height="5" fill="'+color+'"/>':'').join('')}
+function draw(){
+  if(!data)return;
+  const names=[$('left').value,$('right').value],tick=+$('tick').value;
+  $('tick').max=Math.max(...names.map(n=>data.runs[n].n));$('task').textContent=data.task;$('pair').replaceChildren();
+  for(const name of names){
+    const a=data.runs[name],t=Math.min(tick,a.n),u=Math.min(t,a.n-1),j=a.frames.findLastIndex(x=>x<=t);
+    const panel=document.createElement('article'),img=document.createElement('img'),h=document.createElement('h3'),
+          line=document.createElement('p'),notes=document.createElement('p'),timeline=document.createElement('div');
+    img.src=data.images[a.image[j]];img.alt='Actual exterior image at control '+a.frames[j];
+    h.textContent=(a.solved?'Completed':'Horizon')+' at '+a.n+' controls';
+    line.textContent='Camera tick '+a.frames[j]+' · '+(a.jaw[u]?'closed command':'open command')+' · '+
+      (a.held[t]?'held target lift':a.grasp[t]?'bilateral contact':a.touch[t]?'target contact':'no target contact');
+    timeline.innerHTML='<svg role="img" aria-label="Actual gripper and object-contact timeline" viewBox="0 0 500 32">'+
+      strip(a.jaw,a.n,'#467390',2)+strip(a.touch,a.n,'#b18341',10)+strip(a.grasp,a.n,'#815787',18)+strip(a.held,a.n,'#4d815e',26)+
+      '<path stroke="#202c23" d="M '+t*500/a.n+' 0 v32"/></svg>';
+    notes.textContent='Rows: jaw closed, target touch, bilateral grasp, held lift. '+(a.targets.length?'Target: '+a.targets.join(', ')+'. ':'Fixture-only goal. ')+'Endpoint: '+a.stage+'.';
+    panel.append(h,img,line,timeline,notes);$('pair').append(panel)
+  }
+  $('status').textContent='Native control '+tick+' / '+$('tick').max
+}
+$('different').oninput=()=>{
+  const options=[...$('case').options];
+  for(const option of options)option.hidden=$('different').checked&&option.dataset.d!=='1';
+  if($('case').selectedOptions[0].hidden){$('case').value=options.find(o=>!o.hidden).value;load()}
+};
+for(const k of ['left','right','tick'])$(k).oninput=draw;
+$('case').onchange=load;
+$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}else{timer=setInterval(()=>{$('tick').value=(+$('tick').value+2)%(+$('tick').max+1);draw()},105);$('play').textContent='Pause'}};
+load();
+</script></body></html>
