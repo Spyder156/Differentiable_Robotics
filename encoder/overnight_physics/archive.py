@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 
-MARKERS=["fit_lock.json","fork_audit/complete.json","demo_audit/complete.json","optical_windows/complete.json","raw_control_aligned/complete.json","semantic_audit/complete.json","evidence_audit/complete.json","event_timing/complete.json","display/complete.json","pixel_parity.json","product/complete.json","material/audit/complete.json","material/attribution/complete.json","material/confirmation/complete.json","material/display.json","world/independent_forks.npz","event_null/complete.json","recorded_clock/fit_lock.json","recorded_clock/fork_audit/complete.json","recorded_clock/demo_audit/complete.json"]
+MARKERS=["fit_lock.json","fork_audit/complete.json","demo_audit/complete.json","optical_windows/complete.json","raw_control_aligned/complete.json","semantic_audit/complete.json","evidence_audit/complete.json","event_timing/complete.json","display/complete.json","pixel_parity.json","product/complete.json","material/audit/complete.json","material/attribution/complete.json","material/confirmation/complete.json","material/display.json","world/independent_forks.npz","event_null/complete.json","recorded_clock/fit_lock.json","recorded_clock/same_weight_clock.json","recorded_clock/fork_audit/complete.json","recorded_clock/demo_audit/complete.json"]
 def sha(p):
     h=hashlib.sha256()
     with p.open("rb") as f:
