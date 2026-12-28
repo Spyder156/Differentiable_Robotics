@@ -129,11 +129,11 @@ def main(a):
     else:
         with np.load(out) as d:
             for k in stats:assert np.array_equal(d[k],stats[k])
-    demos=source_demos(root,cases['train'])
+    demos=source_demos(root,cases['train'],a.demo_hz)
     rows={s:forks(root,refs,cases[s],stats) for s in ['train','val']}
     document(root/'source_credit.json',dict(pretraining_demonstrations=len(demos),
         demonstration_tasks=sorted({int(d['task']) for d in demos}),source_cases=len(train_refs),
-        demo_clock='20 Hz demonstration metadata assumption; held plan input repeats last applied action on demonstrations.',
+        demo_hz=demos[0]['rate'],demo_clock='Held plan input repeats the last applied demonstration action.',
         pairs={s:[dict(case=r['case'],tick=r['t'],delta=r['diff'],terminal_delta=r['terminal']) for r in rows[s]] for s in rows}))
     data,val=[collate(rows[s]) for s in ['train','val']]
     yn=data[-1].cpu().numpy();scale=max(.05,float(np.sqrt(np.mean(yn**2))))
@@ -145,4 +145,4 @@ def main(a):
     document(root/'fit.lock.json',dict(seeds=[11,22,33],modes=list(MODES),sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in paths+[out]},args={k:v for k,v in vars(a).items() if k!='root'}))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--batch',type=int,default=24)
-    p.add_argument('--pretrain',type=int,default=900);p.add_argument('--steps',type=int,default=240);main(p.parse_args())
+    p.add_argument('--demo-hz',type=float,help='Override recorded rate to reproduce the original nominal-time run.');p.add_argument('--pretrain',type=int,default=900);p.add_argument('--steps',type=int,default=240);main(p.parse_args())

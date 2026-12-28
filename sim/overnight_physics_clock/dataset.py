@@ -17,7 +17,8 @@ def read_ref(file):
     with np.load(file,allow_pickle=False) as f:
         return {k:f[k] for k in ('z','q','action','plans','cuts','language','rate','chosen','times')}
 
-def source_demos(root,cases):
+def source_demos(root,cases,nominal_hz=None):
+    rate=float(nominal_hz if nominal_hz is not None else json.loads((root/'demo_timing.json').read_text())['demo_hz'])
     base=root/'demo_input'
     manifest=json.loads((base/'multichunk/cache/manifest.json').read_text())
     tasks=json.loads(Path('/workspace/aktok/tasks.json').read_text())
@@ -31,7 +32,7 @@ def source_demos(root,cases):
         with np.load(base/'encoder_v1c/features_all'/d['file']) as f:
             assert int(f['task_index'])==task
             rows.append(dict(z=f['trained'],q=f['state'],action=f['actions'],language=lang[task],
-                             rate=20.,demo=d['file'],task=task))
+                             rate=rate,demo=d['file'],task=task))
     if not rows:raise ValueError('No source-matched demonstrations')
     return rows
 
