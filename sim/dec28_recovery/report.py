@@ -1,0 +1,50 @@
+"""Build a human-readable results memo from the locked native receipts."""
+from pathlib import Path
+import sys,json
+import numpy as np
+def report(root):
+    rd=lambda name:json.loads((root/name).read_text())
+    first,second=rd('actor_lock.json'),rd('actor_v2.json');allr=rd('placement_results.json');groups=allr['groups'];overall=groups['all'];sel=second['chosen']
+    lines=['# Can learned visual recovery make a retry useful?','',
+           'The task is to place the instructed white or red mug on a plate in a modified LIBERO scene. A scripted initial approach produces a correct lift, a wrong-object lift or an empty gripper. At that point a learned gate chooses between continuing and retrying. Every post-decision control is produced by a learned feedback motor. The actor receives RGB, measured robot state, previous applied action and the color instruction. Privileged coordinates and object identity supplied offline supervision for the tracker and action demonstrations. The gate sees only observable inputs and its targets use terminal native placement.','',
+           '## Can the actor execute recovery?','',
+           '|Validation cohort and actor|Placements / 64|Nominal|Empty|Mug moved after release|Plate moved after lift|','|---|---:|---:|---:|---:|---:|']
+    for v,lock in [('Original',first),('New source layouts',second)]:
+        for m,b in lock['results'].items():
+            fmt=lambda k:'/'.join(map(str,b['conditions'][k]))
+            lines.append('|'+v+' · '+m+'|'+str(b['success'])+'/64|'+'|'.join(fmt(k)for k in ['nominal_none','empty_none','nominal_approached_mug_shift','empty_plate_shift'])+'|')
+    lines+=['',f'The second cohort selected **{sel}**. Original and new cohorts have different native starts. Within each cohort every actor faced the same starts. Camera-only calibration on static images missed transport occlusion. The revised tracker was trained on actual source-policy trajectories. Causal object memory retains the last visible plate during occlusion. The object-relative motor chooses its spatial reference per learned action phase from target, plate, decision or current phase-start position, using only demonstration errors. The released motor uses image-derived target XY and plate coordinates. Native target coordinates never enter execution. Its gripper and orientation commands are learned phase constants, while XYZ follows measured hand position.','',
+            '[Teacher and deployment input audit](code/MECHANISM.md)', '', '## Can a gate turn recovery into placements?','',
+            'Ten newly drawn native layout states crossed two mug placements/colors, two instruction goals and five conditions. This yields 200 physical decision histories and 400 requests; the layout is the independent unit. Every policy committed both goal-specific decisions before physical actions. A prespecified reader and target executed its selected branch first on each history. Both alternatives were physically replayed from the same fingerprint to score the other policies. A control costs one robot step. The learned controller uses longer action sequences for retrying.','',
+            '|Condition|Requests|Continue placements|Always retry placements|Possible gains|Possible harms|','|---|---:|---:|---:|---:|---:|']
+    for label,g in groups.items():lines.append(f"|{label}|{g['n']}|{g['always_continue']}|{g['always_retry']}|{g['possible_gains']}|{g['possible_harms']}|")
+    lines+=['','The main decision rule chooses a threshold on source validation using placement reward minus 0.25 per retry. Each test request is decided independently; a pair may receive two retries or none. Entries are ensembles of three fitted random seeds. Equal-budget forcing assigns one retry to one of the two requests for a physical history. That row measures ranking and cannot be deployed for a single request.','',
+            '|Representation|Readout|Placements|Retries|Native controls|Unnecessary retries on a successful continue|Missed recoverable placements|Oracle placements at same calls|Equal-budget placements (200 retries)|','|---|---|---:|---:|---:|---:|---:|---:|---:|']
+    for mode in ['proprio','raw','ema','inertia','prediction','straight','guard_prediction','guard_straight']:
+        for kind in ['signed','scalar']:
+            a=overall['arms'][mode+'_'+kind+'_ensemble'];u=a['utility']
+            lines.append('|'+mode+'|'+kind+'|'+'|'.join(str(u[k]) for k in ['success','calls','controls','unnecessary_retry','missed_possible_recovery','oracle_same_calls'])+'|'+str(a['one_per_pair']['success'])+'|')
+    lines+=['','## Matched mechanism contrasts','',
+            'Differences below are placements in the first arm minus placements in the second, on the same requests and physical actor. Intervals resample all requests together by independent native layout. With ten layouts they quantify uncertainty within this test design.','',
+            '|Reader A|Reader B|Placement difference / 400|Retry count difference|95% interval in percentage points|','|---|---|---:|---:|---:|']
+    for r in rd('paired_contrasts.json')['records']:
+        if r['condition']=='all' and r['seed']=='ensemble' and r['rule']=='utility':
+            lines.append(f"|{r['reader_a']}|{r['reader_b']}|{r['placement_count_delta']:+d}|{r['retry_count_delta']:+d}|{100*r['placement_ci'][0]:+.1f} to {100*r['placement_ci'][1]:+.1f}|")
+    quota=rd('online_budget.json')
+    lines+=['','## Exactly 100 retries on 200 independent instructions','','Before acting on each live history, every policy committed its decision using the instructed color, its source-calibrated median score and its remaining retry allowance. Each policy received 100 retries over the same 200 individual requests. The native continue/retry branches determine its placement. The known number of remaining requests can force an acceptance or rejection near the end of a shard. The other-color score and future requests were unavailable.','',f"The random expectation is {quota['random_expected']:.1f}/200. An oracle with the same 100 retries reaches {quota['oracle_same_calls']}/200.",'','|Representation|Signed placements|Scalar placements|Signed minus scalar|95% interval in percentage points|','|---|---:|---:|---:|---:|']
+    for mode in ['proprio','raw','ema','inertia','prediction','straight','guard_prediction','guard_straight']:
+        qa=quota['models'][mode+'_signed_ensemble'];qb=quota['models'][mode+'_scalar_ensemble'];dv=quota['signed_minus_scalar'][mode+'_ensemble']
+        lines.append(f"|{mode}|{qa['success']}|{qb['success']}|{dv['placement_delta']:+d}|{100*dv['cluster_ci'][0]:+.1f} to {100*dv['cluster_ci'][1]:+.1f}|")
+    mech=rd('actor_mechanism.json')['groups']
+    lines+=['','## Did the selected controller follow its requested object?','','Matched native branches, with all motor weights fixed. The inverted-color column scores the originally requested mug when the actor actually receives the other color.','','|Subset|Requests|Fresh images|Same motor with frozen image|Inverted color|','|---|---:|---:|---:|---:|']
+    for n,v in mech.items():
+        a=v['success'];lines.append(f"|{n}|{v['n']}|{a[sel]}|{a['relative_stale']}|{a[sel+'_opposite_goal']}|")
+    ft=rd('actor_factorial.json')
+    lines+=['','## What corrected the transport failure?','','All five arms use exactly the same object-relative motor. The source-only image-training distribution and causal visibility memory vary.','','|Tracker and feedback|Placements / 64|Nominal|Empty|Moved mug|Moved plate|','|---|---:|---:|---:|---:|']
+    for name,a in ft.items():
+        lines.append('|'+name+'|'+str(a['success'])+'|'+'|'.join(str(a['conditions'][k][0])+'/16' for k in ['nominal_none','empty_none','nominal_approached_mug_shift','empty_plate_shift'])+'|')
+    audit=rd('prefix_audit.json')
+    lines+=['',f"The {audit['histories']} test histories contain {audit['distinct_exact_hashes']} distinct full predecision fingerprints. In all {audit['nominal_disturbed_vs_nominal_base_pairs']} nominal/moving-mug pairs, the pre-intervention fingerprint and executed decision agreed. Maximum predecision gate-score difference was {audit['maximum_reader_delta']:.3g}. Changing the mug happens only when the approached mug is free after release. The plate intervention is synchronized to motor phase (control 120 of retry and 15 of continue), so absolute action counts differ."]
+    live=allr['live_deployed'];lines+=['','## What was executed online','',f"The preassigned gate acted first on {len(live)} physical histories and completed {sum(r['success']for r in live)} placements, using {sum(r['selected']>=0 for r in live)} retries. Each history has an immutable precommit record containing its physical fingerprint, goal, reader and thresholded decision. The fork data provide paired evaluations of every other reader on their matched same-state endpoints. The two goals use different recovery trajectories whenever they both need a retry.",'','Source gate training used initial errors along two opposite cones around the x axis. Fresh orthogonal and diagonal test offsets evaluate new initial-error directions. The on-policy image tracker did see varied source mug shifts and plate shifts up to 8.5 cm; moved-plate tests measure response on fresh physical layouts within that visual training range. The two-mug setting tests goal binding, execution under disturbance and costs. The camera view, table, object identities, simulator physics and action alphabet are shared across training and evaluation. Moving the plate or mug is an experimentally imposed physical disturbance. The target spacing and validation state splits constrain generalization. No result is an end-to-end foundation-policy benchmark.','','Open [the trial viewer](placement_view.html) and scrub the actual approach, readout and both physically executed alternatives. The source used for each number is stored beside this report in the native branch JSON, precommit records and raw trace arrays.']
+    (root/'RESULTS.md').write_text('\n'.join(lines)+'\n')
+if __name__=='__main__':report(Path(sys.argv[1]))
