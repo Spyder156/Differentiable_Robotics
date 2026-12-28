@@ -46,7 +46,7 @@ def examples(ds,m,indices,horizon,view=0):
 
 
 def ridge(x,y,lam):
-    x=x.flatten(0,1);y=y.flatten(0,1)
+    x=x.reshape(-1,x.shape[-1]);y=y.reshape(-1,y.shape[-1])
     mu=x.mean(0);sd=x.std(0).clamp_min(.002);ym=y.mean(0);xn=(x-mu)/sd
     b=torch.linalg.solve(xn.T@xn+float(lam)*len(x)*torch.eye(xn.shape[1],device=x.device),xn.T@(y-ym))
     return dict(mu=mu,sd=sd,ym=ym,b=b)
