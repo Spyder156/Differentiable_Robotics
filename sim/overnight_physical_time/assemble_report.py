@@ -1,5 +1,5 @@
 """Assemble signed, paired native counts into the standalone research reader."""
-import json,shutil,sys
+import json,shutil,sys,time
 from pathlib import Path
 import numpy as np
 from reader_data import as_js
@@ -16,6 +16,8 @@ def interval(x):return '['+', '.join(f'{v:+.1f}' for v in x['task_cluster_ci95_p
 def ratio(x):return f"{x['a']} / {x['b']} of {x['n']}"
 def pretty(label,v):return [label,ratio(v),f"{v['delta_points']:+.1f}",interval(v),f"{v['wins']} / {v['losses']}"]
 def main(root):
+    while not (root/'common_hazards/published.json').exists():time.sleep(12)
+    common=read(root/'common_hazards/published.json')
     s=read(root/'native_summary.json');supp=read(root/'clock_only/summary.json');aud=root/'audits';ranks=root/'ranks'
     rd=root/'reader';rd.mkdir(exist_ok=True)
     old=[read(a)['contrast'] for a in sorted(aud.glob('original*.json'))];assert len(old)==18
@@ -27,6 +29,12 @@ def main(root):
     canon=s['paired'];prim=canon['trained_turn_vs_fixed']['all']['goal'];direct=canon['trained_turn_vs_direct']['all']['goal'];own=canon['turn_vs_own_drawn_duration']['all']['goal'];emit=canon['emitted_vs_revised_training']['all']['goal'];single=supp['contrasts']['surgery_vs_original']['all']['goal']
     intro=f"<p>On identical observations at one instant, the 18 historical actors produced a median full-dimensional bend of <strong>{np.median(reset):.3f}</strong>. Removing only their ordinal slot vectors reduced this to <strong>{removed.max():.3f}</strong>. All twelve trained actors using the complete physical-time design preserved every tested command under duplicate insertion.</p><p class='highlight'>The physical-time turn actor reached <strong>{prim['a']}/{prim['n']}</strong> native goals. The independent fixed actor reached <strong>{prim['b']}/{prim['n']}</strong> and the direct gate reached <strong>{direct['b']}/{direct['n']}</strong>. The identical geometric motor using source-drawn durations reached <strong>{own['b']}/{own['n']}</strong>. Their paired timing difference was {own['delta_points']:+.1f} percentage points, with a task-cluster interval of {interval(own)}.</p>"
     rr=[pretty(label,canon[k]['all']['goal']) for k,label in CONTRAST];rr.extend([pretty('Old motor, slot-free clock / original clock',single),pretty('Old motor, slot-free clock / its duration draw',supp['contrasts']['surgery_vs_own_duration']['all']['goal'])])
+    for mode,label in [('physical_turn','Revised turn'),('emitted_turn','Emitted turn')]:
+        cm=common['modes'][mode]
+        rr.append(pretty(label+' / identical-uniform source hazard',cm['adaptive_vs_common']['all']))
+        rr.append(pretty(label+' motor, independent draw / identical-uniform hazard',cm['independent_draw_vs_common']['all']))
+    risk=common['modes']['physical_turn']['adaptive_vs_common']['all'];erisk=common['modes']['emitted_turn']['adaptive_vs_common']['all']
+    intro+=f"<p>With the exact same per-candidate uniform draws, the revised geometric gate reached <strong>{risk['a']}/{risk['n']}</strong> goals and the same motor on the source-only time hazard reached <strong>{risk['b']}/{risk['n']}</strong>. The difference was {risk['delta_points']:+.1f} points, {interval(risk)}. This is a separately registered mechanism control.</p>"
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
     for k,v in sorted(s['outcomes'].items()):
@@ -48,7 +56,7 @@ def main(root):
     (root/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Physical time and learned action geometry</title><meta http-equiv="refresh" content="0;url=reader/index.html"><a href="reader/index.html">Open the interactive camera and rollout reader</a>\n')
     rows_md=['| ' + ' | '.join(row)+' |' for row in rr]
     table='| '+' | '.join(first)+' |\n| --- | --- | --- | --- | --- |\n'+'\n'.join(rows_md)
-    coverage=f"{s['all_rows']:,} main native episodes and {supp['native_paths']} original-motor clock interventions. Each of 40 instructions contributes two starts, for 80 starts per model seed. Thirty instruction names appeared in imitation training and ten LIBERO-10 names were withheld. The initial states are shared with an older study."
+    coverage=f"{s['all_rows']:,} main native episodes, {supp['native_paths']} original-motor clock interventions and {common['native_rows']} identical-uniform hazard controls. Each of 40 instructions contributes two starts, for 80 starts per model seed. Thirty instruction names appeared in imitation training and ten LIBERO-10 names were withheld. The initial states are shared with an older study."
     report=f"""# Physical time and learned action geometry
 
 [Open the camera, geometry and rollout reader](reader/index.html)
@@ -73,6 +81,12 @@ Keep RGB, measured robot pose and the previously applied command constant over t
 
 {table}
 
+## Control for random timing noise
+
+For a validation duration distribution d, the state-independent conditional probability of launching at candidate j is d[j] divided by the remaining probability mass. This recovers the identical five-way duration law while permitting the exact same case-, block- and candidate-specific uniform as the adaptive actor. The additional study was declared after the first seed's primary results and before collecting its control outcomes.
+
+The within-window adaptive actor and its same-uniform control achieved {ratio(risk)} goals. The emitted actor and its control achieved {ratio(erisk)}. Among {common['modes']['physical_turn']['nonforced_candidate_checks']} eligible nonforced observations of the control policy, using the learned decision on that same observation and same random number would change {common['modes']['physical_turn']['candidate_action_switches_at_identical_uniform']} choices. This candidate statistic describes state dependence on the control histories. The goal counts above use genuine closed-loop executions. [All common-noise comparisons and exact prefix audits](common_hazards/published.json)
+
 ## Familiar and unseen performance
 
 | Actor / rule | Seed 11 | Seed 22 | Seed 33 | Familiar | Unseen instructions | Calls / 100 applied controls |
@@ -91,5 +105,5 @@ Keep RGB, measured robot pose and the previously applied command constant over t
 
 [All 3,600 trial records](native_trials.csv) · [Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
 """
-    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
+    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],common_hazard_native=common['native_rows'],common_uniform=risk,paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
 if __name__=='__main__':main(Path(sys.argv[1]))
