@@ -1,0 +1,39 @@
+# Learning where to replan
+
+The study asks two questions. Can an image encoder preserve physically meaningful change across time? Can task feedback shape a goal-conditioned visual path so its turns tell a robot when to request a new action sequence?
+
+## Experimental arms
+
+| Arm | Training signal | Physical comparison |
+| --- | --- | --- |
+| Camera | Finite displacement, integrated motion, camera readout and material correspondence | Held-out camera and object states, seven alternative applied motion sequences, actual native feedback |
+| Grasp evidence | Outcomes of the same commanded motion under varied physical conditions | Named-object contact, sustained lift, later slip, recovery and full goals |
+| Fixed-cadence ACT | Ordered motor commands, future measured state and ACT latent loss | Causal attention, revisable observed-window attention, memory, recurrence and registered camera controls |
+| Frozen π0.5 | Matched early and late continuations from identical physical states | Full-dimensional visual turns, direct gates, fixed schedules, a blind schedule and a released flow comparator |
+| Joint chunks | Expected ordered action loss over every allowed split | Fixed, direct, geometric, detached-credit and physical-prediction variants at equal planner calls |
+| Free-running chunks | Exact marginalization over all legal segmentations, with an expected query budget | A boundary can occur at any eligible tick. Record realized queries and native success together |
+| Strong ACT adaptation | Same free-running loss plus original ACT action, pose and latent losses | Begin from exactly the same source-selected 18k-update ACT in each fit seed. Verify the original motor commands before adaptation |
+| Source intervention sampling | Actual downstream differences after a new motor proposal or continued execution | Compare uniformly selected training decisions to decision states with large full-sequence disagreement at equal label counts |
+
+The frozen motor sees both cameras. Its learned clock sees exterior INERTIA features, measured robot state and fingers, the instruction, applied controls, elapsed time and the held proposal. The learned ACT family uses exterior vision. Evaluator-only object state and goal predicates are collected separately.
+
+The primary frozen-motor comparison has two calls per completed twelve controls. The joint block experiment chooses its second call among ticks 2, 4, 6, 8 and 10. The free-running policies use an explicit target for average planning cost. The standalone released motor runs its ten-command proposal to completion.
+
+## Reading the evidence
+
+The live reader is generated under `/media/raghav/HardDrive1/ActionTokenisation/overnight_physics/reader/index.html`. Its films use actual camera samples and synchronized applied controls. Three-dimensional projections are display-only. The geometric cutter uses the full enriched vector.
+
+The central scores are in `native_scores.json`. The camera, ACT, acquisition and timing workers also retain their own source and fit receipts, measurements and individual native rollouts. The held-out clock credit file compares both continuations from common native states. Task-level uncertainty resamples task identities. The isolated physical-readout and goal-completion metrics have separate denominators.
+
+## Rebuilding the local reader
+
+From the repository root, with the study archives on the project HDD:
+
+```bash
+H=/media/raghav/HardDrive1/ActionTokenisation/overnight_physics
+OPENBLAS_NUM_THREADS=1 python artifacts/overnight_physics/architecture.py "$H"
+OPENBLAS_NUM_THREADS=1 python artifacts/overnight_physics/build_reader.py "$H"
+python -m http.server 8851 --bind 127.0.0.1 --directory "$H"
+```
+
+Open `http://127.0.0.1:8851/reader/`. The prepared HTML can also be opened directly from the HDD. `replay.py` exports synchronized native recordings in Rerun format and verifies their readability.

@@ -33,6 +33,38 @@ def build(root):
             rows.append([k,str(v['w'])+' / '+str(v['l'])+' / '+str(v['t']),v['n'],
                 ' to '.join(f'{100*p:+.1f}' for p in v['task_bootstrap95'])])
         if rows:sections.append(dict(title='Matched outcomes',note='Percentage-point interval over task identities.',head=['Comparison','Wins / losses / ties','Shared starts','95% interval'],rows=rows))
+    cam_report=root/'camera/analysis.json'
+    if cam_report.exists():
+        metrics=json.loads(cam_report.read_text()).get('physical_forks',{}).get('8_all_clean',{}).get('rows',{})
+        labels={'DINO':'Released DINOv2','original':'Original INERTIA v1c','attention_physical':'Attention with physics labels','displacement':'Finite displacement','observer':'Position / velocity observer'}
+        cam_rows=[]
+        for key,title in labels.items():
+            if key in metrics:
+                hit,hand,jaw=metrics[key]['mean'];cam_rows.append([title,f'{100*hit:.1f}%',f'{hand:.2f}',f'{jaw:.2f}',metrics[key]['observations']])
+        if cam_rows:sections.append(dict(title='What physical change is visible?',note='From one physical state, execute seven alternative commands. A source-trained image readout identifies which command ran and estimates hand and jaw displacement eight ticks later. The native-task success tables answer a separate question.',head=['Camera','Command identified','Hand error (mm)','Jaw error (mm)','Held-out starts'],rows=cam_rows))
+    motor_report=root/'actor/native_scores.json'
+    if motor_report.exists():
+        results=json.loads(motor_report.read_text());motor_rows=[]
+        for k,v in results['groups'].get('familiar',{}).items():
+            u=results['groups'].get('unseen',{}).get(k,{})
+            if u:motor_rows.append([k,f"{v['successes']} / {v['trials']}",f"{u['successes']} / {u['trials']}",f"{u['held_lift_25mm']} / {u['eligible']}"])
+        if motor_rows:sections.append(dict(title='Strong ACT with the same fixed execution rule',note='Each motor predicts twenty commands and executes ten. Familiar instructions and the ten instructions excluded from its demonstrations have separate denominators. Rows accumulate completed runs across fit seeds.',head=['Mixer','Familiar solves','Unseen solves','Unseen held lifts'],rows=motor_rows))
+    if cam_report.exists() and 'DINO' in metrics and 'original' in metrics:
+        raw=metrics['DINO']['mean'];orig=metrics['original']['mean']
+        parts.append(dict(name='Verified · physical image readout',color='positive',
+            text=f"At eight ticks, the same source-trained type of readout identified the executed command {100*orig[0]:.1f}% of the time with original INERTIA and {100*raw[0]:.1f}% with released DINO. Hand displacement errors were {orig[1]:.1f} and {raw[1]:.1f} mm, respectively.",href='../camera/index.html'))
+        if 'displacement' in metrics:
+            fresh=metrics['displacement']['mean']
+            parts.append(dict(name='Mixed · newer physical initialization',color='mixed',
+                text=f"The finite-displacement encoder reduced jaw error from {orig[2]:.1f} to {fresh[2]:.1f} mm. Its hand error rose from {orig[1]:.1f} to {fresh[1]:.1f} mm on the same comparison.",href='../camera/index.html'))
+    for k,label,count in [('clock','Frozen motor · geometric timing',48),('joint','Joint motor · geometric timing',240),('renewal','Free-running motor · geometric timing',240),('strong','Strong ACT · geometric timing',240)]:
+        key='prefix_turn vs prefix_direct' if k=='clock' else 'across seeds turn vs direct'
+        paired=scores[k]['contrasts'].get(key)
+        if paired:
+            lo,hi=paired['task_bootstrap95'];n=paired['n'];done=n==count
+            color='positive' if done and lo>0 else ('negative' if done and hi<0 else 'mixed')
+            status='Complete comparison' if done else 'Partial comparison'
+            parts.append(dict(name=label,color=color,text=f"{status} over {n} paired starts and seed runs. Task-averaged success difference against the direct gate was {100*paired['paired_task_mean']:+.1f} percentage points. The task-level 95% interval runs from {100*lo:+.1f} to {100*hi:+.1f} points.",href='../native_scores.json'))
     reference=list((croot/'reference').glob('*.npz'));forks=list((croot/'forks').glob('*.npz'))
     source=croot/'source_credit.json';smoke=croot/'smoke.log'
     if smoke.exists():
