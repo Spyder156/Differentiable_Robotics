@@ -64,7 +64,7 @@ def read(root):
                         times=t[(t>=b*24)&(t<(b+1)*24)]-b*24;assert len(times)==2 and times[0]==0 and 6<=times[1]<=18
                 if name not in ('cold_fixed','teacher'):
                     ck=json.loads((root/'models'/(name+'.json')).read_text());assert str(d['weight'])==ck['model_sha']
-                closed=np.flatnonzero(ap[:,6]>0);per[name]=dict(success=bool(d['success']),steps=steps,calls=int(cl.sum()),first_close=int(closed[0]) if len(closed)else None,close_ticks=len(closed),shared_prefix_mismatches=localbad,receipt=sha(file))
+                closed=np.flatnonzero(ap[:,6]>0);per[name]=dict(success=bool(d['success']),steps=steps,calls=int(cl.sum()),first_close=int(closed[0]) if len(closed)else None,close_ticks=len(closed),gripper_switches=int(np.sum(ap[1:,6]!=ap[:-1,6])),shared_prefix_mismatches=localbad,receipt=sha(file))
         starts.append(dict(case=k,start=ref,arms=per))
         for seed in c['seeds']:
             arms={f+'_'+kind:per[f+'_'+kind+'_'+str(seed)]for f in FAMILIES for kind in KINDS};arms.update({a:per[a]for a in ('teacher','cold_fixed')})

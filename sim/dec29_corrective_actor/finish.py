@@ -56,6 +56,13 @@ def finish(root):
             a=events(2);delay=sum(r['matched']*(r['mean_lag'] or 0.)for r in a)/max(1,sum(r['matched']for r in a))
             s.append(f"- {arm.capitalize()} training. Exact event recall {100*rec(events(0)):.1f}%, within two controls {100*rec(a):.1f}%, mean delay among matched events {delay:+.2f} controls pooled across three clocks and three fitted seeds.")
     s.append('\n[See every event, per-seed precision/recall and action-component errors](command_validation.json).')
+    s.extend(['','## Autonomous gripper requests','',
+              'These are actual issued controls on the six familiar starts at seed 11. Each policy receives its own prior command. A close request by itself says nothing about contact or a successful placement.','',
+              '| Policy | Starts with a close request | Native successes | Mean sign changes per run |','| --- | ---: | ---: | ---: |'])
+    for k in ('teacher','cold_fixed','expert_fixed_11','corrective_fixed_11','expert_direct_11','corrective_direct_11','expert_geometry_11','corrective_geometry_11'):
+        vals=[v['arms'][k]for v in d['starts']if not v['case'].startswith('10_')]
+        s.append(f"| {k.replace('_',' ')} | {sum(v['first_close'] is not None for v in vals)}/{len(vals)} | {sum(v['success']for v in vals)}/{len(vals)} | {np.mean([v['gripper_switches']for v in vals]):.1f} |")
+
     (root/'FINDINGS.md').write_text('\n'.join(s)+'\n')
     files={}
     for p in sorted(root.rglob('*')):
