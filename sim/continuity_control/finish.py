@@ -21,6 +21,15 @@ def add_rows(root):
         for m in MOTORS:
             modes=s['paired']['primary'];e=modes[m+'_'+condition+' minus '+condition+'_late eligible'];b=modes[m+'_'+condition+' minus '+condition+'_late equal_exposure']
             st.append(f"- {m.capitalize()}-trained ACT at {condition}: {e['change']['n']if e['change']else 0}/24 starts exposed an ACT query to restored frames. In {b['change']['n']if b['change']else 0} starts early and delayed runs had the same positive pulse length, number of affected calls, fully restored calls and count of restored observations consumed. On that realized-exposure subset, early minus delayed was {fmt(b['change'])if b['change']else 'unavailable'}.")
+    from collections import Counter
+    import re
+    first=Counter()
+    for trial in items:
+        if trial['seed']==11:
+            geometries=trial['conditions']['smooth_touch']['first_touched_geometry']
+            names=sorted({re.sub(r'_1_g[0-9]+$','',name).replace('_',' ')for name in geometries})
+            first[', '.join(names)if names else 'none']+=1
+    st+=['','First contacted geometry in the primary EMA-trained condition was '+', '.join(f'{name} ({n})'for name,n in first.most_common())+'. This reports collision identity as exposed by the simulator. The trigger used the same binary contact input for every identity.']
     q=[p for p in prefix if p['motor']=='smooth' and p['condition']=='touch' and p['case'].endswith('_s11') and p['first_changed_query_support']]
     if q:st+=['',f"On the {len(q)} immediate-touch primary queries that consumed fresh input, the first returned open-loop proposal changed in translation by mean {np.mean([p['first_changed_query_translation_mae']for p in q]):.4f} per normalized arm coordinate. Its gripper request differed on {sum(p['first_changed_query_gripper_disagreements']for p in q)}/{sum(p['first_changed_query_support']for p in q)} observed slots. Both policies were in the same native state when making their first affected plan."]
     st+=['','The tactile signal covers finger contact with any external geometry, including fixtures. Bilateral occupancy and increased object height are intermediate physical observations. LIBERO supplies the success criterion. The two pulse rules use the same 16-frame allowance and planner phase; native early termination can change their realized exposure. All paired starts remain in the primary comparison.','',
