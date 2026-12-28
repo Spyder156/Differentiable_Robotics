@@ -4,8 +4,10 @@ from pathlib import Path
 import numpy as np
 def emit(key,kind,**data):
     buf=io.BytesIO();np.savez_compressed(buf,**data);payload=buf.getvalue();hh=hashlib.sha256(payload).hexdigest()
-    header=json.dumps([key,kind,len(payload),hh]).encode();f=sys.stdout.buffer;f.write(struct.pack('!I',len(header)));f.write(header);f.write(payload);f.flush()
+    header=json.dumps([key,kind,len(payload),hh]).encode();f=CHANNEL;f.write(struct.pack('!I',len(header)));f.write(header);f.write(payload);f.flush()
 def collect(args):
+    global CHANNEL
+    CHANNEL=os.fdopen(os.dup(1),'wb');os.dup2(2,1);sys.stdout=sys.stderr
     sys.path.insert(0,'/workspace/aktok/grasp_branch/code')
     import native
     from generate import snapshot,branch
@@ -51,7 +53,9 @@ def collect(args):
 def receive(out):
     p=sys.stdin.buffer
     while b:=p.read(4):
-        key,kind,n,hh=json.loads(p.read(struct.unpack('!I',b)[0]));data=p.read(n)
+        length=struct.unpack('!I',b)[0]
+        if length>65536:raise ValueError('Unexpected native stream header')
+        key,kind,n,hh=json.loads(p.read(length));data=p.read(n)
         if hashlib.sha256(data).hexdigest()!=hh:raise ValueError('Incomplete record '+key)
         dest=out/kind/(key+'.npz');dest.parent.mkdir(exist_ok=True,parents=True)
         if dest.exists():
