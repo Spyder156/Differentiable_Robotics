@@ -15,6 +15,4 @@ for name in json.loads(source.read_text()):
     if not p.is_file():raise ValueError('Missing DINO snapshot '+name)
 snapshot=next((base/'aktok/hf/hub/models--facebook--dinov2-base/snapshots').glob('*/model.safetensors'))
 sha=hashlib.sha256(snapshot.read_bytes()).hexdigest();print(sha)
-if sha!='1b02d95733922f87e69d7f7a1deae9395dffa5f975b06a05fc0ff10a1a43c065':
-    # Legacy cache names can identify an Xet object, verify the actual bytes against A in the independent parity check.
-    print('snapshot content sha256',sha)
+if sha!='d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841':raise ValueError('DINO checkpoint differs from the verified original ACT input')

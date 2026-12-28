@@ -67,7 +67,7 @@ def build(root):
     bundle=[root/n for n in ('index.html','summary.json','pairing.json','trial_table.json','protocol.json','lock.json')]+list((root/'films').glob('*.js'))+[root/'code/PROTOCOL.md',root/'parity/report.json']
     with zipfile.ZipFile(root/'transfer-study.zip','w',zipfile.ZIP_DEFLATED,compresslevel=4) as z:
         for p in bundle:z.write(p,p.relative_to(root))
-    files=sorted(set(bundle+[root/'transfer-study.zip']+[p for folder in ['code','test','receipts','regimes','parity'] for p in (root/folder).rglob('*') if p.is_file() and p.suffix!='.part' and '__pycache__' not in p.parts]+[root/n for n in ('native_language.json','tasks.json','new_words.json','new_language.npz')]))
+    files=sorted(set(bundle+[root/'transfer-study.zip']+[p for folder in ['code','test','receipts','regimes','parity'] for p in (root/folder).rglob('*') if p.is_file() and p.suffix!='.part' and '__pycache__' not in p.parts]+[root/n for n in ('native_language.json','tasks.json','new_words.json','new_language.npz','original_dino.sha256','worker_dino.sha256')]))
     index=root/'evidence.sha256';index.write_text(''.join(sha(p)+'  '+str(p.relative_to(root))+'\n' for p in files))
     dump(root/'verified.json',dict(native=summary['n'],unique_native_starts=36,studied_instruction_names=18,new_instruction_names=12,continued_fits=18,full_reference_fits=9,
         archives=len(files),evidence_sha256=sha(index),summary_sha256=sha(root/'summary.json'),reader_sha256=sha(root/'index.html')))
