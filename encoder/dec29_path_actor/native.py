@@ -71,7 +71,7 @@ def trial(sim,assets,projection,vision,text,a,net,mode,threshold,case,seed,seal,
             genuine.append(fresh_token[0].cpu().numpy());issued.append(tok[0].cpu().numpy())
         age=t-launch;fb=torch.zeros(1,7,device='cuda') if mode=='prior' else net.correction(tok,current-start_m,current.new_full((1,1),age))
         u=a.native(seq[:,age]+fb)[0].cpu().numpy()
-        qrows.append(obs['state']);cmds.append(u);features.append(current[0].half().cpu().numpy());raw_turn.append(turn);logits.append(score);all_feedback.append(fb[0].cpu().numpy())
+        qrows.append(obs['state']);cmds.append(u);features.append(current[0].float().cpu().numpy());raw_turn.append(turn);logits.append(score);all_feedback.append(fb[0].cpu().numpy())
         if t%12==0:frames.append(t);rgb.append(im[::2,::2].copy())
         obs=sim.step(u);previous=torch.tensor(u[None],device='cuda')
         if obs['success']:break
