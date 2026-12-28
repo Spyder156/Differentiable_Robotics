@@ -6,7 +6,7 @@ from pathlib import Path
 REMOTE="""import sys,json,hashlib,os,re
 from pathlib import Path
 job=sys.argv[1]
-assert job in ('continuity_grip','continuity_approach','continuity_pose','continuity_reference')
+assert job in ('continuity_grip','continuity_approach','continuity_pose','continuity_reference','continuity_shift')
 r=Path('/tmp')/job
 d=r/'drained';d.mkdir(exist_ok=True)
 for item in json.load(sys.stdin):
@@ -46,5 +46,5 @@ def stream(h,name,total):
 
 
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("h",type=Path);a.add_argument("name",choices=("continuity_grip","continuity_approach","continuity_pose","continuity_reference"));a.add_argument("total",type=int)
+    a=argparse.ArgumentParser();a.add_argument("h",type=Path);a.add_argument("name",choices=("continuity_grip","continuity_approach","continuity_pose","continuity_reference","continuity_shift"));a.add_argument("total",type=int)
     v=a.parse_args();stream(v.h,v.name,v.total)
