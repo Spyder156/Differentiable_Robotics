@@ -2,6 +2,18 @@
 
 Open the offline study at `/media/raghav/HardDrive1/ActionTokenisation/overnight_physics/camera/index.html`. The portable edition is `inertia-camera-study.zip` in the same directory. The live reader contains real exterior RGB, per-region feature maps, source-fitted PCA traces, rigid-material correspondences and paired simulator rollouts.
 
+## Results
+
+| Test | Paired result |
+|---|---|
+| Decode one of seven realized hand or jaw movements from exterior images | Original INERTIA v1c reached 61.8% and released DINOv2 reached 36.1% after eight controls. The paired gain was 25.7 percentage points [18.9, 32.9] across 20 instructions. Both used the same 17 × 32 projected width. |
+| Add motion while preserving all original appearance coordinates | Appending the observed visual difference raised seven-way accuracy 3.9 points [0.6, 7.1] and reduced jaw error 2.08 mm [0.71, 3.69] on 48 fresh starts. |
+| Train the actual final camera block on visible material motion | On 52 fresh recordings across 26 instructions, moving-surface prediction improved 0.25 px [0.16, 0.35] against the identically supervised frozen camera. Static-surface error increased 0.32 px. |
+| Reach a photograph using the temporal camera | Original INERTIA finished 23.88 mm from 144 goals. The finite-displacement camera finished 24.04 mm, a paired change of +0.16 mm [−1.45, +1.92]. On the matched 48-goal three-seed subset the change was −0.33 mm [−2.96, +2.41]. |
+| Choose actions by predicting their physical consequences | On 48 separately registered goals, ordinary attention with candidate-specific hand and finger forecasts reached 23.97 mm, versus 28.54 mm using the registered finite-displacement camera and mean-effect planner. The paired difference was −4.57 mm [−8.45, −1.12]. The finite-displacement forecast itself reached 27.30 mm. |
+
+Intervals resample instructions with paired starts retained. Native reaching used four feedback decisions over 24 simulator controls. Other panels in the reader report actual object contact and grasp, command-switch timing, same-time camera jitter, hand versus aperture errors, and the corrected 10 Hz demonstration timebase. These measurements cover camera representations and low-level reaching. Full instruction completion requires a separate manipulation policy.
+
 ## What each model can see
 
 | Study | Learned components | Available to the deployed camera | Independent measurement |
