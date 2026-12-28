@@ -165,3 +165,9 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Precision · at the actual control frequency",color="positive",
             text=f"Across {a['instants']:,} matched moving-straight centers in 16 physical trajectories, the temporally trained camera turned {a['mean_turn_degrees']:.1f}° in FP32, {b['mean_turn_degrees']:.1f}° in deployed BF16 and {c['mean_turn_degrees']:.1f}° with FP16 computation. Those three runs used identical weights and images. The separate native-policy crossover evaluates the effect on task success.",
             href="../encoder_ablation/substep/precision/scores.json"))
+
+    time_design=root/"physical_time"
+    if all((time_design/p).is_file() for p in ("reader/geometry.html","native_summary.json","clock_only/summary.json","report.md")):
+        parts.append(dict(name="Open the interactive camera and geometry atlas",color="positive",
+            text="Scrub 80 actual simulation tapes with the camera, task instruction and 3D paths side by side. Switch between the historical and physical-time actors, then compare the path revised within the observed window to the states emitted at successive decisions. The displayed axes use source-fitted PCA. The numeric turn uses all 2,304 dimensions.",
+            href="../physical_time/reader/geometry.html"))

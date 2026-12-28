@@ -24,6 +24,14 @@ def package(root):
         href=card.get('href')
         if not href:continue
         src=(reader/href).resolve();rel=src.relative_to(root)
+        if rel.parts[:2]==('physical_time','reader') and src.suffix=='.html':
+            base=root/'physical_time'
+            for asset in (base/'reader').rglob('*'):
+                if asset.is_file():add(asset,'studies/physical_time/'+asset.relative_to(base).as_posix())
+            for item in ('native_summary.json','clock_only/summary.json','protocol.json','report.md'):
+                add(base/item,'studies/physical_time/'+item)
+            card['href']='studies/physical_time/'+src.relative_to(base).as_posix()
+            continue
         if src.suffix=='.html':
             if 'contrast' in rel.parts:src=root/'actor/contrast/paired_camera/precision/summary.json'
             elif 'attention across observed time' in card['name']:src=root/'actor/revision/scores.json'
