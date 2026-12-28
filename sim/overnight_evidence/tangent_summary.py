@@ -15,6 +15,8 @@ def acc_groups(y,s,valid,groups):
     a,b=ps.T;d=s[a]-s[b]
     return np.where(abs(d)<1e-7,.5,(d>0).astype(float)),a
 def main():
+    import time
+    while not (R/"turns_uniform.complete").exists():time.sleep(5)
     out=R/"turn_ensembles";out.mkdir(exist_ok=True);folder=R/"turn_retrieval";result={}
     physical={q["id"]:q for q in json.loads((R/"physics_inventory.json").read_text())["episodes"]}
     for split in ("newtask","newlayout"):
@@ -23,7 +25,7 @@ def main():
             ids=f["ids"];raw=f["turn"];vr=f["valid_turn"];y=f["y"]
         groups=np.array([physical[k]["group"] for k in ids]);fa=np.array([family(physical[k]["object"]) for k in ids]);tasks=np.array([physical[k]["task"] for k in ids])
         q=dict(y=y,group=groups,family=fa)
-        for method in ("causal_all","prefix_all","orthogonal_causal_all","orthogonal_prefix_all","shuffled_causal_all"):
+        for method in ("causal_all","prefix_all","orthogonal_causal_all","orthogonal_prefix_all","shuffled_causal_all","uniform_causal_all"):
             mats=[];ch=[];mask=[];cv=[];original=[]
             for seed in (11,22,33):
                 path=folder/(method+"_s"+str(seed)+"_"+split+".npz")

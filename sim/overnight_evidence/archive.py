@@ -22,14 +22,14 @@ def make(root):
                 "index.html","publication/architecture.pdf","publication/physical_pair.pdf","publication/matched_outcomes.pdf","tracking/outcomes.json","control_reader/index.html","loss_labels.complete","revision_precision.json","realized_motion.json","visible_changes.json","turn_ensembles.complete","stratified.complete","binding.complete","atlas.complete","sensory_split.complete","latency.complete","physics_inventory.json","recovery/outcomes.json","summary.json","summary.md","reader/index.html"):
         assert (root/tag).exists(),tag
     counts={"data":3590,"loss_labels":3590,"features":3590,"turns/raw":3590,"models":39,"observers_unpaired":6,
-            "observers_shuffled":3,"recovery/prefix":240,"recovery/branches":960,"recovery/live":27,
+            "observers_shuffled":3,"observers_permuted":3,"recovery/prefix":240,"recovery/branches":960,"recovery/live":27,
             "tracking/fit":480,"tracking/prefix":90,"tracking/paths":450,"tracking/live":27}
     for group,n in counts.items():
-        pat="*.pt" if group in ("models","observers_unpaired","observers_shuffled") else "*.npz"
+        pat="*.pt" if group in ("models","observers_unpaired","observers_shuffled","observers_permuted") else "*.npz"
         got=len(list((root/group).rglob(pat)))
         assert got==n,(group,got,n)
     turn_files=list((root/"turn_retrieval").glob("*.json"))
-    assert len(turn_files)==38
+    assert len(turn_files)==44
     for path in turn_files:
         metrics=json.loads(path.read_text())["tests"];assert len(metrics)==24,(path.name,len(metrics))
         assert "ref_lift_h4/turn/signed_full_gallery" in metrics

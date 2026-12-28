@@ -22,7 +22,7 @@ run eval.log eval_fits
 run inventory.log inventory
 run decision_lock.log recover_gate
 run other_analyses.log extras
-for script in launch_recovery final_audits tracking_queue launch_turns launch_turn_null orthogonal_turns sensory_queue atlas_queue finish;do
+for script in launch_recovery final_audits tracking_queue launch_turns launch_turn_null orthogonal_turns uniform_turns sensory_queue atlas_queue finish;do
   run "$script.log" bash "code/$script.sh"
 done
 for pid in "${pids[@]}";do wait "$pid";done

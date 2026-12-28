@@ -126,8 +126,8 @@ def main():
     splits=["train","newlayout","newtask"];banks={k:Bank(k,"cuda") for k in splits};rawtype=name in ("raw","proprio","commands")
     feat={k:files(b,name if rawtype else "commands") for k,b in banks.items()}
     if not rawtype:
-        null=name.startswith("shuffled_");rand=name.startswith("initial_")
-        orth=name.startswith("orthogonal_");stem=name.removeprefix("shuffled_").removeprefix("initial_").removeprefix("orthogonal_");ck=R/("observers_shuffled" if null else "observers_unpaired")/(stem+".pt");doc=torch.load(ck,map_location="cpu",weights_only=True)
+        null=name.startswith("shuffled_");uniform=name.startswith("uniform_");rand=name.startswith("initial_")
+        orth=name.startswith("orthogonal_");stem=name.removeprefix("uniform_").removeprefix("shuffled_").removeprefix("initial_").removeprefix("orthogonal_");ck=R/("observers_shuffled" if null else "observers_permuted" if uniform else "observers_unpaired")/(stem+".pt");doc=torch.load(ck,map_location="cpu",weights_only=True)
         torch.manual_seed(doc["seed"]);net=Observer(doc["mode"]).cuda().eval()
         if rand:
             net.q_mean.copy_(doc["state"]["q_mean"].cuda());net.q_std.copy_(doc["state"]["q_std"].cuda())

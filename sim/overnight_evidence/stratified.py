@@ -45,7 +45,7 @@ def main():
         for name in ("raw","proprio","commands","causal_all_s11","prefix_all_s11","orthogonal_causal_all_s11","shuffled_causal_all_s11"):
             with np.load(R/"turn_retrieval"/(name+"_"+split+".npz")) as f:
                 assert f["ids"].tolist()==ids;predictors["turn_"+name]=(f["turn"],f["valid_turn"])
-        for method in ("causal_all","prefix_all","orthogonal_causal_all","orthogonal_prefix_all","shuffled_causal_all"):
+        for method in ("causal_all","prefix_all","orthogonal_causal_all","orthogonal_prefix_all","shuffled_causal_all","uniform_causal_all"):
             with np.load(R/"turn_ensembles"/(method+"_"+split+".npz")) as f:
                 assert np.array_equal(f["ids"],ids);predictors["turn_ensemble_"+method]=(f["turn"],f["valid_turn"])
         cells=collections.defaultdict(list)
