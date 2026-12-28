@@ -116,6 +116,10 @@ def main():
         same=sensory[s]["methods"]["prefix_all"]["all"]
         if same["natural"]:
             text.append(f"Replacing the entire measured robot history by the same nominal history in both executions leaves camera-only pair ranking at {fmt(same['vision_with_nominal_robot']['first'])}. Fixing both camera histories to nominal while varying the measured robot leaves {fmt(same['state_with_nominal_cameras']['first'])}. These are controlled input substitutions on {same['natural']['n']} fully time-aligned discordant pairs.")
+        bind=json.loads((R/"binding"/(s+".json")).read_text())
+        if bind.get("interactions"):
+            value=bind["methods"]["prefix_all"]["all"]
+            text.append(f"Changing both the physical execution and the explicitly named query produced {bind['interactions']} informative query-by-scene contrasts across {bind['physical_groups']} native groups. Full-reader accuracy was {fmt(value['first'])}; {bind['genuine_identity_reversal']} pairs actually reversed which object was acquired. Prompt-independent scene confidence and scene-independent word bias both cancel in this contrast.")
         n_alt=q[0]["n"]
         if n_alt:text.append(f"Querying another real target from the same source tape gives {q[0]['informative']}/{n_alt} informative query pairs. Seed-11 correct target preference is {fmt(q[0]['actual_named_target_preference'])}.")
     text+=["","## Do signed turns transfer across objects?","",
