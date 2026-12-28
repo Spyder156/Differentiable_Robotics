@@ -11,6 +11,7 @@ from analyze import loadjson
 
 def report(root):
     r=loadjson(root/"results.json");p=loadjson(root/"protocol.json");prior=root.parent/"continuity_reference";db={}
+    if not (prior/"protocol.json").exists():prior=root/"frozen_reference"
     cases={v["suite"]+"_"+str(v["task"]):v for v in p["cases"]};loc={(v["scene"],v["layout"]):v for v in r["localization"]};valid={(v["scene"],v["layout"]):v for v in r["physical_resets"]}
     for v in r["episodes"]:
         s=v["scene"];l=v["layout"];k=s+"_"+l;m=v["mode"];c=cases[v["task"]];z=loc[s,l];physics=valid[s,l]

@@ -13,6 +13,7 @@ def link(dst,src):
 
 def summary(root,partial=False):
     prior=root.parent/"continuity_reference"
+    if not (prior/"protocol.json").exists():prior=root/"frozen_reference"
     spec=loadjson(root/"protocol.json");registered=loadjson(root/"calibration.json")["cases"]
     cases=[c for c in spec["cases"] if registered[c["suite"]+"_"+str(c["task"])]]
     ini=spec["fresh_init"];n=len(cases)*3*4;assert n==int((root/"expected.txt").read_text())

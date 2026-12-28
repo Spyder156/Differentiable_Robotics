@@ -21,7 +21,9 @@ def main(root):
         for f in Path(__file__).resolve().parents[1].joinpath(base).iterdir():
             if f.is_file() and f.suffix in (".py",".html",".sh"):shutil.copyfile(f,dest/f.name)
     assets=root/"frozen_reference";assets.mkdir(exist_ok=True)
-    for f in [prior/"validation.json",prior/"protocol.json",prior/"native_lock.json",prior/"closure.json",*(prior/"refs").glob("*.npz")]:shutil.copyfile(f,assets/f.name)
+    for f in [prior/"validation.json",prior/"protocol.json",prior/"native_lock.json",prior/"closure.json"]:shutil.copyfile(f,assets/f.name)
+    (assets/"refs").mkdir(exist_ok=True)
+    for f in (prior/"refs").glob("*.npz"):shutil.copyfile(f,assets/"refs"/f.name)
     completed=[u for u in result["eligible"].values() if u];audit=result["physical_resets"];changes=[v for v in audit if v["layout"]!="sham"]
     receipt=dict(native=result["n"],source_eligible=len(completed),source_assessed=len(result["eligible"]),physical_layouts=len(audit),sham=len(completed),
                  true_moved=len(changes),moved_feasible=sum(v["feasible"] for v in changes),retained_in_primary=len(changes),
@@ -29,7 +31,7 @@ def main(root):
                  physical_reset_information_disclosed_to_actor=False,original_reference_lock=sha(prior/"native_lock.json"),
                  source_only_calibration=sha(root/"calibration.json"))
     (root/"verified.json").write_text(json.dumps(receipt,indent=2)+"\n")
-    paths=[root/n for n in ("index.html","protocol.json","calibration.json","native_lock.json","results.json","verified.json","remote_integrity.json")]
+    paths=[root/n for n in ("index.html","expected.txt","protocol.json","calibration.json","native_lock.json","results.json","verified.json","remote_integrity.json")]
     paths += [p for n in ("code","frozen_reference","native","receipts","reset_audits") for p in (root/n).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
     zname=root/"signed-reference-study.zip"
     with zipfile.ZipFile(zname,"w",zipfile.ZIP_DEFLATED,compresslevel=3) as z:
