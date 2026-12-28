@@ -15,7 +15,7 @@ def explain(root):
     B=root.parent/"continuity_reference";P=root/"pixel_audit";v=loadjson(B/"validation.json");p=loadjson(root/"protocol.json");cases={c["suite"]+"_"+str(c["task"]):c for c in p["cases"]}
     original=loadjson(B/"results.json");shift=loadjson(root/"results.json")
     vals={(z["case"],z["init"]):z for z in v["cases"]}
-    a={(z["task"],z["init"]):z for z in original["localization"]};b={(z["task"],z["layout"]):z for z in shift["localization"]}
+    a={(z["task"],int(z["scene"].rsplit("_",1)[1])):z for z in original["localization"]};b={(z["task"],z["layout"]):z for z in shift["localization"]}
     raw=[];cards=[]
     for f in sorted(P.glob("*.npz")):
         ids=f.stem.split("_");name="_".join(ids[:-2]);ini=int(ids[-2]);lay=ids[-1];case=cases[name]
