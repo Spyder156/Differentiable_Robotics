@@ -22,36 +22,37 @@ def register(root):
     else:dest.write_text(json.dumps(spec,indent=2)+'\n')
     return spec
 
-def eligible(bank,split):
+def eligible(bank,split,length=LENGTH):
     lo,hi=bank.ranges[split];t=torch.arange(lo,hi,device='cuda')
-    return t[t+LENGTH-1<=bank.fields['end'][t]]
-def fields(net,bank,t):
-    d=bank.fields;step=torch.arange(LENGTH,device=t.device);age=torch.arange(MAX_AGE,device=t.device)
+    return t[t+length-1<=bank.fields['end'][t]]
+def fields(net,bank,t,length=LENGTH):
+    horizon=net.cfg.horizon
+    d=bank.fields;step=torch.arange(length,device=t.device);age=torch.arange(horizon,device=t.device)
     clock=t[:,None]+step;s=clock.flatten()
-    hist=(s[:,None]+torch.arange(-7,1,device=t.device)).maximum(d['begin'][s,None])
+    hist=(s[:,None]+torch.arange(1-net.cfg.history,1,device=t.device)).maximum(d['begin'][s,None])
     tick=hist-d['begin'][s,None];prev=d['action'][(hist-1).clamp_min(0)]*(tick>0)[...,None]
     with torch.autocast(device_type='cuda',dtype=torch.bfloat16):
         m,z=net.observe(d['visual'][hist].float(),d['pose'][hist],prev,tick,bank.language[d['task'][s]])
-        score,bend=net.hazard(m,z);u=net.plan(m)[0].float().reshape(len(t),LENGTH,MAX_AGE,7)
+        score,bend=net.hazard(m,z);u=net.plan(m)[0].float().reshape(len(t),length,horizon,7)
     target_index=clock[:,:,None]+age;end=d['end'][t,None,None]
     valid=target_index<=end
     y=(d['action'][target_index.minimum(end)]-net.am)/net.astd
     cost=F.smooth_l1_loss(u,y,reduction='none').mean(-1)
-    return cost,score.float().reshape(len(t),LENGTH),bend.float().reshape(len(t),LENGTH),(cost*valid).sum()/valid.sum()
+    return cost,score.float().reshape(len(t),length),bend.float().reshape(len(t),length),(cost*valid).sum()/valid.sum()
 
 @torch.no_grad()
-def validate(net,bank,t,rule):
+def validate(net,bank,t,rule,length=LENGTH,interval=6,warm=WARMUP):
     net.eval();results=[]
     for v in t.split(12):
-        results.append(fields(net,bank,v)[:3])
+        results.append(fields(net,bank,v,length)[:3])
     cost,score,bend=[torch.cat(k) for k in zip(*results)]
     def measure(offset):
-        loss,q,d,_=marginal(cost,score+offset,bend,rule,net.cut_bias+offset,net.cut_gain)
+        loss,q,d,_=marginal(cost,score+offset,bend,rule,net.cut_bias+offset,net.cut_gain,warm=warm,fixed_interval=interval)
         return float(loss),float(q),(d/d.sum().clamp_min(1)).tolist()
     low,high=-8.,8.
     for _ in range(16):
         mid=(low+high)/2
-        if measure(mid)[1]<1/6:low=mid
+        if measure(mid)[1]<1/interval:low=mid
         else:high=mid
     offset=0. if rule=='fixed' else (low+high)/2
     loss,q,d=measure(offset)
