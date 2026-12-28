@@ -30,9 +30,10 @@ class RawReader(FrameReader):
 
 
 def run(root):
-    out=root/"results/raw_control";out.mkdir(exist_ok=True)
+    torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
+    out=root/"results/raw_control_strict";out.mkdir(exist_ok=True)
     wait(root/"core/dino/SHA256SUMS");reader=RawReader(root);rows=roster(root)
-    cells=root/"raw_forks";cells.mkdir(exist_ok=True)
+    cells=root/"raw_forks_strict";cells.mkdir(exist_ok=True)
     dat=[]
     for r in rows:
         p=cells/(r["key"]+".npz");s=root/r["folder"]/"scenes"/(r["key"]+".npz")
@@ -57,7 +58,7 @@ def run(root):
                 fits.append((float(v[1]+.5*v[2]+10*(1-v[0])),l,par))
             w=min(range(len(fits)),key=lambda j:fits[j][0]);fitted[k]=fits[w][2];choice[k]=[v[:2] for v in fits]
     ck=out/"readout.pt";torch.save({k:{j:i.cpu() for j,i in v.items()} for k,v in fitted.items()},ck)
-    write(out/"source_lock.json",dict(model=digest(root/"core/dino/model.safetensors"),bases=digest(root/"core/projections.npz"),readout=digest(ck),source_choices=choice,implementation=digest(Path(__file__))))
+    write(out/"source_lock.json",dict(precision="FP32; cudnn and matmul TF32 both explicitly disabled; FP16 final coordinate storage",model=digest(root/"core/dino/model.safetensors"),bases=digest(root/"core/projections.npz"),readout=digest(ck),source_choices=choice,implementation=digest(Path(__file__))))
     record={}
     for h in range(2):
         for view in (0,1):
