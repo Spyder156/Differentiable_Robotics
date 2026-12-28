@@ -6,6 +6,8 @@ W="$H/dec29_workers/policy";P=/workspace/aktok/dec29_path_actor/transfer
 export PATH="/home/raghav/miniconda3/bin:/usr/local/bin:/usr/bin:/bin"
 PY=/home/raghav/miniconda3/bin/python
 until test -s "$R/native.complete" && test "$(find "$R/test" -name '*.npz' | wc -l)" -eq 2352 && test "$(find "$R/receipts" -name '*.json' | wc -l)" -eq 2352; do sleep 30; done
+until test -s "$R/parity/report.json"; do sleep 10; done
+cp -p encoder/dec29_path_actor/transfer/{results.py,viewer.py,reader.html,remote_inventory.py,finish.sh,parity.py} "$R/code/"
 "$PY" encoder/dec29_path_actor/transfer/results.py "$R"
 "$PY" encoder/dec29_path_actor/transfer/viewer.py "$R"
 (cd "$R"; sha256sum --quiet -c evidence.sha256; unzip -tq transfer-study.zip)
