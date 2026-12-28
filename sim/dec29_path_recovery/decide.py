@@ -7,6 +7,7 @@ from model import Gate,STAGES
 from fund import funded,threshold,fixed
 from protocol import sha,write
 from train import load,score_model
+from diagnostics import frozen_intervention,trace
 
 def historical(ck,x):
     from legacy_gate import Gate as Prior
@@ -22,12 +23,21 @@ def decide(root):
     for tag in ['source_scene','new_task']:
         mask=np.char.startswith(fresh['ids'],tag+'_')
         batches[tag]={k:v[mask] for k,v in fresh.items()};assert mask.sum()==96
-    result={};cs={}
+    result={};cs={};quality={};traces={};train=torch.from_numpy(load(root,'train')['x'].astype('float32'))
     for label,expected in lock['models'].items():
         path=root/'models'/(label+'.pt');assert expected==sha(path)
         ck=torch.load(path,map_location='cpu',weights_only=True);model=Gate(ck['kind']);model.load_state_dict(ck['state']);model.eval()
         data=json.loads((root/'models'/(label+'.json')).read_text());cs[label]=np.array(data['cal_scores'])
         result[label]={tag:score_model(model,torch.from_numpy(d['x'].astype('float32')),ck['mu'],ck['sd']) for tag,d in batches.items()}
+        if label.startswith('full_') and label.endswith('_11'):
+            traces[label]=trace(model,train,batches,ck['mu'],ck['sd'])
+        if ck['kind'].startswith('forecast') or ck['kind']=='full_tangent':
+            stem,se=label.rsplit('_',1);suffix='carry' if ck['kind'].startswith('forecast') else 'unit';control=stem+'_'+suffix+'_'+se
+            cs[control],_=frozen_intervention(model,torch.from_numpy(cal['x'].astype('float32')),ck['mu'],ck['sd'])
+            result[control]={};quality[label]={}
+            for tag,d in batches.items():
+                result[control][tag],quality[label][tag]=frozen_intervention(model,torch.from_numpy(d['x'].astype('float32')),ck['mu'],ck['sd'])
+    write(root/'trace.json',traces);write(root/'forecast_quality.json',quality)
     for seed in (11,22,33):
         key=f'legacy2_{seed}';ck=torch.load(root/'historical_2d'/f'inertia_signed_{seed}.pt',map_location='cpu',weights_only=True)
         cs[key]=historical(ck,cal['x']);result[key]={tag:historical(ck,d['x']) for tag,d in batches.items()}
@@ -51,7 +61,7 @@ def decide(root):
     with (root/'choices.jsonl').open('w') as f:
         for row in rows:f.write(json.dumps(row,separators=(',',':'))+'\n')
     write(root/'choice_lock.json',dict(choices=sha(root/'choices.jsonl'),training=sha(root/'fit_lock.json'),test_inputs={k:sha(root/(k+'.npz')) for k in ('historical','fresh')},calibration=sha(root/'calibration.npz'),
-        thresholds=thresholds,models=list(result),opportunity_count=4,counterfactual_score_checks=audit,score_program=sha(Path(__file__)),funder=sha(Path(__file__).with_name('fund.py')),
+        trace=sha(root/'trace.json'),forecast=sha(root/'forecast_quality.json'),diagnostics_source=sha(Path(__file__).with_name('diagnostics.py')),thresholds=thresholds,models=list(result),opportunity_count=4,counterfactual_score_checks=audit,score_program=sha(Path(__file__)),funder=sha(Path(__file__).with_name('fund.py')),
         first_option=0,selection_index_to_native_tick=[0,1,3,5,8],fresh_outcome_files_on_training_host=False))
     print('sealed',len(rows),'decisions',audit,'unseen-suffix tests',flush=True)
 if __name__=='__main__':
