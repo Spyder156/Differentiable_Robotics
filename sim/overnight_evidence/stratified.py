@@ -78,4 +78,9 @@ def main():
     savejson(destination/"results.json",dict(train_counts=counts,held_out=answer,smoothing="Global, condition Laplace 1/1; task with five global-prior pseudoexamples; task×condition with five condition-prior pseudoexamples. Unseen task falls back to condition or global as applicable."))
     (R/"stratified.complete").touch()
 
-if __name__=="__main__":main()
+if __name__=="__main__":
+    import fcntl,time
+    with (R/"stratified_run.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        while not (R/"turn_ensembles.complete").exists():time.sleep(4)
+        if not (R/"stratified.complete").exists():main()
