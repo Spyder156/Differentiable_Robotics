@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot timing replays · Mecka</title>
+<style>
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;color:#e8eff2;background:#0f171e}*{box-sizing:border-box}body{max-width:1140px;margin:auto;padding:clamp(18px,4vw,56px)}header{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.05em;line-height:1.1;margin:0}h2{font-size:20px;margin:24px 0 4px}p{max-width:78ch;color:#b7c6cd;margin:12px 0}a,button{font:inherit}a{color:#8ae6d4}.open{color:#10261f;background:#89e1ca;font-weight:650;border-radius:7px;padding:10px 16px;text-decoration:none}nav,.jumps{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 12px}button{border:1px solid #425564;background:#192631;border-radius:6px;color:#e8eff2;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{border-color:#8ae6d4;color:#93efd9}.jumps{margin:12px 0}.jumps button{font-size:14px;background:transparent}video{width:100%;display:block;background:#101821;border-radius:8px;border:1px solid #344652}footer{margin:25px 0}small{color:#a5b8c5}
+</style>
+<header><h1>Robot timing replays</h1><a class="open" href="http://127.0.0.1:8841/?url=rerun%2Bhttp%3A%2F%2F127.0.0.1%3A8842%2Fproxy">Open interactive Rerun ↗</a></header>
+<p>Scrub the recordings to see the control applied at each chunk boundary. Open Rerun to inspect the cameras, latent trajectories, plan rows and feedback on the same control tick.</p>
+<nav aria-label="Recording"></nav><video id="film" controls playsinline preload="metadata"></video><h2 id="title"></h2><p id="description"></p><div class="jumps" aria-label="Jump to control"></div>
+<footer><small>Preview playback is 10 control ticks per second. Each completed branch holds its terminal image. The interactive recording also includes the stove policy and a held-out encoder comparison.</small></footer>
+<script>
+const cases=[
+ ['bottle','Bottle','Wine bottle onto cabinet','Three policies start in the same state. Geometry finishes at tick 97. Direct and fixed run to 300. The six-control x disturbance affects all three.',[[29,'Geometry issues'],[34,'Disturbance starts'],[54,'Geometry deadline'],[97,'Bottle placed']]],
+ ['bowl','Bowl','Black bowl from stove to plate','Direct finishes at tick 107 and fixed at 115. Geometry reaches its time limit at 220. Cameras show the original samples every 16 controls and at termination. Decisions and commands update every control.',[[6,'Direct issues'],[10,'Fixed issues'],[14,'Geometry issues'],[107,'Direct finishes'],[220,'Geometry times out']]],
+ ['mug_timing','Mug · retry time','White mug onto left plate','The five branches share one physical starting history. Both readers choose retry at +1 and miss. Waiting until +5 succeeds. Time is relative to gripper closure at tick 30.',[[30,'Gripper closure'],[31,'Retry +1'],[35,'Retry +5'],[153,'Continue ends'],[256,'Retry +5 ends']]],
+ ['mug_continue','Mug · continue','Continue or retry the grasp','On a different initial layout both readers choose to continue. Continuing fails and all four retry branches succeed.',[[30,'Gripper closure'],[38,'Last retry'],[153,'Continue ends'],[259,'Final branch ends']]]
+];
+const nav=document.querySelector('nav'),jumps=document.querySelector('.jumps'),film=document.querySelector('video');
+function getButton(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
+function show(i){
+ const [file,label,title,info,marks]=cases[i];
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ film.src=file+'.mp4'; document.querySelector('#title').textContent=title;document.querySelector('#description').textContent=info;
+ jumps.replaceChildren(...marks.map(([tick,label])=>getButton(tick+' · '+label,()=>{film.pause();film.currentTime=tick/10+.018})));
+}
+cases.forEach((c,i)=>nav.append(getButton(c[1],()=>show(i))));show(0);
+</script></html>
