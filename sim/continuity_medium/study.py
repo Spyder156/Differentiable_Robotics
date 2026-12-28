@@ -52,6 +52,10 @@ def rollout(folder, foundation, socket):
         import oriented
         oriented.install(reader,folder,foundation)
         spec['modes'].append('oriented_geometry')
+        if (folder/'direction_fit.json').is_file():
+            import direction_control
+            direction_control.install(reader,folder)
+            spec['modes'].append('oriented_unsigned_control')
     with np.load(folder/'new_language.npz') as z:
         sentences=list(z['sentences'])
         assert sentences==[r['instruction'] for r in spec['instructions']]
@@ -90,6 +94,10 @@ def audit(folder):
         assert lock['protocol']==sha(folder/'oriented_protocol.json')
         assert lock['files']==[sha(f) for f in sorted((folder/'models').glob('*.pt'))]
         spec['modes'].append('oriented_geometry')
+    if (folder/'direction_protocol.json').is_file():
+        locked=json.loads((folder/'direction_fit.json').read_text())
+        assert locked['fit']==sha(folder/'oriented_fit.json') and locked['protocol']==sha(folder/'direction_protocol.json')
+        spec['modes'].append('oriented_unsigned_control')
     assert sha(folder/'new_language.npz')==json.loads((folder/'language_parity.json').read_text())['file_sha256']
     assert json.loads((folder/'parity.json').read_text())['command_max_abs']<=.0002
     rows=[];digests={}

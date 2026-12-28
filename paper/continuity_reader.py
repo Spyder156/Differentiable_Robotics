@@ -69,6 +69,8 @@ def generate():
         ('Smoothness during a physical rollout','Same motor and same start under unfiltered, smoothed and delayed camera inputs. The immediate and delayed restoration arms isolate contact timing.','../continuity_control/index.html'),
         ('Physical hand motion','Compare actual arm speed and third finite differences under camera smoothing. The position traces share physical starts and comparison windows.','../continuity_motion/results.json'),
         ('What did the fingers actually touch?','Native contact instrumentation distinguishes reaching, touching, grasping and lifting the requested object.','../continuity_acquisition/index.html'),
+        ('Approach error prevents contact','On six fresh held-out tasks, a privileged correction to the target-relative wrist translation plus closure touched the intended object on six and grasped and lifted it on two. The parent touched two and lifted none. Neither completed a placement.','../continuity_approach/index.html'),
+        ('Arm and fingers respond differently','Across 36 matched starts the first changed motor command was in the arm on every start. The raw and smoothed jaw commands began to produce different physical apertures much later.','../continuity_control/channels/index.html'),
         ('Trainable ACT visual filter','A learned patch-level gain competes with raw and uniform filters using the same motor and new starts.','../continuity_control/adaptive/index.html'),
         ('Relearn the gripper','The two gripper readouts share the same six control steps of multimodal history. Source demonstration scores and physical actuation are measured separately.','../continuity_grip/index.html'),
         ('Train the camera itself','Matched visual-tail fits compare penalties on successive physical frames with consistency across two views of the very same physical instant.','../continuity_camera/index.html')]:
@@ -77,6 +79,7 @@ def generate():
     medium={}
     if (MED/'verified.json').exists():
         methods['oriented_geometry']='Goal-conditioned signed turn'
+        methods['oriented_unsigned_control']='Same fitted mixer · unsigned turn'
         medium=json.loads((MED/'results.json').read_text())
         with (MED/'trials.csv').open() as f:
             for row in csv.DictReader(f):
@@ -86,6 +89,7 @@ def generate():
     thresholds.update(json.loads((RUN/'utility_fit.json').read_text())['threshold'])
     if (MED/'oriented_fit.json').exists():
         thresholds['oriented_geometry']=json.loads((MED/'oriented_fit.json').read_text())['threshold']
+    if (MED/'direction_fit.json').exists():thresholds['oriented_unsigned_control']=json.loads((MED/'direction_fit.json').read_text())['threshold']
     natural=json.loads((MED/'natural_results.json').read_text()) if (MED/'natural_verified.json').exists() else {}
     (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(thresholds=thresholds,natural=natural,names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
     shutil.copyfile(Path(__file__).with_name('continuity_viewer.html'),OUT/'index.html')

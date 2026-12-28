@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 root=Path(sys.argv[1])
-pairs={'continuity_foundation/live':342,'continuity_medium/live':140,'continuity_medium/natural':100}
+pairs={'continuity_foundation/live':342,'continuity_medium/live':160,'continuity_medium/natural':100}
 records={}
 for entry in sys.stdin:
     checksum,name=entry.rstrip().split(maxsplit=1)
