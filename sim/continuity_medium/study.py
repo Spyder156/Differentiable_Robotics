@@ -111,6 +111,17 @@ def audit(folder):
     for mode in spec['modes']:
         d=data('adaptive_geometry')-data(mode)
         summary[mode]=dict(solved=int(data(mode).sum()),N=len(d),adaptive_only=int((d>0).sum()),compare_only=int((d<0).sum()),delta=bootstrap(d,tasks))
+    comparisons={}
+    for a in ['oriented_geometry','adaptive_geometry','utility_geometry']:
+        if a not in spec['modes']:continue
+        for b in spec['modes']:
+            if a==b:continue
+            delta=data(a)-data(b);same=(data(a)==1)&(data(b)==1)
+            ns={k:np.array([r['controls'] for r in rows if r['mode']==k]) for k in [a,b]}
+            comparisons[a+' vs '+b]=dict(a_only=int((delta>0).sum()),b_only=int((delta<0).sum()),
+                both_solved=int(same.sum()),delta=bootstrap(delta,tasks),
+                controls_paired_on_mutual_solves=float((ns[a][same]-ns[b][same]).mean()) if same.any() else None)
+    (folder/'paired.json').write_text(json.dumps(comparisons,indent=2))
     with (folder/'trials.csv').open('w') as f:
         w=csv.DictWriter(f,fieldnames=rows[0]);w.writeheader();w.writerows(rows)
     (folder/'results.json').write_text(json.dumps(summary,indent=2))
