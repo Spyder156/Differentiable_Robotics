@@ -4,7 +4,7 @@ from importlib.util import spec_from_file_location,module_from_spec
 spec=spec_from_file_location('old',Path('artifacts/full_chunks/finish_worker.py'));old=module_from_spec(spec);spec.loader.exec_module(old)
 import sys
 role=sys.argv[2]
-if role not in ('recovery','policy','vision','clock'):raise ValueError(role)
+if role not in ('recovery','policy','vision','clock','chart'):raise ValueError(role)
 study=os.environ.get('AKTOK_WORKER_STUDY','dec28')
 if study not in ('dec28','dec29','continuity','continuity_encoder','overnight_physics'):raise ValueError(study)
 folder=old.ROOT/(study+'_workers')/role;folder.mkdir(parents=True,exist_ok=True);receipt=folder/'native_worker.json'
