@@ -1,0 +1,65 @@
+"""Verify independent local digests and native trial accounting before retiring our worker."""
+import hashlib,json,os,subprocess,sys,time
+from pathlib import Path
+import numpy as np
+from score import read_case
+
+H=Path('/media/raghav/HardDrive1/ActionTokenisation')
+BASE=H/'overnight_physics'
+def runremote(role,cmd):return subprocess.check_output(['bash','artifacts/dec28/remote.sh',role,cmd],text=True)
+def digest(p):
+    h=hashlib.sha256()
+    with p.open('rb') as f:
+        while block:=f.read(2**20):h.update(block)
+    return h.hexdigest()
+def audit(kind):
+    role={'joint':'policy','clock':'clock'}[kind];dest=BASE/kind
+    rec=H/'overnight_physics_workers'/role
+    if (rec/'worker_retired.json').exists():return True
+    worker='/workspace/overnight_'+kind
+    specfile=dest/'protocol.json'
+    if not specfile.exists():return False
+    spec=json.loads(specfile.read_text())
+    if kind=='clock':
+        if not all((dest/f'all_rollout_{i}.complete').exists() for i in (0,1)):return False
+        ncases=sum(c['split']=='test' for c in spec['cases'])
+        lock=json.loads((dest/'fit.lock.json').read_text());methods=set(lock['modes'])|{'fixed6','full10','geo_flow','blind'}
+        expected={m:ncases for m in methods}
+        folder=dest/'rollout'
+        refs=list((dest/'reference').glob('*.npz'))
+        assert len(refs)==sum(c['split']!='test' for c in spec['cases'])
+        forks=sum(2*len(np.load(f)['chosen']) for f in refs)
+        assert len(list((dest/'forks').glob('*.npz')))==forks
+        dirs='models reference forks rollout'
+    else:
+        if not(dest/'native.complete').exists():return False
+        expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']
+                  for timing in ([m,'duration_draw'] if m in ('turn','inertial_turn') else [m])}
+        folder=dest/'native';dirs='models locks native'
+    for name,n in expected.items():
+        files=sorted((folder/name).glob('*.npz'))
+        if len(files)!=n:return False
+        for f in files:read_case(f,kind)
+    # All independent producer digests must match the persisted local records.
+    remote=runremote(role,f'cd {worker} && find {dirs} -type f ! -name "*.part" -print0 | sort -z | xargs -0 -r sha256sum')
+    checked=0
+    for line in remote.splitlines():
+        checksum,name=line.split('  ',1);f=dest/name
+        if not f.exists() or digest(f)!=checksum:return False
+        checked+=1
+    assert checked>=sum(expected.values())
+    (dest/'producer_sha256.txt').write_text(remote)
+    (dest/'closure.json').write_text(json.dumps(dict(native_trials=sum(expected.values()),methods=expected,
+       matched_remote_digests=checked,verified_utc=time.strftime('%Y-%m-%d %H:%M:%S UTC',time.gmtime())),indent=2))
+    subprocess.run([sys.executable,'artifacts/dec28/workers.py','retire',role],check=True)
+    return (rec/'worker_retired.json').exists()
+if __name__=='__main__':
+    os.environ['AKTOK_WORKER_STUDY']='overnight_physics'
+    kind=sys.argv[1]
+    if '--wait' in sys.argv:
+        while True:
+            try:
+                if audit(kind):break
+            except (FileNotFoundError,subprocess.CalledProcessError) as e:print(type(e).__name__,str(e)[:180],flush=True)
+            time.sleep(45)
+    else:print(audit(kind))

@@ -1,0 +1,85 @@
+"""Independent accounting from archived complete native trajectories."""
+import argparse,json
+from collections import Counter,defaultdict
+from pathlib import Path
+import numpy as np
+
+def val(x):return x.item() if x.ndim==0 else x.tolist()
+def read_case(f,kind):
+    with np.load(f,allow_pickle=False) as z:
+        name=lambda clock,joint:clock if kind=='clock' else joint
+        cuts=z[name('cuts','launch')].astype(int);act=z[name('action','a')];p=z[name('plans','proposal')]
+        idx=np.searchsorted(cuts,np.arange(len(act)),side='right')-1
+        assert np.array_equal(act,p[idx,np.arange(len(act))-cuts[idx]]),f
+        n=int(z['steps']);assert n==len(act)
+        row=dict(suite=str(z['suite']),task=int(z['task']),init=int(z['init']),n=n,calls=len(cuts),solved=int(z['success']),
+                  cond=str(z['condition']) if kind=='clock' else 'clean',
+                  start=str(z['initial']) if kind=='clock' else z['start'][0].item(),
+                  image=str(z['first_digest']) if kind=='clock' else z['start'][1].item())
+        if kind=='clock':
+            assert z['history'].shape[0]==n+1 and row['solved']==int(z['history'][-1].all())
+            row.update(predicates=float(z['history'][-1].mean()))
+            if len(z['decision_ticks']):
+                row.update(margin=float(z['margin'].mean()),bend=float(z['turn'].mean()),revision=float(z['previous_token_revision'].mean()))
+        two=not(kind=='clock' and f.parent.name=='full10')
+        if two:
+            for t in range(0,n-11,12):assert sum((cuts>=t)&(cuts<t+12))==2,f
+        row['duration']=dict(Counter(int(cuts[j+1]-cuts[j]) for j in range(len(cuts)-1) if cuts[j]%12==0))
+        return row
+def key(r):return (r['suite'],r['task'],r['init'],r['cond'])
+def groupkey(r):return r['suite']+'/'+str(r['task'])
+def paired(ra,rb):
+    a={key(r):r for r in ra};b={key(r):r for r in rb};common=sorted(a.keys()&b.keys())
+    if not common:return None
+    assert all(a[k]['start']==b[k]['start'] and a[k]['image']==b[k]['image'] for k in common)
+    diffs=np.array([a[k]['solved']-b[k]['solved'] for k in common])
+    groups=defaultdict(list)
+    for k,v in zip(common,diffs):groups[k[:2]].append(v)
+    matrix=np.array([np.mean(v) for v in groups.values()])
+    rng=np.random.default_rng(2718);bootstrap=rng.choice(matrix,(5000,len(matrix)),replace=True).mean(1)
+    win=int((diffs==1).sum());lose=int((diffs==-1).sum())
+    return dict(n=len(common),w=win,l=lose,t=len(common)-win-lose,a=sum(a[k]['solved'] for k in common),
+          b=sum(b[k]['solved'] for k in common),tasks=len(groups),paired_task_mean=float(matrix.mean()),
+          task_bootstrap95=np.quantile(bootstrap,[.025,.975]).tolist())
+def summarize(rows):
+    if not rows:return {}
+    duration=Counter()
+    for r in rows:duration.update(r['duration'])
+    return dict(n=len(rows),solves=sum(r['solved'] for r in rows),task_count=len({groupkey(r) for r in rows}),
+                calls=sum(r['calls'] for r in rows),controls=sum(r['n'] for r in rows),duration=dict(sorted(duration.items())),
+                suites={s:[sum(r['solved'] for r in rows if r['suite']==s),sum(r['suite']==s for r in rows)] for s in sorted({r['suite'] for r in rows})})
+def main(root):
+    all_results={}
+    for kind,sub in [('clock','rollout'),('joint','native')]:
+        directory=root/kind/sub;groups={}
+        if directory.exists():
+            for folder in sorted(directory.iterdir()):
+                if folder.is_dir():
+                    groups[folder.name]=[read_case(f,kind) for f in sorted(folder.glob('*.npz'))]
+        summary={name:summarize(v) for name,v in groups.items()};contrasts={}
+        if kind=='clock':
+            for a,b in [('prefix_turn','prefix_direct'),('prefix_turn','fixed6'),('prefix_turn','full10'),('causal_turn','causal_direct'),
+                        ('physical_turn','physical_direct'),('retrieval_turn','retrieval_direct'),('prefix_turn','blind'),('prefix_turn','geo_flow')]:
+                p=paired(groups.get(a,[]),groups.get(b,[]))
+                if p:contrasts[a+' vs '+b]=p
+        else:
+            for repla in ('direct','fixed','duration_draw','detached_turn'):
+                combined=[]
+                for seed in (11,22,33):
+                    a=f'turn_{seed}_turn';b=(f'turn_{seed}_duration_draw' if repla=='duration_draw' else f'{repla}_{seed}_{repla}')
+                    p=paired(groups.get(a,[]),groups.get(b,[]))
+                    if p:contrasts[a+' vs '+b]=p
+                    left={key(r):r for r in groups.get(a,[])};right={key(r):r for r in groups.get(b,[])}
+                    for k in left.keys()&right.keys():combined.append((k[:2],left[k]['solved']-right[k]['solved']))
+                if combined:
+                    tasks=defaultdict(list)
+                    for task,delta in combined:tasks[task].append(delta)
+                    x=np.array([np.mean(v) for v in tasks.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
+                    contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
+        all_results[kind]=dict(methods=summary,contrasts=contrasts)
+    root.mkdir(parents=True,exist_ok=True);p=root/'native_scores.json';tmp=p.with_suffix('.part')
+    tmp.write_text(json.dumps(all_results,indent=2));tmp.replace(p)
+    print({s:{k:v.get('n',0) for k,v in data['methods'].items()} for s,data in all_results.items()})
+if __name__=='__main__':
+    import sys
+    main(Path(sys.argv[1]))

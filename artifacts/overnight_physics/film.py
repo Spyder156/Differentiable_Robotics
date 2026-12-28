@@ -1,0 +1,80 @@
+"""Construct film strips from native camera frames and shared, plot-only PCA projections."""
+import hashlib,json,sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+def contact_sheet(images,file):
+    ims=np.asarray(images,dtype='uint8');h,w=ims.shape[1:3];cols=8
+    sheet=Image.new('RGB',(cols*w,((len(ims)+cols-1)//cols)*h))
+    for i,im in enumerate(ims):sheet.paste(Image.fromarray(im),((i%cols)*w,(i//cols)*h))
+    sheet.save(file,'WEBP',quality=82,method=3)
+    return dict(url='media/'+file.name,width=w,height=h,cols=cols)
+def pca(paths):
+    # Shared axes for both versions. No interpolation or reduction is used by the policy.
+    flat=np.concatenate([x.reshape(-1,x.shape[-1]).astype('f') for x in paths])
+    mean=flat.mean(0);center=flat-mean
+    u,s,v=np.linalg.svd(center,full_matrices=False)
+    v=v[:3];frac=float(np.sum(s[:3]**2)/max(1e-10,np.sum(s**2)))
+    return [((x.astype('f')-mean)@v.T).round(3).tolist() for x in paths],frac
+
+def decode(path,kind):
+    with np.load(path) as f:
+        if kind=='reference':
+            n=len(f['action']);ticks=np.arange(0,n+1,4);z=f['z'][ticks];rgb=f['images'][ticks]
+            wrist=f['wrist'];wi=np.minimum(np.arange(len(ticks)),len(wrist)-1)
+            return dict(rgb=rgb,wrist=wrist[wi],ticks=ticks,z=z,q=f['q'][:n],u=f['action'],cuts=f['cuts'],
+                        result=int(f['success']),ends=n,goal=str(f['instruction']),step_rate=float(f['rate']))
+        if kind=='clock':
+            return dict(rgb=f['rgb'],wrist=f['wrist'],ticks=f['frame_times'],q=f['robot'],u=f['action'],cuts=f['cuts'],
+                        result=int(f['success']),ends=int(f['steps']),goal=str(f['instruction']),step_rate=float(f['rate']),
+                        decision=f['decision_ticks'],score=f['margin'],turn=f['turn'],rev=f['previous_token_revision'],
+                        z=f['enriched'][:,-1] if len(f['enriched']) else None)
+        ticks=f['frames'];z=f['z'][np.minimum(ticks,len(f['z'])-1)]
+        return dict(rgb=f['rgb'],wrist=None,ticks=ticks,z=z,q=f['q'],u=f['a'],cuts=f['launch'],result=int(f['success']),
+                    ends=int(f['steps']),goal=str(f['task_name']),step_rate=20.,decision=f['boundary_ticks'],score=f['boundary_hazard'],
+                    turn=f['turn'])
+
+def record(out,a,b,names,label,kind):
+    paths=(a,b);rows=[decode(p,kind) for p in paths];export=[]
+    common=kind=='reference' or kind=='joint'
+    if common:proj,fraction=pca([x['z'] for x in rows])
+    for i,(p,r) in enumerate(zip(paths,rows)):
+        stem=hashlib.sha256((str(p)+'native-rgb-v1').encode()).hexdigest()[:14]
+        im=contact_sheet(r['rgb'],out/'media'/(stem+'.webp'))
+        wrist=contact_sheet(r['wrist'],out/'media'/(stem+'_w.webp')) if r['wrist'] is not None else None
+        ticks=(r.get('decision',[]) if kind=='clock' else r['ticks'])
+        coords=proj[i] if common else []
+        # Separate trained mixers may use different coordinates. Do not superpose their PCA axes.
+        if not common and r['z'] is not None and len(r['z'])>=3:
+            single,_=pca([r['z']]);coords=single[0]
+        export.append(dict(name=names[i],camera=im,wrist=wrist,ticks=r['ticks'].tolist(),cuts=r['cuts'].tolist(),
+            controls=np.asarray(r['u']).round(3).tolist(),gripper=np.asarray(r['q'][:,6:]).round(4).tolist(),
+            outcome=r['result'],steps=r['ends'],seconds=r['step_rate'],decision=np.asarray(r.get('decision',[])).tolist(),
+            score=np.asarray(r.get('score',[])).round(4).tolist(),turn=np.asarray(r.get('turn',[])).round(4).tolist(),
+            revision=np.asarray(r.get('rev',[])).round(5).tolist(),coords=coords,trajectory_ticks=list(map(int,ticks))))
+    return dict(label=label,goal=rows[0]['goal'],kind=kind,names=names,paths=export,
+                projection=('shared native visual features' if common else 'independent enriched coordinates per trained model'),
+                variance=fraction if common else None)
+def examples(root,out):
+    out.mkdir(parents=True,exist_ok=True);(out/'media').mkdir(exist_ok=True)
+    clips=[];clock=root/'clock';joint=root/'joint'
+    for cond in ['object_t00_i16','spatial_t02_i16']:
+        a,b=[clock/'reference'/(cond+'_'+s+'.npz') for s in ['clean','force']]
+        if a.exists() and b.exists():clips.append(record(out,a,b,['Clean','Applied force'],'Source control · '+cond,'reference'))
+    def add_examples(base,names,kind):
+        a,b=(base/x for x in names)
+        seen=set()
+        for path in sorted(a.glob('*.npz')):
+            other=b/path.name
+            if not other.exists():continue
+            with np.load(path) as f,np.load(other) as g:result=(int(f['success']),int(g['success']))
+            if result in seen:continue
+            seen.add(result);label={(1,0):'First method wins',(0,1):'Second method wins',(1,1):'Both succeed',(0,0):'Both miss'}[result]
+            clips.append(record(out,path,other,names,label+' · '+path.stem,kind))
+    add_examples(clock/'rollout',['prefix_turn','prefix_direct'],'clock')
+    add_examples(joint/'native',['turn_11_turn','direct_11_direct'],'joint')
+    (out/'clips.json').write_text(json.dumps(clips,separators=(',',':')))
+    return clips
+if __name__=='__main__':
+    r=Path(sys.argv[1]);print(len(examples(r,r/'reader')),'matched clips')
