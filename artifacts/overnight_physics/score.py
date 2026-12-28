@@ -61,6 +61,7 @@ def summarize(rows):
     for r in rows:duration.update({int(k):v for k,v in r['duration'].items()})
     return dict(n=len(rows),solves=sum(r['solved'] for r in rows),task_count=len({groupkey(r) for r in rows}),
                 calls=sum(r['calls'] for r in rows),controls=sum(r['n'] for r in rows),duration=dict(sorted(duration.items())),
+                conditions={s:[sum(r['solved'] for r in rows if r['cond']==s),sum(r['cond']==s for r in rows)] for s in sorted({r['cond'] for r in rows})},
                 acquisition={k:sum(int(r.get(k,False)) for r in rows) for k in ('eligible','contacts','grasps','lifts')},
                 suites={s:[sum(r['solved'] for r in rows if r['suite']==s),sum(r['suite']==s for r in rows)] for s in sorted({r['suite'] for r in rows})})
 def main(root):
@@ -81,7 +82,12 @@ def main(root):
             for a,b in [('prefix_turn','fixed_early'),('prefix_turn','fixed_late'),('prefix_turn','yoked_turn'),('prefix_turn','prefix_direct'),('prefix_turn','fixed6'),('prefix_turn','full10'),('causal_turn','causal_direct'),
                         ('physical_turn','physical_direct'),('retrieval_turn','retrieval_direct'),('prefix_turn','blind'),('prefix_turn','geo_flow')]:
                 p=paired(groups.get(a,[]),groups.get(b,[]))
-                if p:contrasts[a+' vs '+b]=p
+                if p:
+                    contrasts[a+' vs '+b]=p
+                    if dataset=='clock' and a=='prefix_turn' and b in ('prefix_direct','fixed6'):
+                        for cond in ('clean','force'):
+                            z=paired([r for r in groups[a] if r['cond']==cond],[r for r in groups[b] if r['cond']==cond])
+                            if z:contrasts[a+' vs '+b+' · '+cond]=z
         else:
             for repla in (('direct','fixed','duration_draw','integral') if kind=='renewal' else (('direct','fixed','duration_draw','stock') if kind=='strong' else ('direct','fixed','duration_draw','detached_turn'))):
                 combined=[]
@@ -97,6 +103,15 @@ def main(root):
                     x=np.array([np.mean(v) for v in tasks.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
                     contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
         all_results[dataset]=dict(methods=summary,contrasts=contrasts)
+    active_root=root/'clock/active_rollout';active_groups={}
+    if active_root.exists():
+        for folder in sorted(active_root.glob('*/*')):
+            if folder.is_dir():active_groups[folder.parent.name+' '+folder.name]=[cached(f,'clock') for f in sorted(folder.glob('*.npz'))]
+    contrast={}
+    for a,b in [('active prefix_turn','random prefix_turn'),('all prefix_turn','original prefix_turn'),('all prefix_turn','all prefix_direct'),('all prefix_turn','original fixed6')]:
+        v=paired(active_groups.get(a,[]),active_groups.get(b,[]))
+        if v:contrast[a+' vs '+b]=v
+    all_results['active']=dict(methods={k:summarize(v) for k,v in active_groups.items()},contrasts=contrast)
     # Both simulators expose the same rotated exterior/wrist arrays and measured robot state.
     # Report any mismatch explicitly instead of pooling starts with different observations.
     rows_by_path={k:v[1] for k,v in cache.items()}
