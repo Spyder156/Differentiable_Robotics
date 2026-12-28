@@ -145,6 +145,8 @@ def build(root):
         if not any(v for col in series for v in col):continue
         ns=[sum(v.get('n',0) for v in col) for col in series];values=[sum(v.get('solves',0) for v in col) for col in series]
         summary.append([label,*[f'{v}/{n}' if n else 'Pending' for v,n in zip(values,ns)],'Complete' if all(n==expected for n in ns) else 'Accumulating'])
+    from takeaways import takeaways
+    d['takeaways']=takeaways(root,scores)
     d['summary']=summary
     if (out/'mixer-trace.rrd').is_file():
         parts.append(dict(name='Rerun · inside a bowl placement',color='mixed',text='Scrub the actual exterior camera, all four 2,304-coordinate streams, three retrospectively enriched states, ordered plans, applied actions and measured held lift. The playback reproduces every recorded bend at a real cutter decision.',href='mixer-trace.rrd'))
