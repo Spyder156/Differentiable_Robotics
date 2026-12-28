@@ -46,6 +46,8 @@ The geometric head scored above its threshold on 40/80 fitted source action fork
 |---|---:|---:|---:|
 """+'\n'.join(field)+"""
 
+Recalibrating the historical clock on ordinary source observations changed its early choices from 0/506 to 141/501, while total solves stayed 13/20. Two starts were gained and two lost. Retraining the geometric mixer yielded 21/505 early choices and the same thirteen solved starts as the historical geometric model. The matched retrained direct gate solved 15/20. Across the 48 new physical pairs, 33 changed duration.
+
 The blind clock chooses at random between the same two opportunities. Source recalibration keeps the entire historical network fixed. The last two heads train on the same historical and new physical branch returns, with the same three seeds. One fresh start per instruction makes this a mechanism test.
 
 ## The camera and the motor
