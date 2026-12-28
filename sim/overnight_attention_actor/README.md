@@ -15,6 +15,8 @@ The principal comparison evaluates a recurrent mixer, strictly triangular attent
 | Five-example instruction coverage · 234 trajectories | Two continuations each receive 25 long-horizon demonstrations. Within each tested instruction, one actor saw five of its demonstrations and the other saw only other long instructions | Fresh native starts, with the unchanged parent on each start |
 | Regional cameras · 720 trajectories | Raw DINO, causal EMA-DINO and original INERTIA all supply 17 × 32 values to an identically initialized and trained ACT | Paired whole-task and named-object outcomes plus eight synchronized physical replays |
 
+The actor encodes integer control indices and their observed intervals. The archived LeRobot metadata declares 10 Hz and its stored timestamps advance in 0.1-second increments. The native LIBERO environment runs its control loop at 20 Hz, so playback converts native ticks to 0.05 seconds. The original demonstration simulator dwell is unverified. Every matched motor uses the same index encoding.
+
 The three fit seeds are 11, 22 and 33. The primary full-dimensional input is 2,304 values, comprising 256 scene channels and 16 × 128 spatial channels. The regional camera study uses independently source-whitened PCA coordinates and holds their dimensions fixed for a different question. The original camera encoders retain their own pretraining histories. New source-only motor training uses the same 1,183 training and 131 validation demonstration episodes on 30 instructions. LIBERO-10 contains ten motor-withheld long instructions. The five-example study explicitly changes this exposure.
 
 ## Core interfaces
