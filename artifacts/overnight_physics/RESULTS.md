@@ -24,7 +24,7 @@ After the initial eight observations, the original cutter still measures a diffe
 
 ## Reading the evidence
 
-LIBERO scores success when the simulated world satisfies the instruction’s native goal predicates. A held lift is a separate intermediate outcome. Percentages across different task suites, initial states, motors or planning budgets refer to different experiments. Training seeds repeat the same physical starts. The principal evidence is paired within each experiment.
+LIBERO scores success when the simulated world satisfies the instruction’s native goal predicates. A held lift is a separate intermediate outcome. Percentages across different task suites, initial states, motors or planning budgets refer to different experiments. Training seeds repeat the same physical starts. The principal evidence is paired within each experiment. Each follow-up arm was locked before its own native outcomes. Later cohorts were motivated by earlier results. Reported comparison intervals are pointwise unless explicitly identified as simultaneous. The numbers from this iterative study support an internal proposal and a fresh confirmatory task split.
 
 The browser reader includes the pipeline, camera films from matched runs, every main comparison and the underlying score records. The Rerun files expose full-dimensional embeddings, ordered action proposals and issued controls. See the [local reader instructions](README.md).
 
