@@ -21,7 +21,7 @@ def audit(kind):
     if not specfile.exists():return False
     spec=json.loads(specfile.read_text())
     if kind=='clock':
-        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication','credit','active_eval')):return False
+        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication','credit','active_eval','metric_eval')):return False
         if not (dest/'heldout_credit.json').exists():return False
         ncases=sum(c['split']=='test' for c in spec['cases'])
         lock=json.loads((dest/'fit.lock.json').read_text());methods=set(lock['modes'])|{'fixed6','full10','geo_flow','blind'}
@@ -45,7 +45,13 @@ def audit(kind):
             if len(files)!=len(active['test']):return False
             for f in files:read_case(f,'clock')
         if not (dest/'active_sampling_results.json').exists() or not (dest/'active_heldout_credit.json').exists():return False
-        dirs='models reference forks rollout replication credit_test active_source active_fit active_rollout'
+        metrics=json.loads((dest/'metric_protocol.json').read_text())
+        for metric in metrics['cohorts']:
+            physical=sorted((dest/'metric_rollout'/metric/'prefix_turn').glob('*.npz'))
+            if len(physical)!=len(active['test']):return False
+            for f in physical:read_case(f,'clock')
+        if not (dest/'metric_heldout_credit.json').exists():return False
+        dirs='models reference forks rollout replication credit_test active_source active_fit active_rollout metric_fit metric_rollout'
     else:
         if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete','strong_native.complete')):return False
         expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']

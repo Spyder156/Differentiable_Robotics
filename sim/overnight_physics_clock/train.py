@@ -75,10 +75,10 @@ def evaluate(net,data):
     al=action_loss(ordered,a[:,:,:10],ma)
     return score.cpu().numpy(),dict(ordered=float(al),forecast=float(ml),turn_mean=float(turn.mean()),turn_std=float(turn.std()))
 
-def train_one(root,name,seed,init,data,val,y_np,yscale,a,groups):
+def train_one(root,name,seed,init,data,val,y_np,yscale,a,groups,model_factory=Mixer):
     file=root/'models'/f'{name}_s{seed}.pt'
     if file.exists():return
-    torch.manual_seed(seed);net=Mixer(name).cuda()
+    torch.manual_seed(seed);net=model_factory(name).cuda()
     net.load_state_dict(init);net.arc_radius.fill_(a.radius);rng=np.random.default_rng(seed)
     opt=stepper(net,.00018);best=None;table=[]
     shuffled=np.arange(len(y_np))

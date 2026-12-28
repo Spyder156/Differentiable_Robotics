@@ -13,8 +13,8 @@ METHODS=('fixed6','prefix_direct','prefix_turn','causal_direct','causal_turn','f
          'physical_turn','physical_direct','retrieval_turn','retrieval_direct','predictive_surprise','arc_turn','arc_direct','prefix_stopgrad','prefix_shuffle')
 
 class Rules:
-    def __init__(self,root,mode):
-        self.mode=mode;self.models=[]
+    def __init__(self,root,mode,model_factory=Mixer,storage='fp16'):
+        self.mode=mode;self.models=[];self.storage=storage
         if mode not in MODES:return
         lock=json.loads((root/'fit.lock.json').read_text())
         path=root/'models';self.stats=dict(np.load(path/'statistics.npz'))
@@ -22,14 +22,15 @@ class Rules:
             f=path/f'{mode}_s{seed}.pt'
             assert hashlib.sha256(f.read_bytes()).hexdigest()==lock['sha256'][f.name]
             p=torch.load(f,map_location='cpu',weights_only=True)
-            model=Mixer(mode).eval();model.load_state_dict(p['state'])
+            model=model_factory(mode).eval();model.load_state_dict(p['state'])
             self.models.append((model.cuda(),p['threshold']))
     @torch.inference_mode()
     def decide(self,cam,frames,robot,actions,p,language,t,rate):
         begin=clock.perf_counter()
         ix=np.maximum(0,t+np.array(LAGS))
         # Compute only image features for already-observed frames selected by the mixer.
-        z=cam.encode([frames[j] for j in ix]).astype('float16').astype('f')
+        z=cam.encode([frames[j] for j in ix])
+        if self.storage=='fp16':z=z.astype('float16').astype('f')
         # The common builder indexes timestamps in the native sequence.
         v,qp,time,goal,held=inputs(np.zeros((t+1,1),'f'),robot,actions,language,p,t,rate,
                                   dict(self.stats,zmu=np.zeros(1),zsd=np.ones(1)))
