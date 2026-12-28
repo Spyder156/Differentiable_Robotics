@@ -48,6 +48,11 @@ def build(root):
             rows.append([k,str(v['w'])+' / '+str(v['l'])+' / '+str(v['t']),v['n'],
                 ' to '.join(f'{100*p:+.1f}' for p in v['task_bootstrap95'])])
         if rows:sections.append(dict(title='Matched outcomes',note='Percentage-point interval over task identities.',head=['Comparison','Wins / losses / ties','Shared starts','95% interval'],rows=rows))
+    cross=[]
+    for name,x in scores['strong'].get('released_motor',{}).items():
+        v=x.get('paired')
+        if v:cross.append([name,f"{v['a']}/{v['n']}",f"{v['b']}/{v['n']}",len(x['mismatches']),str(v['w'])+' / '+str(v['l'])])
+    if cross:sections.append(dict(title='Released π0.5 and the miniature ACT on identical resets',note='All overlapping clean starts are included when exterior, wrist and measured robot-state hashes match. The released motor uses an additional wrist camera and different pretraining. This is a deployment comparison. It cannot attribute a performance gap to the timing mechanism.',head=['ACT variant','ACT solves','Released π0.5 solves','Reset mismatches','ACT wins / losses'],rows=cross))
     cam_report=root/'camera/analysis.json'
     if cam_report.exists():
         metrics=json.loads(cam_report.read_text()).get('physical_forks',{}).get('8_all_clean',{}).get('rows',{})
