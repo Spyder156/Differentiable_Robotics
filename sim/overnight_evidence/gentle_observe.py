@@ -2,6 +2,8 @@
 import collections
 import hashlib
 import json
+import fcntl
+import time
 
 import numpy as np
 import torch
@@ -20,8 +22,15 @@ def verify_weights():
     return dict(primary_gate_lock_sha256=sha(primary),checkpoints_sha256={p.name:hashes[p.name] for p in files},models=list(MODES),source_fits=3)
 
 def main():
+    job=(G/"observer_process.lock").open("a")
+    fcntl.flock(job.fileno(),fcntl.LOCK_EX)
+    assert (G/"selection.json").is_file()
     receipt=G/"observer_lock.json"
     assert json.loads(receipt.read_text())==verify_weights()
+    if (G/"frozen_observers.json").exists():
+        cached=json.loads((G/"frozen_observers.json").read_text())
+        assert len(cached["outputs"])==588
+        return
     torch.set_num_threads(1);torch.set_float32_matmul_precision("highest")
     reader=Reader()
     manifest=[json.loads(x) for x in (G/"manifest.jsonl").read_text().splitlines()]
@@ -33,6 +42,7 @@ def main():
         checkpoint=cache/(group+".json")
         if checkpoint.exists():
             outputs.update(json.loads(checkpoint.read_text()));continue
+        while not all((G/"data"/r["split"]/(r["id"]+".npz")).is_file() for r in variants):time.sleep(4)
         indexed=[];lookup={};images=[]
         for r in variants:
             with np.load(G/"data"/r["split"]/(r["id"]+".npz")) as f:
