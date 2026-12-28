@@ -2,9 +2,9 @@
 set -euo pipefail
 root=/workspace/encoder_ablation
 cd "$root"
-export AKTOK_PAIRED_CAMERA="$root" HF_HOME=/workspace/aktok/hf HF_HUB_OFFLINE=1 USE_HUB_KERNELS=0
+export AKTOK_PAIRED_CAMERA="$root" HF_HOME="${AKTOK_CAMERA_HF:-/workspace/aktok/hf}" HF_HUB_OFFLINE=1 USE_HUB_KERNELS=0
 export MODE=full ANCHOR=ccos W_VAR=1 STILL_NORM=median PACE=pixel STEPS=6000 BS=16 EVAL_EVERY=6000
-while [[ ! -f assets.ready || ! -f packages.ready ]];do sleep 10;done
+while [[ ( ! -f assets.ready && ! -f pixel_source.ready ) || ! -f packages.ready ]];do sleep 10;done
 python code/pixel_protocol.py "$root"
 for arm in ordered static;do
  export AKTOK_CAMERA_ARM="$arm" RUN="paired_camera_$arm"
@@ -21,5 +21,6 @@ for arm in ordered static;do
   python -u code/export_features.py "$root" "$arm" >"logs/export_$arm.log" 2>&1
  fi
 done
+until [[ -f assets.ready ]];do sleep 10;done
 for arm in ordered static;do touch "$arm/features.ready";done
 date -u >pixel.complete
