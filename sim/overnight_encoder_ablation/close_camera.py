@@ -25,6 +25,12 @@ def digest(p):
 def verify():
     if not (ROOT/"motor.complete").is_file() or not (ROOT/"pixel.complete").is_file():
         return False
+    if not (ROOT/"substep/figure.sha256").is_file() or not (ROOT/"motion_readout/local.sha256").is_file():
+        return False
+    substeps = json.loads((ROOT/"substep/scores.json").read_text())["audits"]
+    assert len(substeps) == 16 and all(v["independent_solver_twins"] for v in substeps.values())
+    displacement = json.loads((ROOT/"motion_readout/paired_scores.json").read_text())
+    assert displacement["unseen_1"]["hand_all"]["tasks"] == 10
     result = json.loads((ROOT/"motor_scores.json").read_text())
     assert result["complete"] and result["observed"] == 480 and result["prefix_pairs"] == 240
     initial = [(ROOT/f"{arm}_initial.sha256").read_text() for arm in ("ordered", "static")]
@@ -51,6 +57,7 @@ def verify():
     (ROOT/"producer_sha256.txt").write_text(sums)
     (ROOT/"closure.json").write_text(json.dumps(dict(physical_trials=480, paired_initials=240, matched_remote_digests=len(sums.splitlines()),
         source_training_steps_per_camera=6000, identical_initial_parameters=initial[0].strip(),
+        matched_solver_replays=len(substeps), solver_images=sum(v["subframes"] for v in substeps.values()),
         native_prefix_mismatches=len(result["prefix_mismatches"]), utc=time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime())),indent=2))
     subprocess.run(["python","artifacts/dec28/workers.py","retire","vision"],check=True)
     return (RECEIPT/"worker_retired.json").is_file()
