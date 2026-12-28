@@ -87,6 +87,9 @@ def summarize(root):
                 d=r["modes"][a];stage=d["last_stage"];stages[stage]=stages.get(stage,0)+1
             stats[tag][a]["stages"]=stages
             stats[tag][a]["attempts"]=len(rr)
+            selected=[r["modes"][a]for r in rr]
+            for k in ("slots","queries","candidate_jaw_disagreements","contact_queried","target_contact_jaw_flips"):
+                stats[tag][a][k]=sum(v[k]for v in selected)
         if not rr:return
         for a,b in combinations(mode_names,2):
             name=a+" minus "+b;contrasts[tag][name]={}

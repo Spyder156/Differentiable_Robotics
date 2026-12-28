@@ -55,6 +55,9 @@ def explain(rr,score,domain):
     for m in LABEL:
         x=score["totals"]["both/primary"][m];d=score["totals"]["both/all_drawer_only"][m]
         lines.append("| "+LABEL[m]+" | "+" | ".join([counts(x[k])for k in ("target_touch","target_grasp","held_lift")]+[counts(d["success"])])+" |")
+    for mode in (SPLIT,"trained_ema_ema","trained_raw_raw"):
+        z=score["totals"]["both/primary"][mode]
+        lines.append(f"- {LABEL[mode]}: the same weights produced different binary jaw commands for the current versus smoothed reading in {z['candidate_jaw_disagreements']}/{z['slots']} actually reached command slots on these trajectories. At queries with observed named-target contact, {z['target_contact_jaw_flips']}/{z['contact_queried']*10} proposed jaw slots differed.")
     lines.extend(["","Counts here combine the two fitted seeds on the same physical initial states. The seed-specific outcomes above remain primary. Held lift requires that both fingerpads contact the same named movable target while it is at least 25 mm above its initial height. Some native goals, such as pushing a plate, can succeed without a held lift.","",
                   "| Physically specified primary subgroup | Joint split | Trained EMA | Trained raw | Original split | Original EMA |",
                   "| --- | ---: | ---: | ---: | ---: | ---: |"])
@@ -125,26 +128,32 @@ def figure(rr,score,row):
     plt.close(fig)
 
 
+def write_trial(assets,key,subgroup,paths,measures):
+    cache={};images=[];runs={}
+    for m,path in paths.items():
+        with np.load(path)as b:
+            image=[]
+            for x in b["rgb"]:
+                h=hashlib.sha256(x.tobytes()).digest()
+                if h not in cache:
+                    buf=BytesIO();Image.fromarray(x).save(buf,"JPEG",quality=78)
+                    cache[h]=len(images);images.append("data:image/jpeg;base64,"+base64.b64encode(buf.getvalue()).decode())
+                image.append(cache[h])
+            terms=b["terminals"];d=measures[m]
+            runs[m]=dict(image=image,frames=b["frames"].tolist(),n=d["steps"],solved=d["success"],targets=d["targets"],events=d["events"],
+                         stage=d.get("last_stage","completed"if d["success"]else "task unfinished"),
+                         jaw=(b["a"][:,6]>0).astype(int).tolist(),touch=b["finger"][:,terms].any((1,2)).astype(int).tolist(),
+                         grasp=b["grasp"][:,terms].any(1).astype(int).tolist(),held=(b["grasp"][:,terms]&(b["rise"][:,terms]>=.025)).any(1).astype(int).tolist())
+    (assets/(key+".js")).write_text("window.record="+json.dumps(dict(images=images,runs=runs,task=d["task_name"],subgroup=subgroup),separators=(",",":"))+";")
+
+
 def render(root):
     sc=json.loads((root/"scores.json").read_text());rows=json.loads((root/"rows.json").read_text());domain=json.loads((root/"unseen.json").read_text())
     explain(root,sc,domain);figure(root,sc,rows[0]);assets=root/"replay";assets.mkdir(exist_ok=True)
     disagreements={r["case"]for r in json.loads((root/"disagreements.json").read_text())}
     for r in rows:
-        cache={};images=[];runs={}
-        for m in LABEL:
-            with np.load(root/"native"/f"{r['key']}_{m}.npz")as b:
-                image=[]
-                for x in b["rgb"]:
-                    h=hashlib.sha256(x.tobytes()).digest()
-                    if h not in cache:
-                        buf=BytesIO();Image.fromarray(x).save(buf,"JPEG",quality=78)
-                        cache[h]=len(images);images.append("data:image/jpeg;base64,"+base64.b64encode(buf.getvalue()).decode())
-                    image.append(cache[h])
-                terms=b["terminals"];d=r["modes"][m]
-                runs[m]=dict(image=image,frames=b["frames"].tolist(),n=d["steps"],solved=d["success"],targets=d["targets"],events=d["events"],stage=d["last_stage"],
-                             jaw=(b["a"][:,6]>0).astype(int).tolist(),touch=b["finger"][:,terms].any((1,2)).astype(int).tolist(),
-                             grasp=b["grasp"][:,terms].any(1).astype(int).tolist(),held=(b["grasp"][:,terms]&(b["rise"][:,terms]>=.025)).any(1).astype(int).tolist())
-        (assets/(r["key"]+".js")).write_text("window.record="+json.dumps(dict(images=images,runs=runs,task=d["task_name"],subgroup=r["task_class"]),separators=(",",":"))+";")
+        paths={m:root/"native"/f"{r['key']}_{m}.npz"for m in LABEL}
+        write_trial(assets,r["key"],r["task_class"],paths,r["modes"])
     cases="".join(f'<option value="{r["key"]}" data-d="{int(r["key"]in disagreements)}">{escape(r["suite"])} {r["task"]} · state {r["init"]} · fit {r["seed"]}'+(" · drawer supplement"if r["roster"]!="primary"else "")+"</option>"for r in rows)
     modes="".join(f'<option value="{m}">{v}</option>'for m,v in LABEL.items())
     tmpl=(root/"code/viewer.html").read_text()

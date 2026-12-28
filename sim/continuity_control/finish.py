@@ -86,7 +86,7 @@ def audit(root):
     add_rows(root);files={}
     for p in sorted(root.rglob('*')):
         rel=p.relative_to(root)
-        if p.is_file()and rel.parts[0]!='channels'and not any(k in ('logs','__pycache__')for k in rel.parts)and p.name not in ('verified.json','complete')and p.suffix!='.part':files[str(rel)]=checksum(p)
+        if p.is_file()and rel.parts[0] not in ('channels','joint_fit','joint_channels')and not any(k in ('logs','__pycache__')for k in rel.parts)and p.name not in ('verified.json','complete')and p.suffix!='.part':files[str(rel)]=checksum(p)
     save(root/'verified.json',dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),files=files,native=1008,reference=4,gate_fits=6,utility_fits=4,utility_first_plan_flags=len(u['first_plan_mismatches']),main_prefix_flags=len(s['prefix_mismatches']),adaptive_prefix_flags=len(a['prefix_mismatch'])))
     (root/'complete').write_text(checksum(root/'verified.json')+'\n')
 if __name__=='__main__':audit(Path(sys.argv[1]))
