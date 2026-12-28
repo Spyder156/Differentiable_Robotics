@@ -23,7 +23,7 @@ def suite_ci(values):
     for vs in groups.values():
         vs=np.array(vs);idx=rng.integers(0,len(vs),(12000,len(vs)));samples=samples+vs[idx].sum(1)
     return (np.percentile(samples/len(values),[2.5,97.5])*100).tolist()
-def verify(root):
+def verify(root,wave='full'):
     spec=load(root/'protocol.json');lock=load(root/'lock.json');seal=sha(root/'lock.json');base=root.parent
     for rel,digest in lock['runtime'].items():assert sha(base/rel)==digest,(rel,'source integrity')
     for name,digest in lock['models'].items():
@@ -36,8 +36,12 @@ def verify(root):
     order_strength={k:[] for k in spec['interventions']}
     rows={};registry={};paired_forks=[];perturb_forks=[];max_turn=0.;blocks=0;order_audit={k:dict(plans=0,genuine_interior_changes=0,max_endpoint_error=0.,max_multiset_error=0.) for k in spec['interventions']}
     models=[f'{regime}_{method}' for regime in ('quarter','half','full') for method in spec['methods']]+['parent_prior']
-    for control in spec['cohort']:
-      for init in spec['inits']:
+    cohort=spec['cohort'] if wave!='familiar_first' else [x for x in spec['cohort'] if x['family'] in ('seen','omitted')]
+    inits=spec['inits'] if wave=='full' else spec['inits'][:1]
+    output=root if wave=='full' else root/'interim'/wave
+    output.mkdir(parents=True,exist_ok=True)
+    for control in cohort:
+      for init in inits:
         case={**control,'init':init};prefix=f"{case['suite']}_{case['task']}_{init}";digests=set();ports=set();params=stress_params(case)
         modes=models+(['full_'+m for m in spec['interventions']] if control['order'] else [])
         for seed in spec['seeds']:
@@ -117,7 +121,9 @@ def verify(root):
                         motor_actually_changed=bool(np.any(normal['u'][:n]!=alt['u'][:n]))))
         assert len(digests)==len(ports)==1,(prefix,digests,ports)
         registry[prefix]=dict(initial=next(iter(digests))[1],port=next(iter(ports)),runs=len(modes)*len(spec['seeds'])*len(spec['stress']))
-    assert len(rows)==len(list((root/'test').glob('*.npz')))==spec['native']
+    expected=len(inits)*len(spec['stress'])*len(spec['seeds'])*sum(len(models)+(len(spec['interventions']) if c['order'] else 0) for c in cohort)
+    assert len(rows)==expected
+    if wave=='full':assert len(rows)==len(list((root/'test').glob('*.npz')))==spec['native']
     def tall(subset,stress,label,seed=None):
         rr=[r for r in rows.values() if r['family'] in subset and r['stress']==stress and r['controller']==label and (seed is None or r['seed']==seed)]
         phases=[v for r in rr for v in r['phases']]
@@ -166,9 +172,9 @@ def verify(root):
         gaps=[v['physical_gap_mm_at_four_controls'] for v in rr if v['physical_gap_mm_at_four_controls'] is not None]
         responses[m]=dict(eligible=len(rr),earlier=int((shift<0).sum()),later=int((shift>0).sum()),equal=int((shift==0).sum()),
                           mean_shift=float(shift.mean()) if len(rr) else None,mean_four_control_pose_gap_mm=float(np.mean(gaps)) if gaps else None)
-    dump(root/'trial_table.json',list(rows.values()));dump(root/'pairing.json',dict(starts=registry,distinct=len(registry),perturbation=perturb_forks,order=paired_forks))
-    dump(root/'summary.json',dict(n=len(rows),source=spec['source_counts'],full_blocks=blocks,angle_max_abs=max_turn,order=order_audit,groups=summaries,pulse_timing=responses,
+    dump(output/'trial_table.json',list(rows.values()));dump(output/'pairing.json',dict(starts=registry,distinct=len(registry),perturbation=perturb_forks,order=paired_forks))
+    dump(output/'summary.json',dict(wave=wave,n=len(rows),source=spec['source_counts'],full_blocks=blocks,angle_max_abs=max_turn,order=order_audit,groups=summaries,pulse_timing=responses,
         exact_pulse_prefixes=sum(x['strict_prefix'] for x in perturb_forks),total_pulse_pairs=len(perturb_forks),
         exact_order_prefixes=sum(x['identical_through_issue'] and x['same_fresh_token'] and x['same_fresh_plan'] for x in paired_forks),total_order_pairs=len(paired_forks)))
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);verify(p.parse_args().root)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--wave',choices=('full','first_init','familiar_first'),default='full');args=p.parse_args();verify(args.root,args.wave)
