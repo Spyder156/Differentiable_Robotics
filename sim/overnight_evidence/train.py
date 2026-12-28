@@ -39,8 +39,8 @@ def score(model,bank,event="decision",offset=0,intervention="normal",all_arrays=
         if all_arrays:hh.extend(last.float().cpu().numpy());oo.extend(anchor.float().cpu().numpy())
     return dict(score=np.asarray(ss),old_score=np.asarray(ee),now_score=np.asarray(current),labels=np.asarray(labels),last=np.asarray(hh),old=np.asarray(oo))
 
-def train(mode,seed,trainset,val,steps=1200):
-    folder=R/"models";folder.mkdir(exist_ok=True);tag=mode+"_s"+str(seed);ck=folder/(tag+".pt");r=folder/(tag+".json")
+def train(mode,seed,trainset,val,steps=1200,unpaired=False):
+    folder=R/("observers_unpaired" if unpaired else "models");folder.mkdir(exist_ok=True);tag=mode+"_s"+str(seed);ck=folder/(tag+".pt");r=folder/(tag+".json")
     if r.is_file():
         assert digest(ck)==json.loads(r.read_text())["weights_sha256"];return
     torch.manual_seed(seed);np.random.seed(seed);rng=np.random.default_rng(seed);model=Observer(mode).cuda();opt=torch.optim.AdamW(model.parameters(),lr=6e-4,weight_decay=.018)
@@ -52,7 +52,7 @@ def train(mode,seed,trainset,val,steps=1200):
     for it in range(1,steps+1):
         model.train();bs=48
         # Half the observations are natural draws, half come from within-command, opposite-outcome pairs. No test outcomes are used.
-        ids=np.r_[rng.integers(trainset.N,size=24),pairs[rng.integers(len(pairs),size=12)].reshape(-1)]
+        ids=rng.integers(trainset.N,size=bs) if unpaired else np.r_[rng.integers(trainset.N,size=24),pairs[rng.integers(len(pairs),size=12)].reshape(-1)]
         rng.shuffle(ids);qidx=trainset.targets[ids].copy()
         for j in np.flatnonzero(rng.random(bs)<.18):
             alternatives=np.delete(np.arange(trainset.nobj[ids[j]]),qidx[j])
@@ -69,7 +69,7 @@ def train(mode,seed,trainset,val,steps=1200):
         for grp in opt.param_groups:grp["lr"]=float(6e-4*rate)
         if it%200==0 or it==steps:
             a=score(model,val);y=a["labels"][:,0];v=metrics(val,y,a["score"])
-            criterion=.65*(v["pair_concordance"] if v["pair_concordance"] is not None else .5)+.35*(v["roc_auc"] if v["roc_auc"] is not None else .5)
+            criterion=(v["roc_auc"] if v["roc_auc"] is not None else .5) if unpaired else .65*(v["pair_concordance"] if v["pair_concordance"] is not None else .5)+.35*(v["roc_auc"] if v["roc_auc"] is not None else .5)
             log.append(dict(update=it,loss=float(loss),val=v,selection=criterion))
             if criterion>best:
                 best=criterion;chosen=it
@@ -78,15 +78,15 @@ def train(mode,seed,trainset,val,steps=1200):
                 recall_threshold=float(np.quantile(a['score'],.5));tmp=ck.with_suffix(".tmp")
                 torch.save(dict(state=model.state_dict(),mode=mode,seed=seed,update=it,threshold=threshold,call50=recall_threshold),tmp);tmp.replace(ck)
     savejson(r,dict(mode=mode,seed=seed,train_rows=trainset.N,train_positive=int(yall.sum()),train_opposite_pairs=len(pairs),validation_rows=val.N,steps=steps,selected=chosen,
-        criterion="0.65 within-command pair concordance + 0.35 ROC AUC at registered decision, independent source validation starts",
+        unpaired=unpaired,criterion="independently sampled validation ROC AUC" if unpaired else "0.65 within-command pair concordance + 0.35 ROC AUC at registered decision, independent source validation starts",
         weights_sha256=digest(ck),protocol_sha256=digest(R/"protocol.json"),wall_sec=round(time.time()-start,1),history=log))
     print("FIT",tag,chosen,round(best,3),round(time.time()-start,1),flush=True)
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument("--phase",type=int,choices=(0,1));a.add_argument("--mode",choices=list(SPECS));a.add_argument("--seed",type=int);a.add_argument("--steps",type=int,default=1200);x=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("--phase",type=int,choices=(0,1));a.add_argument("--mode",choices=list(SPECS));a.add_argument("--seed",type=int);a.add_argument("--steps",type=int,default=1200);a.add_argument("--unpaired",action="store_true");x=a.parse_args()
     torch.set_num_threads(1);torch.set_float32_matmul_precision("high");tr=Bank("train","cuda");val=Bank("validation","cuda")
     required=json.loads((R/"protocol.json").read_text())["counts"];assert tr.N==required["train"] and val.N==required["validation"]
     modes=[x.mode] if x.mode else list(GROUPS[x.phase]) if x.phase is not None else list(SPECS)
     for seed in ([x.seed] if x.seed else [11,22,33]):
-        for m in modes:train(m,seed,tr,val,x.steps)
+        for m in modes:train(m,seed,tr,val,x.steps,x.unpaired)
 if __name__=="__main__":main()

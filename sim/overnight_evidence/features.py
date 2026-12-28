@@ -5,6 +5,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 from transformers import Dinov2Model
+from turns import extract
 
 R=Path(os.getenv("ACQUISITION_ROOT","/workspace/evidence"))
 def clean(s):return "".join(c for c in str(s).lower() if c.isalnum())
@@ -73,6 +74,8 @@ def feature_group(camera,rows,src,by_lang):
         outcome=stable[valid].any(0);prev=np.concatenate([d["previous"][None],d["actions"]],axis=0)
         lang=by_lang.get(clean(d["language"]))
         if lang is None:raise KeyError(str(d["language"]))
+        vf=R/"turns"/"raw"/row["split"]/(row["id"]+".npz")
+        safe_npz(vf,**extract(raw,t,d))
         f=R/"features"/row["split"]/(row["id"]+".npz")
         safe_npz(f,z=z,q=d["q"][sample],prev=prev[sample],ticks=t,goal=lang.astype(np.float32),objects=objects,target=target,
                  outcome=outcome,grasp=g[sample],held=held[sample],stable=stable[sample],touch=d["truth_touch"][sample].any(-1),
