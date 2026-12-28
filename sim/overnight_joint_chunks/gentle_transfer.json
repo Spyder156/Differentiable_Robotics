@@ -1,0 +1,9 @@
+{
+  "owner": "Frozen action-model transfer",
+  "status": "Committed after the first independent acquisition study and before acquiring or inspecting any held-out gentle condition.",
+  "question": "Does a signed geometric turn retain its advantage over a signed turn from the direct actor on new matched states under moderate disturbances?",
+  "fixed": "Use the unchanged action-trained fixed, direct, geometric, detached and finite-displacement actors and the original INERTIA camera. Use exactly the original 1738 valid source-gallery examples for labeled retrieval. No new gallery or training examples from the gentle collection. Exclude the query instruction from the gallery, normalize per instruction and class, and form an equal-weight ensemble of seeds 11,22,33 as previously.",
+  "primary": "Rank actual stable acquisition on matched replay-versus-condition pairs using the signed turn and the original eight full-rate exterior observations, robot state, commands and instruction. Compare geometric and direct actor signed geometry. Count all total matched states, terminally unavailable measurements, unchanged labels and the informative denominator separately. Summarize held-out acquisition instructions and the motor-unseen subset.",
+  "controls": "Report actual gentle mechanism and sham separately, including helpful and harmful perturbations, source class prior if applicable, measured-state and command-only geometry, full last decoder state and actual gate score optional secondaries. Show case counts, task-level effects and physical displacement. Keep zero-event and underpowered results.",
+  "scope": "This ranks acquisition from already observed physical outcomes. The gallery uses acquisition labels solely for evaluation. These rows do not establish that triggering a new plan improves complete-task success."
+}
