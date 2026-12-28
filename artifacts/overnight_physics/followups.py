@@ -78,3 +78,36 @@ def integrate(root, sections, parts):
             text=f"The clock reads the unexecuted commands and the age of the current plan. Training compares the cost of keeping versus replacing the remaining ordered commands on aligned demonstration blocks. {d['native_trajectories']:,} native trajectories cover {d['distinct_starts']} physical starts. The report includes direction-sensitive timing, the same motor with alignment removed, fixed timing, and matched duration draws.",
             href="../joint/plan_context/summary.json"))
 
+    long_score=root/"long_geometry/long_scores.json"
+    if long_score.exists() and (root/"long_geometry/verified.json").exists():
+        d=json.loads(long_score.read_text())
+        labels={"original_parent":"Original ACT","stock":"Long-task trained ACT","fixed":"Fixed clock","direct":"Direct clock","turn":"Geometric clock","duration_draw":"Geometric motor with random durations"}
+        rows=[]
+        for rule,label in labels.items():
+            cells=[]
+            for exposure in ("exposed","withheld","familiar"):
+                g=d["groups"][exposure][rule]
+                cells.append(f"{g['solves']}/{g['n']}")
+            rows.append([label,*cells])
+        sections.append(dict(title="What changes when the motor learns long instructions?",
+            note="Two complementary training folds put each of ten long instructions in both roles. Each trained policy saw demonstrations from five long instructions. The original ACT provides one common reference across both columns. Each fold also tests retention on three familiar starts. All arms used the same camera and native task goals.",
+            head=["Policy","Long, seen during training","Long, held out","Familiar retention"],rows=rows))
+        comparison=d["contrasts"]["withheld"]["turn/fixed"]
+        parts.append(dict(name="Long instructions · transfer after substantial motor training",color="mixed",
+            text=f"Across {d['physical_rollouts']} physical rollouts, every instruction was evaluated both with and without motor demonstrations for that instruction. On the held-out instructions geometric timing gained {comparison['wins']} and lost {comparison['losses']} versus the matched fixed clock in {comparison['n']} paired runs.",
+            href="../long_geometry/long_scores.json"))
+    physical=root/"physical_time/native_summary.json"
+    if physical.exists():
+        d=json.loads(physical.read_text())
+        labels={"legacy_turn/turn":"Original geometry","ordinal_seconds_turn/dynamic":"Slot positions, corrected seconds","elapsed_turn/dynamic":"Elapsed positions","physical_fixed/fixed":"Physical-time fixed","physical_direct/dynamic":"Physical-time direct","physical_turn/dynamic":"Physical-time geometry, revised path","physical_turn/duration_draw":"Same motor, random durations","emitted_turn/dynamic":"Physical-time geometry, emitted path","emitted_turn/duration_draw":"Same emitted-path motor, random durations"}
+        rows=[]
+        for key,label in labels.items():
+            v=d["outcomes"][key]
+            rows.append([label,*[f"{v[k]['success']}/{v[k]['n']}" for k in ("familiar","withheld")],f"{v['all']['calls_per_100_controls']:.1f}"])
+        sections.append(dict(title="Does a physically consistent clock improve task success?",
+            note="Each clock uses two launches in a completed twelve-control block. The revised path re-reads earlier observed frames in light of the newest observation. The emitted path connects the actual newest representation at successive control ticks. Each learned curve has its own randomized duration control.",
+            head=["Clock","Familiar solves","Held-out long solves","Calls per 100 controls"],rows=rows))
+        v=d["paired"]["trained_turn_vs_direct"]["all"]["goal"]
+        parts.append(dict(name="Physical time · geometric versus direct decisions",color="mixed",
+            text=f"On the same {v['n']} native trials, the physical-time geometric clock solved {v['a']} and the direct clock solved {v['b']}. Geometry gained {v['wins']} individual trials and lost {v['losses']}. The task-cluster interval for the success difference was {v['task_cluster_ci95_points'][0]:+.1f} to {v['task_cluster_ci95_points'][1]:+.1f} points.",
+            href="../physical_time/native_summary.json"))
