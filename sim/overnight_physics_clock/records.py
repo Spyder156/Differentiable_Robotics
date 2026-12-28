@@ -79,12 +79,13 @@ def reference(root,c,sim,conn,cam):
         horizon=obs['max_steps'],success=bool(obs['success']))
     print('reference',c['id'],n,int(obs['success']),flush=True)
 
-def fork(root,c,sim,conn,cam):
+def fork(root,c,sim,conn,cam,selected=None,repeat=0):
     key=c['id'];r=read(root/'reference'/(key+'.npz'))
-    for ix in r['chosen']:
+    for ix in (r['chosen'] if selected is None else selected):
         s=int(r['times'][ix]);anchor=s-2
         for early in [False,True]:
-            path=root/'forks'/f'{key}_at{s}_e{int(early)}.npz'
+            suffix=f'_r{repeat}' if repeat else ''
+            path=root/'forks'/f'{key}_at{s}_e{int(early)}{suffix}.npz'
             if path.exists():continue
             obs=sim.fresh_reset(c['suite'],c['task'],c['init'])
             assert sim.fingerprint()==str(r['fingerprint'])
@@ -97,7 +98,8 @@ def fork(root,c,sim,conn,cam):
             for t in range(s,int(r['horizon'])):
                 if t!=s:external(c,sim,t)
                 if t==choice or (t>=anchor+12 and (t-anchor)%6==0):
-                    p=plan(conn,obs,c,num+len(issued))['plan'];launch=t;issued.append(t)
+                    stream='physics-motor' if not repeat else f'physics-repeat-{repeat}'
+                    p=infer(conn,obs,seed_at(c,num+len(issued),stream))['plan'];launch=t;issued.append(t)
                 u=p[t-launch].copy();moves.append(u);obs.update(sim.step(u))
                 if t-s<16:
                     qs.append(obs['state'].copy());visual.append(obs['img'][::2,::2].copy())
