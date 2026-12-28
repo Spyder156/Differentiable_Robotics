@@ -56,7 +56,11 @@ def main():
         for family,mode in sel["chosen"].items():cfg[family+"_selected"]=cfg[mode]
     roster=g/("calibration.jsonl" if a.stage=="source" else "manifest.jsonl")
     rows=[json.loads(x) for x in roster.read_text().splitlines()]
-    mine=[r for r in rows if int(hashlib.sha256(r["group"].encode()).hexdigest()[:8],16)%a.shards==a.shard]
+    if a.stage=="source":
+        mine=[r for r in rows if int(hashlib.sha256(r["group"].encode()).hexdigest()[:8],16)%a.shards==a.shard]
+    else:
+        groups=sorted({r["group"] for r in rows},key=lambda g:hashlib.sha256(g.encode()).digest())
+        assigned=set(groups[a.shard::a.shards]);mine=[r for r in rows if r["group"] in assigned]
     for i,r in enumerate(mine):
         dest=g/"data"/r["split"]/(r["id"]+".npz")
         if not dest.exists():simulate(r,sources[r["case"]],cfg[r["mode"]],dest)
