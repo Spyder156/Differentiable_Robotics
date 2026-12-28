@@ -44,18 +44,23 @@ def paired(ra,rb):
 def summarize(rows):
     if not rows:return {}
     duration=Counter()
-    for r in rows:duration.update(r['duration'])
+    for r in rows:duration.update({int(k):v for k,v in r['duration'].items()})
     return dict(n=len(rows),solves=sum(r['solved'] for r in rows),task_count=len({groupkey(r) for r in rows}),
                 calls=sum(r['calls'] for r in rows),controls=sum(r['n'] for r in rows),duration=dict(sorted(duration.items())),
                 suites={s:[sum(r['solved'] for r in rows if r['suite']==s),sum(r['suite']==s for r in rows)] for s in sorted({r['suite'] for r in rows})})
 def main(root):
-    all_results={}
+    all_results={};cache_file=root/'native_read_cache.json'
+    cache=json.loads(cache_file.read_text()) if cache_file.exists() else {}
+    def cached(f,kind):
+        k=str(f.relative_to(root));st=f.stat();sig=[st.st_size,st.st_mtime_ns]
+        if k not in cache or cache[k][0]!=sig:cache[k]=[sig,read_case(f,kind)]
+        return cache[k][1]
     for dataset,kind,sub in [('clock','clock','rollout'),('joint','joint','native'),('replication','clock','replication')]:
         directory=root/kind/sub;groups={}
         if directory.exists():
             for folder in sorted(directory.iterdir()):
                 if folder.is_dir():
-                    groups[folder.name]=[read_case(f,kind) for f in sorted(folder.glob('*.npz'))]
+                    groups[folder.name]=[cached(f,kind) for f in sorted(folder.glob('*.npz'))]
         summary={name:summarize(v) for name,v in groups.items()};contrasts={}
         if kind=='clock':
             for a,b in [('prefix_turn','fixed_early'),('prefix_turn','fixed_late'),('prefix_turn','yoked_turn'),('prefix_turn','prefix_direct'),('prefix_turn','fixed6'),('prefix_turn','full10'),('causal_turn','causal_direct'),
@@ -79,6 +84,7 @@ def main(root):
         all_results[dataset]=dict(methods=summary,contrasts=contrasts)
     root.mkdir(parents=True,exist_ok=True);p=root/'native_scores.json';tmp=p.with_suffix('.part')
     tmp.write_text(json.dumps(all_results,indent=2));tmp.replace(p)
+    tmp=cache_file.with_suffix('.part');tmp.write_text(json.dumps(cache,separators=(',',':')));tmp.replace(cache_file)
     print({s:{k:v.get('n',0) for k,v in data['methods'].items()} for s,data in all_results.items()})
 if __name__=='__main__':
     import sys

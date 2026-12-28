@@ -30,6 +30,11 @@ def build(root):
         d=json.loads(smoke.read_text().splitlines()[-1]);parts.append(dict(name='Verified · physical perturbation',color='positive',
             text=f"A three-tick force on the same object created {100*d['max_displacement_m']:.1f} cm of separation under identical commands. The pre-force histories matched. This establishes the physical intervention."))
     parts.append(dict(name='Counterfactual boundary credit',text=f'{len(reference)} reference trajectories and {len(forks)} single-choice continuations are archived. Each comparison replays the same physical prefix before issuing the next motor plan early or late.'))
+    cadence=croot/'cadence_raw.json'
+    if cadence.exists():
+        d=json.loads(cadence.read_text());m=d['summary'];a=m['adjacent'];b=m['arc']
+        parts.append(dict(name='Verified · sampling sensitivity',color='positive',text=f"Across {a['windows']} validation windows, keeping every second frame changed the adjacent-frame turn by {a['mean_absolute_change_2x']:.3f} on average. Measuring over equal traveled distances changed it by {b['mean_absolute_change_2x']:.3f}. Both calculations use the same full-space visual path.",href='../clock/cadence_raw.json'))
+    if (out/'force-control.rrd').exists():parts.append(dict(name='Native replay',text='Open the synchronized camera observations, physical end-effector path, boundary times and seven motor commands in Rerun.',href='force-control.rrd'))
     if source.exists():
         p=json.loads(source.read_text())['pairs']
         for split,rows in p.items():
