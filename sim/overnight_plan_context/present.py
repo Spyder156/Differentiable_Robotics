@@ -1,8 +1,41 @@
 """Build a small offline film and numerical report from the verified native archive."""
 import argparse,html,json
+from collections import defaultdict
 from pathlib import Path
 from PIL import Image
 import numpy as np
+
+def tasks_table(root):
+    modes = {
+        'reference_fixed6': 'Fixed motor',
+        'visible_turn_learned': 'Turn magnitude',
+        'visible_direct_learned': 'Direct',
+        'visible_signed_learned': 'Signed error',
+        'visible_signed_no_alignment': 'Alignment removed',
+        'visible_signed_duration': 'Source timing',
+    }
+    matrix = json.loads((root/'case_matrix.json').read_text())
+    tasks = defaultdict(dict)
+    goals = {}
+    for mode in modes:
+        for case in matrix[mode]:
+            key = (case['suite'], case['task'])
+            tasks[key].setdefault(mode, []).append(case['success'])
+            goals[key] = case['goal']
+    rows = []
+    for (suite, task), scores in sorted(tasks.items()):
+        assert all(len(scores[mode]) == 6 for mode in modes)
+        goal = html.escape(goals[suite, task].replace('_', ' '))
+        cells = ''.join(f'<td>{sum(scores[mode])}/6</td>' for mode in modes)
+        rows.append(f'<tr><th>{html.escape(suite)} · {task}</th><td>{goal}</td>{cells}</tr>')
+    title = ''.join(f'<th>{v}</th>' for v in modes.values())
+    return ('<details><summary>Inspect the 40 instructions individually</summary>'
+            '<p>Each cell combines the same two physical starts and three motor seeds. '
+            'The last two columns reuse the signed actor’s exact weights. '
+            'The full episode matrix includes all timing controls, planner counts and native goals.</p>'
+            '<div style="overflow:auto"><table><tr><th>Suite / ID</th><th>Goal</th>'
+            +title+'</tr>'+''.join(rows)+'</table></div>'
+            '<p><a href="../case_matrix.json">Open the complete episode matrix</a></p></details>')
 
 def render(root):
     data=json.loads((root/'summary.json').read_text());spec=json.loads((root/'protocol.json').read_text())
@@ -49,6 +82,7 @@ def render(root):
     film="<h2>Two registered physical starts</h2><p>These are seed 11, task 0, initialization 19 in the object and LIBERO-10 suites. Every actor receives the same initial scene. Move the control to compare the actual camera views at the same time; shorter episodes hold their last recorded view.</p><label>Task <select id='scene'><option value='object'>Object task</option><option value='10'>LIBERO-10 task</option></select></label> <label>Native tick <input id='time' type='range' min='0' value='0' step='8'></label> <span id='tick'></span> <button id='jump' type='button'>First timing difference</button><p id='goal'></p><div id='films' class='panel'></div>"
     film+="<h3>Expected and observed turns at the most recent timing decision</h3><p>The two vectors define a plane even though the model works in 2,304 dimensions. Their lengths and angle below are recovered from the actual rollout. The previous observation predicted the blue vector. The latest observation supplied the orange vector.</p><canvas id='plane' width='480' height='175' aria-label='Measured expected and actual turn vectors'></canvas><div id='decision'></div>"
     table="<h2>Native task completion</h2><p>Each domain aggregates 3 training seeds, 2 initializations and either 30 familiar or 10 demonstration-excluded instructions. Each complete 12-control block issues two plans. The reported call rate also includes terminal partial blocks.</p><table><tr><th>Controller</th><th>Familiar solved</th><th>Excluded solved</th><th>Plans / 100 ticks</th><th>First span 2 · 4 · 6 · 8 · 10</th></tr>"+''.join(rows)+"</table><h2>Paired success change</h2><p>Percentage points, with 95% paired intervals resampling complete instructions. Seeds and physical starts stay together inside their task.</p><table><tr><th>Comparison</th><th>Familiar</th><th>Excluded</th></tr>"+''.join(comparisons)+'</table>'
+    table+=tasks_table(root)
     source=root/'source_mechanism.json'
     if source.exists():
         experiment=json.loads(source.read_text());metrics=experiment['results']
