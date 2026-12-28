@@ -6,16 +6,24 @@ def load(root):
     s=importlib.util.spec_from_file_location('continuity_base',root/'code/score.py');m=importlib.util.module_from_spec(s);sys.path.insert(0,str(root/'code'));s.loader.exec_module(m);return m
 def summarize(root):
     m=load(root);from protocol import save,checksum
-    u=root/'utility';d=json.loads((u/'protocol.json').read_text());modes=d['conditions'];rows=[];fail=[];receipt={};fits={}
+    u=root/'utility';d=json.loads((u/'protocol.json').read_text());modes=d['conditions'];rows=[];fail=[];receipt={};fits={};components={}
     for seed in (11,22):
         with np.load(u/f'costs_{seed}.npz')as z:
             X=z['native_cost'];idx=z['idx'];split=z['partition'];assert len(X)==len(split)==len(idx);audit=X[split==2];cal=X[split==1]
+            arm=z['arm'][split==2];grip=z['gripper_error'][split==2]
+            np.testing.assert_allclose(audit,(6*arm+2*grip)/7,atol=1e-7,rtol=1e-6)
         for name in ('sensor','visual'):
             f=u/'models'/f'{name}_{seed}.json';s=json.loads(f.read_text());assert s['cost_table']==checksum(u/f'costs_{seed}.npz') and s['weights']==checksum(f.with_suffix('.pt'));assert s['protocol']==checksum(u/'protocol.json')
             with np.load(u/'models'/f'{name}_{seed}_held.npz')as q:
                 assert np.array_equal(q['audit_rows'],np.flatnonzero(split==2));ch=q['audit_choice'];ac=audit[np.arange(len(ch)),ch]
                 assert abs(float(ac.mean())-s['audit']['cost'])<1e-7;assert s['best_constant_index']==int(np.argmin(cal.mean(0)))
             fits[f'{name}_{seed}']=s
+            if name=='sensor':
+                ids=np.arange(len(audit));rule_choices={'constant':np.full(len(ids),s['best_constant_index']),'causal_utility':ch,'hindsight':audit.argmin(1)}
+                parts={'query_windows':len(ids),'gripper_slots':10*len(ids),'queries_with_gripper_error_change':int((np.ptp(grip,axis=1)>0).sum())}
+                for rule,choice in rule_choices.items():
+                    parts[rule]=dict(arm_mae=float(arm[ids,choice].mean()),gripper_errors=int(round(10*float(grip[ids,choice].sum()))))
+                components[str(seed)]=parts
     for c in d['cases']:
         k=m.key(c);start=None;ref=None;rec=dict(**c,conditions={});saved={}
         for mode in modes:
@@ -39,5 +47,5 @@ def summarize(root):
         for arm in modes:stats[tag][arm]={n:m.stats(rr,[r['conditions'][arm][n]for r in rr])for n in ('success','steps','calls','gain','gain_temporal_std','positive_query_fraction','actual_touch','any_bilateral','lift25')}
         for a,b in [('utility_sensor','source_best'),('utility_sensor','ema_reference'),('utility_sensor','frequency'),('utility_sensor','utility_visual'),('utility_sensor','continuous'),('utility_sensor','raw_reference'),('utility_visual','source_best'),('frequency','source_best')]:
             vals=[r['conditions'][a]['success']-r['conditions'][b]['success']for r in rr];paired[tag][a+' minus '+b]=dict(change=m.stats(rr,vals),wins=vals.count(1),losses=vals.count(-1),ties=vals.count(0))
-    save(u/'rows.json',rows);save(u/'scores.json',dict(touch_and_lift_scope='All recorded pre-action observations; the final post-action touch and object height were not recorded in this panel.',rollouts=len(receipt),native_control_ticks=sum(v['steps']for r in rows for v in r['conditions'].values()),native_queries=sum(v['calls']for r in rows for v in r['conditions'].values()),first_plan_checks=len(rows)*5,first_plan_mismatches=fail,full_sensor_paths_equal_constant=sum(r['identical_sensor_and_constant_trace']for r in rows),tables=stats,paired=paired,fits=fits,files=receipt))
+    save(u/'rows.json',rows);save(u/'scores.json',dict(source_action_components=components,touch_and_lift_scope='All recorded pre-action observations; the final post-action touch and object height were not recorded in this panel.',rollouts=len(receipt),native_control_ticks=sum(v['steps']for r in rows for v in r['conditions'].values()),native_queries=sum(v['calls']for r in rows for v in r['conditions'].values()),first_plan_checks=len(rows)*5,first_plan_mismatches=fail,full_sensor_paths_equal_constant=sum(r['identical_sensor_and_constant_trace']for r in rows),tables=stats,paired=paired,fits=fits,files=receipt))
 if __name__=='__main__':summarize(Path(sys.argv[1]))
