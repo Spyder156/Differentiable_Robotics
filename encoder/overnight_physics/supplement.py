@@ -59,8 +59,12 @@ def extra(r,pair,summary,native):
                 vals[arm+"_"+convention]=np.mean(sims,0)
         output["recorded_demo_time"]={arm:pair(dict(columns=["standardized arm MAE","command sign accuracy","future camera R2","future hand mm","future jaw mm"]),{m:vals[arm+"_"+m] for m in ("nominal","recorded")},g,"nominal") for arm in models}
     if (clock/"servo/source_lock_11.json").exists():
-        plan=read(clock/"servo/protocol.json");n=native(clock/"servo",clock/"servo",plan["test_arms"])
-        if n:output["recorded_native_clock"]=n
+        plan=read(clock/"servo/protocol.json");cases={}
+        n=native(clock/"servo",clock/"servo",plan["test_arms"],case_values=cases)
+        if n:
+            output["recorded_native_clock"]=n
+            groups=[c["suite"]+"/"+str(c["task"]) for c in plan["cases"] for _ in c["goals"]]
+            output["recorded_native_change"]={arm:summary(cases["recorded_"+arm]-cases["nominal_"+arm],groups) for arm in ("original","attention_physical","displacement","observer")}
     crossing=clock/"same_weight_clock.json"
     if crossing.exists():
         c=read(crossing);panels={}
