@@ -16,6 +16,7 @@ def predict(net,x):
     return np.asarray(score),np.asarray(turn)
 def pack(rows):return [torch.as_tensor(np.stack(z),dtype=torch.float32) for z in zip(*[r['inputs'] for r in rows])]
 def summarize(choice,margin,dy,term,groups):
+    margin=np.asarray(margin,dtype=float)
     good=term!=0;pos=term==1;neg=term==-1
     bins=np.asarray(margin)[good];rank=rankdata(bins)
     au=(rank[pos[good]].sum()-pos.sum()*(pos.sum()+1)/2)/(pos.sum()*neg.sum()) if pos.any() and neg.any() else None
