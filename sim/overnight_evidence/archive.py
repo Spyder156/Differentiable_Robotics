@@ -17,6 +17,9 @@ def sha(p):
 
 
 def make(root):
+    # The approved bounded-force replication must be durable before retiring this worker.
+    while not (root/"gentle/published.json").is_file():
+        time.sleep(12)
     for tag in ("data.complete","features.complete","heads.complete","scores.complete","turns.complete",
                 "turns_null.complete","turns_orthogonal.complete","initial_audit.complete","recovery/live_test.complete",
                 "index.html","publication/architecture.pdf","publication/physical_pair.pdf","publication/matched_outcomes.pdf","tracking/localization_scale.json","tracking/outcomes.json","control_reader/index.html","loss_labels.complete","revision_precision.json","realized_motion.json","visible_changes.json","turn_ensembles.complete","stratified.complete","binding.complete","atlas.complete","sensory_split.complete","latency.complete","physics_inventory.json","recovery/outcomes.json","summary.json","summary.md","reader/index.html"):
