@@ -43,6 +43,19 @@ def finish(root):
     s.extend(['','The validation measure combines ordered native action supervision with the auxiliary 18-action teacher proposal loss. A decrease indicates closer imitation on that distribution. Native task completion independently measures whether that helps the robot finish. The transfer suite contains two longer tasks; its rates describe this finite roster.','',
               f"All {d['native_rollouts']} evaluation trajectories were archived. The audit compared {d['shared_control_prefix_observations_compared']:,} camera-and-proprio observations reached by the same action prefix, with {sum(a['shared_prefix_mismatches']for v in d['starts'] for a in v['arms'].values())} mismatches. Every complete student block met its two-query budget.",'',
               '[Open the synchronized native camera records](index.html) · [Registered design](protocol.json) · [Full paired results](scores.json) · [Exact sampled source windows](sampling.json).'])
+    commands=json.loads((root/'command_validation.json').read_text())
+    s.extend(['','## Gripper transition timing','',
+              'The validation previous-action channel contains the command actually applied in the stored trajectory. A one-control delay can therefore score well in a tolerance window. Native deployment instead receives its own issued command. The direction-specific score matches open-to-close and close-to-open events one-to-one within each 24-tick window.'])
+    for which,tag in [('Nominal','expert'),('Post-takeover','validation_mixed')]:
+        support=commands['actual_event_support'][tag]
+        s.append(f"\n{which} validation had {support['unique_recorded_events']} distinct recorded transitions and {support['overlapping_event_exposures']} overlapping-window event exposures.")
+        for arm in ('expert','corrective'):
+            vals=[v for k,v in commands['models'][tag].items() if k.startswith(arm+'_')]
+            events=lambda radius:[v['event_timing'][str(radius)]for v in vals]
+            rec=lambda a:sum(r['matched']for r in a)/max(1,sum(r['reference']for r in a))
+            a=events(2);delay=sum(r['matched']*(r['mean_lag'] or 0.)for r in a)/max(1,sum(r['matched']for r in a))
+            s.append(f"- {arm.capitalize()} training. Exact event recall {100*rec(events(0)):.1f}%, within two controls {100*rec(a):.1f}%, mean delay among matched events {delay:+.2f} controls pooled across three clocks and three fitted seeds.")
+    s.append('\n[See every event, per-seed precision/recall and action-component errors](command_validation.json).')
     (root/'FINDINGS.md').write_text('\n'.join(s)+'\n')
     files={}
     for p in sorted(root.rglob('*')):
