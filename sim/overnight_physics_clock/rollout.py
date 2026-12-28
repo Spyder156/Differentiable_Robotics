@@ -26,6 +26,7 @@ class Rules:
             self.models.append((model.cuda(),p['threshold']))
     @torch.inference_mode()
     def decide(self,cam,frames,robot,actions,p,language,t,rate):
+        begin=clock.perf_counter()
         ix=np.maximum(0,t+np.array(LAGS))
         # Compute only image features for already-observed frames selected by the mixer.
         z=cam.encode([frames[j] for j in ix]).astype('float16').astype('f')
@@ -34,18 +35,22 @@ class Rules:
                                   dict(self.stats,zmu=np.zeros(1),zsd=np.ones(1)))
         v=(z-self.stats['zmu'])/self.stats['zsd']
         x=[torch.from_numpy(np.asarray(arr,'f')[None]).cuda() for arr in (v,qp,time,goal,held)]
+        prep=clock.perf_counter()-begin;scoring=0.;diagnostics=0.
         scores=[];turns=[];pool=[];revision=[];attn=None
         for i,(model,threshold) in enumerate(self.models):
-            score,turn,_,_,_=model(*x)
+            before=clock.perf_counter();score,turn,_,_,_=model(*x)
             scores.append(float(score)-threshold);turns.append(float(turn))
+            scoring+=clock.perf_counter()-before
             if i:continue
+            before=clock.perf_counter()
             h,path,weights=model.encode(*x,return_attention=model.cfg.patches)
             prior=model.encode(*(j[:,:-1] for j in x[:3]),*x[3:])[1]
             revision.append(float((path[:,-2]-prior[:,-1]).square().mean().sqrt()))
             # Preserve three full-dimensional states for offline reconstruction of the measured bend.
             pool=path[0,-3:].cpu().numpy().astype('float16')
             if weights is not None:attn=weights[0,-1].reshape(len(LAGS),16).cpu().numpy().astype('float16')
-        return bool(np.mean(scores)>0),scores,turns,pool,revision[0],attn
+            diagnostics+=clock.perf_counter()-before
+        return bool(np.mean(scores)>0),scores,turns,pool,revision[0],attn,(prep,scoring,diagnostics)
 
 def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
     path=root/group/mode/(c['id']+'.npz')
@@ -57,7 +62,8 @@ def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
     rate=op(sim,'control_frequency')
     lang=cam.words[cam.ids[cam.clean(obs['task'])]]
     cut=[];plans=[];original=[];actions=[];frames=[];film=[];wrist=[];frame_times=[];robot=[]
-    checks=[];scores=[];turns=[];state=[];revision=[];attention=[];target=[];cost=[];span=6
+    checks=[];scores=[];turns=[];state=[];revision=[];attention=[];target=[];cost=[];timing_cost=[];span=6
+    start_loop=clock.perf_counter()
     for t in range(obs['max_steps']):
         external(c,sim,t);img=obs['img'][::2,::2].copy();frames.append(img);robot.append(obs['state'].copy())
         if t%4==0:
@@ -65,9 +71,9 @@ def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
         if c['suite'] in ('object','spatial'):target.append(op(sim,'read_target')['position'])
         phase=t%12
         if mode in MODES and phase==2:
-            early,s,b,z,rev,att=rule.decide(cam,frames,robot,actions,plans[-1],lang,t,rate)
+            early,s,b,z,rev,att,elapsed=rule.decide(cam,frames,robot,actions,plans[-1],lang,t,rate)
             span=2 if early else 10
-            checks.append(t);scores.append(s);turns.append(b);state.append(z);revision.append(rev)
+            timing_cost.append(elapsed);checks.append(t);scores.append(s);turns.append(b);state.append(z);revision.append(rev)
             if att is not None:attention.append(att)
         query=(t%10==0) if mode=='full10' else (phase==0 or phase==span)
         if query:
@@ -83,6 +89,7 @@ def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
                 else:span=6
         u=plans[-1][t-cut[-1]].copy();actions.append(u);obs.update(sim.step(u))
         if obs['done']:break
+    loop_seconds=clock.perf_counter()-start_loop
     n=len(actions);film.append(obs['img'][::2,::2].copy());wrist.append(obs['wrist'][::2,::2].copy());frame_times.append(n)
     hist=op(sim,'finished_components');ended=np.asarray(hist['history'])
     assert len(ended)==n+1 and bool(ended[-1].all())==bool(obs['success'])
@@ -92,7 +99,7 @@ def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
         for start_t in range(0,n-11,12):assert sum(start_t<=t<start_t+12 for t in cut)==2
     emit(path,**c,method=mode,initial=start,first_digest=first,initial_sensors=initial_sensors,replayed_duration=(schedule or []),rate=rate,horizon=obs['max_steps'],steps=n,
         success=bool(obs['success']),history=ended,clauses=json.dumps(hist['labels']),cuts=cut,plans=plans,geo_native=original,
-        action=actions,robot=robot,query_seconds=cost,decision_ticks=checks,margin=scores,turn=turns,enriched=state,
+        action=actions,robot=robot,query_seconds=cost,clock_seconds=timing_cost,loop_seconds=loop_seconds,decision_ticks=checks,margin=scores,turn=turns,enriched=state,
         previous_token_revision=revision,patch_attention=attention,target_xyz=target,frame_times=frame_times,rgb=film,wrist=wrist)
     print(mode,c['id'],n,int(obs['success']),flush=True)
 
