@@ -81,6 +81,7 @@ Keep RGB, measured robot pose and the previously applied command constant over t
 
 ## Limits and controls
 
+- Each native control observes one new external camera frame. Action-sequence calls are matched in complete blocks, while attention cost can differ. An emitted readout processes three real historical windows per query. The native CSV includes applied controls, decoder calls, eligible clock scores and every attention window processed, including readout-swap conditions.
 - Exact applied command equality was checked against the archived plan and launch time on every episode. Native initial-state hash order is full simulator snapshot, external RGB, wrist RGB, and measured robot state. Against a common reference there were {s['paired_reset_checks']} comparisons. Per-component matches were {s['component_matches']}. The complete JSON retains every discrepancy and conditional sensitivity subset.
 - The source camera is frozen. A zero bend on a stationary input verifies an invariance. It cannot by itself establish that moving boundaries improve control or that all physical trajectories are differentiable.
 - The original-motor surgery recalculates the clock without ordinal slot vectors. On 842 validation windows per seed all three original ten-action plans were bitwise preserved. The independent source-calibrated duration control is kept separate.
