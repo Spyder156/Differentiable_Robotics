@@ -16,10 +16,10 @@ def cases(root,kind):
     m=json.loads(source.read_text());return [dict(r,part=r["split"],path=r["split"]+"/"+r["id"]+".npz",key=r["id"],task=r["task_name"]) for r in m["rows"]]
 
 
-def save(path,**a):
-    tmp=path.with_suffix(".partial")
+def save(destination,**a):
+    tmp=destination.with_suffix(".partial")
     with tmp.open("wb") as f:np.savez_compressed(f,**a)
-    tmp.replace(path)
+    tmp.replace(destination)
 
 
 def acquire(root,kind):
