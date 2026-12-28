@@ -67,12 +67,14 @@ def explain(rr,score,domain):
             lines.append("| "+label+" | "+" | ".join(counts(score["totals"][scope][m]["success"])for m in LABEL)+" |")
     lines+=["","## Ordered actions on previously withheld task demonstrations","",
             f"The separate source audit evaluated {domain['episodes']} demonstrations of ten task identities absent from training. Each motor was already frozen. The original every-31st-tick sampler scored the full valid twenty-command proposal. The first ten reached labels were also scored with the native arm clipping and binary gripper threshold. These are offline command errors; the physical panel above tests 18 familiar instructions at new initializations.","",
-            "| Fit and controller | Normalized 20-step action L1 | Native 10-step arm MAE | Gripper errors / slots | Misses at close transitions |",
+            "| Fit and controller | Normalized 20-step action L1 | Native 10-step arm MAE | Gripper errors / slots | Open predictions at demonstrated closing slots |",
             "| --- | ---: | ---: | ---: | ---: |"]
     for s in (11,22):
         for m in LABEL:
             u=domain["results"][f"{m}_{s}"]["total"]
             lines.append(f"| {s} · {LABEL[m]} | {u['normalized_l1']:.4f} | {u['native_arm_mae']:.4f} | {u['jaw_disagreement']}/{u['ten_valid']} | {u['closing_misses']}/{u['closing_slots']} |")
+    trained=[domain["results"][key]["total"] for key in domain["results"] if key.startswith("trained_")]
+    lines+=["",f"Across the six trained motors, the withheld-task normalized action L1 spans {min(v['normalized_l1']for v in trained):.4f}–{max(v['normalized_l1']for v in trained):.4f}. The closing column counts whether the predicted command was still open on the first demonstration-closing step; an early close can count as closed at that slot. Windows use recorded observations and previous controls from demonstrations."]
     lines+=["","## Training receipts","","| Fit | Shared ACT input assignment | Best validation update / 18,000 | Validation action L1 |","| ---: | --- | ---: | ---: |"]
     for s in (11,22):
         for mode in ("ema_ema","ema_raw","raw_raw"):
