@@ -55,7 +55,7 @@ def generate():
         if row['mode']=='fixed6':
             cases.append(dict(key=row['case'],instruction=row['instruction'],init=row['initialization'],condition=row['condition']))
     score=json.loads((RUN/'results.json').read_text())
-    counts={k:[score['clean']['rows'][k]['success'],score['shift']['rows'][k]['success'],score['clean']['rows'][k]['total_calls']] for k in NAMES}
+    counts={k:[score['clean']['rows'][k]['success'],score['shift']['rows'][k]['success'],score['clean']['rows'][k]['total_calls'], (str(score['clean']['rows'][k]['early'])+' / '+str(score['clean']['rows'][k]['decisions'])) if k not in ('fixed6','geo') else '—'] for k in NAMES}
     pair=score['clean']['paired']['ema_geometry'];ci=pair['paired_delta']['ci95']
     paired=f"Adaptive versus uniform smoothing on long tasks had {pair['adaptive_only']} adaptive-only and {pair['comparator_only']} uniform-only solves. The paired 95% interval across ten instructions was [{ci[0]*100:+.1f}, {ci[1]*100:+.1f}] percentage points."
     wait=json.loads((H/'continuity_wait/results.json').read_text())['prospective']
@@ -80,22 +80,29 @@ def generate():
         ('Train the camera itself','Matched visual-tail fits compare penalties on successive physical frames with consistency across two views of the very same physical instant.','../continuity_camera/index.html')]:
         if (OUT/url).exists():evidence.append(dict(title=title,body=body,url=url))
     methods=NAMES.copy()
-    medium={}
+    medium={}; ordinary={}
     if (MED/'verified.json').exists():
         methods['oriented_geometry']='Goal-conditioned signed turn'
         methods['oriented_unsigned_control']='Same fitted mixer · unsigned turn'
         medium=json.loads((MED/'results.json').read_text())
+        with (MED/'trials.csv').open() as f:medium_rows=list(csv.DictReader(f))
+        for method,v in medium.items():
+            sub=[r for r in medium_rows if r['mode']==method]
+            v['early']=sum(int(r['early']) for r in sub)
+            v['decisions']=sum(int(r['decisions']) for r in sub)
         with (MED/'trials.csv').open() as f:
             for row in csv.DictReader(f):
                 if row['mode']=='fixed6':
                     cases.append(dict(key=row['case'],instruction=row['instruction'],init=row['init'],condition='clean',medium=True))
+    if (MED/'ordinary/remote_evidence.json').is_file() and (MED/'ordinary/results.json').is_file():
+        ordinary=json.loads((MED/'ordinary/results.json').read_text())
     thresholds=json.loads((RUN/'fit_lock.json').read_text())['threshold']
     thresholds.update(json.loads((RUN/'utility_fit.json').read_text())['threshold'])
     if (MED/'oriented_fit.json').exists():
         thresholds['oriented_geometry']=json.loads((MED/'oriented_fit.json').read_text())['threshold']
     if (MED/'direction_fit.json').exists():thresholds['oriented_unsigned_control']=json.loads((MED/'direction_fit.json').read_text())['threshold']
     natural=json.loads((MED/'natural_results.json').read_text()) if (MED/'natural_verified.json').exists() else {}
-    (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(thresholds=thresholds,natural=natural,names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
+    (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(ordinary=ordinary,thresholds=thresholds,natural=natural,names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
     shutil.copyfile(Path(__file__).with_name('continuity_viewer.html'),OUT/'index.html')
     print('Published',len(rows),'native recordings across',len(cases),'matched starts')
 
