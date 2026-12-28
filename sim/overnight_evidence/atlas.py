@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
-from bank import Bank,R
+from bank import R
+from packed_bank import Bank
 from observer import Observer
 from tangent_retrieval import scenarios
 from train import savejson

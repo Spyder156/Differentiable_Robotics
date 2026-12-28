@@ -2,7 +2,8 @@
 import collections,json,time
 import numpy as np
 import torch
-from bank import Bank,R
+from bank import R
+from packed_bank import Bank
 from train import train
 def permute(bank,seed):
     rng=np.random.default_rng(seed)

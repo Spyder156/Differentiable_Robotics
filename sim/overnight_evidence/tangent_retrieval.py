@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 import torch
 from sklearn.metrics import roc_auc_score
-from bank import Bank,R
+from bank import R
+from packed_bank import Bank
 from observer import Observer
 from turns import LANDMARKS,WIDTHS,cut_indices,extract
 from train import savejson,digest
