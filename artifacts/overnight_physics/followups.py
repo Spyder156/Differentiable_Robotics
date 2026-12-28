@@ -54,6 +54,13 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Replication · smaller changes in grip",color="mixed",
             text=f"All {d['query_rows']} new recordings passed the input checks. In {n} pairs grip friction changed whether the object was held. Signed turns from the geometric motor ranked {count('turn_ensemble','signed_turn'):.0f}/{n} correctly. Signed turns from the direct motor ranked {count('direct_ensemble','signed_turn'):.0f}/{n}, and its entire latest motor state ranked {count('direct_ensemble','motor_state'):.0f}/{n}. Only {a['newtask']['pairs']} informative pairs came from acquisition-held-out instructions.",
             href="../joint/gentle_transfer/scores.json"))
+    alias=root/"clock/alias_check.json"
+    if alias.exists():
+        d=json.loads(alias.read_text());r=d["results"]["prefix_turn"]
+        zero=r["identical_sensors_identical_timestamp"];natural=r["natural"]
+        parts.append(dict(name="Control · can a stationary instant bend?",color="mixed",
+            text=f"The separate clock attached to π0.5 masks duplicate times and uses elapsed time. Its ordinary geometric head produced maximum bend {zero['max_bend']:.3f} when all image, robot, command and time inputs were identical across the window ({zero['n']} evaluations). Natural histories had median bend {natural['median_bend']:.3f}. In the original joint ACT, eight copies of one instant instead produced 0.842 and 0.854 on two native episodes. That difference localizes a sequence-position artifact to a particular implementation.",
+            href="../clock/alias_check.json"))
     partsfile=root/"joint/representation_parts/scores.json"
     if partsfile.exists():
         import numpy as np
