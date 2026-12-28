@@ -59,6 +59,18 @@ def check(root):
                     png=call("Page.captureScreenshot",format="png",clip=clip,captureBeyondViewport=True)["data"]
                     (reader/"matched-destinations.png").write_bytes(base64.b64decode(png))
             (reader/"destination_playback.json").write_text(json.dumps(cases,indent=2)+"\n")
+            microscope=reader/"solver-microscope.html"
+            if microscope.is_file():
+                call("Page.navigate",url=microscope.resolve().as_uri())
+                for _ in range(100):
+                    if js("document.body?.dataset.ready==='true'"):break
+                    time.sleep(.1)
+                assert js("document.body?.dataset.ready==='true'")
+                selections=js("""(()=>{const out=[];for(const arm of ['dino','ordered','static'])for(const p of ['bf16','fp16'])for(const lag of [1,8,25]){if(arm==='dino'&&p==='fp16')continue;el('arm').value=arm;el('prec').value=p;el('lag').value=lag;el('tick').value=50;render();out.push({arm,p,lag,width:el('width').textContent,hand:el('hand').textContent,angle:el('low').textContent,image:el('right').getContext('2d').getImageData(0,0,224,224).data.some((x,i)=>i%4===0&&x>60),difference:el('diff').getContext('2d').getImageData(0,0,224,224).data.some((x,i)=>i%4===0&&x>0)})}el('arm').value='ordered';el('prec').value='bf16';el('lag').value=25;render();return out})()""")
+                assert len(selections)==15 and all(s["image"] and s["difference"] and "°" in s["angle"] for s in selections)
+                (reader/"solver_playback.json").write_text(json.dumps(selections,indent=2))
+                png=call("Page.captureScreenshot",format="png",captureBeyondViewport=True)["data"]
+                (reader/"solver-playback.png").write_bytes(base64.b64decode(png))
             ws.close()
         finally:
             chrome.terminate()
