@@ -87,7 +87,7 @@ def audit(kind):
         if len(files)!=n:return False
         for f in files:read_case(f,kind)
     # All independent producer digests must match the persisted local records.
-    remote=runremote(role,f'cd {worker} && find {dirs} -type f ! -name "*.part" -print0 | sort -z | xargs -0 -r sha256sum')
+    remote=runremote(role,f'cd {worker} && find {dirs} -type f ! -name "*.part" ! -name "*.pyc" ! -path "*/__pycache__/*" -print0 | sort -z | xargs -0 -r sha256sum')
     checked=0
     for line in remote.splitlines():
         checksum,name=line.split('  ',1);f=dest/name
