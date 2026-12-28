@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+h=/media/raghav/HardDrive1/ActionTokenisation
+r="$h/overnight_physics_workers/recovery";out="$h/overnight_physics/physical_time"
+export AKTOK_WORKER_STUDY=overnight_physics
+until [[ -s "$out/remote_complete.json" ]];do
+ [[ ! -s "$r/worker_retired.json" ]] || exit 0
+ sleep 25
+done
+read -r ip port < "$r/address"
+conn="ssh -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=10 -o UserKnownHostsFile=$r/known_hosts -i $HOME/.runpod/ssh/runpodctl-ssh-key -p $port"
+for n in 1 2 3;do
+ if rsync -rt --partial-dir=.incomplete --timeout=100 --exclude='__pycache__' --exclude='*.part' --exclude='/data/' --exclude='/legacy/' --exclude='*/inputs' -e "$conn" "root@$ip:/workspace/physical_time/" "$out/" &&
+     /usr/bin/python3 sim/overnight_physical_time/archive_time.py verify "$out";then
+   /usr/bin/python3 artifacts/dec28/workers.py retire recovery
+   [[ -s "$r/worker_retired.json" ]]
+   exit 0
+ fi
+ sleep 15
+done
+exit 1
