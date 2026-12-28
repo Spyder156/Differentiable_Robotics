@@ -1,0 +1,18 @@
+"""Fresh native transfer by a single fixed route token, sealed independently of dense readout outcomes."""
+from pathlib import Path
+import json,sys,numpy as np
+from protocol import save,sha
+ARMS=['direct_token','geometry_token','static_token','geometry_token_swapped','geometry_token_zero_spatial','geometry_token_zero_time','geometry_token_erased','direct_token_swapped','hold','demonstration']
+def run(root):
+    out=root/'single_token';out.mkdir(exist_ok=True);rng=np.random.default_rng(346127);base=json.loads((root/'protocol.json').read_text())
+    cases=[]
+    for n,r in enumerate([r for r in base['cases']if r['split']=='test' and r['init']==6]):
+        row=dict(r);theta=rng.uniform(0,2*np.pi);a=np.array([np.cos(theta),np.sin(theta),rng.uniform(-.65,.65)]);a/=np.linalg.norm(a);b=np.array([-np.sin(theta),np.cos(theta),rng.uniform(-.6,.6)]);b-=np.dot(a,b)*a;b/=np.linalg.norm(b)
+        a*=rng.uniform(.03,.046);b*=rng.uniform(.03,.046);row.update(key=f'token_{r["suite"]}_t{r["task"]:02d}_i44',init=44,a=a.tolist(),b=b.tolist(),family=('loop','excursions')[n%2],jaw_corner=int(rng.integers(3)),warm=rng.uniform([-.22,-.22,.02],[.22,.22,.19],(3,3)).tolist());cases.append(row)
+    p=out/'protocol.json';spec=dict(parent=sha(root/'protocol.json'),cases=cases,arms=ARMS,source='Same 60 training and 15 separate validation native histories; same fixed 64D visual coordinates. The test uses new initial state 44, fresh source-independent offsets and order cues on all 16 LIBERO-90/10 task IDs; each actual ordered pair shares a start and nominal endpoint.',
+      model='One 96-dimensional route token computed once from a complete prerecorded exterior RGB path, before execution. Direct token from 36 uniformly sampled visual frames plus endpoint/mean. Geometry token from all 2278 pairwise signed path areas of 64 visual and four known periodic phase coordinates, plus endpoint and mean. Static token uses order-invariant first and second visual moments plus shared endpoint. All descriptors padded to the same 2432 values; same neural token encoder, time-conditioned motor head, parameter count, source command labels, causal proprioception and visual state feedback. The shared post-token motor gets no goal frame or target proprioception after encoding. Four phase carriers are fixed sine/cosine at one and two cycles; visual-spatial area and time-visual components are intervened on separately.',
+      intervention='For the same weights, physically exchange the entire 96D token between the two native routes from the identical history; clamp visual-visual area entries to their source mean while retaining all time-visual terms and scalar input; and separately clamp time-visual terms. Independent deterministic random permutation of interior frames keeps exactly the same frame multiset and common endpoint. Cross-route camera differences between physically opposite orders are measured and disclosed.',
+      evaluation='Same every-tick XYZ RMSE, alternative path preference, matched start, equal-endpoint/informative subset, 12mm-corner plus 5mm final hand/jaw whole route success, per-tick errors and physical oracle as main protocol. Each learned rollout gets one route-token call and 64 motor ticks. Shared feedback gain chosen by the prespecified earlier source-validation criterion, never retuned on this panel. Exact token swap reproduces the ordinary sibling run. Interpret noise at the level of 16 task clusters. No task-specific language reward is optimized.')
+    if p.exists():assert json.loads(p.read_text())==spec
+    else:save(p,spec)
+if __name__=='__main__':run(Path(sys.argv[1]))
