@@ -47,12 +47,12 @@ def main(root):
     fig,axes=plt.subplots(2,5,figsize=(12.5,4.9));fig.patch.set_facecolor(BG)
     for j,key in enumerate(['geometry','geometry_previous']):
         with np.load(root/'test'/f'spatial_1_13_11_{key}.npz') as d:
-            frames=d['frames'];steps=int(d['steps']);times=[0,t1,t1+10,t1+35,steps]
+            frames=d['frames'];steps=int(d['steps']);first_recorded=((t1+11)//12)*12;times=[0,first_recorded,first_recorded+24,first_recorded+60,steps]
             for i,tick in enumerate(times):
                 z=np.searchsorted(frames,min(tick,steps),side='right')-1;axis=axes[j,i];axis.imshow(d['rgb'][z]);axis.set_xticks([]);axis.set_yticks([])
                 if i==0:axis.set_ylabel('Fresh token' if j==0 else 'Previous token',fontsize=10,fontweight='bold')
                 axis.set_title(('Terminal · ' if i==4 else '')+str(int(frames[z]))+(' · goal' if i==4 and d['success'] else ' · timeout' if i==4 else ''),fontsize=9)
-    fig.suptitle('One matched physical start, two token interventions',x=.02,y=.99,ha='left',fontsize=16,fontweight='bold',color=FG)
+    fig.suptitle('Fresh and repeated action tokens from one matched physical start',x=.02,y=.99,ha='left',fontsize=16,fontweight='bold',color=FG)
     fig.subplots_adjust(left=.06,right=.99,top=.83,bottom=.10,wspace=.06,hspace=.24)
     fig.text(.02,.035,f'First enrolled spatial task, initialization 13, fit 11. The second query occurred at step {t1}. Images show the most recent recorded camera frame at each selected control.',fontsize=8,color='#455a4e')
     fig.savefig(out/'counterfactual.png',dpi=130,facecolor=BG);plt.close(fig)
