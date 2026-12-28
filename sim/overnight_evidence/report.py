@@ -134,6 +134,7 @@ def main():
            "",f"The main count recombines prospectively selected, physically executed branches. Separately, **{sum(v['actual_goal'] for v in l)}/{len(l)}** independent native episodes ran the trained observer in real time. {sum(v['actual']==v['intended'] for v in l)}/{len(l)} gated decisions agreed with the frozen selection, and {sum(v['same_applied_commands'] for v in l)}/{len(l)} produced identical full command sequences.",
            "","## Evidence and scope","",
            "- [Interactive synchronized camera reader](reader/index.html)",
+           "- [Cross-object turn atlas with both cameras](atlas/index.html)",
            "- [Complete statistical results](summary.json)",
            "- [Native branch outcomes, counterfactual contrasts and replay parity](recovery/outcomes.json)",
            "- [All physical pair records and passive labels](physics_inventory.json)",
