@@ -81,8 +81,16 @@ def pack(root):
         names.extend(folder.glob("*.json"))
     names.extend((root / "contrast/paired_camera/precision").glob("*.json"))
     for study in (root,root/"contrast",root/"camera_study",root/"coverage",root/"fragments",root/"ordinary_camera/camera_study",root/"revision"):
-        names.extend((study/"models").glob("*.json"))
-        names.extend((study/"locks").glob("*.json"))
+        # A reused baseline receipt can be an absolute on-pod alias. Include its
+        # independently archived canonical copy rather than bundling a host link.
+        for folder in ("models","locks"):
+            for receipt in (study/folder).glob("*.json"):
+                if receipt.is_symlink():
+                    canonical=root/receipt.readlink().relative_to("/workspace/overnight_actor")
+                    assert canonical.is_file() and not canonical.is_symlink()
+                    names.append(canonical)
+                else:
+                    names.append(receipt)
     names.extend(p for folder in (source,regional) for p in folder.rglob("*") if p.is_file())
     files=sorted(set(names))
     assert all(p.is_file() and not p.is_symlink() for p in files)
