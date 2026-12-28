@@ -9,6 +9,7 @@ s="ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o Server
 dest="root@$addr:/workspace/dec29_joint_deployment"
 remote=(bash artifacts/dec28/remote.sh recovery)
 "${remote[@]}" 'mkdir -p /workspace/dec29_joint_deployment/{code,records,parity,log}'
+"${remote[@]}" 'DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libgles2 libgl1 >/workspace/dec29_joint_deployment/log/egl-install.log 2>&1'
 rsync -rt --timeout=50 -e "$s" sim/dec29_joint_deployment/{deployment,protocol,seal}.py sim/{sim_client,sim_server}.py sim/dec29_path_demo/native.py "$dest/code/"
 rsync -rt --timeout=50 -e "$s" "$study/native_protocol.json" "$h/dec28_policy/data/tasks.json" "$dest/"
 "${remote[@]}" 'cd /workspace/dec29_joint_deployment && (nohup env PYTHONPATH=/workspace/dec29_joint_pixels/code OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 HF_HUB_OFFLINE=1 python -u code/seal.py /workspace/dec29_joint_pixels /workspace/dec29_joint_deployment >seal.log 2>&1 </dev/null &)'
