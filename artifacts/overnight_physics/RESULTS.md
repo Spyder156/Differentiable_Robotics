@@ -2,6 +2,12 @@
 
 The proposal has three independently testable parts. INERTIA should preserve physically meaningful motion in the camera features. Goal-conditioned attention should use subsequent observations to reinterpret earlier frames as evidence arrives. A turn in that enriched trajectory should earn a new ordered motor plan when replanning improves the task outcome.
 
+## What is actually trained
+
+1. **The camera** maps an image to one 256-coordinate global feature and sixteen 128-coordinate spatial features. Together they form a 2,304-coordinate observation. Original INERTIA learns from ordered image triplets, a DINO semantic anchor, spatial-shift robustness and feature-diversity losses.
+2. **The joint action actor** mixes observed frames, the goal, measured robot state and preceding actions. The geometric readout determines how much the enriched trajectory turns. During training, different legal split times assign different plans to each demonstrated control. Lower error on the entire ordered command sequence gives the mixer gradient credit for that timing. Native task success is an evaluation outcome for these demonstration-trained actors.
+3. **The released-motor study** keeps π0.5 fixed and teaches a separate clock from matched simulated continuations. A pair starts from the same state and either refreshes the plan or continues it. The difference in eventual goal outcome supplies a counterfactual target. This tests task-outcome supervision separately from the action-imitation experiments.
+
 ## Evidence from completed runs
 
 | Question | Test and outcome | Interpretation |
