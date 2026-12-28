@@ -20,12 +20,20 @@ def build(root):
                 for i,im in enumerate(imgs):atlas.paste(Image.fromarray(im),((i%cols)*w,(i//cols)*h))
                 atlas.save(pic,format="WEBP",quality=76,method=3)
             rec={key:np.round(f[key],3).tolist()for key in ("full_raw","full_ema","full_v1c","compact_raw","compact_ema","compact_v1c","full_raw_variance","full_v1c_variance","compact_raw_variance","compact_v1c_variance")}
+            trajectory=study/(name+".npz")
+            if trajectory.exists():
+                with np.load(trajectory) as original:
+                    for space in ("full","compact"):
+                        x=original[space+"_ema"].astype("f");x-=x.mean(0)
+                        projected=f[space+"_ema"].astype("f");projected-=projected.mean(0)
+                        rec[space+"_ema_variance"]=(np.square(projected).sum(0)/np.square(x).sum()).tolist()
             rec.update(ticks=f["ticks"].tolist(),jaw=(f["a"][:,6]>0).astype(int).tolist(),contact=f["contact"].astype(int).tolist(),
                        held=f["lift"].astype(int).tolist(),width=w,height=h,cols=cols,success=bool(f["success"]),case=name,
                        exact=int(f["front_exact"].sum()),qexact=int(f["q_exact"].sum()),steps=len(f["a"]),measurements=summary.get(name,{}))
             data[name]=rec
     shifts=json.loads((study/"subpixel.json").read_text())if(study/"subpixel.json").exists()else{}
-    p=page/"data.js";temp=p.with_suffix(".part");temp.write_text("window.study="+json.dumps(dict(scores=state,paths=data,shifts=shifts),separators=(",",":"))+";");temp.replace(p)
+    precision=study/"precision"/"summary.json";arithmetic=json.loads(precision.read_text()) if precision.exists() else {}
+    p=page/"data.js";temp=p.with_suffix(".part");temp.write_text("window.study="+json.dumps(dict(scores=state,paths=data,shifts=shifts,arithmetic=arithmetic),separators=(",",":"))+";");temp.replace(p)
     source=Path(__file__).parent
     for src,dst in (("regional.html","index.html"),("regional.js","regional.js"),("regional.css","regional.css")):(page/dst).write_bytes((source/src).read_bytes())
     if data and not (page/"same_frame_geometry.pdf").exists():figure(page,data,study)
