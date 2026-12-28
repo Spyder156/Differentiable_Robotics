@@ -30,6 +30,12 @@ def decode(path,kind):
                         result=int(f['success']),ends=int(f['steps']),goal=str(f['instruction']),step_rate=float(f['rate']),
                         decision=f['decision_ticks'],score=f['margin'],turn=f['turn'],rev=f['previous_token_revision'],
                         z=f['enriched'][:,-1] if len(f['enriched']) else None)
+        if kind=='destination':
+            q=f['q'];ticks=f['ticks'];physical=q[np.minimum(ticks,len(q)-1)][:,[0,2,1]]
+            return dict(rgb=f['rgb'],wrist=f['wrist'],ticks=ticks,z=physical,q=q,u=f['a'],cuts=f['launch'],
+                        result=int(f['success']),ends=len(q),goal=str(f['request_name']).replace('_',' '),step_rate=20.,
+                        decision=f['candidate'],score=f['p'][:,0],alt=f['p'][:,1],turn=f['bend'][:,0],
+                        reason=('requested destination' if f['success'] else ('other destination' if f['wrong'] else 'time limit')))
         ticks=f['frames'];z=f['z'][np.minimum(ticks,len(f['z'])-1)]
         return dict(rgb=f['rgb'],wrist=None,ticks=ticks,z=z,q=f['q'],u=f['a'],cuts=f['launch'],result=int(f['success']),
                     ends=int(f['steps']),goal=str(f['task_name']),step_rate=20.,decision=f['boundary_ticks'],score=f['boundary_hazard'],
@@ -46,14 +52,15 @@ def record(out,a,b,names,label,kind):
         ticks=(r.get('decision',[]) if kind=='clock' else r['ticks'])
         coords=proj[i] if common else []
         # Separate trained mixers may use different coordinates. Do not superpose their PCA axes.
-        if not common and r['z'] is not None and len(r['z'])>=3:
+        if kind=='destination':coords=r['z'].round(5).tolist()
+        elif not common and r['z'] is not None and len(r['z'])>=3:
             single,_=pca([r['z']]);coords=single[0]
         export.append(dict(name=names[i],camera=im,wrist=wrist,ticks=r['ticks'].tolist(),cuts=r['cuts'].tolist(),
             controls=np.asarray(r['u']).round(3).tolist(),gripper=np.asarray(r['q'][:,6:]).round(4).tolist(),
-            outcome=r['result'],steps=r['ends'],seconds=r['step_rate'],decision=np.asarray(r.get('decision',[])).tolist(),
+            outcome=r['result'],outcome_label=r.get('reason'),alternate_probability=np.asarray(r.get('alt',[])).round(4).tolist(),steps=r['ends'],seconds=r['step_rate'],decision=np.asarray(r.get('decision',[])).tolist(),
             score=np.asarray(r.get('score',[])).round(4).tolist(),turn=np.asarray(r.get('turn',[])).round(4).tolist(),
             revision=np.asarray(r.get('rev',[])).round(5).tolist(),coords=coords,trajectory_ticks=list(map(int,ticks))))
-    return dict(label=label,goal=rows[0]['goal'],kind=kind,names=names,paths=export,
+    return dict(label=label,goal='  /  '.join(r['goal'] for r in rows) if kind=='destination' else rows[0]['goal'],kind=kind,names=names,paths=export,
                 projection=('shared native visual features' if common else 'independent enriched coordinates per trained model'),
                 variance=fraction if common else None)
 def examples(root,out):
@@ -74,6 +81,12 @@ def examples(root,out):
             clips.append(record(out,path,other,names,label+' · '+path.stem,kind))
     add_examples(clock/'rollout',['prefix_turn','prefix_direct'],'clock')
     add_examples(joint/'native',['turn_11_turn','direct_11_direct'],'joint')
+    # Predetermined examples from both competing-destination worlds, irrespective of outcome.
+    goalbase=root/'goal_binding/native/turn_11_own'
+    for pair,origin,names in [('bowl',8,['Bowl to plate','Bowl to stove']),('bottle',9,['Bottle to rack','Bottle to cabinet'])]:
+        twins=[goalbase/f'{pair}_{origin}_9_{choice}.npz' for choice in (0,1)]
+        if all(f.exists() for f in twins):
+            clips.append(record(out,*twins,names,'Same world, two destinations · '+pair,'destination'))
     (out/'clips.json').write_text(json.dumps(clips,separators=(',',':')))
     return clips
 if __name__=='__main__':
