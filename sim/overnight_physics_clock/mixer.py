@@ -4,12 +4,13 @@ import math
 import torch
 from torch import nn
 from torch.nn import functional as F
+from arclength import support
 
 V=2304
 LAGS=(-40,-32,-24,-16,-12,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0)
 HORIZONS=(1,4,8,16)
 MODES=('causal_direct','causal_turn','prefix_direct','prefix_turn','physical_direct','physical_turn',
-       'retrieval_direct','retrieval_turn','predictive_surprise')
+       'retrieval_direct','retrieval_turn','predictive_surprise','arc_direct','arc_turn')
 
 @dataclass(frozen=True)
 class Design:
@@ -21,12 +22,13 @@ class Design:
 def design(name):
     if name not in MODES:raise ValueError(name)
     group,rule=name.split('_')
-    return Design(group=='causal',group=='retrieval',group in ('physical','predictive','retrieval'),rule)
+    return Design(group=='causal',group=='retrieval',group in ('physical','predictive','retrieval','arc'),rule)
 
 class Mixer(nn.Module):
     def __init__(self,name,width=192,layers=3):
         super().__init__()
         self.name=name;self.cfg=design(name);self.width=width
+        self.register_buffer('arc_radius',torch.tensor(1.))
         self.image=nn.Linear(V,width)
         self.sensor=nn.Linear(15,width)
         self.time=nn.Linear(7,width)
@@ -91,15 +93,18 @@ class Mixer(nn.Module):
         a=F.normalize(x,dim=-1,eps=1e-5);b=F.normalize(y,dim=-1,eps=1e-5)
         ok=(x.norm(dim=-1)>1e-5)&(y.norm(dim=-1)>1e-5)
         change=(b-a)*ok[:,None];turn=.5*change.norm(dim=-1)
+        if self.name.startswith('arc_'):
+            change,turn,_=support(z,time,self.arc_radius)
         # A turn is measured in all coordinates. z includes the current task's context.
         if self.cfg.rule=='turn':
             score=self.offset+F.softplus(self.gain)*(turn-.5)
-            if self.cfg.dynamics:
+            if self.cfg.dynamics and not self.name.startswith('arc_'):
                 heading=F.normalize(self.axis(h[:,-1]),dim=-1)
                 score=score+self.oriented*(change*heading).sum(-1)*(math.sqrt(V)/2)
         elif self.cfg.rule=='direct':
             last=h[:,-1]+self.motion_context(z[:,-1])
             delta=h[:,-1]-h[:,-2]+self.motion_context(z[:,-1]-z[:,-2])
+            if self.name=='arc_direct':delta=delta+self.motion_context(change*math.sqrt(V))
             score=self.direct(torch.cat([last,delta],-1)).squeeze(-1)
         else:
             previous,old,_=self.encode(v[:,:-1],qprev[:,:-1],time[:,:-1],goal,plan)

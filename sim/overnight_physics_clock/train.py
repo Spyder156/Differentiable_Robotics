@@ -79,7 +79,7 @@ def train_one(root,name,seed,init,data,val,y_np,yscale,a):
     file=root/'models'/f'{name}_s{seed}.pt'
     if file.exists():return
     torch.manual_seed(seed);net=Mixer(name).cuda()
-    net.load_state_dict(init);rng=np.random.default_rng(seed)
+    net.load_state_dict(init);net.arc_radius.fill_(a.radius);rng=np.random.default_rng(seed)
     opt=stepper(net,.00018);best=None;table=[]
     for i in range(a.steps):
         ix=rng.integers(len(y_np),size=a.batch)
@@ -114,6 +114,8 @@ def main(a):
     refs={c['id']:read_ref(root/'reference'/(c['id']+'.npz')) for s in ['train','val'] for c in cases[s]}
     train_refs=[refs[c['id']] for c in cases['train']]
     stats=fit_scales(train_refs)
+    speed=np.concatenate([np.sqrt(np.mean((np.diff(r['z'].astype('f'),axis=0)/stats['zsd'])**2,axis=1)) for r in train_refs])
+    a.radius=3*float(np.median(speed[speed>1.e-6]))
     out=root/'models'/'statistics.npz'
     if not out.exists():np.savez(out,**stats)
     else:
