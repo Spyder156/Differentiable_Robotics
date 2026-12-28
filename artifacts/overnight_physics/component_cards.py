@@ -31,6 +31,20 @@ def cards(root):
         num=lambda k:r[k]['fp32_storage']['median_turn']
         result.append(dict(name='Verified · the units of a visual turn matter',color='mixed',
             text=f"On the same eight recorded action tapes, the median angle between adjacent visual displacements in original camera coordinates measured {num('fp32_raw'):.1f}° for DINO and {num('fp32_v1c'):.1f}° for INERTIA in FP32. Running INERTIA in BF16 moved the angle to {num('bf16_v1c'):.1f}°. The actor's standardized coordinates and the learned mixer's coordinates have their own geometry.",href='../actor/contrast/site/index.html'))
+    direction=root/'joint/transfer_turns/scores.json'
+    if direction.exists():
+        d=json.loads(direction.read_text());r=d['results']
+        def area(mode):return sum(r[f'{mode}_{s}']['signed_turn']['macro_auc'] for s in (11,22,33))/3
+        task_count=r['turn_11']['signed_turn']['informative_instructions']
+        result.append(dict(name='Exploratory · signed turns in the trained motor',color='mixed',
+            text=f"From 80 identical input tapes, {len(d['queries'])} closed-jaw upward motions met the physical criteria. {task_count} instructions had both held and empty examples. Signed turns from the geometric mixer ranked them with mean AUC {area('turn'):.2f}, versus {area('direct'):.2f} from the direct-gate mixer. Measured robot state alone reached {r['measured_state']['signed_turn']['macro_auc']:.2f}. Gallery instructions differed from the query; no acquisition label trained these actors.",href='../joint/transfer_turns/scores.json'))
+    transfer=root/'joint/pick_transfer/scores.json'
+    if transfer.exists():
+        d=json.loads(transfer.read_text());r=d['results']
+        for panel,label in [('newtask','unseen instructions'),('newlayout','new layouts')]:
+            a=r['turn_ensemble/natural']['signed_turn'][panel];b=r['direct_ensemble/natural']['signed_turn'][panel];c=r['measured_state/natural']['signed_turn'][panel];v=r['turn_ensemble/nominal_robot']['signed_turn'][panel]
+            result.append(dict(name='Independent · signed action turns on '+label,color='mixed',
+                text=f"The frozen geometric action model correctly ranked {100*a['ranking']:.1f}% of {a['pairs']} acquisition pairs. The direct action model reached {100*b['ranking']:.1f}%, and measured state alone reached {100*c['ranking']:.1f}%. Supplying identical nominal robot feedback to both executions gave {100*v['ranking']:.1f}% for the geometric model. All share the same archived camera histories and source-only physical-label gallery.",href='../joint/pick_transfer/scores.json'))
     for panel,label in [('newlayout','familiar instructions in new layouts'),('newtask','unseen instructions')]:
         source=root/'evidence/sensory_split'/(panel+'.json')
         if source.exists():

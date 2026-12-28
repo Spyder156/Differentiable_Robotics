@@ -61,7 +61,7 @@ def audit(kind):
                 for f in files:read_case(f,'clock')
         dirs='time_fit time_rollout models reference forks rollout replication credit_test active_source active_fit active_rollout metric_fit metric_rollout'
     else:
-        if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete','strong_native.complete','seconds/native.complete')):return False
+        if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete','strong_native.complete','seconds/native.complete','pick_transfer/complete')):return False
         expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']
                   for timing in ([m,'duration_draw'] if m in ('turn','inertial_turn') else [m])}
         folder=dest/'native';totals={}
@@ -81,7 +81,7 @@ def audit(kind):
                 files=sorted((dest/'seconds/native'/f'inertial_turn_{seed}_{mode}').glob('*.npz'))
                 if len(files)!=len(measured['cases']):return False
                 for f in files:read_case(f,'joint')
-        dirs='seconds/models seconds/native seconds/locks models locks native renewal_models renewal_native strong_models strong_native strong_source'
+        dirs='transfer_turns pick_transfer seconds/models seconds/native seconds/locks models locks native renewal_models renewal_native strong_models strong_native strong_source'
     for name,n in expected.items():
         files=sorted((folder/name).glob('*.npz'))
         if len(files)!=n:return False
