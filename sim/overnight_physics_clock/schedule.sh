@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=/workspace/overnight_clock
+old=/workspace/dec28/clock
+foundation=/workspace/aktok/multichunk/foundation
+export PYTHONPATH="$root/code:$old/code:/workspace/aktok/multichunk/code:/workspace/sim"
+export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg
+export HF_HOME=/workspace/aktok/hf HF_HUB_OFFLINE=1 USE_HUB_KERNELS=0
+export OPENPI_DATA_HOME="$foundation/assets/openpi-cache" XLA_PYTHON_CLIENT_PREALLOCATE=false JAX_COMPILATION_CACHE_DIR=/workspace/overnight_jax
+cd "$root"
+case "${1:?stage}" in
+ train)
+    until [[ -s all_0.complete && -s all_1.complete && -f demo_input/ready ]];do sleep 12;done
+    python -u code/train.py "$root" >train.log 2>&1;;
+ evaluate)
+    shard=${2:?shard};shards=${3:-2}
+    until [[ -s fit.lock.json ]];do sleep 10;done
+    sock=/tmp/overnight_eval_${shard}_$BASHPID.sock
+    parity="$root/eval_official_$shard";mkdir -p "$parity";cp protocol.json "$parity/protocol.json"
+    PYTHONPATH="$old/authors/src" /tmp/aktok_openpi_venv311/bin/python -u "$old/code/traced.py" "$parity" "$foundation/assets/pi05_libero" "$sock" >"$parity/log" 2>&1 &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null || true' EXIT
+    until [[ -S "$sock" ]];do kill -0 "$pid";sleep 2;done
+    python -u code/rollout.py "$root" "$sock" all "$shard" "$shards" >"rollout_$shard.log" 2>&1
+    wait "$pid";;
+ *) exit 2;;
+esac

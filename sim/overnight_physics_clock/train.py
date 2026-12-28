@@ -108,7 +108,7 @@ def train_one(root,name,seed,init,data,val,y_np,yscale,a):
     print('fit',name,seed,best[1],flush=True)
 
 def main(a):
-    root=a.root;torch.set_num_threads(2);torch.set_float32_matmul_precision('high')
+    root=a.root;torch.set_num_threads(2);torch.set_float32_matmul_precision('highest')
     (root/'models').mkdir(exist_ok=True)
     cases=partition(root)
     refs={c['id']:read_ref(root/'reference'/(c['id']+'.npz')) for s in ['train','val'] for c in cases[s]}
