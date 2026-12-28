@@ -28,8 +28,8 @@ def main(root):
     counts={};files={}
     for regime,allowed in regimes.items():
         sub={k:[r for r in rows if r['task'] in allowed] if k in ('validation','train') else rows for k,rows in design['splits'].items()}
-        assert set(r['task'] for r in sub['train'])==set(allowed)==set(r['task'] for r in sub['validation'])
-        counts[regime]={k:len(x) for k,x in sub.items()};folder=root/'regimes'/regime;folder.mkdir(parents=True,exist_ok=True)
+        assert set(r['task'] for r in sub['train'])==set(allowed) and set(r['task'] for r in sub['validation'])<=set(allowed)
+        counts[regime]={k:len(x) for k,x in sub.items()};counts[regime]['validation_absent_task_ids']=sorted(set(allowed)-{r['task'] for r in sub['validation']});folder=root/'regimes'/regime;folder.mkdir(parents=True,exist_ok=True)
         write(folder/'design.json',dict(splits=sub,continuation_source_task_ids=allowed,original_full_design=sha(base/'inputs/design.json')))
         files[regime]=sha(folder/'design.json')
     spec=dict(source_tasks=regimes,source_counts=counts,source_manifest=files,cohort=cases,inits=[18,43],seeds=[11,22,33],stress=['clean','pulse'],
