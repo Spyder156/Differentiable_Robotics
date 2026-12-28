@@ -40,6 +40,7 @@ def measures(trace):
             "target_rise":(trace["rise"][:,terms]>=.025).any(1),
             "wrong_grasp":trace["grasp"][:,wrong].any(1)}
     event_times={k:first(v) if len(terms) else None for k,v in events.items()}
+    pad_radius=trace["pad"].max(axis=2).min(axis=1) if len(terms) else None
     closed=cmd[:,6]>0;switch=np.flatnonzero(np.diff(np.r_[False,closed]))
     target_contact_query=source_touch[queries] if len(terms) else np.zeros(len(queries),bool)
     out=dict(success=int(trace["success"]),steps=n,queries=len(queries),slots=n,
@@ -52,6 +53,12 @@ def measures(trace):
              objects=trace["objects"].tolist(),targets=trace["objects"][terms].tolist(),
              target_eligible=bool(len(terms)),task_name=str(trace["task_name"]),goals=json.loads(str(trace["goals"])),
              events=event_times,first_touch_xyz=trace["q"][min(event_times["target_touch"],n-1),:3].tolist() if event_times["target_touch"] is not None else None)
+    close=out["first_command_close"]
+    near=None if pad_radius is None else first(pad_radius<=.02)
+    out["first_near_both_pads_20mm"]=near
+    out["both_pads_near20"]=None if pad_radius is None else int(near is not None)
+    out["max_pad_distance_at_first_close_mm"]=None if close is None or pad_radius is None else float(pad_radius[close]*1000)
+    out["first_near_minus_first_close"]=None if close is None or near is None else near-close
     for k in EVENTS:out[k]=int(event_times[k] is not None) if len(terms) else None
     return out
 
@@ -100,7 +107,7 @@ def summarize(root):
         rr=[r for r in rows if r["seed"]==seed];total[tag]={};paired[tag]={};effects[tag]={}
         for arm in MODES:
             z=[r["modes"][arm] for r in rr];agg={}
-            for m in ("success","target_touch","target_grasp","held_lift","target_rise","wrong_grasp"):
+            for m in ("success","both_pads_near20","target_touch","target_grasp","held_lift","target_rise","wrong_grasp"):
                 selected=[r for r in rr if r["modes"][arm][m] is not None]
                 agg[m]=base.stats(selected,[r["modes"][arm][m]for r in selected])
             for m in ("slots","queries","candidate_jaw_disagreements","same_history_ten_slot_jaw_disagreements","contact_queried","target_contact_jaw_flips"):
@@ -108,7 +115,7 @@ def summarize(root):
             agg["native_arm_translation_mae"]=float(np.average([v["arm_translation_abs"]for v in z],weights=[v["steps"]for v in z]))
             total[tag][arm]=agg
         for a,b in [("raw_ema","ema_ema"),("ema_raw","ema_ema"),("raw_raw","ema_ema"),("raw_ema","ema_raw"),("raw_raw","raw_ema"),("raw_raw","ema_raw")]:
-            paired[tag][a+" minus "+b]={m:compare(base,rr,a,b,m)for m in ("success","target_touch","target_grasp","held_lift","target_rise","wrong_grasp")}
+            paired[tag][a+" minus "+b]={m:compare(base,rr,a,b,m)for m in ("success","both_pads_near20","target_touch","target_grasp","held_lift","target_rise","wrong_grasp")}
         for m in ("success","target_touch","target_grasp","held_lift"):
             kept=[r for r in rr if r["modes"]["ema_ema"][m] is not None]
             values=np.array([[r["modes"][a][m]for a in MODES]for r in kept])
