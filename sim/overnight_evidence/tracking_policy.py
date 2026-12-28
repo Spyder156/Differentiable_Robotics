@@ -1,10 +1,9 @@
 """Visual reference memory for an occluded target. The deployed estimator receives photographs and measured robot state."""
 import numpy as np
 from PIL import Image
-from recovery_native import Recovery
-from reference_matcher import estimate
 
 def match(src,img):
+    from reference_matcher import estimate
     im=np.asarray(Image.fromarray(img).resize((256,256),Image.Resampling.BICUBIC))
     r=estimate(src,im,(True,False))
     return np.float32([r["delta"][0],r["delta"][1],r["scale"],r["distance"]])
