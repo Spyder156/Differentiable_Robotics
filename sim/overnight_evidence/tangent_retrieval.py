@@ -39,7 +39,7 @@ def files(bank,kind):
                 task=np.asarray([r["task_name"] for r in bank.rows]),group=np.asarray([r["group"] for r in bank.rows]),ids=np.asarray([r["id"] for r in bank.rows]))
 
 @torch.inference_mode()
-def scenarios(bank,net):
+def scenarios(bank,net,readout_null=False):
     typ=[];ch=[];valid=[];allids=np.arange(bank.N)
     for k in LANDMARKS:
         for h in WIDTHS:
@@ -51,7 +51,14 @@ def scenarios(bank,net):
                     with torch.autocast("cuda",torch.bfloat16):v=net(*args,keep=True)[2]
                     layers.append(v.float().cpu().numpy())
                 hs.append(np.concatenate(layers))
-            z=np.stack(hs,1);w=np.diff(z,axis=1);n=np.linalg.norm(w,axis=-1);t=w/np.maximum(n[:,:,None],1e-10)
+            z=np.stack(hs,1)
+            if readout_null:
+                # Remove only the trained outcome readout subspace, without using target recordings to fit a basis.
+                weights=net.out.weight.detach().float().cpu().numpy()
+                _,s,rows=np.linalg.svd(weights,full_matrices=False)
+                rows=rows[s>max(weights.shape)*np.finfo(np.float32).eps*s.max()]
+                z=z-(z@rows.T)@rows
+            w=np.diff(z,axis=1);n=np.linalg.norm(w,axis=-1);t=w/np.maximum(n[:,:,None],1e-10)
             ok=n.min(1)>1e-6
             for i in allids:ok[i]&=cut_indices(bank.ticks[i,:bank.lengths[i]],int(bank.events[k][i]),h) is not None
             typ.append((t[:,1]-t[:,0]).astype(np.float16));ch.append((z[:,2]-z[:,0]).astype(np.float16));valid.append(ok)
@@ -117,18 +124,18 @@ def main():
     feat={k:files(b,name if rawtype else "commands") for k,b in banks.items()}
     if not rawtype:
         null=name.startswith("shuffled_");rand=name.startswith("initial_")
-        stem=name.removeprefix("shuffled_").removeprefix("initial_");ck=R/("observers_shuffled" if null else "observers_unpaired")/(stem+".pt");doc=torch.load(ck,map_location="cpu",weights_only=True)
+        orth=name.startswith("orthogonal_");stem=name.removeprefix("shuffled_").removeprefix("initial_").removeprefix("orthogonal_");ck=R/("observers_shuffled" if null else "observers_unpaired")/(stem+".pt");doc=torch.load(ck,map_location="cpu",weights_only=True)
         torch.manual_seed(doc["seed"]);net=Observer(doc["mode"]).cuda().eval()
         if rand:
             net.q_mean.copy_(doc["state"]["q_mean"].cuda());net.q_std.copy_(doc["state"]["q_std"].cuda())
         else:net.load_state_dict(doc["state"])
         assert json.loads(ck.with_suffix(".json").read_text())["unpaired"]
-        for k,bank in banks.items():feat[k]["turn"],feat[k]["chord"],feat[k]["valid"]=scenarios(bank,net)
+        for k,bank in banks.items():feat[k]["turn"],feat[k]["chord"],feat[k]["valid"]=scenarios(bank,net,orth)
     for k in splits[1:]:
         out=S/(name+"_"+k+".json")
         if out.exists():continue
         s,vals=evaluate(feat["train"],feat[k],name);savejson(out,dict(rep=name,split=k,coordinates=int(feat[k]["turn"].shape[-1]),landmarks=list(LANDMARKS),widths=WIDTHS,
                observer_sha=None if rawtype else digest(ck),protocol_sha=digest(R/"tangent_protocol.json"),tests=s))
         np.savez_compressed(out.with_suffix(".npz"),ids=feat[k]["ids"],y=feat[k]["y"],**vals)
-        print("TURN",name,k,s["ref_lift_h4/turn/signed"]["concordance"],flush=True)
+        print("TURN",name,k,s["ref_lift_h4/turn/signed"].get("concordance"),flush=True)
 if __name__=="__main__":main()

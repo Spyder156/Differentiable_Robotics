@@ -46,8 +46,8 @@ def train(mode,seed,trainset,val,steps=1200,unpaired=False,directory=None):
     torch.manual_seed(seed);np.random.seed(seed);rng=np.random.default_rng(seed);model=Observer(mode).cuda();opt=torch.optim.AdamW(model.parameters(),lr=6e-4,weight_decay=.018)
     q=trainset.data["q"];ok=torch.arange(trainset.T,device="cuda")[None]<trainset.data["length"][:,None];q=q[ok]
     model.q_mean.copy_(q.mean(0));model.q_std.copy_(q.std(0).clamp(min=.002))
-    pairs=np.asarray(trainset.pairs,dtype=int)
-    if not len(pairs):raise ValueError("No opposite-outcome command-matched training pairs")
+    pairs=np.empty((0,2),dtype=int) if unpaired else np.asarray(trainset.pairs,dtype=int)
+    if not unpaired and not len(pairs):raise ValueError("No opposite-outcome command-matched training pairs")
     best=-np.inf;log=[];start=time.time();yall=trainset.outcomes[np.arange(trainset.N),trainset.targets]
     for it in range(1,steps+1):
         model.train();bs=48
