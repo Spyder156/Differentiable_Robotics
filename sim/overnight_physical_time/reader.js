@@ -20,9 +20,11 @@ const proj=el('project'), drawGeo=()=>{
  el('geoTime').textContent='Control '+t+' · '+(t*.05).toFixed(2)+' s';
  el('bend').textContent=seq[1][v].toFixed(3);el('bends').replaceChildren();
  names.forEach((n,j)=>{const b=document.createElement('span');b.className='pill';b.textContent=n+' '+seq[1][j].toFixed(3);b.style.color=colors[j];el('bends').appendChild(b);});
- const ctx=proj.getContext('2d'),w=proj.width,h=proj.height,pts=seq[2+v];const all=seq.slice(2).flat();
+ const ctx=proj.getContext('2d'),w=proj.width,h=proj.height;
+ const paths=seq.slice(2).map(points=>points.map(p=>p.map((x,k)=>x-points[0][k]))),pts=paths[v];
+ const all=el('zoomPath').checked?pts:paths.flat();
  const center=[0,1,2].map(k=>(Math.min(...all.map(p=>p[k]))+Math.max(...all.map(p=>p[k])))/2);
- const scale=Math.max(.6,...all.map(p=>Math.hypot(...p.map((u,k)=>u-center[k]))));
+ const scale=Math.max(.025,...all.map(p=>Math.hypot(...p.map((u,k)=>u-center[k]))));
  function transform(p){const [x,y,z]=p,xx=x*Math.cos(rot)+z*Math.sin(rot),zz=-x*Math.sin(rot)+z*Math.cos(rot);return [xx,y*Math.cos(tilt)-zz*Math.sin(tilt)];}
  const project=p=>{const [x,y]=transform(p.map((u,k)=>(u-center[k])/scale));return [w*.51+x*.39*h,h*.52-y*.39*h];};
  ctx.clearRect(0,0,w,h);ctx.lineWidth=1;ctx.font='13px system-ui';
@@ -45,8 +47,8 @@ function resetGeo(){el('geoR').max=c().seq.length-1;el('geoR').value=0;drawGeo()
 function toggle(btn,r,draw,inc){let timer;el(btn).onclick=()=>{if(timer){clearInterval(timer);timer=null;el(btn).textContent=btn==='playGeo'?'Play':'Play both';return;}el(btn).textContent='Pause';timer=setInterval(()=>{const sc=el(r);if(+sc.value>=+sc.max){clearInterval(timer);timer=null;el(btn).textContent=btn==='playGeo'?'Play':'Play both';return;}sc.value=Math.min(+sc.max,+sc.value+inc);draw();},150);};}
 options(el('case'),geo.cases.map((r,i)=>[i,r.id+' · '+r.task.replaceAll('_',' ')]));options(el('rollcase'),geo.cases.map((r,i)=>[i,r.id+' · '+r.task.replaceAll('_',' ')]));
 ['a','b'].forEach((k,j)=>{const d=document.createElement('div');d.innerHTML='<label for="which'+k+'">Policy '+(j+1)+'</label><select id="which'+k+'"></select><canvas id="cam'+k+'" class="cam" width="112" height="112"></canvas><canvas class="framebar" id="bar'+k+'" width="420" height="20"></canvas><p class="meta" id="roll'+k+'"></p>';el('pair').appendChild(d);options(el('which'+k),Object.entries(arms));el('which'+k).value=j?'draw':'geometry';el('which'+k).onchange=resetRoll;});
-el('case').onchange=resetGeo;el('rollcase').onchange=resetRoll;el('geoR').oninput=drawGeo;el('rollR').oninput=drawRoll;el('view').onchange=drawGeo;
-el('pca').textContent='Each projected axis was fitted solely on '+geo.axes.source_episodes+' training demonstrations. Three axes capture '+(100*geo.axes.first_three_variance_fraction).toFixed(1)+'% of their standardized raw visual variance. All five displayed bends use the original 2,304 coordinates. The colored path and raw projection use the same axes and scale at each frame.';
+el('case').onchange=resetGeo;el('rollcase').onchange=resetRoll;el('geoR').oninput=drawGeo;el('rollR').oninput=drawRoll;el('view').onchange=drawGeo;el('zoomPath').onchange=drawGeo;
+el('pca').textContent='Each projected axis was fitted solely on '+geo.axes.source_episodes+' training demonstrations. Three axes capture '+(100*geo.axes.first_three_variance_fraction).toFixed(1)+'% of their standardized raw visual variance. All five displayed bends use the original 2,304 coordinates. Paths share source axes and start at a common plotted origin. The default scale is shared across all five paths at a frame. “Fit selected path” can magnify small projections.';
 function table(node,heads,rows){const tr=arr=>{const row=document.createElement('tr');arr.forEach(t=>{const c=document.createElement(node.rows.length?'td':'th');c.textContent=t;row.appendChild(c);});node.appendChild(row);};tr(heads);rows.forEach(tr);}
 if(results){el('conclusion').innerHTML=results.intro;table(el('endpoints'),results.columns,results.rows);table(el('seeds'),results.seedColumns,results.seedRows);el('diagnose').innerHTML=results.diagnostic;}
 resetGeo();toggle('playGeo','geoR',drawGeo,1);

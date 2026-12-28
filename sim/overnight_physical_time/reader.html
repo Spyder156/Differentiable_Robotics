@@ -18,7 +18,7 @@
 <div class="panel"><label for="case">Physical start and instruction</label><select id="case"></select>
 <div class="grid"><div><figure><canvas id="geoCam" class="cam" width="112" height="112"></canvas><figcaption id="geoFrame"></figcaption></figure><div class="row controls"><button type="button" id="playGeo">Play</button><span id="geoTime"></span></div><input id="geoR" aria-label="Observed control index" type="range" min="0" value="0"></div>
 <div><label for="view">Represented path</label><select id="view"><option value="1">Original actor · within window</option><option value="2">Original actor · previously emitted</option><option value="3">Physical-time actor · within window</option><option value="4">Physical-time actor · previously emitted</option><option value="0">Frozen visual features</option></select>
-<canvas id="project" class="axis" width="680" height="280" aria-label="Three-dimensional projected embedding history; drag to rotate"></canvas>
+<label><input id="zoomPath" type="checkbox"> Fit selected path</label><canvas id="project" class="axis" width="680" height="280" aria-label="Three-dimensional projected embedding history; drag to rotate"></canvas>
 <div class="row"><span class="big" id="bend"></span><span class="meta">full-dimensional bend, 0 to 1<br>Drag the projection to rotate it.</span></div></div></div>
 <div id="bends"></div><p class="notes" id="pca"></p></div></section>
 <section id="physics"><h2>Two policies, one initial robot scene</h2><p class="article">Play seed 11’s actual closed-loop executions. Every policy gets two action-sequence launches per complete 12 controls. Each side follows the consequences of its own applied commands. Vertical marks indicate launches.</p>
