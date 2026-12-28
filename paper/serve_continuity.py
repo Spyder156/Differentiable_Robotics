@@ -8,8 +8,8 @@ from urllib.parse import unquote,urlsplit
 ROOT=Path('/media/raghav/HardDrive1/ActionTokenisation')
 FOLDERS={'continuity_study','continuity_foundation','continuity_medium','continuity_wait','continuity_grip',
          'continuity_audit','continuity_control','continuity_motion','continuity_acquisition','continuity_events',
-         'continuity_camera','continuity_approach','continuity_pose','continuity_reference','continuity_shift'}
-FORMATS={'.html','.js','.css','.jpg','.jpeg','.png','.svg','.pdf','.webp','.mp4','.csv','.json','.md','.rrd'}
+         'continuity_camera','continuity_approach','continuity_pose','continuity_reference','continuity_shift','continuity_transfer'}
+FORMATS={'.html','.js','.css','.jpg','.jpeg','.png','.svg','.pdf','.webp','.mp4','.csv','.json','.md','.rrd','.zip','.webm'}
 
 
 class Reader(SimpleHTTPRequestHandler):
