@@ -127,3 +127,26 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Camera calibration · motion on held-out tasks",color="mixed",
             text=f"At {vals['frames']:,} matched frame pairs across {vals['tasks']} unexposed tasks, visual estimates of measured 100 ms hand displacement had mean errors of {vals['ordered_mm']:.2f} mm for the ordered objective and {vals['static_mm']:.2f} mm for its matched control. The paired task-level difference ranged from {vals['task_interval_mm'][0]:+.2f} to {vals['task_interval_mm'][1]:+.2f} mm in the 95% interval. Results use all 2,304 camera coordinates.",
             href="../encoder_ablation/motion_readout/paired_scores.json"))
+    solver=root/"encoder_ablation/substep"
+    if (solver/"figure.sha256").is_file():
+        d=json.loads((solver/"scores.json").read_text());s=d["arm_summary"]
+        dt=1000*next(iter(d["audits"].values()))["solver_dt"]
+        rows=[]
+        for arm,label in (("hand","Measured hand"),("dino","Released DINO"),("ordered","Ordered INERTIA"),("static","Spatial and semantic control")):
+            for prec in (("",) if arm=="hand" else ("fp32","bf16")):
+                prefix=arm+("/"+prec if prec else "")
+                vals=[s[f"{prefix}/moving_straight/{h}"] for h in d["solver_steps"]]
+                rows.append([label,prec or "Measured",*[f"{v['mean_episode_degrees']:.1f}°" if v["mean_episode_degrees"] is not None else "Undefined" for v in vals]])
+        sections.append(dict(title="Does a smooth physical path look smooth to the encoder?",
+            note="We rendered the same trajectory at actual MuJoCo solver substeps inside each 50 ms control. An independently replayed twin verified that sampling did not alter solver states or native observations. The comparison averages angle within an episode and then across episodes. A direction requires a nonzero displacement on both sides. The full score record includes all instants, zero-displacement counts, and the moving-finger subset.",
+            head=["Representation","Precision",*[f"{dt*h:.0f} ms" for h in d["solver_steps"]]],rows=rows))
+        v=s["hand/moving_straight/1"];frame_count=sum(x["subframes"] for x in d["audits"].values())
+        parts.append(dict(name="Camera geometry · actual 2 ms solver images",color="mixed",
+            text=f"We collected {frame_count:,} lossless exterior observations across 16 native trajectories and evaluated three encoders at two numerical precisions. {v['instants']:,} center instants passed the common moving-straight hand check. A finite camera turn here measures how consistently successive visual changes point in the same direction during a measured motion.",
+            href="../encoder_ablation/substep/scores.json"))
+    credit=root/"clock/heldout_credit.json"
+    if credit.exists():
+        d=json.loads(credit.read_text());v=d["turn_labels"];c=d["summary"]["prefix_turn"];dr=d["summary"]["prefix_direct"]
+        parts.append(dict(name="Task credit · replay the same decision both ways",color="mixed",
+            text=f"Across {c['pairs']} paired continuations from {d['physical_reference_cases']} previously unexposed reference episodes, requesting a plan early saved {v['early_terminal_better']} tasks and spoiled {v['late_terminal_better']}. The other {v['ties']} tied. Among the decisive pairs, geometry picked the better timing {c['oracle_terminal_choices']:.0f} times, the direct gate {dr['oracle_terminal_choices']:.0f} times and always waiting {v['late_terminal_better']} times. Decisive task feedback was sparse with this motor.",
+            href="../clock/heldout_credit.json"))
