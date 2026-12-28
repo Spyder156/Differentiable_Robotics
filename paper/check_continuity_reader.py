@@ -1,0 +1,72 @@
+"""Open the local reader and exercise real cameras, plan rows, videos and both suites."""
+import base64
+import json
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from urllib.request import urlopen
+import websocket
+
+OUT=Path('/media/raghav/HardDrive1/ActionTokenisation/continuity_study')
+URL='http://127.0.0.1:8850/'
+PORT=18951
+
+
+def main():
+    with tempfile.TemporaryDirectory(dir=OUT,ignore_cleanup_errors=True) as profile:
+        args=['google-chrome','--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
+            '--remote-debugging-port='+str(PORT),'--user-data-dir='+profile,'--window-size=1360,1000','about:blank']
+        proc=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(100):
+                try:
+                    tab=json.load(urlopen(f'http://127.0.0.1:{PORT}/json/list',timeout=2))[0];break
+                except OSError:time.sleep(.1)
+            ws=websocket.create_connection(tab['webSocketDebuggerUrl'],suppress_origin=True,timeout=15)
+            seq=0
+            def call(method,**params):
+                nonlocal seq
+                seq+=1;ws.send(json.dumps(dict(id=seq,method=method,params=params)))
+                while True:
+                    resp=json.loads(ws.recv())
+                    if resp.get('id')==seq:
+                        if 'error' in resp:raise RuntimeError(resp['error'])
+                        return resp.get('result',{})
+            def js(code):
+                res=call('Runtime.evaluate',expression=code,returnByValue=True,awaitPromise=True)
+                if 'exceptionDetails' in res:raise RuntimeError(str(res['exceptionDetails'])[:700])
+                return res['result'].get('value')
+            def wait(code):
+                for _ in range(120):
+                    if js(code):return
+                    time.sleep(.1)
+                raise RuntimeError(code)
+            call('Page.navigate',url=URL)
+            wait("document.querySelector('#seek')?.max>20 && [...document.querySelectorAll('#views img')].every(x=>x.naturalWidth===128)")
+            counts=js("({cases:lib.cases.length,longRows:Object.keys(lib.results).length,mediumRows:Object.keys(lib.medium).length})")
+            assert counts=={'cases':58,'longRows':9,'mediumRows':8},counts
+            before=js("cards[0].imgs[0].src");js("seek.value=48;paint();true")
+            assert js("cards[0].imgs[0].src")!=before and 'jaw' in js("cards[0].sensor.textContent")
+            wait("[...document.querySelectorAll('video')].every(x=>x.readyState>=1&&x.videoWidth>=900)")
+            js("document.querySelector('video').currentTime=4;true")
+            wait("document.querySelector('video').readyState>=2")
+            js("select.value=lib.cases.find(x=>x.medium).key;loadCase();true")
+            wait("!cards.some(c=>c.sel.selectedOptions[0].disabled) && active[0] && !document.querySelector('#error').textContent")
+            js("cards[0].sel.value='oriented_geometry';cards[1].sel.value='oriented_unsigned_control';loadCase();true")
+            wait("cards[1].sel.value==='oriented_unsigned_control' && cache.has(select.value+'_clean_oriented_unsigned_control') && !pending.size")
+            js("seek.value=12;paint();document.querySelector('#watch').scrollIntoView();true")
+            assert 'threshold' in js("cards[0].sensor.textContent")
+            shot=call('Page.captureScreenshot',format='png')
+            (OUT/'viewer.png').write_bytes(base64.b64decode(shot['data']))
+            receipt=dict(url=URL,**counts,images=js("[...document.querySelectorAll('#views img')].map(x=>x.naturalWidth)"),
+                videos=js("[...document.querySelectorAll('video')].map(x=>[x.videoWidth,x.duration])"),
+                current=js("cards.map(x=>x.sensor.textContent)"),naturalRows=js("document.querySelectorAll('#naturalRows tr').length"))
+            assert receipt['naturalRows']==6 and all(w==128 for w in receipt['images'])
+            (OUT/'browser_verification.json').write_text(json.dumps(receipt,indent=2))
+            print(receipt)
+        finally:
+            proc.terminate();proc.wait(timeout=15)
+
+
+if __name__=='__main__':main()
