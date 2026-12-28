@@ -76,7 +76,7 @@ def pack(root):
              root / "contrast/camera_parity.json",root / "contrast/protocol.json",root / "contrast/scores.json",root / "contrast/rows.json",root / "contrast/prefixes.json"]
     for case in supplements:
         names.extend(root / case / f for f in ("protocol.json","scores.json"))
-    names.extend([root / "ordinary_camera/camera_study/protocol.json",root / "coverage/source_start_audit.json"])
+    names.extend([root / "ordinary_camera/camera_study/protocol.json",root / "coverage/source_start_audit.json",root / "revision/negative_control_exact.json"])
     for folder in (root/"axes",root/"offline",root/"spectrum",root/"live_audit",root/"contrast/paired_camera"):
         names.extend(folder.glob("*.json"))
     names.extend((root / "contrast/paired_camera/precision").glob("*.json"))
