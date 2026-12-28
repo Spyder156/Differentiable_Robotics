@@ -35,6 +35,7 @@ def effect(root):
                          ablated_switch=float(abl.mean()) if len(p) else None,
                          expected_norm=float(e_norm.mean()) if len(p) else None,realized_norm=float(k_norm.mean()) if len(p) else None,
                          cosine=float(cos.mean()) if len(p) else None,probability_reconstruction_max_abs=float(error),
+                         prediction_improvement_over_zero=float(1-np.mean(resid**2)/max(1.e-12,np.mean(bend**2))) if len(p) else None,
                          native_solved=int(x['success']),ablated_solved=int(y['success']))
                 rows.append(row)
                 nx,ny=int(x['steps']),int(y['steps']);n=min(nx,ny)
@@ -57,7 +58,7 @@ def effect(root):
         sel=[r for r in rows if allowed(r['suite'])];d=[r for r in diffs if allowed(r['suite']) and r['first_disagreement'] is not None]
         task=defaultdict(list)
         for r in sel:
-            if r['eligible']:task[(r['suite'],r['task'])].append([r['expected_norm'],r['realized_norm'],r['cosine'],r['changed_same_history']/r['eligible']])
+            if r['eligible']:task[(r['suite'],r['task'])].append([r['expected_norm'],r['realized_norm'],r['cosine'],r['changed_same_history']/r['eligible'],r['prediction_improvement_over_zero']])
         v=np.array([np.mean(a,0) for a in task.values()]);idx=np.random.default_rng(2744).integers(len(v),size=(5000,len(v)))
         panel=dict(episodes=len(sel),changed_schedules=len(d),optional_opportunities=sum(r['eligible'] for r in sel),
                    directional_disagreements_on_signed_policy_states=sum(r['changed_same_history'] for r in sel),
@@ -68,6 +69,6 @@ def effect(root):
             aa=[r['after'][str(k)] for r in d if str(k) in r['after']]
             if aa:panel['after'][str(k)]=dict(n=len(aa),median_hand_mm=float(np.median([r['hand_mm'] for r in aa])),median_aperture_mm=float(np.median([r['aperture_mm'] for r in aa])),gripper_disagreed=sum(r['gripper_disagreed'] for r in aa))
         panels[part]=panel
-    save(root/'directional_mechanism.json',dict(code=sha(Path(__file__)),columns=['expected turn norm','observed turn norm','mean cosine','per-episode optional decision-change fraction'],panels=panels,states=rows,pairs=diffs))
+    save(root/'directional_mechanism.json',dict(code=sha(Path(__file__)),columns=['expected turn norm','observed turn norm','mean cosine','per-episode optional decision-change fraction','signed turn prediction relative squared-error improvement over zero'],panels=panels,states=rows,pairs=diffs))
 if __name__=='__main__':effect(Path(sys.argv[1]))
 

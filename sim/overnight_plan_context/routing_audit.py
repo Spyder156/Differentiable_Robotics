@@ -15,8 +15,12 @@ def run(root):
         for seed in SEEDS:
             p=root/'models'/f'{arm}_{seed}.pt';net=ContextActor(rule,vis).cuda().eval()
             net.load_state_dict(torch.load(p,map_location='cpu',weights_only=True)['state'])
+            realized_energy=forecast_error=0.
             for t in windows.split(12):
-                with torch.autocast('cuda',dtype=torch.bfloat16):plans,y,scores,*_=source_forward(net,bank,t)
+                with torch.autocast('cuda',dtype=torch.bfloat16):
+                    plans,y,scores,bend,_,prediction_error,_,_=source_forward(net,bank,t)
+                realized_energy+=float((2*bend.detach()).square().mean())*len(t)
+                forecast_error+=float(prediction_error.detach())*len(t)
                 c=ordered_cost(plans.detach(),y).detach();w=distribution(scores,rule)
                 # Centering removes numerical cancellation from arbitrary common costs.
                 loss=(w*(c-c.mean(1,keepdim=True))).sum()/len(windows)
@@ -27,7 +31,9 @@ def run(root):
             assert g['action.weight']==0 and g['expand.weight']>0 and g['to_path.weight']>0
             assert (g['expected_direction.weight']>0)==(arm=='visible_signed')
             if not vis:assert g['command_value.weight']==0
-            report[arm+'_'+str(seed)]=dict(weight=sha(p),gradient=g)
+            report[arm+'_'+str(seed)]=dict(weight=sha(p),gradient=g,expected_turn_squared_error=forecast_error/len(windows),
+                                          zero_turn_squared_error=realized_energy/len(windows),
+                                          expected_turn_improvement_over_zero=1-forecast_error/max(1.e-12,realized_energy))
     save(root/'source/routing_gradients.json',dict(method="Frozen 48 deterministic source-validation windows. Only probability-weighted, detached factual ordered action costs enter this backward pass; auxiliary prediction and direct decoder losses are excluded. The controlled gradient into the decoder head is exactly zero.",source_indices=windows.tolist(),code=sha(Path(__file__)),models=report))
 if __name__=='__main__':run(Path(sys.argv[1]))
 
