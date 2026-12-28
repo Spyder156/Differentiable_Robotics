@@ -42,3 +42,19 @@ def trace(net,train,batches,mu,sd):
         all_rows[tag]={str(i):row for i,row in zip(data['ids'][:4],out)}
     return all_rows
 
+
+def spectrum(samples):
+    x=samples.reshape(-1,samples.shape[-1]).double()
+    x=x-x.mean(0);lam=torch.linalg.eigvalsh(x.T@x/max(1,len(x)-1)).clamp_min(0).flip(0)
+    p=lam/lam.sum().clamp_min(1e-15)
+    rank=float(torch.exp(-(p*p.clamp_min(1e-15).log()).sum()))
+    return dict(effective_rank=rank,pc3_fraction=float(p[:3].sum()),axes_for_90=int((p.cumsum(0)<.9).sum())+1)
+
+@torch.inference_mode()
+def dimensionality(net,x,mu,sd):
+    all_h=torch.cat([net.hidden(norm(v,mu,sd)) for v in x.split(32)])
+    t=torch.as_tensor(STAGES);a=all_h[:,t-2]-all_h[:,t-4];b=all_h[:,t]-all_h[:,t-2]
+    if net.kind.startswith('forecast'):a=all_h[:,t]-all_h[:,t-2];b=net.forecast(all_h[:,t])
+    report=dict(hidden=spectrum(all_h),within_path=spectrum(all_h-all_h.mean(1,keepdim=True)),velocity=spectrum(torch.diff(all_h,dim=1)),decision_velocity_change=spectrum(b-a))
+    if net.kind=='signed2':report['actual_2d_plane']=spectrum(net.plane(all_h))
+    return report
