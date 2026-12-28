@@ -115,7 +115,8 @@ def evaluate(source,query,label):
                 key=tag+"/"+kind+"/"+direction
                 ans[key]=clas(query,source,score,valid);ans[key]["neighbor_gallery_range"]=[int(min(counts)),int(max(counts))] if counts else []
                 ans[key]["positive_source_range"]=[int(min(classes)),int(max(classes))] if classes else []
-                if j==2 and direction=="signed":bycard[kind]=score
+                if j==2 and direction=="signed":
+                    bycard[kind]=score;bycard["valid_"+kind]=valid
     return ans,bycard
 
 def main():

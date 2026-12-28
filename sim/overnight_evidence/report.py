@@ -82,6 +82,7 @@ def main():
     data=json.loads((R/"physics_inventory.json").read_text());phys=data["summary"]
     inv=dict(y={e["id"]:int(e["held_by_decision"]) for e in data["episodes"]},pairs=data["pairs"])
     re=recognition(manifest,inv);turns={};lat={}
+    strat=json.loads((R/"stratified/results.json").read_text())["held_out"]
     for p in (R/"turn_retrieval").glob("*.json"):
         d=json.loads(p.read_text());turns.setdefault(d["split"],{})[d["rep"]]=d["tests"]
     for p in (R/"latency").glob("*.json"):
@@ -95,7 +96,7 @@ def main():
              requested_xy_error_mm_median=float(np.median([r["intended_xy_error_mm"] for r in aa])),
              non_target_position_delta_mm_max=max(r["other_max_mm"] for r in aa),robot_delta_max=max(r["robot_initial_delta"] for r in aa))
     sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
-    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,
+    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
     savejson(R/"summary.json",out)
     n=phys["all/all"];hidden=[v for v in data["pairs"] if v["mode"] in ("slick","slip")];nom=phys["all/nominal"]
@@ -122,6 +123,14 @@ def main():
             text.append(f"Changing both the physical execution and the explicitly named query produced {bind['interactions']} informative query-by-scene contrasts across {bind['physical_groups']} native groups. Full-reader accuracy was {fmt(value['first'])}; {bind['genuine_identity_reversal']} pairs actually reversed which object was acquired. Prompt-independent scene confidence and scene-independent word bias both cancel in this contrast.")
         n_alt=q[0]["n"]
         if n_alt:text.append(f"Querying another real target from the same source tape gives {q[0]['informative']}/{n_alt} informative query pairs. Seed-11 correct target preference is {fmt(q[0]['actual_named_target_preference'])}.")
+    text+=["","## Does the observer learn more than the disturbance base rate?","",
+        "A deliberate hidden perturbation does not determine the outcome, but it predicts acquisition frequency strongly. The following comparison grants a frequency-only baseline the true perturbation identity. Prevalences are fitted on source trials. For the stricter visual test, instruction, object query, command tape, perturbation and evaluation clock all stay fixed; success and failure must occur on different held-out physical initializations within the same stratum. Each eligible stratum counts equally.",
+        "","| Predictor | New-layout paired rank at fixed condition | New-instruction paired rank at fixed condition |","|---|---:|---:|"]
+    for model in ("condition_prevalence","instruction_condition","prefix_all","causal_all","prefix_state","prefix_vision","last_all","turn_raw","turn_causal_all_s11"):
+        text.append("| "+model+" | "+" | ".join(metric(strat[k]["methods"][model]["within_condition"]["all"].get("equally_weighted_strata")) for k in ("newlayout","newtask"))+" |")
+    for k in ("newlayout","newtask"):
+        methods=strat[k]["methods"];v=methods["prefix_all"];b=methods["condition_prevalence"];t=v["within_condition"]["all"]
+        text.append(f"**{k}.** Source-fit perturbation prevalence alone gives ordinary AUROC {fmt(b['ordinary_auc'])} and {fmt(b['matched_direction']['all']['first'])} matched nominal/perturbed ranking. Holding the disturbance type and motion tape fixed leaves {t['eligible_strata']}/{t['possible_strata']} informative strata and {t['n_pairs']} cross-layout contrasts. On matched nominal/perturbed trials, learned ranking is {metric(v['matched_direction']['hit_to_miss'])} on ordinary hit-to-miss changes and {metric(v['matched_direction']['miss_to_hit'])} on reverse miss-to-hit changes.")
     text+=["","## Do signed turns transfer across objects?","",
            "At each registered time, the descriptor is outgoing minus incoming unit tangent. The central lift spans four native ticks on either side, so it is available 200 ms after that landmark. The gallery excludes the query object family, task instruction and source tape. Each query searches its 96 nearest eligible source motion/timing contexts, followed by a five-neighbor signed-cosine vote. This experiment records acquisition evidence; it does not run a tokenizer or choose an action boundary.",
            "","| Representation (seed 11 where fitted) | New layouts | Held-out instructions |","|---|---:|---:|"]
