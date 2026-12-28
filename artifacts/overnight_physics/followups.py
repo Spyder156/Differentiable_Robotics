@@ -54,6 +54,16 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Replication · smaller changes in grip",color="mixed",
             text=f"All {d['query_rows']} new recordings passed the input checks. In {n} pairs grip friction changed whether the object was held. Signed turns from the geometric motor ranked {count('turn_ensemble','signed_turn'):.0f}/{n} correctly. Signed turns from the direct motor ranked {count('direct_ensemble','signed_turn'):.0f}/{n}, and its entire latest motor state ranked {count('direct_ensemble','motor_state'):.0f}/{n}. Only {a['newtask']['pairs']} informative pairs came from acquisition-held-out instructions.",
             href="../joint/gentle_transfer/scores.json"))
+    partsfile=root/"joint/representation_parts/scores.json"
+    if partsfile.exists():
+        import numpy as np
+        d=json.loads(partsfile.read_text())
+        def across(model):
+            return np.mean([np.mean([r["medians"] for r in d["binding"][f"{model}_{seed}"]],axis=0) for seed in (11,22,33)],axis=0)
+        ratio,_,learned,goal,*_=across("turn")
+        parts.append(dict(name="Which stream actually bends?",color="positive",
+            text=f"On eight recorded bowl and bottle trajectories, the geometric mixer’s learned contribution moved {ratio:.1f} times as far per tick as its camera input, using the median within each tape. Its signed turn had cosine similarity {learned:.3f} with the final enriched turn. Switching only the destination yielded {goal:.3f} similarity between the two final turns. The mixer strongly shapes the geometry while preserving much of its direction across these competing goals.",
+            href="../joint/representation_parts/scores.json"))
     context=root/"joint/plan_context/summary.json"
     if context.exists():
         d=json.loads(context.read_text())
