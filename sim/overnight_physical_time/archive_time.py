@@ -13,11 +13,10 @@ def put(path,value):
     tmp=path.with_suffix('.part');tmp.write_text(json.dumps(value,indent=2)+'\n');tmp.replace(path)
 
 def seal(root):
-    for f in ('fit.complete','native_0.complete','native_1.complete','clock_only/native.complete','audit.complete','rank.complete','cadence.complete','geometry_reader.complete','films.complete','native_summary.json','clock_only/summary.json','published.json','reader/index.html','reader/geometry.js','reader/replays.js','reader/results.js','fork_verified.sha256','protocol.json','report.md'):
+    for f in ('fit.complete','native_0.complete','native_1.complete','clock_only/native.complete','audit.complete','rank.complete','cadence.complete','precision.complete','geometry_reader.complete','films.complete','native_summary.json','clock_only/summary.json','published.json','reader/index.html','reader/geometry.js','reader/replays.js','reader/results.js','fork_verified.sha256','protocol.json','report.md'):
         assert (root/f).is_file(),f
-    expected={'native/*.x':'',}
     counts={}
-    for d,pat,n in [('native','*/*.npz',3600),('clock_only/native','*/*.npz',480),('models','*.pt',18),('ranks','*.json',18),('cadence','*.json',18),
+    for d,pat,n in [('native','*/*.npz',3600),('clock_only/native','*/*.npz',480),('models','*.pt',18),('ranks','*.json',18),('cadence','*.json',18),('precision','*.json',18),
                     ('reader/geometry','*.webp',80),('reader/replays','*.webp',640),('legacy_tapes/native/fixed_11_fixed','*.npz',80),('reference/models','*.pt',12)]:
         count=len(list((root/d).glob(pat)));assert count==n,(d,count,n);counts[d]=count
     spec=json.loads((root/'protocol.json').read_text())

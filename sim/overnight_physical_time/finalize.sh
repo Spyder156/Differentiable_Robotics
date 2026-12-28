@@ -13,7 +13,7 @@ if [[ ! -f native_summary.json ]];then
  until [[ -f native_0.complete && -f native_1.complete ]];do sleep 12;done
  python -u code/score_time.py "$r" --complete
 fi
-until [[ -f clock_only/native.complete && -f audit.complete && -f rank.complete && -f cadence.complete && -f geometry_reader.complete ]];do sleep 12;done
+until [[ -f clock_only/native.complete && -f audit.complete && -f rank.complete && -f cadence.complete && -f precision.complete && -f geometry_reader.complete ]];do sleep 12;done
 [[ -f clock_only/summary.json ]] || python -u code/score_surgery.py "$r"
 [[ -f films.complete ]] || python -u code/reader_data.py films
 python -u code/assemble_report.py "$r"
