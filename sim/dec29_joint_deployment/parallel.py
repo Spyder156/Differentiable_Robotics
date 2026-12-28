@@ -8,7 +8,7 @@ from protocol import sha
 from sim_client import Sim
 
 @torch.inference_mode()
-def run(root,work,seed,base,parallelism):
+def run(root,work,seed,base,parallelism,phase_filter=None):
     plan=json.loads((work/'native_protocol.json').read_text())
     lock=json.loads((work/'native_lock.json').read_text())
     assert lock['code']['deployment.py']==sha(work/'code/deployment.py') and lock['protocol']==sha(work/'native_protocol.json')
@@ -19,6 +19,7 @@ def run(root,work,seed,base,parallelism):
         try:
             sims=list(ex.map(boot,range(parallelism)))
             for phase in plan['phases']:
+                if phase_filter and phase!=phase_filter:continue
                 for kind in plan['kinds']:
                     name=f'{phase}_{kind}_{seed}';assert sha(root/'models'/(name+'.pt'))==lock['trained'][name]
                     assert sha(work/'parity'/(name+'.json'))==lock['parity'][name]
@@ -28,6 +29,6 @@ def run(root,work,seed,base,parallelism):
                     print('done',name,time.time(),flush=True)
         finally:
             for s in sims:s.close()
-    (work/f'seed_{seed}.complete').write_text('ok\n')
+    (work/f'seed_{seed}_{phase_filter or "all"}.complete').write_text('ok\n')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('work',type=Path);p.add_argument('seed',type=int);p.add_argument('base',type=int);p.add_argument('parallelism',type=int);a=p.parse_args();torch.set_num_threads(1);run(a.root,a.work,a.seed,a.base,a.parallelism)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('work',type=Path);p.add_argument('seed',type=int);p.add_argument('base',type=int);p.add_argument('parallelism',type=int);p.add_argument('--phase',choices=['frozen','joint']);a=p.parse_args();torch.set_num_threads(1);run(a.root,a.work,a.seed,a.base,a.parallelism,a.phase)
