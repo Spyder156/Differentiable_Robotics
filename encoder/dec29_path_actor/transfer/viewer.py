@@ -57,9 +57,10 @@ def build(root):
             order.append([k,g,*r])
     order_table=table(['Interior permutation','Instructions','Clean gained/lost','Pulsed gained/lost'],order)
     summarytext=f"The quarter-source ACT used {protocol['source_counts']['quarter']['train']} demonstrations across eight instructions for its continuation. On the familiar scenes its geometric clock solved {tally(groups['familiar']['clean']['total']['quarter_geometry'])} clean episodes and {tally(groups['familiar']['pulse']['total']['quarter_geometry'])} disturbed episodes. Its independently trained fixed-clock motor solved {tally(groups['familiar']['clean']['total']['quarter_fixed'])} and {tally(groups['familiar']['pulse']['total']['quarter_fixed'])}."
+    reaction=table(['Motor','Eligible matched pairs','Earlier next query','Same time','Later next query','Mean shift (ticks)','Mean fourth-tick physical gap'],[[m,v['eligible'],v['earlier'],v['equal'],v['later'],f"{v['mean_shift']:+.2f}" if v['mean_shift'] is not None else '—',f"{v['mean_four_control_pose_gap_mm']:.1f} mm" if v['mean_four_control_pose_gap_mm'] is not None else '—'] for m,v in summary['pulse_timing'].items()])
     audit=f"{summary['n']:,} simulator trajectories. All {summary['full_blocks']:,} completed twenty-control intervals used exactly two planner calls. Verified identical action and state prefixes on {summary['exact_pulse_prefixes']}/{summary['total_pulse_pairs']} clean/pulse pairs, and the original token and first applied command on {summary['exact_order_prefixes']}/{summary['total_order_pairs']} eligible ordering pairs."
     html=Path(__file__).with_name('reader.html').read_text()
-    for word,v in dict(SOURCE=source,RESULTS=counts,CONTRAST=contrasts,ORDER=order_table,SCENES=choices,MODELS=models,INTRO=summarytext,AUDIT=audit).items():html=html.replace('@@'+word+'@@',v)
+    for word,v in dict(SOURCE=source,REACTION=reaction,RESULTS=counts,CONTRAST=contrasts,ORDER=order_table,SCENES=choices,MODELS=models,INTRO=summarytext,AUDIT=audit).items():html=html.replace('@@'+word+'@@',v)
     (root/'index.html').write_text(html)
     bundle=[root/n for n in ('index.html','summary.json','pairing.json','trial_table.json','protocol.json','lock.json')]+list((root/'films').glob('*.js'))+[root/'code/PROTOCOL.md']
     with zipfile.ZipFile(root/'transfer-study.zip','w',zipfile.ZIP_DEFLATED,compresslevel=4) as z:

@@ -86,7 +86,9 @@ def verify(root):
             strict=np.array_equal(u['u'][:t],v['u'][:t]) and np.array_equal(u['q'][:min(t+1,n)],v['q'][:min(t+1,n)])
             sc=np.setxor1d(u['c'][u['c']<n],v['c'][v['c']<n]);actual=np.flatnonzero(np.max(abs(u['app'][:n]-v['app'][:n]),1)>1e-6)
             perturb_forks.append(dict(case=prefix,seed=seed,controller=label,strict_prefix=bool(strict),pulse_reached=onset<n,first_applied_difference=int(actual[0]) if len(actual) else None,
-                first_changed_clock=int(sc[0]) if len(sc) else None))
+                first_changed_clock=int(sc[0]) if len(sc) else None,
+                first_common_opportunity_shift=(int(v['c'][(v['c']>onset)&(v['c']<n)][0])-int(u['c'][(u['c']>onset)&(u['c']<n)][0])) if any((u['c']>onset)&(u['c']<n)) and any((v['c']>onset)&(v['c']<n)) else None,
+                physical_gap_mm_at_four_controls=float(1000*np.linalg.norm(u['q'][onset+4,:3]-v['q'][onset+4,:3])) if onset+4<n else None))
           if control['order']:
             for stress in spec['stress']:
                 normal=traces[stress,'full_geometry']
@@ -134,8 +136,15 @@ def verify(root):
             what[stress]=dict(total={m:tall(allowed,stress,m) for m in labels},seed={str(k):{m:tall(allowed,stress,m,k) for m in labels} for k in spec['seeds']},paired=contrasts)
         what['pulse_vs_clean']={m:paired(allowed,m,m,'pulse','clean') for m in labels}
         summaries[group]=what
+    responses={}
+    for m in models:
+        rr=[v for v in perturb_forks if v['controller']==m and v['strict_prefix'] and v['first_common_opportunity_shift'] is not None]
+        shift=np.array([v['first_common_opportunity_shift'] for v in rr])
+        gaps=[v['physical_gap_mm_at_four_controls'] for v in rr if v['physical_gap_mm_at_four_controls'] is not None]
+        responses[m]=dict(eligible=len(rr),earlier=int((shift<0).sum()),later=int((shift>0).sum()),equal=int((shift==0).sum()),
+                          mean_shift=float(shift.mean()) if len(rr) else None,mean_four_control_pose_gap_mm=float(np.mean(gaps)) if gaps else None)
     dump(root/'trial_table.json',list(rows.values()));dump(root/'pairing.json',dict(starts=registry,distinct=len(registry),perturbation=perturb_forks,order=paired_forks))
-    dump(root/'summary.json',dict(n=len(rows),source=spec['source_counts'],full_blocks=blocks,angle_max_abs=max_turn,order=order_audit,groups=summaries,
+    dump(root/'summary.json',dict(n=len(rows),source=spec['source_counts'],full_blocks=blocks,angle_max_abs=max_turn,order=order_audit,groups=summaries,pulse_timing=responses,
         exact_pulse_prefixes=sum(x['strict_prefix'] for x in perturb_forks),total_pulse_pairs=len(perturb_forks),
         exact_order_prefixes=sum(x['identical_through_issue'] and x['same_fresh_token'] and x['same_fresh_plan'] for x in paired_forks),total_order_pairs=len(paired_forks)))
 if __name__=='__main__':
