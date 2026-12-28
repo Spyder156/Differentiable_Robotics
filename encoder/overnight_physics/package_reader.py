@@ -11,7 +11,7 @@ def sha(path):
 def build(root):
     paths=[root/k for k in ("index.html","analysis.json","architecture.svg","architecture.pdf","architecture.png","reader_preview.png","archive_verification.json")]
     paths.extend(sorted((root/"images").glob("*.webp")))
-    for f in ("source_lock.json","servo/protocol.json","material/protocol.json","causality.json","verification.json","pixel_parity.json","product/protocol.json","world/protocol.json","material/confirmation/protocol.json","raw_control_aligned/source_lock.json"):
+    for f in ("source_lock.json","servo/protocol.json","servo/replication_protocol.json","material/protocol.json","causality.json","verification.json","pixel_parity.json","product/protocol.json","world/protocol.json","material/confirmation/protocol.json","raw_control_aligned/source_lock.json","recorded_clock/protocol.json","evidence_audit/acquisition.json"):
         paths.append(root/"results"/f)
     dest=root/"inertia-camera-study.zip";used={p.relative_to(root).as_posix():sha(p) for p in paths}
     tmp=dest.with_suffix(".part")
