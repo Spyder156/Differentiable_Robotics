@@ -70,6 +70,19 @@ def paired(ra,rb):
     return dict(schedules=schedules,n=len(common),w=win,l=lose,t=len(common)-win-lose,a=sum(a[k]['solved'] for k in common),
           b=sum(b[k]['solved'] for k in common),tasks=len(groups),paired_task_mean=float(matrix.mean()),
           task_bootstrap95=np.quantile(bootstrap,[.025,.975]).tolist())
+def multiseed(groups,first,second,keep):
+    per_task=defaultdict(list);matches=0;win=lose=solved_a=solved_b=0
+    for seed in (11,22,33):
+        aa={key(r):r for r in groups.get(first.format(seed=seed),[]) if keep(r)}
+        bb={key(r):r for r in groups.get(second.format(seed=seed),[]) if keep(r)}
+        for k in aa.keys()&bb.keys():
+            a=aa[k];b=bb[k];assert a['sensors']==b['sensors']
+            d=a['solved']-b['solved'];per_task[k[:2]].append(d);matches+=1;win+=d==1;lose+=d==-1
+            solved_a+=a['solved'];solved_b+=b['solved']
+    if not matches:return None
+    x=np.array([np.mean(v) for v in per_task.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
+    return dict(n=matches,w=win,l=lose,t=matches-win-lose,a=solved_a,b=solved_b,tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
+
 def summarize(rows):
     if not rows:return {}
     duration=Counter()
@@ -132,6 +145,21 @@ def score(root):
                     for task,delta in combined:tasks[task].append(delta)
                     x=np.array([np.mean(v) for v in tasks.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
                     contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
+        if kind in ('joint','strong','renewal'):
+            comparisons=[('turn_{seed}_turn','direct_{seed}_direct','geometric vs direct'),
+                         ('turn_{seed}_turn','turn_{seed}_duration_draw','geometric vs own random durations'),
+                         ('direct_{seed}_direct','fixed_{seed}_fixed','direct vs fixed'),
+                         ('turn_{seed}_turn','fixed_{seed}_fixed','geometric vs fixed')]
+            if kind=='joint':
+                comparisons.extend([('inertial_turn_{seed}_inertial_turn','turn_{seed}_turn','physical forecast vs geometric'),
+                                    ('inertial_turn_{seed}_inertial_turn','inertial_turn_{seed}_duration_draw','physical forecast vs own random durations')])
+            if kind=='strong':comparisons.append(('fixed_{seed}_fixed','stock_{seed}_stock','adapted fixed vs original ACT'))
+            if kind=='renewal':comparisons.append(('integral_{seed}_integral','direct_{seed}_direct','accumulated turn vs direct'))
+            subsets=[('all',lambda r:True),('familiar',lambda r:r['suite']!='10'),('unseen',lambda r:r['suite']=='10')]
+            for a,b,label in comparisons:
+                for sub,pick in subsets:
+                    effect=multiseed(groups,a,b,pick)
+                    if effect:contrasts[sub+' · '+label]=effect
         all_results[dataset]=dict(methods=summary,contrasts=contrasts)
     active_root=root/'clock/active_rollout';active_groups={}
     if active_root.exists():
