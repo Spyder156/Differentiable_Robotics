@@ -121,7 +121,7 @@ def generate():
     if natural:methods.update(release10='π0.5 · execute full plan',natural_geo='GeoAAC · unrestricted')
     (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(ordinary=ordinary,thresholds=thresholds,natural=natural,names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
     shutil.copyfile(Path(__file__).with_name('continuity_viewer.html'),OUT/'index.html')
-    print('Published',len(rows),'native recordings across',len(cases),'matched starts')
+    print('Published',len(list((OUT/'films').glob('*.js'))),'recordings across',len(cases),'matched starts')
 
 
 def rerun():
