@@ -30,6 +30,11 @@ PACE = os.environ.get("PACE", "state")   # state: pace target = end-effector + f
 LR_BB = float(os.environ.get("LR_BB", 2e-5)); RUN = os.environ.get("RUN", "encoder_v1")
 OUT = os.path.join(ROOT, RUN); os.makedirs(OUT, exist_ok=True)
 DELTA = 0.3; EPS = 1e-6; EPS_M = 1e-4 if os.environ.get("PACE", "state") == "state" else 1e-3   # pixel: a still 32x32 frame still differs by ~1e-3 (sensor/render noise)
+# Optional paired objective study. The ordinary training entry point retains its original sampler.
+paired_study = os.environ.get("AKTOK_PAIRED_CAMERA")
+paired_arm = os.environ.get("AKTOK_CAMERA_ARM")
+if paired_study and paired_arm not in ("ordered", "static"):
+    raise ValueError("Choose an ordered or static paired-camera arm.")
 torch.manual_seed(0); np.random.seed(0)
 dev = "cuda"
 
@@ -52,13 +57,21 @@ def motion(s1, s2):  # how far the world moved between two states: end-effector 
     return float(np.linalg.norm(s2[:3] - s1[:3]) + abs(s2[6] - s1[6]))
 
 class Triplets(Dataset):
-    def __init__(self, eps, n): self.eps, self.n = eps, n; self.img = None
+    def __init__(self, eps, n):
+        self.eps, self.n = eps, n
+        self.img = None
+        self.schedule = np.load(os.path.join(paired_study, "triplets.npy"), mmap_mode="r") if paired_study else None
+        if self.schedule is not None:
+            assert self.schedule.shape == (n, 3)
     def __len__(self): return self.n
     def __getitem__(self, i):
         if self.img is None: self.img = np.load(MM, mmap_mode="r")
-        rng = np.random.default_rng(i * 7919 + int(time.time() * 1e6) % 100000)
-        e = self.eps[rng.integers(len(self.eps))]; a = int(rng.integers(1, MAXA + 1)); t = int(rng.integers(0, e["T"] - 2 * a))
-        ids = [e["start"] + t, e["start"] + t + a, e["start"] + t + 2 * a]
+        if self.schedule is None:
+            rng = np.random.default_rng(i * 7919 + int(time.time() * 1e6) % 100000)
+            e = self.eps[rng.integers(len(self.eps))]; a = int(rng.integers(1, MAXA + 1)); t = int(rng.integers(0, e["T"] - 2 * a))
+            ids = [e["start"] + t, e["start"] + t + a, e["start"] + t + 2 * a]
+        else:
+            ids = self.schedule[i]
         x = np.stack([self.img[j] for j in ids]); s = STATE[ids]
         return torch.from_numpy(x), torch.tensor([motion(s[0], s[1]), motion(s[1], s[2])], dtype=torch.float32)
 
@@ -98,6 +111,16 @@ enc = Encoder().to(dev); frozen = Frozen().to(dev); anchor = nn.Linear(2304, 130
 bb_params = [p for p in enc.backbone.parameters() if p.requires_grad]
 head_params = list(enc.head_cls.parameters()) + list(enc.head_grid.parameters()) + list(anchor.parameters())
 params = bb_params + head_params
+if paired_study:
+    import hashlib
+    initial_digest = hashlib.sha256()
+    for parameter in params:
+        initial_digest.update(parameter.detach().cpu().contiguous().numpy().tobytes())
+    with open(os.path.join(paired_study, paired_arm + "_initial.sha256"), "w") as handle:
+        handle.write(initial_digest.hexdigest() + "\n")
+    scale_file = os.path.join(paired_study, "ordered_shift_scale.npy")
+    shift_scale = np.load(scale_file) if paired_arm == "static" else np.empty(STEPS, "f")
+    assert shift_scale.shape == (STEPS,)
 print(f"mode {MODE} anchor {ANCHOR}: trainable params backbone {sum(p.numel() for p in bb_params)/1e6:.1f}M (lr {LR_BB:.0e}) heads {sum(p.numel() for p in head_params)/1e6:.1f}M (lr {LR:.0e})", flush=True)
 opt = torch.optim.AdamW([dict(params=bb_params, lr=LR_BB), dict(params=head_params, lr=LR)], weight_decay=0.01)
 sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(s, STEPS) / STEPS)))
@@ -131,9 +154,12 @@ def metrics(model, eps):
     return dict(bend=float(np.median(np.concatenate(bends))), floor=float(np.median(floors)), shift_ratio=float(np.median(ratios)))
 
 eval_eps = held_eps[::max(1, len(held_eps) // 10)][:10]
-enc.eval(); m0 = metrics(frozen, eval_eps); print("frozen DINO (cls+grid) on held-out:", m0, flush=True)
-m_init = metrics(enc, eval_eps); print("encoder at init:", m_init, flush=True)
-log = [dict(step=0, frozen=m0, enc=m_init)]
+if paired_study:
+    log = []
+else:
+    enc.eval(); m0 = metrics(frozen, eval_eps); print("frozen DINO (cls+grid) on held-out:", m0, flush=True)
+    m_init = metrics(enc, eval_eps); print("encoder at init:", m_init, flush=True)
+    log = [dict(step=0, frozen=m0, enc=m_init)]
 
 # ------------------------------------------------------------------ train
 dl = DataLoader(Triplets(train_eps, STEPS * BS), batch_size=BS, num_workers=8, pin_memory=True, drop_last=True, persistent_workers=True)
@@ -148,6 +174,11 @@ for step, (x, m) in enumerate(dl, 1):
     n1, n2 = d1.norm(dim=1), d2.norm(dim=1)
     L_str = cauchy((d2 - d1).norm(dim=1) / (n1 + n2 + EPS)).mean()
     nref = n1.detach().median() if STILL_NORM == "median" else n1.detach().mean()
+    if paired_study:
+        if paired_arm == "ordered":
+            shift_scale[step - 1] = float(nref)
+        else:
+            nref = h1.new_tensor(shift_scale[step - 1])
     L_still = ((hs - h1).norm(dim=1) / (nref + EPS)).pow(2).mean()
     m = m.to(dev)
     if PACE == "pixel":   # image-only pace target: how much the 32x32 grey image changed between the frames of the triplet, in [0,1] units
@@ -170,10 +201,14 @@ for step, (x, m) in enumerate(dl, 1):
     if step % 50 == 0:
         print(f"step {step}  " + "  ".join(f"{k} {v/50:.3f}" for k, v in run.items()) + f"  lr {sched.get_last_lr()[0]:.1e}  {time.time()-t0:.0f}s", flush=True); run = {}
     if step % EVAL_EVERY == 0 or step == STEPS:
-        enc.eval(); me = metrics(enc, eval_eps); enc.train()
-        print(f"EVAL step {step}: encoder {me}   frozen {m0}", flush=True); log.append(dict(step=step, enc=me))
+        enc.eval(); me = {} if paired_study else metrics(enc, eval_eps); enc.train()
+        if not paired_study:
+            print(f"EVAL step {step}: encoder {me}   frozen {m0}", flush=True)
+        log.append(dict(step=step, enc=me))
         json.dump(log, open(os.path.join(OUT, "metrics_log.json"), "w"), indent=1)
         torch.save(dict(mode=MODE, backbone=enc.backbone.state_dict(), head_cls=enc.head_cls.state_dict(), head_grid=enc.head_grid.state_dict(), anchor=anchor.state_dict(), step=step),
                    os.path.join(OUT, f"{RUN}_step{step}.pt"))
     if step >= STEPS: break
+if paired_study and paired_arm == "ordered":
+    np.save(scale_file, shift_scale)
 print("DONE training", flush=True)
