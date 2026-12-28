@@ -32,7 +32,7 @@ def files(bank,kind):
         tcmd=[]
         for k in LANDMARKS:
             for h in WIDTHS:
-                at=meta[k];jj=np.searchsorted(ticks,at+np.arange(-8,9,2),side="right")-1;jj=jj.clip(0,len(u)-1)
+                at=meta[k];jj=np.searchsorted(ticks,at+h+np.arange(-16,1,2),side="right")-1;jj=jj.clip(0,len(u)-1)
                 tcmd.append(np.r_[u[jj].flatten(),(at-meta["ref_close"])/20.])
         timecode.append(tcmd)
     return dict(turn=np.asarray(d),chord=np.asarray(c),valid=np.asarray(v),cmd=np.asarray(timecode),y=np.asarray(labs),family=np.asarray(fam),tape=np.asarray(parent),
@@ -64,14 +64,15 @@ def scenarios(bank,net,readout_null=False):
             typ.append((t[:,1]-t[:,0]).astype(np.float16));ch.append((z[:,2]-z[:,0]).astype(np.float16));valid.append(ok)
     return np.stack(typ,1),np.stack(ch,1),np.stack(valid,1)
 
-def eligible(source,query,landmark):
+def eligible(source,query,landmark,max_neighbors=96):
     x=source["cmd"][:,landmark];y=query["cmd"][:,landmark];std=x.std(0).clip(.10)
     out=[]
     hashed=np.array([int(hashlib.sha256(str(k).encode()).hexdigest()[:8],16) for k in source["ids"]])
     for i in range(len(y)):
         mask=(source["task"]!=query["task"][i])&(source["family"]!=query["family"][i])&(source["tape"]!=query["tape"][i])&source["valid"][:,landmark]
         idx=np.flatnonzero(mask);dist=np.sum(((x[idx]-y[i])/std)**2,axis=1)
-        ix=idx[np.lexsort((hashed[idx],dist))][:96]
+        ix=idx[np.lexsort((hashed[idx],dist))]
+        if max_neighbors is not None:ix=ix[:max_neighbors]
         if len(ix):
             assert not any(source["task"][ix]==query["task"][i]) and not any(source["family"][ix]==query["family"][i]) and not any(source["tape"][ix]==query["tape"][i])
         out.append(ix)
@@ -95,27 +96,27 @@ def clas(query,src,sc,ok,permutations=499):
     pd=perm[:,a]-perm[:,b];vv=pd!=0;ww=np.where(abs(dd)<1e-7,.5,(pd*dd>0).astype(float))
     null=(ww*vv).sum(1)/np.maximum(1,vv.sum(1));p=float((1+(null>=done-1e-12).sum())/(1+len(null)))
     return dict(n=len(ix),positives=int(yy[ix].sum()),opposite_pairs=int(valid.sum()),groups=groupsused,concordance=done,family95=ci.tolist(),family_scores=by,
-               auc=float(roc_auc_score(yy[ix],sc[ix])) if len(set(yy[ix].tolist()))==2 else None,permutation_p=p,null_mean=float(null.mean()),null95=np.quantile(null,[.025,.975]).tolist())
+               auc=float(roc_auc_score(yy[ix],sc[ix])) if len(set(yy[ix].tolist()))==2 else None,balanced_accuracy_at_half=float(.5*((sc[ix][yy[ix]==1]>=.5).mean()+(sc[ix][yy[ix]==0]<.5).mean())) if len(set(yy[ix].tolist()))==2 else None,permutation_p=p,null_mean=float(null.mean()),null95=np.quantile(null,[.025,.975]).tolist())
 
 def evaluate(source,query,label):
     ans={};bycard={}
     for j in range(4):
-        gallery=eligible(source,query,j);tag=LANDMARKS[j//2]+"_h"+str(WIDTHS[j%2])
+        entire=eligible(source,query,j,None);gallery=[x[:96] for x in entire];tag=LANDMARKS[j//2]+"_h"+str(WIDTHS[j%2])
         for kind in ("turn","chord"):
             def matrix(d):
                 a=torch.as_tensor(d[kind][:,j].astype(np.float32),device="cuda");return torch.nn.functional.normalize(a,dim=1,eps=1e-7)
             sims=(matrix(query)@matrix(source).T).cpu().numpy()
-            for direction in ("signed","unsigned"):
+            for direction,pool,label in (("signed",gallery,"signed"),("unsigned",gallery,"unsigned"),("signed",entire,"signed_full_gallery")):
                 score=np.zeros(len(query["y"]),float);valid=query["valid"][:,j].copy();counts=[];classes=[]
-                for i,gg in enumerate(gallery):
+                for i,gg in enumerate(pool):
                     if not len(gg) or not valid[i]:valid[i]=False;continue
                     # Ties resolve identically and independently of episode outcomes.
                     si=sims[i,gg] if direction=="signed" else abs(sims[i,gg]);js=one(si,5);w=np.exp(10*(si[js]-si[js].max()));score[i]=np.average(source["y"][gg[js]],weights=w)
                     counts.append(len(gg));classes.append(int(source["y"][gg].sum()))
-                key=tag+"/"+kind+"/"+direction
+                key=tag+"/"+kind+"/"+label
                 ans[key]=clas(query,source,score,valid);ans[key]["neighbor_gallery_range"]=[int(min(counts)),int(max(counts))] if counts else []
                 ans[key]["positive_source_range"]=[int(min(classes)),int(max(classes))] if classes else []
-                if j==2 and direction=="signed":
+                if j==2 and label=="signed":
                     bycard[kind]=score;bycard["valid_"+kind]=valid
     return ans,bycard
 
