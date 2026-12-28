@@ -5,7 +5,7 @@ w="$h/overnight_physics/camera/worker";read -r ip port <"$w/address"
 s="ssh -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=8 -o ServerAliveCountMax=3 -o UserKnownHostsFile=$w/known_hosts -i $HOME/.runpod/ssh/runpodctl-ssh-key -p $port"
 d="root@$ip:/workspace/nightcam/semantic"
 bash encoder/overnight_physics/remote.sh 'mkdir -p /workspace/nightcam/semantic/{source,prospective}'
-python - "$h/dec28_straight/sem_data/manifest.json" "$h/overnight_physics/camera" <<'PY'
+/usr/bin/python3 - "$h/dec28_straight/sem_data/manifest.json" "$h/overnight_physics/camera" <<'PY'
 import json,sys
 from pathlib import Path
 m=json.loads(Path(sys.argv[1]).read_text());d=Path(sys.argv[2])
