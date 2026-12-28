@@ -98,7 +98,9 @@ class Mixer(nn.Module):
                 heading=F.normalize(self.axis(h[:,-1]),dim=-1)
                 score=score+self.oriented*(change*heading).sum(-1)*(math.sqrt(V)/2)
         elif self.cfg.rule=='direct':
-            score=self.direct(torch.cat([h[:,-1],h[:,-1]-h[:,-2]],-1)).squeeze(-1)
+            last=h[:,-1]+self.motion_context(z[:,-1])
+            delta=h[:,-1]-h[:,-2]+self.motion_context(z[:,-1]-z[:,-2])
+            score=self.direct(torch.cat([last,delta],-1)).squeeze(-1)
         else:
             previous,old,_=self.encode(v[:,:-1],qprev[:,:-1],time[:,:-1],goal,plan)
             dt=(time[:,-1:]-time[:,-2:-1]).clamp_min(.0001)
