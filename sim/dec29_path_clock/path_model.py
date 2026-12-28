@@ -59,7 +59,7 @@ def tensor(a):
     return torch.as_tensor(a, dtype=torch.float32)
 
 
-def fit(data, out, regime, kind, seed, ordered):
+def fit(data, out, regime, kind, seed, ordered, factory=PathClock, minimum_step=0):
     torch.manual_seed(seed)
     src = (data['split'] == 'train') & data['eligible']
     if regime == 'quarter':
@@ -75,7 +75,7 @@ def fit(data, out, regime, kind, seed, ordered):
     am = target[src_i][mask[src_i].bool()].mean(0)
     ast = target[src_i][mask[src_i].bool()].std(0).clamp_min(.05)
     target = (target-am)/ast
-    net = PathClock(c.shape[-1])
+    net = factory(c.shape[-1])
     opt = torch.optim.AdamW(net.parameters(), lr=0.00075, weight_decay=0.015)
     def losses(indices):
         pred, path, _ = net(x[indices], c[indices], kind)
@@ -90,7 +90,7 @@ def fit(data, out, regime, kind, seed, ordered):
             with torch.no_grad():
                 valid_loss, benefit_loss, path_loss = losses(val_i)
                 history.append([step, float(benefit_loss), float(path_loss)])
-                if float(valid_loss) < best:
+                if step >= minimum_step and float(valid_loss) < best:
                     best = float(valid_loss)
                     state = {k:v.detach().clone() for k,v in net.state_dict().items()}
                     chosen = step
