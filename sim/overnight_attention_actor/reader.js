@@ -48,7 +48,7 @@ async function switchRun(){
 }
 function ablation(){
  const r=active[0];const d=demonstrations[r.tag];const body=els("ablation").tBodies[0];body.replaceChildren();if(!d)return;
- const observed=d.splits.validation.ablation;const unseen=d.splits.unseen.ablation;
+ els("ablationActor").textContent=names[r.kind]+" · fit seed "+r.seed;const observed=d.splits.validation.ablation;const unseen=d.splits.unseen.ablation;
  const labels={observed:"All observed inputs",wrong_goal:"Different instruction",no_camera:"Camera at source mean",no_proprio:"Robot state at source mean",no_prior:"Previous command zeroed",no_jaw:"Measured jaw zeroed",no_time:"Time zeroed",static_camera:"Current image repeated",shuffle_cells:"Spatial cells shifted"};
  for(const k of Object.keys(observed)){const a=observed[k],b=unseen[k];row(body,[labels[k]||k,a.arm_mae.toFixed(3),b.arm_mae.toFixed(3),pc(a.jaw_error),pc(b.jaw_error)])}
 }
@@ -90,4 +90,10 @@ function extra(){
  if(key==="revision"&&cal.bidi_11){const x=cal.bidi_11.bf16;box.append(elt("p","On "+x.windows+" held-source histories, replacing revisited earlier states changed "+x.changed_jaw+" / "+x.tested_commands+" jaw commands in the first bidirectional fit. The newest token had maximum difference "+x.last_token_max_abs+"."));}
  els("additional").append(box);}
 }
-summary();extra();if(records.length)setup();
+function modelDetail(){
+ const fp=x=>x===null?"—":((100*x.rate_difference).toFixed(1)+" pp ["+x.task_cluster_ci95.map(c=>(100*c).toFixed(1)).join(", ")+"] · "+x.n+" pairs");
+ const fam=scores.contrasts.familiar.filter(x=>x.metric==="success"),un=scores.contrasts.unseen.filter(x=>x.metric==="lift");
+ for(const f of fam){const k=f.arms.join("|");row(els("effects").tBodies[0],[names[f.arms[0]]+" → "+names[f.arms[1]],fp(f),fp(un.find(x=>x.arms.join("|")===k)||null)])}
+ for(const k of kinds)for(const seed of [11,22,33]){const a=fits[k+"_"+seed];if(!a)continue;const r=scores.by_seed[String(seed)][k];row(els("fitStats").tBodies[0],[names[k]+" · "+seed,a.params.toLocaleString(),a.chosen.toLocaleString(),a.validation[String(a.chosen)].action_l1.toFixed(3),fraction(r)])}
+}
+summary();modelDetail();extra();if(records.length)setup();

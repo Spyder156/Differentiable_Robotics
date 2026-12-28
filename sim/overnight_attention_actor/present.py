@@ -76,6 +76,8 @@ def build(root):
     writejs(page/"records.js","records",slim);writejs(page/"scores.js","scores",outcome)
     ablations={p.stem:json.loads(p.read_text())for p in (root/"offline").glob("*.json")}
     writejs(page/"demo.js","demonstrations",ablations)
+    fits={p.stem:json.loads(p.read_text())for p in (root/"models").glob("*.json")}
+    writejs(page/"fits.js","fits",fits)
     studies={}
     for name,relative in (("camera","camera_study/scores.json"),("fragments","fragments/scores.json"),("revision","revision/scores.json"),("coverage","coverage/scores.json"),("regional","contrast/scores.json")):
         source=root/relative
