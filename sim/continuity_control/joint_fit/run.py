@@ -65,6 +65,12 @@ def run(args):
     spec=json.loads((study/"protocol.json").read_text());lock=json.loads((study/"native_lock.json").read_text())
     assert lock["protocol"]==checksum(study/"protocol.json")and all(checksum(study/"code"/k)==v for k,v in lock["code"].items())
     init=Motor(root,args.assets);actors=weights(study,lock)
+    registration=study/"protocol.json"
+    if args.supplement:
+        assert not args.sentinel
+        registration=root/"joint_channels/protocol.json"
+        spec=json.loads(registration.read_text())
+        assert spec["common_training_protocol"]==lock["protocol"] and spec["native_source"]==checksum(Path(__file__))
     cases=spec["cases"] if not args.sentinel else [dict(suite="spatial",task=0,init=7,seed=11,roster="original_parity")]
     modes=spec["conditions"]if not args.sentinel else ["original_ema_ema","original_ema_raw"]
     env=Sim(port=args.port,server=str(study/"code/server.py"),log=str(study/f"sim_{args.port}.log"))
@@ -77,7 +83,8 @@ def run(args):
                 label=key(c)+"_"+cond
                 if label in skip:continue
                 source,arm,jaw=cond.split("_");motor_key=f"{arm}_{jaw}_{c['seed']}"
-                model=actors[motor_key] if source=="trained" else init.actors[c["seed"],"smooth"]
+                if source=="ablate":motor_key=f"ema_raw_{c['seed']}"
+                model=actors[motor_key] if source in ("trained","ablate") else init.actors[c["seed"],"smooth"]
                 ob=env.fresh_reset(c["suite"],c["task"],c["init"]);tid=init.assets.task_id(ob["task"])
                 fingerprint=[env.fingerprint(),digest(ob["img"]),digest(ob["wrist"]),digest(ob["state"])]
                 if first is None:first=fingerprint
@@ -100,8 +107,8 @@ def run(args):
                 physical={k:np.asarray(x,dtype=np.float32 if k in ("pad","center","pos","rise")else bool)for k,x in actual["fields"].items()}
                 assert all(len(x)==t+2 for x in physical.values())
                 emit(label,dict(**c,**rec,**physical,condition=arm+"_"+jaw,mode=cond,
-                                actor=lock["weights"][motor_key]if source=="trained"else checksum(root/"inputs"/f"ema_{c['seed']}.pt"),
-                                protocol=checksum(study/"protocol.json"),native_lock=checksum(study/"native_lock.json"),
+                                actor=lock["weights"][motor_key]if source in ("trained","ablate")else checksum(root/"inputs"/f"ema_{c['seed']}.pt"),
+                                protocol=checksum(registration),native_lock=checksum(study/"native_lock.json"),
                                 task_name=ob["task"],success=bool(ob["success"]),steps=t+1,start=fingerprint,end=env.fingerprint(),end_q=ob["state"],end_img=digest(ob["img"]),
                                 objects=np.asarray(actual["objects"],dtype=str),fixtures=np.asarray(actual["fixtures"],dtype=str),
                                 terminals=np.asarray(actual["terminals"],int),receivers=np.asarray(actual["receivers"],int),goals=json.dumps(actual["goals"])))
@@ -110,7 +117,7 @@ def run(args):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("mode",choices=("run","send","freeze"));p.add_argument("root",type=Path);p.add_argument("--assets",type=Path)
-    p.add_argument("--lane",type=int,default=0);p.add_argument("--port",type=int,default=22514);p.add_argument("--sentinel",action="store_true");p.add_argument("--skip",default="")
+    p.add_argument("--lane",type=int,default=0);p.add_argument("--port",type=int,default=22514);p.add_argument("--sentinel",action="store_true");p.add_argument("--supplement",action="store_true");p.add_argument("--skip",default="")
     args=p.parse_args()
     if args.mode=="send":send_weights(args.root)
     elif args.mode=="freeze":freeze(args.root)
