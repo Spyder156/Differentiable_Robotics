@@ -44,6 +44,13 @@ def run(folder,sim,conn):
                 frames=ticks,clauses=json.dumps(comp['labels']),history=np.asarray(comp['history'],dtype=bool))
             print(f.stem,bool(obs['success']),n,len(cuts),flush=True)
 
+    if (folder/'ordinary/protocol.json').exists():
+        import field
+        from ordinary_report import manifest,verify
+        field.run(folder,sim,conn)
+        verify(folder/'ordinary')
+        manifest(folder/'ordinary')
+
 
 def audit(folder,foundation):
     import sys

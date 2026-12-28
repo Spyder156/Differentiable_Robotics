@@ -65,8 +65,8 @@ def rollout(folder, foundation, socket):
             if key in reader.camera.ids:
                 assert np.allclose(reader.camera.words[reader.camera.ids[key]],words[i],atol=.005)
             else:
-                reader.camera.ids[key]=len(reader.camera.words)+i
-        reader.camera.words=np.concatenate([reader.camera.words,words])
+                reader.camera.ids[key]=len(reader.camera.words)
+                reader.camera.words=np.concatenate([reader.camera.words,words[i:i+1]])
     sim=Sim(port=22743,server=str(foundation/'code/components_server.py'),log=str(folder/'sim.log'))
     out=folder/'live';out.mkdir(exist_ok=True)
     try:
