@@ -14,6 +14,10 @@ The study asks two questions. Can an image encoder preserve physically meaningfu
 | Free-running chunks | Exact marginalization over all legal segmentations, with an expected query budget | A boundary can occur at any eligible tick. Record realized queries and native success together |
 | Strong ACT adaptation | Same free-running loss plus original ACT action, pose and latent losses | Begin from exactly the same source-selected 18k-update ACT in each fit seed. Verify the original motor commands before adaptation |
 | Source intervention sampling | Actual downstream differences after a new motor proposal or continued execution | Compare uniformly selected training decisions to decision states with large full-sequence disagreement at equal label counts |
+| Paired camera objectives | Same DINO weights, 96,000 sampled image triplets and 6,000 updates in both arms. Only the temporal straightening and pace losses change | Six trained motors, ten motor-unseen instructions, a full-space displacement readout and matched 2 ms solver images |
+| Physical-time mixer | Real elapsed time, duplicate-time invariance, ordered actions and feedback | Compare turns within a revised window and across the states actually emitted at successive control ticks |
+| Plan-aware timing | Expected remaining ordered-command loss given the currently held motor plan | Compare a direct gate, full-space turn magnitude, expected turn direction and plan-blind controls |
+| Long-instruction transfer | Two complementary five-instruction training folds with familiar-task rehearsal | Each of ten long instructions is evaluated twice, once with and once without its demonstrations, alongside an original ACT reference |
 
 The frozen motor sees both cameras. Its learned clock sees exterior INERTIA features, measured robot state and fingers, the instruction, applied controls, elapsed time and the held proposal. The learned ACT family uses exterior vision. Evaluator-only object state and goal predicates are collected separately.
 
@@ -22,6 +26,8 @@ The primary frozen-motor comparison has two calls per completed twelve controls.
 ## Reading the evidence
 
 The live reader is generated under `/media/raghav/HardDrive1/ActionTokenisation/overnight_physics/reader/index.html`. Its films use actual camera samples and synchronized applied controls. Three-dimensional projections are display-only. The geometric cutter uses the full enriched vector.
+
+Open the [research findings](RESULTS.md) for the whole-task results and their interpretation. The portable reader archive is `robot-timing-study.zip` in the same HDD study directory. Extract it and open `index.html` to use the figures, films and score records offline.
 
 The central scores are in `native_scores.json`. The camera, ACT, acquisition and timing workers also retain their own source and fit receipts, measurements and individual native rollouts. The held-out clock credit file compares both continuations from common native states. Task-level uncertainty resamples task identities. The isolated physical-readout and goal-completion metrics have separate denominators.
 
