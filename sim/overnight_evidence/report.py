@@ -94,7 +94,8 @@ def main():
         ar[mode]=dict(n=len(aa),identical_reset=sum(r["reset_digest_matches"] for r in aa),
              requested_xy_error_mm_median=float(np.median([r["intended_xy_error_mm"] for r in aa])),
              non_target_position_delta_mm_max=max(r["other_max_mm"] for r in aa),robot_delta_max=max(r["robot_initial_delta"] for r in aa))
-    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,
+    sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
+    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
     savejson(R/"summary.json",out)
     n=phys["all/all"];hidden=[v for v in data["pairs"] if v["mode"] in ("slick","slip")];nom=phys["all/nominal"]
@@ -112,6 +113,9 @@ def main():
         text.extend(["",f"**{s}.** {d['n']} episodes span {d['distinct_tasks']} instructions and {m['n']} informative nominal-versus-change pairs. The prefix mixer versus causal attention difference is {m['difference']*100:+.1f} points, task-cluster interval [{m['cluster95'][0]*100:.1f}, {m['cluster95'][1]*100:.1f}]. The same historical closure token moves from {fmt(a['second'])} to {fmt(a['first'])} after observing the lift."])
         itm=d["comparisons_to_prefix"]["prefix_state"]["arm5_finger1"]
         if itm:text.append(f"When wrist translation differs by <5 mm and finger positions by <1 mm at decision time, the full reader scores {fmt(itm['first'])} and the proprioception/command reader {fmt(itm['second'])} on {itm['n']} pairs.")
+        same=sensory[s]["methods"]["prefix_all"]["all"]
+        if same["natural"]:
+            text.append(f"Replacing the entire measured robot history by the same nominal history in both executions leaves camera-only pair ranking at {fmt(same['vision_with_nominal_robot']['first'])}. Fixing both camera histories to nominal while varying the measured robot leaves {fmt(same['state_with_nominal_cameras']['first'])}. These are controlled input substitutions on {same['natural']['n']} fully time-aligned discordant pairs.")
         n_alt=q[0]["n"]
         if n_alt:text.append(f"Querying another real target from the same source tape gives {q[0]['informative']}/{n_alt} informative query pairs. Seed-11 correct target preference is {fmt(q[0]['actual_named_target_preference'])}.")
     text+=["","## Do signed turns transfer across objects?","",
