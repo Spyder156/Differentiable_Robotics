@@ -31,4 +31,10 @@ def cards(root):
         num=lambda k:r[k]['fp32_storage']['median_turn']
         result.append(dict(name='Verified · the units of a visual turn matter',color='mixed',
             text=f"On the same eight recorded action tapes, the median angle between adjacent visual displacements in original camera coordinates measured {num('fp32_raw'):.1f}° for DINO and {num('fp32_v1c'):.1f}° for INERTIA in FP32. Running INERTIA in BF16 moved the angle to {num('bf16_v1c'):.1f}°. The actor's standardized coordinates and the learned mixer's coordinates have their own geometry.",href='../actor/contrast/site/index.html'))
+    for panel,label in [('newlayout','familiar instructions in new layouts'),('newtask','unseen instructions')]:
+        source=root/'evidence/sensory_split'/(panel+'.json')
+        if source.exists():
+            d=json.loads(source.read_text());e=d['methods']['prefix_all']['all'];n=d['eligible']
+            result.append(dict(name='Verified · distinguishing a held object on '+label,color='positive',
+                text=f"Among {n} matched pairs where physical acquisition differed under the same action tape, the trained reader ranked the successful grasp higher {100*e['natural']['first']:.1f}% of the time. Giving it the identical nominal robot-state history on both sides yielded {100*e['vision_with_nominal_robot']['first']:.1f}%. This measures recognition under acquisition supervision. Native retries separately test whether acting on that evidence helps.",href='../evidence/sensory_split/'+panel+'.json'))
     return result
