@@ -19,10 +19,11 @@ def sha(p):
 def make(root):
     for tag in ("data.complete","features.complete","heads.complete","scores.complete","turns.complete",
                 "turns_null.complete","turns_orthogonal.complete","initial_audit.complete","recovery/live_test.complete",
-                "atlas.complete","sensory_split.complete","latency.complete","physics_inventory.json","recovery/outcomes.json","summary.json","summary.md","reader/index.html"):
+                "tracking/outcomes.json","control_reader/index.html","atlas.complete","sensory_split.complete","latency.complete","physics_inventory.json","recovery/outcomes.json","summary.json","summary.md","reader/index.html"):
         assert (root/tag).exists(),tag
     counts={"data":3590,"features":3590,"turns/raw":3590,"models":39,"observers_unpaired":6,
-            "observers_shuffled":3,"recovery/prefix":240,"recovery/branches":960,"recovery/live":27}
+            "observers_shuffled":3,"recovery/prefix":240,"recovery/branches":960,"recovery/live":27,
+            "tracking/fit":480,"tracking/prefix":90,"tracking/paths":450,"tracking/live":27}
     for group,n in counts.items():
         pat="*.pt" if group in ("models","observers_unpaired","observers_shuffled") else "*.npz"
         got=len(list((root/group).rglob(pat)))

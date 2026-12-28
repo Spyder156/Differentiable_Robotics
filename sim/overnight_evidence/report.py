@@ -140,6 +140,17 @@ def main():
            "- [All physical pair records and passive labels](physics_inventory.json)",
            "- [Frozen source and test roster](manifest.jsonl)",
            "","The primary recognition bank observes a source-centered grasp window. The classifier receives the task instruction and named target query. Two RGB streams arrive at 10 Hz and native control/labels at 20 Hz. Hidden geometry stays on the evaluator side. Four new instructions and nine recovery tasks support a scoped simulation claim. Per-seed, initial-layout and per-task evidence is retained; repeated perturbations from the same physical scene are dependent."]
+    trak=json.loads((R/"tracking/outcomes.json").read_text())
+    f=json.loads((R/"tracking/fit.json").read_text())
+    text+=["","## Correcting visual reacquisition after occlusion","",
+          "A calibration case exposed a failure of single-image re-localization after opening the gripper. This separate study trained one softmax mixture across reset, before-opening and after-opening views. Source-only true displacement labels covered 360 training trials and 120 source-validation trials across six tasks. Deployed estimation used the source visual reference, current camera and robot measurements. Nine instructions, two fresh native starts and five physical variants give 90 new cases.",
+          "","| Correction after the same opportunity | Validation mean XY error | Native goals if always called | Goals under the same frozen recognition gate |","|---|---:|---:|---:|"]
+    for mode in ("current","initial","bounded","learned"):
+        allc=trak["policies"]["all"]
+        text.append(f"| {mode} | {f['validation_methods'][mode]['mean_mm']:.1f} mm | {allc['always_'+mode]['goals']}/90 | {allc['prefix_all_'+mode]['goals']}/90 |")
+    e=trak["paired"]["all"]["always_learned"]["always_current"]["goal"];li=trak["live"]
+    text+=["",f"At identical open/retreat/approach timing and action budget, the learned actuator gained {e['wins']} goals and lost {e['losses']} versus the current image alone. Paired effect {e['difference']*100:+.1f} points, task-cluster interval [{e['task_cluster_ci95'][0]*100:.1f},{e['task_cluster_ci95'][1]*100:.1f}]. The independent fully online gate and learned actuator solved {sum(v['goal'] for v in li)}/{len(li)}, with {sum(v['same_commands'] for v in li)}/{len(li)} full action arrays matching the sealed selected branch.",
+           "", "[Inspect actual outcome-changing and unchanged rollouts](control_reader/index.html) · [All actuator and gate contrasts](tracking/outcomes.json)"]
     (R/"summary.md").write_text("\n".join(text)+"\n")
 
 
