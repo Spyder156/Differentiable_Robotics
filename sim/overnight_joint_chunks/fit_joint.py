@@ -59,8 +59,9 @@ def validation(model,bank,t):
     return dict(loss=tot/len(t),duration_weights=probs.mean(0).tolist(),mean_bend=float(torch.cat(bend).mean()),
         expected_oracle=float(cs.min(1).values.mean()),fixed6_error=float(cs[:,2].mean()),examples=len(t))
 
-def main(root):
-    protocol(root);spec=json.loads((root/'protocol.json').read_text());torch.set_num_threads(3);torch.set_float32_matmul_precision('high')
+def main(root,measured=False):
+    if not measured:protocol(root)
+    spec=json.loads((root/'protocol.json').read_text());torch.set_num_threads(3);torch.set_float32_matmul_precision('high')
     bank=Bank(root,('train','validation'));tr=eligible(bank,'train');va=eligible(bank,'validation')[::19]
     torch.manual_seed(11);base=JointActor('fixed');bank.normalize(base)
     norms={k:getattr(base,k).cpu().clone() for k in ('am','astd','qm','qs','vm','vs')}
@@ -68,7 +69,7 @@ def main(root):
         for method in spec['methods']:
             tag=f'{method}_{seed}';path=root/'models'/(tag+'.pt');lock=root/'locks'/(tag+'.json')
             if lock.exists():assert sha(path)==json.loads(lock.read_text())['weight'];continue
-            torch.manual_seed(seed);net=JointActor(method).cuda()
+            torch.manual_seed(seed);net=JointActor(method,demo_hz=spec.get('demo_hz',20.)).cuda()
             for k,v in norms.items():getattr(net,k).copy_(v)
             opt=torch.optim.AdamW(net.parameters(),lr=.00032,weight_decay=.01,fused=True)
             rng=torch.Generator(device='cuda').manual_seed(seed);best=float('inf');history=[];batch_hash=hashlib.sha256()
@@ -89,4 +90,4 @@ def main(root):
             record=dict(weight=sha(path),protocol=sha(root/'protocol.json'),batch_schedule=batch_hash.hexdigest(),history=history)
             tmp=lock.with_suffix('.part');tmp.write_text(json.dumps(record,indent=2));tmp.replace(lock);print('frozen',tag,flush=True)
     (root/'fit.complete').write_text('All registered models frozen.\n')
-if __name__=='__main__':main(Path(sys.argv[1]))
+if __name__=='__main__':main(Path(sys.argv[1]),'--measured' in sys.argv)

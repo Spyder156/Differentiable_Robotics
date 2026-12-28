@@ -9,9 +9,10 @@ CANDIDATES=(2,4,6,8,10)
 METHODS=('fixed','direct','turn','inertial_turn','detached_turn')
 SEEDS=(11,22,33)
 class JointActor(AttentionActor):
-    def __init__(self,method,config=None):
+    def __init__(self,method,config=None,demo_hz=20.):
         super().__init__(config or Config(kind='bidi',history=8,horizon=10,width=144,layers=2))
         self.method=method
+        self.demo_hz=float(demo_hz)
         w=self.cfg.width
         self.expand=nn.Linear(w,2304,bias=False)
         self.gather=nn.Linear(2304,w,bias=False)
@@ -40,7 +41,7 @@ class JointActor(AttentionActor):
         result=[]
         for k in (1,4):
             observed=actions[:,:4].clone();observed[:,k:]=0
-            dt=observed.new_full((len(observed),1),k/20)
+            dt=observed.new_full((len(observed),1),k/self.demo_hz)
             velocity=self.delta(torch.cat([memory[:,-1],observed.flatten(1),dt],-1))
             result.append(velocity*dt)
         return torch.stack(result,1)

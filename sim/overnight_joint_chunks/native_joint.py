@@ -74,7 +74,7 @@ def main(root,env_count):
                 while not lk.exists():time.sleep(15)
                 record=json.loads(lk.read_text());weight=root/'models'/(tag+'.pt');digest=sha(weight)
                 assert digest==record['weight'] and record['protocol']==sha(root/'protocol.json')
-                blob=torch.load(weight,map_location='cpu',weights_only=True);actor=JointActor(method).cuda().eval()
+                blob=torch.load(weight,map_location='cpu',weights_only=True);actor=JointActor(method,demo_hz=spec.get('demo_hz',20.)).cuda().eval()
                 actor.load_state_dict(blob['state'])
                 for timing in ([method,'duration_draw'] if method in ('turn','inertial_turn') else [method]):
                     name=tag+'_'+timing;folder=root/'native'/name;folder.mkdir(exist_ok=True)
