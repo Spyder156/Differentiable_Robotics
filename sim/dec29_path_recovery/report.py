@@ -62,6 +62,12 @@ def report(root):
                 success_same_ids_force={str(t):int(v.sum()) for t,v in forced.items()},timing_minus_forced5=interval(actual-same,groups),
                 timing_gains=int(np.sum(actual>same)),timing_losses=int(np.sum(actual<same)),
                 selected_opportunity_oracle=int(np.where(assigned,y[:,1:].max(1),y[:,0]).sum()))
+            if name!='alternating_fixed5':
+                native_adv=y[:,1:]-y[:,:1];sq=(scores-native_adv)**2
+                out[name]['native_advantage_mse']=interval(sq.mean(1),groups)
+                out[name]['mse_by_opportunity']=sq.mean(0).tolist()
+                out[name]['predicted_advantage_by_opportunity']=scores.mean(0).tolist()
+                out[name]['observed_advantage_by_opportunity']=native_adv.mean(0).tolist()
             for i,k in enumerate(ids):
                 table.append([cohort,k,meta[k]['group'],meta[k]['base'],name,chosen[i],[0,1,3,5,8][chosen[i]],guard[i],actual[i],same[i],ns[i,chosen[i]],*(data[k]['scores'] if data[k]['scores'] is not None else ['']*4)])
         pairs=[]
