@@ -45,6 +45,13 @@ def cards(root):
             a=r['turn_ensemble/natural']['signed_turn'][panel];b=r['direct_ensemble/natural']['signed_turn'][panel];c=r['measured_state/natural']['signed_turn'][panel];v=r['turn_ensemble/nominal_robot']['signed_turn'][panel]
             result.append(dict(name='Independent · signed action turns on '+label,color='mixed',
                 text=f"The frozen geometric action model correctly ranked {100*a['ranking']:.1f}% of {a['pairs']} acquisition pairs. The direct action model reached {100*b['ranking']:.1f}%, and measured state alone reached {100*c['ranking']:.1f}%. Supplying identical nominal robot feedback to both executions gave {100*v['ranking']:.1f}% for the geometric model. All share the same archived camera histories and source-only physical-label gallery.",href='../joint/pick_transfer/scores.json'))
+    readout=root/'joint/pick_transfer/readout_scores.json'
+    if readout.exists() and transfer.exists():
+        d=json.loads(readout.read_text());r=json.loads(transfer.read_text())['results']
+        get=lambda m,axis:d[m][axis]['newtask']['ranking']
+        high=r['turn_ensemble/natural']['signed_turn']['newtask']['ranking']
+        result.append(dict(name='What the deployed gate keeps',color='mixed',
+            text=f"On the four acquisition-held-out instructions, full signed geometric turns ranked grasp outcomes {100*high:.1f}% correctly. The geometric actor’s actual scalar timing output reached {100*get('turn_ensemble','native_timing_logit'):.1f}%; the direct gate’s actual output reached {100*get('direct_ensemble','native_timing_logit'):.1f}%. The direct actor’s entire latest decoder state reached {100*get('direct_ensemble','memory_state'):.1f}%. Both motors contain evidence that their timing outputs discard. Acquisition ranking and task completion answer different questions.",href='../joint/pick_transfer/readout_scores.json'))
     for panel,label in [('newlayout','familiar instructions in new layouts'),('newtask','unseen instructions')]:
         source=root/'evidence/sensory_split'/(panel+'.json')
         if source.exists():
