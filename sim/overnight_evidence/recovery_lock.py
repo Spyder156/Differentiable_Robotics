@@ -7,7 +7,11 @@ from train import savejson,digest
 R=Path(os.getenv("ACQUISITION_ROOT","/workspace/evidence"));S=R/"recovery"
 def read(p):return json.loads(p.read_text())
 def finish():
-    assert not (S/"branches/test.complete").exists()
+    if (S/"decision_lock.json").exists():
+        print("Existing frozen decisions",digest(S/"decision_lock.json"),flush=True)
+        return
+    assert not (S/"branches_test.complete").exists()
+    assert not any((S/"branches/test").glob("*.npz")), "Prospective outcomes must remain uncollected before this lock"
     cal=read(S/"cal_reader_scores.json");test=read(S/"test_reader_scores.json");proto=read(S/"protocol.json");assert len(test)==proto["n_test"]
     keys=sorted(cal);X=np.asarray([cal[k]["utility_input"] for k in keys]);Y=[]
     for k in keys:

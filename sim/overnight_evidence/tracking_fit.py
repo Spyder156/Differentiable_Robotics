@@ -57,6 +57,10 @@ def fit():
     print("FIT",selected,{k:round(stats(a,vy,vtask)["mean_mm"],2) for k,a in base.items()},flush=True)
 
 def lock():
+    if (D/"decision_lock.json").exists():
+        print("Existing frozen decisions",digest(D/"decision_lock.json"),flush=True)
+        return
+    assert not any((D/"paths/test").glob("*.npz"))
     from recovery_reader import Reader
     torch.set_num_threads(1);torch.set_float32_matmul_precision("highest");engine=Reader()
     parent=json.loads((S/"decision_lock.json").read_text());proto=json.loads((D/"protocol.json").read_text());results={}

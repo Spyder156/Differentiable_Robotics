@@ -123,7 +123,11 @@ def main():
         for ck in sorted((R/"models").glob("*.pt")):
             if ck.with_suffix(".json").exists():
                 for sk,b in banks.items():one(ck,b,sk)
-        if not x.watch or (R/"heads.complete").exists():break
+        if not x.watch:break
+        if (R/"heads.complete").exists():
+            sealed=list((R/"models").glob("*.json"))
+            if len(sealed)==39 and all((R/"scores"/sk/ck.stem/"summary.json").is_file() for ck in sealed for sk in splits):break
         time.sleep(15)
-    if len(list((R/"models").glob("*.json")))==39:(R/"scores.complete").write_text(str(time.time()))
+    if len(splits)==3 and all(len(list((R/"scores"/sk).glob("*/summary.json")))==39 for sk in splits):
+        (R/"scores.complete").write_text(str(time.time()))
 if __name__=="__main__":main()
