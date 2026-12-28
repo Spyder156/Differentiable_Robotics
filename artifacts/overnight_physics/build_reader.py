@@ -10,7 +10,7 @@ def build(root):
     scores=json.loads((root/'native_scores.json').read_text())
     parts=[];sections=[];croot=root/'clock';jroot=root/'joint'
     for kind,title,note in [
-      ('clock','Frozen π0.5 motor','Same released motor and noise stream in every row. The proposed methods decide when to request its next ten-command sequence.'),
+      ('clock','Frozen π0.5 motor','The 12 instructions have 36 unique physical starts. Twelve of those starts also have an applied-force condition, giving 48 matched trials. Learned clocks each deploy one three-seed ensemble. The released motor and its random noise stream are shared.'),
       ('active','Does better training data improve timing?','The random and active cohorts add the same number of training labels. The active sampler chooses source states in which the freshly proposed commands differ most from the existing plan. Each row reports new, clean deployment starts.'),
       ('metric','Which full-dimensional geometry?','Re-encode the same source frames in FP32. Compare native units, standardized units and a source-measured optical reliability weight, using all 2,304 dimensions. The FP16 storage control uses the same pooled source labels.'),
       ('time','Measured demonstration time','Archived demonstrations use 0.10 seconds per sample. Native simulation uses 0.05 seconds per control tick. These four otherwise matched fits correct the earlier assumption of 0.05 seconds on demonstrations. Original and corrected rows use the same designated 24 starts.'),
@@ -94,7 +94,7 @@ def build(root):
     if smoke.exists():
         d=json.loads(smoke.read_text().splitlines()[-1]);parts.append(dict(name='Verified · physical perturbation',color='positive',
             text=f"A three-tick force on the same object created {100*d['max_displacement_m']:.1f} cm of separation under identical commands. The pre-force histories matched. This establishes the physical intervention."))
-    parts.append(dict(name='Counterfactual boundary credit',text=f'{len(reference)} reference trajectories and {len(forks)} single-choice continuations are archived. Each comparison replays the same physical prefix before issuing the next motor plan early or late.'))
+    parts.append(dict(name='Counterfactual boundary credit',text=f'{len(reference)} reference trajectories and {len(forks)} single-choice continuations are archived. Each comparison replays the same physical prefix before issuing the next motor plan early or late. The training target weights terminal success by 0.70, subsequent native goal predicates by 0.20 and time saved by 0.10.'))
     cadence=croot/'cadence_raw.json'
     if cadence.exists():
         d=json.loads(cadence.read_text());m=d['summary'];a=m['adjacent'];b=m['arc']
