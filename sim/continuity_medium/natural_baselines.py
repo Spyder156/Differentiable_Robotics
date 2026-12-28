@@ -47,7 +47,12 @@ def run(folder,sim,conn):
     if (folder/'ordinary/protocol.json').exists():
         import field
         from ordinary_report import manifest,verify
-        field.run(folder,sim,conn)
+        import time
+        extra=folder/'ordinary'
+        while (extra/'parallel.active').exists() and not (extra/'parallel.complete').exists() and not (extra/'parallel.failed').exists():
+            time.sleep(10)
+        if not (extra/'parallel.complete').exists():
+            field.run(folder,sim,conn)
         verify(folder/'ordinary')
         manifest(folder/'ordinary')
 
