@@ -80,6 +80,13 @@ def build(root):
             color='positive' if done and lo>0 else ('negative' if done and hi<0 else 'mixed')
             status='Complete comparison' if done else 'Partial comparison'
             parts.append(dict(name=label,color=color,text=f"{status} over {n} paired starts and seed runs. Task-averaged success difference against the direct gate was {100*paired['paired_task_mean']:+.1f} percentage points. The task-level 95% interval runs from {100*lo:+.1f} to {100*hi:+.1f} points.",href='../native_scores.json'))
+    from first_change import run as first_changes
+    for panel,result in first_changes(croot).items():
+        follow=result['horizons'].get('8');late=result['horizons'].get('60')
+        if follow:
+            text=(f"All {result['prefix_actions_identical']} matched pairs with identical earlier actions had the same motor input history up to the first timing difference. Eight controls later the median hand separation was {follow['median_hand_mm']:.1f} mm. The two policies had issued opposite jaw-command signs on {follow['gripper_disagreements']} of {follow['starts']} trajectories in those eight controls.")
+            if late:text+=f" By sixty controls the median separation was {late['median_hand_mm']:.1f} mm among {late['starts']} pairs still observable."
+            parts.append(dict(name='Physical consequence of the first timing change · '+('primary panel' if panel=='rollout' else 'transfer suite'),text=text,href='../clock/first_timing_change.json'))
     reference=list((croot/'reference').glob('*.npz'));forks=list((croot/'forks').glob('*.npz'))
     source=croot/'source_credit.json';smoke=croot/'smoke.log'
     if smoke.exists():
