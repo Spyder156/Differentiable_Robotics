@@ -24,7 +24,7 @@ def analyze(root,partial=False):
     for case in proto["cohort"]:
         tag=f'{case["suite"]}_{case["task"]}_{case["init"]}';allruns={}
         files=[root/"native"/(tag+"_"+m+".npz") for m in proto["variants"]]
-        if partial and not all(f.exists() for f in files):continue
+        if partial and not all(f.is_file() and (root/"receipts"/(f.stem+".json")).is_file() for f in files):continue
         for m,p in zip(proto["variants"],files):
             receipt=read(root/"receipts"/(p.stem+".json"));assert sha(p)==receipt["sha256"] and p.stat().st_size==receipt["size"]
             with np.load(p,allow_pickle=False) as f:a={k:f[k] for k in f.files if k!="rgb"}
