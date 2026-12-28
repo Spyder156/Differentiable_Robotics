@@ -16,7 +16,7 @@ def summary(values,groups):
     return dict(mean=task.mean(0).tolist(),low=ci[0].tolist(),high=ci[1].tolist(),groups=len(keys),observations=len(values))
 def pair(report,values,groups,reference):
     return dict(rows={k:summary(v,groups) for k,v in values.items()},deltas={k:summary(v-values[reference],groups) for k,v in values.items() if k!=reference},reference=reference,**report)
-def native(result,source,arms,lane="native_11",partial=False,custom_spec=None,locations=None):
+def native(result,source,arms,lane="native_11",partial=False,custom_spec=None,locations=None,case_values=None):
     spec=custom_spec or read(source/"protocol.json");rc=[];records={a:[] for a in arms};groups=[];goals=[];latency={}
     for c in spec["cases"]:
         for g,ds in enumerate(c["goals"]):
@@ -35,6 +35,7 @@ def native(result,source,arms,lane="native_11",partial=False,custom_spec=None,lo
             groups.append(c["suite"]+"/"+str(c["task"]));goals.append(ds["kind"]);rc.append(case)
     if not rc:return None
     vals={k:np.array(v) for k,v in records.items()};ref=arms[0]
+    if case_values is not None:case_values.update(vals)
     out=pair(dict(columns=["final joint mm","10 mm hit","final XYZ mm","final jaw mm","leg1 mm","leg2 mm","leg3 mm","leg4 mm"],cases=rc,goals=goals,
         elapsed_s={k:np.mean(v).item() for k,v in latency.items()}),vals,groups,ref)
     out["tail_mm"]={k:np.quantile(v[:,0],[.5,.9,.99]).tolist() for k,v in vals.items()}
@@ -170,11 +171,18 @@ def audit(root):
             output["world_forks"]=scores
     rep=r/"servo/replication_protocol.json"
     if rep.exists():
-        plan=read(rep);byseed={}
+        plan=read(rep);byseed={};bycase=[]
         for s in SEEDS:
-            n=native(r/"servo",r/"servo",["original",*plan["test_arms"]],lane=f"native_{s}",custom_spec=plan,locations={"original":r/"servo/native_11"})
-            if n:byseed[str(s)]=n
-        if len(byseed)==3:output["native_replication"]=byseed
+            values={}
+            n=native(r/"servo",r/"servo",["original",*plan["test_arms"]],lane=f"native_{s}",custom_spec=plan,locations={"original":r/"servo/native_11"},case_values=values)
+            if n:
+                byseed[str(s)]=n
+                bycase.append(values)
+        if len(byseed)==3:
+            output["native_replication"]=byseed
+            groups=[c["suite"]+"/"+str(c["task"]) for c in plan["cases"] for _ in c["goals"]]
+            values={a:np.mean([v[a] for v in bycase],axis=0) for a in bycase[0]}
+            output["native_replication_pooled"]=pair(dict(columns=byseed["11"]["columns"],seeds=SEEDS),values,groups,"original")
     force=mat/"forced_field"
     if (force/"source_lock_11.json").exists():
         n=native(mat/"native",mat/"native",["original_tail","fixed_address","selected_transport","supervised_field","hold","replay"],locations={"supervised_field":force/"native_11"})

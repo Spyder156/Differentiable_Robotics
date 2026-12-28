@@ -61,4 +61,18 @@ def extra(r,pair,summary,native):
     if (clock/"servo/source_lock_11.json").exists():
         plan=read(clock/"servo/protocol.json");n=native(clock/"servo",clock/"servo",plan["test_arms"])
         if n:output["recorded_native_clock"]=n
+    crossing=clock/"same_weight_clock.json"
+    if crossing.exists():
+        c=read(crossing);panels={}
+        for arm in ("original","attention_physical","displacement","observer"):
+            values={}
+            for fitted in ("nominal","recorded"):
+                for measured in ("nominal","recorded"):
+                    key=fitted+"_fit_"+measured+"_input"
+                    trials=[c["cells"][f"{arm}_{s}_{fitted}_{measured}"] for s in (11,22,33)]
+                    groups=[x[0] for x in trials[0]]
+                    assert all([x[0] for x in trial]==groups for trial in trials)
+                    values[key]=np.mean([np.array([x[1:] for x in trial]) for trial in trials],axis=0)
+            panels[arm]=pair(dict(columns=c["variables"][1:]),values,groups,"nominal_fit_nominal_input")
+        output["recorded_clock_crossover"]=panels
     return output
