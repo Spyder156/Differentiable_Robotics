@@ -70,18 +70,35 @@ def paired(ra,rb):
     return dict(schedules=schedules,n=len(common),w=win,l=lose,t=len(common)-win-lose,a=sum(a[k]['solved'] for k in common),
           b=sum(b[k]['solved'] for k in common),tasks=len(groups),paired_task_mean=float(matrix.mean()),
           task_bootstrap95=np.quantile(bootstrap,[.025,.975]).tolist())
+def task_interval(groups):
+    ordered=[groups[k] for k in sorted(groups)]
+    means=np.array([np.mean(x) for x in ordered]);n=len(ordered)
+    draws=np.random.default_rng(27).choice(means,(5000,n)).mean(1)
+    monte_carlo=np.quantile(draws,[.025,.975]).tolist()
+    if len({len(x) for x in ordered})!=1:
+        return dict(task_bootstrap95=monte_carlo,bootstrap_method="5000 task draws")
+    # Each task contributes the same number of binary, paired outcomes. Convolving
+    # the empirical histogram exactly reproduces sampling n tasks with replacement.
+    counts=np.array([sum(x) for x in ordered],dtype=int);base=counts.min()
+    pmf=np.bincount(counts-base)/n;distribution=np.ones(1)
+    for _ in range(n):
+        distribution=np.convolve(distribution,pmf)
+    percentiles=np.searchsorted(np.cumsum(distribution),[.025,.975])
+    exact=((percentiles+n*base)/(n*len(ordered[0]))).tolist()
+    return dict(task_bootstrap95=exact,registered_mc95=monte_carlo,bootstrap_method="exact task resampling distribution")
+
 def multiseed(groups,first,second,keep):
     per_task=defaultdict(list);matches=0;win=lose=solved_a=solved_b=0
     for seed in (11,22,33):
         aa={key(r):r for r in groups.get(first.format(seed=seed),[]) if keep(r)}
         bb={key(r):r for r in groups.get(second.format(seed=seed),[]) if keep(r)}
-        for k in aa.keys()&bb.keys():
+        for k in sorted(aa.keys()&bb.keys()):
             a=aa[k];b=bb[k];assert a['sensors']==b['sensors']
             d=a['solved']-b['solved'];per_task[k[:2]].append(d);matches+=1;win+=d==1;lose+=d==-1
             solved_a+=a['solved'];solved_b+=b['solved']
     if not matches:return None
-    x=np.array([np.mean(v) for v in per_task.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
-    return dict(n=matches,w=win,l=lose,t=matches-win-lose,a=solved_a,b=solved_b,tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
+    x=np.array([np.mean(v) for v in per_task.values()])
+    return dict(n=matches,w=win,l=lose,t=matches-win-lose,a=solved_a,b=solved_b,tasks=len(x),paired_task_mean=float(x.mean()),**task_interval(per_task))
 
 def summarize(rows):
     if not rows:return {}
@@ -139,12 +156,12 @@ def score(root):
                     p=paired(groups.get(a,[]),groups.get(b,[]))
                     if p:contrasts[a+' vs '+b]=p
                     left={key(r):r for r in groups.get(a,[])};right={key(r):r for r in groups.get(b,[])}
-                    for k in left.keys()&right.keys():combined.append((k[:2],left[k]['solved']-right[k]['solved']))
+                    for k in sorted(left.keys()&right.keys()):combined.append((k[:2],left[k]['solved']-right[k]['solved']))
                 if combined:
                     tasks=defaultdict(list)
                     for task,delta in combined:tasks[task].append(delta)
-                    x=np.array([np.mean(v) for v in tasks.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
-                    contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
+                    x=np.array([np.mean(v) for v in tasks.values()])
+                    contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),**task_interval(tasks))
         if kind in ('joint','strong','renewal'):
             comparisons=[('turn_{seed}_turn','direct_{seed}_direct','geometric vs direct'),
                          ('turn_{seed}_turn','turn_{seed}_duration_draw','geometric vs own random durations'),
