@@ -171,3 +171,8 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Open the interactive camera and geometry atlas",color="positive",
             text="Scrub 80 actual simulation tapes with the camera, task instruction and 3D paths side by side. Switch between the historical and physical-time actors, then compare the path revised within the observed window to the states emitted at successive decisions. The displayed axes use source-fitted PCA. The numeric turn uses all 2,304 dimensions.",
             href="../physical_time/reader/geometry.html"))
+
+    if (root/"reader/solver-microscope.html").is_file():
+        parts.insert(0,dict(name="Explore the same motion every two milliseconds",color="positive",
+            text="Scrub a lossless exterior camera recording inside individual controls. Compare the measured hand, raw DINO and the two matched INERTIA cameras. Switch precision, sampling interval and display perspective while inspecting the geometry in the full embedding space.",
+            href="solver-microscope.html"))

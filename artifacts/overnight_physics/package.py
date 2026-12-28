@@ -24,6 +24,8 @@ def package(root):
         href=card.get('href')
         if not href:continue
         src=(reader/href).resolve();rel=src.relative_to(root)
+        if src.parent==reader and src.suffix=='.html':
+            add(src,src.name);card['href']=src.name;continue
         if rel.parts[:2]==('physical_time','reader') and src.suffix=='.html':
             base=root/'physical_time'
             for asset in (base/'reader').rglob('*'):
