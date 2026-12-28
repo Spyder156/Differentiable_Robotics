@@ -42,6 +42,8 @@ def main(root):
             v=probe[f'{m}_{k}'];r=load(root/'models'/f'{m}_{k}.json');a=v['means']
             rows.append([f'{NAMES[m]}, {k}',r['selected'],f"{a['ordered_plan_l1']:.3f}",f"{a['reversed_plan_l1']:.3f}",f"{a['unordered_mean_l1']:.3f}",v['active_mixed_coordinates'],f"{v['counts']['donor_cut_changed']}/379" if m!='fixed' else 'fixed at 10',f"{r['gradient']['1500']['clock']['cam']:.3g}"])
     src=table(['Motor, fit','Update','Ordered error','Reverse order','Time average','Active mixed dims','Camera swap changes cut','Clock → visual adapter gradient'],rows)
+    headroom=load(root/'headroom.json')
+    counter=table(['Motor / fit','Chosen timing','Same-weight fixed-ten','Uniform phase average','Best in hindsight','Exact hindsight hits'],[[f"{NAMES[m]}, {seed}",*[f"{r[k]:.4f}" for k in ('chosen_mean','fixed_mean','uniform_phase_mean','hindsight_mean')],f"{r['optimum_cut_hit']}/379"] for seed in spec['seeds'] for m in ('geometry','direct','fixed') for r in [headroom[f'{m}_{seed}']]])
     fs=sm['first_forks'];ver=sum(x['matched_pre_action'] and x['matched_pre_state'] and x['matched_pre_mixed'] for x in fs)
     options=''.join(f'<option value="{key.replace("_","-")}">{escape(key.replace("_"," / "))} · {escape(name.replace("_"," "))}</option>' for key,name in sm['case_names'].items())
     methods=''.join(f'<option value="{k}">{v}</option>' for k,v in NAMES.items())
@@ -49,14 +51,14 @@ def main(root):
     lang['intro']=f"The full-turn motor solved {tally(fam['total']['geometry'])} familiar episodes. The independently fitted direct clock solved {tally(fam['total']['direct'])}, fixed-clock training {tally(fam['total']['fixed'])}, and the original warm ACT {tally(fam['total']['prior'])}."
     lang['audit']=f"All {sm['actual_starts']} starts matched on the complete simulator and initial camera fingerprint. Every one of {sm['full_blocks']:,} completed twenty-control blocks used exactly two high-level queries. Reconstructing the real turn from all 192 archived coordinates gave a maximum error of {sm['angle_max_abs']:.2g}. {ver}/{len(fs)} intervention pairs matched the original commands, state and mixed observation through the point at which their policy could first differ."
     html=Path(__file__).with_name('reader.html').read_text()
-    for marker,value in dict(INTRO=lang['intro'],AUDIT=lang['audit'],PRIMARY=primary,PAIRED=paired,SOURCE=src,OPTIONS=options,METHODS=methods,DATA=json.dumps(data,separators=(',',':')),CHART=json.dumps(display)).items():
+    for marker,value in dict(INTRO=lang['intro'],AUDIT=lang['audit'],PRIMARY=primary,PAIRED=paired,SOURCE=src,HEADROOM=counter,OPTIONS=options,METHODS=methods,DATA=json.dumps(data,separators=(',',':')),CHART=json.dumps(display)).items():
         html=html.replace('@@'+marker+'@@',value)
     paper='<img style="width:100%" alt="Training and native execution of the geometric token actor" src="data:image/svg+xml;base64,'+base64.b64encode((root/'figures/architecture.svg').read_bytes()).decode()+'"><p class="mini"><a href="figures/architecture.pdf">Download architecture figure (PDF)</a></p>'
     html=re.sub(r'<svg viewBox="0 0 1040 166".*?</svg>',lambda _:paper,html,count=1,flags=re.S)
     strip='<img style="width:100%" alt="Real frames from the first registered intervention pair" src="data:image/png;base64,'+base64.b64encode((root/'figures/counterfactual.png').read_bytes()).decode()+'">'
     html=html.replace('<h2>What enters the action decision?</h2>',strip+'<h2>What enters the action decision?</h2>')
     (root/'index.html').write_text(html)
-    bundle=[root/n for n in ('index.html','summary.json','trial_table.json','probes.json','protocol.json','lock.json')]+sorted((root/'models').glob('*.json'))+[root/'code/PROTOCOL.md',*sorted((root/'figures').glob('*'))]
+    bundle=[root/n for n in ('index.html','summary.json','trial_table.json','probes.json','headroom.json','protocol.json','lock.json')]+sorted((root/'models').glob('*.json'))+[root/'code/PROTOCOL.md',*sorted((root/'figures').glob('*'))]
     with zipfile.ZipFile(root/'path-actor-study.zip','w',zipfile.ZIP_DEFLATED,compresslevel=4) as zipf:
         for p in bundle:zipf.write(p,p.relative_to(root))
     allfiles=sorted(set(bundle+[root/'path-actor-study.zip']+[p for name in ('code','models','inputs','test','receipts') for p in (root/name).glob('*') if p.is_file() and p.suffix!='.part']))
