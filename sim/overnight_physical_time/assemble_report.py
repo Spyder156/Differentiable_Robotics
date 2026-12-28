@@ -17,7 +17,7 @@ def ratio(x):return f"{x['a']} / {x['b']} of {x['n']}"
 def pretty(label,v):return [label,ratio(v),f"{v['delta_points']:+.1f}",interval(v),f"{v['wins']} / {v['losses']}"]
 def main(root):
     while not (root/'common_hazards/published.json').exists():time.sleep(12)
-    common=read(root/'common_hazards/published.json')
+    common=read(root/'common_hazards/published.json');events=read(root/'event_timing/summary.json')['endpoints']['acquire']
     s=read(root/'native_summary.json');supp=read(root/'clock_only/summary.json');aud=root/'audits';ranks=root/'ranks'
     rd=root/'reader';rd.mkdir(exist_ok=True)
     old=[read(a)['contrast'] for a in sorted(aud.glob('original*.json'))];assert len(old)==18
@@ -93,6 +93,10 @@ The total difference against the independently fixed-trained actor is {decomp['t
 For a validation duration distribution d, the state-independent conditional probability of launching at candidate j is d[j] divided by the remaining probability mass. This recovers the identical five-way duration law while permitting the exact same case-, block- and candidate-specific uniform as the adaptive actor. The additional study was declared after the first seed's primary results and before collecting its control outcomes.
 
 The within-window adaptive actor and its same-uniform control achieved {ratio(risk)} goals. The emitted actor and its control achieved {ratio(erisk)}. Among {common['modes']['physical_turn']['nonforced_candidate_checks']} eligible nonforced observations of the control policy, using the learned decision on that same observation and same random number would change {common['modes']['physical_turn']['candidate_action_switches_at_identical_uniform']} choices. This candidate statistic describes state dependence on the control histories. The goal counts above use genuine closed-loop executions. [All common-noise comparisons and exact prefix audits](common_hazards/published.json)
+
+## Do the turns identify a physical grasp?
+
+On a common fixed-policy recording, score candidate times for a native named-target grasp onset in the next three controls. Positives and negatives were required to share scene, task, official initialization and candidate phase. Only {events['support']['informative_tapes']} recordings and {events['support']['informative_task_names']} instruction names support this comparison, with {events['support']['positive_candidate_windows']} positive windows. Among these, mean task-balanced AUC was {events['auc']['physical_revised']['auc']:.3f} for the corrected revised turn, {events['auc']['trained_emitted']['auc']:.3f} for the separately trained emitted turn and {events['auc']['trained_direct']['auc']:.3f} for the direct gate. Raw visual turn scored {events['auc']['raw_visual']['auc']:.3f}; measured finger speed scored {events['auc']['measured_aperture_speed']['auc']:.3f}. These compare recognition of acquisition on identical tapes. Only the separately executed goal endpoints evaluate whether making another decision helps. [Taskwise acquisition and release data](event_timing/summary.json)
 
 ## Familiar and unseen performance
 
