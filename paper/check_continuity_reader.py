@@ -45,7 +45,7 @@ def main():
             call('Page.navigate',url=URL)
             wait("document.querySelector('#seek')?.max>20 && [...document.querySelectorAll('#views img')].every(x=>x.naturalWidth===128)")
             counts=js("({cases:lib.cases.length,longRows:Object.keys(lib.results).length,mediumRows:Object.keys(lib.medium).length})")
-            assert counts=={'cases':58,'longRows':9,'mediumRows':8},counts
+            assert counts=={'cases':78,'longRows':9,'mediumRows':8},counts
             before=js("cards[0].imgs[0].src");js("seek.value=48;paint();true")
             assert js("cards[0].imgs[0].src")!=before and 'jaw' in js("cards[0].sensor.textContent")
             wait("[...document.querySelectorAll('video')].every(x=>x.readyState>=1&&x.videoWidth>=900)")
@@ -57,6 +57,10 @@ def main():
             wait("cards[1].sel.value==='oriented_unsigned_control' && cache.has(select.value+'_clean_oriented_unsigned_control') && !pending.size")
             js("seek.value=12;paint();document.querySelector('#watch').scrollIntoView();true")
             assert 'threshold' in js("cards[0].sensor.textContent")
+            js("select.value=lib.cases.find(x=>x.ordinary).key;cards[0].sel.value='ordinary_geometry';cards[1].sel.value='blind_clock';loadCase();true")
+            wait("cache.has(select.value+'_clean_ordinary_geometry') && cache.has(select.value+'_clean_blind_clock') && !pending.size")
+            js("seek.value=26;paint();true")
+            assert 'coin' in js("cards[1].sensor.textContent")
             shot=call('Page.captureScreenshot',format='png')
             (OUT/'viewer.png').write_bytes(base64.b64decode(shot['data']))
             receipt=dict(url=URL,**counts,images=js("[...document.querySelectorAll('#views img')].map(x=>x.naturalWidth)"),

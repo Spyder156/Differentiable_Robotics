@@ -21,14 +21,17 @@ NAMES=dict(fixed6='Fixed every 6 controls',geo='GeoAAC · plan geometry',raw_geo
     utility_geometry='Full-space turn · duration-aware',utility_direct='Direct · duration-aware')
 
 
+ORD_NAMES=dict(blind_clock='Blind fair coin',source_calibrated='Same mixer · ordinary-source threshold',
+    ordinary_geometry='Geometric clock trained on ordinary futures',ordinary_direct='Direct gate trained on ordinary futures')
+
 def jpg(a,quality=80):
     b=io.BytesIO();Image.fromarray(a).save(b,format='JPEG',quality=quality)
     return base64.b64encode(b.getvalue()).decode()
 
 
-def encode(file):
+def encode(file,alias=None):
     films=OUT/'films';films.mkdir(exist_ok=True)
-    dest=films/(file.stem+'.js')
+    key=alias or file.stem;dest=films/(key+'.js')
     version='3'
     cache_key=file.stat().st_mtime_ns + int(version)
     if dest.exists() and dest.stat().st_mtime_ns==cache_key:return
@@ -40,14 +43,17 @@ def encode(file):
         trace['jaw']=(1000*np.abs(z['q'][:,6]-z['q'][:,7])).round(2).tolist()
         trace['score']=z['score'].round(5).tolist();trace['turn']=z['turn'].round(5).tolist()
     temp=dest.with_suffix('.part')
-    temp.write_text('window.recvTrace('+json.dumps(file.stem)+','+json.dumps(trace,separators=(',',':'))+');');temp.replace(dest)
+    temp.write_text('window.recvTrace('+json.dumps(key)+','+json.dumps(trace,separators=(',',':'))+');');temp.replace(dest)
     os.utime(dest,ns=(file.stat().st_atime_ns,cache_key))
 
 
 def generate():
     OUT.mkdir(exist_ok=True);films=RUN/'live'
-    for source in [films,MED/'live']:
+    for source in [films,MED/'live',MED/'ordinary/live']:
         for f in sorted(source.glob('*.npz')):encode(f)
+    for file in (MED/'natural').glob('*.npz'):
+        k='_'.join(file.stem.split('_')[:3]);suffix=file.stem[len(k)+1:]
+        encode(file,k+'_clean_'+suffix)
     if not (RUN/'verified.json').exists():return
     with (RUN/'trials.csv').open() as f:rows=list(csv.DictReader(f))
     cases=[]
@@ -97,13 +103,22 @@ def generate():
                 if row['mode']=='fixed6':
                     cases.append(dict(key=row['case'],instruction=row['instruction'],init=row['init'],condition='clean',medium=True))
     if (MED/'ordinary/remote_evidence.json').is_file() and (MED/'ordinary/results.json').is_file():
-        ordinary=json.loads((MED/'ordinary/results.json').read_text())
+        ordinary=json.loads((MED/'ordinary/results.json').read_text());methods.update(ORD_NAMES)
+        spec=json.loads((MED/'ordinary/protocol.json').read_text())
+        for c in spec['evaluation']:
+            key=f"{c['suite']}_t{c['task']:02}_i{c['init']:02}"
+            with np.load(MED/'ordinary/live'/(key+'_clean_fixed6.npz')) as z:
+                cases.append(dict(key=key,instruction=str(z['instruction']),init=c['init'],condition='clean',ordinary=True))
     thresholds=json.loads((RUN/'fit_lock.json').read_text())['threshold']
     thresholds.update(json.loads((RUN/'utility_fit.json').read_text())['threshold'])
     if (MED/'oriented_fit.json').exists():
         thresholds['oriented_geometry']=json.loads((MED/'oriented_fit.json').read_text())['threshold']
     if (MED/'direction_fit.json').exists():thresholds['oriented_unsigned_control']=json.loads((MED/'direction_fit.json').read_text())['threshold']
+    if (MED/'ordinary/fit_lock.json').exists():
+        thresholds.update(json.loads((MED/'ordinary/fit_lock.json').read_text())['threshold'])
+        thresholds['blind_clock']=.5
     natural=json.loads((MED/'natural_results.json').read_text()) if (MED/'natural_verified.json').exists() else {}
+    if natural:methods.update(release10='π0.5 · execute full plan',natural_geo='GeoAAC · unrestricted')
     (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(ordinary=ordinary,thresholds=thresholds,natural=natural,names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
     shutil.copyfile(Path(__file__).with_name('continuity_viewer.html'),OUT/'index.html')
     print('Published',len(rows),'native recordings across',len(cases),'matched starts')
@@ -114,7 +129,10 @@ def rerun():
     import rerun.blueprint as bp
     with (RUN/'trials.csv').open() as f:rows=list(csv.DictReader(f))
     cases=sorted({r['case'] for r in rows if r['condition']=='clean'})
+    ordinary_key='10_t00_i36'
     def load(case,mode):
+        if case==ordinary_key:
+            with np.load(MED/'ordinary/live'/(case+'_clean_'+mode+'.npz')) as z:return {k:z[k] for k in z.files}
         entry=next(r for r in rows if r['case']==case and r['mode']==mode)
         with np.load(RUN/'live'/entry['archive']) as z:return {k:z[k] for k in z.files}
     # First registered case, then both directions of disagreement if they exist.
@@ -124,23 +142,30 @@ def rerun():
             vals={r['mode']:r['success'] for r in rows if r['case']==k}
             if k not in taken and vals['adaptive_geometry']==x and vals['fixed6']==y:
                 showcase.append((title,k));taken.add(k);break
-    modes=['adaptive_geometry','fixed6','geo'];blue=[]
+    selections={k:['adaptive_geometry','fixed6','geo'] for _,k in showcase}
+    if (MED/'ordinary/remote_evidence.json').is_file():
+        showcase.append(('Training at ordinary opportunities',ordinary_key))
+        selections[ordinary_key]=['adaptive_geometry','ordinary_geometry','ordinary_direct']
+    names=NAMES|ORD_NAMES;blue=[]
     for title,case in showcase:
         row=[]
-        for m in modes:
+        for m in selections[case]:
             p=case+'/'+m
-            row.append(bp.Vertical(bp.Spatial2DView(origin=p+'/exterior',name=NAMES[m]),bp.Spatial2DView(origin=p+'/wrist',name='Wrist camera'),
-                bp.TextDocumentView(origin=p+'/decision',name='Active plan'),row_shares=[1,.7,.56],name=NAMES[m]))
+            row.append(bp.Vertical(bp.Spatial2DView(origin=p+'/exterior',name=names[m]),bp.Spatial2DView(origin=p+'/wrist',name='Wrist camera'),
+                bp.TextDocumentView(origin=p+'/decision',name='Active plan'),row_shares=[1,.7,.56],name=names[m]))
         blue.append(bp.Vertical(bp.Horizontal(*row),bp.TimeSeriesView(origin=case+'/issues',name='Plan issues per clock'),name=title,row_shares=[4,1]))
     import continuity_examples
     blue.extend(continuity_examples.blueprint(bp))
     layout=bp.Blueprint(bp.Tabs(*blue),bp.TimePanel(timeline='control',expanded=False,play_state='Paused',fps=12),bp.SelectionPanel(expanded=False),bp.BlueprintPanel(expanded=False),auto_views=False)
     rec=rr.RecordingStream('Continuity study · π0.5');temp=OUT/'building.rrd';rec.save(temp,default_blueprint=layout);rec.send_blueprint(layout)
     for _,case in showcase:
-        for idx,mode in enumerate(modes):
+        for idx,mode in enumerate(selections[case]):
             z=load(case,mode);p=case+'/'+mode
-            rec.log(case+'/issues/'+mode,rr.SeriesPoints(names=NAMES[mode],marker_sizes=5),static=True)
+            rec.log(case+'/issues/'+mode,rr.SeriesPoints(names=names[mode],marker_sizes=5),static=True)
             rec.send_columns(case+'/issues/'+mode,[rr.TimeColumn('control',sequence=z['cuts'])],rr.Scalars.columns(scalars=np.full(len(z['cuts']),3-idx)))
+            if len(z['score']):
+                for v in ['score','turn']:
+                    rec.send_columns(p+'/'+v,[rr.TimeColumn('control',sequence=z['decision_time'])],rr.Scalars.columns(scalars=z[v]))
             for t,x,w in zip(z['frames'],z['rgb'],z['wrist']):
                 rec.set_time('control',sequence=int(t))
                 for key,img in [('exterior',x),('wrist',w)]:rec.log(p+'/'+key,rr.Image(img).compress(jpeg_quality=85))
