@@ -48,7 +48,7 @@ def parity(net,old,bank):
     if not torch.equal(a,b) or not torch.equal(original,new):raise ValueError('Base motor changed before fitting')
     return dict(source_windows=len(t),memory_max_abs=float((original-new).abs().max()),native_command_max_abs=float((a-b).abs().max()))
 
-def main(root, spec=None):
+def main(root, spec=None, complete=True):
     spec=register(root) if spec is None else spec
     torch.set_num_threads(2);torch.set_float32_matmul_precision('high')
     bank=Bank(root,('train','validation'));tr=eligible(bank,'train',LENGTH);va=eligible(bank,'validation',LENGTH)[::37]
@@ -90,7 +90,8 @@ def main(root, spec=None):
                             best=ev['loss'];torch.save(dict(state=net.state_dict(),rule=rule,selected=ev),tmp);tmp.replace(weight)
             payload=dict(weight=sha(weight),initial_weight=initial,initial_parity=proof,protocol=sha(root/'strong_protocol.json'),checks=hist)
             tmp=lock.with_suffix('.part');tmp.write_text(json.dumps(payload,indent=2));tmp.replace(lock)
-    (root/'strong_fit.complete').write_text('All strong motor comparisons frozen.\n')
+    if complete:
+        (root/'strong_fit.complete').write_text('All strong motor comparisons frozen.\n')
 if __name__=='__main__':
     if sys.argv[1]=='register':register(Path(sys.argv[2]))
     else:main(Path(sys.argv[2]))
