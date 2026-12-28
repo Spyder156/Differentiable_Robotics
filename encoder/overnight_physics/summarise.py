@@ -41,7 +41,7 @@ def native(result,source,arms,lane="native_11",partial=False):
     return out
 
 def audit(root):
-    r=root/"results";output={};control=r/"raw_control_strict/scores.npz"
+    r=root/"results";output={};control=r/"raw_control_aligned/scores.npz"
     if (r/"fork_audit/complete.json").exists() and control.exists():
         c=np.load(control);sel=c["groups"]=="test";keys=c["key"][sel];g=["/".join(i.split("_")[-3:-1]) for i in keys];out={}
         for h in [4,8]:

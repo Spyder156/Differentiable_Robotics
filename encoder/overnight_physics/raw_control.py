@@ -31,7 +31,7 @@ class RawReader(FrameReader):
 
 def run(root):
     torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
-    out=root/"results/raw_control_strict";out.mkdir(exist_ok=True)
+    out=root/"results/raw_control_aligned";out.mkdir(exist_ok=True)
     wait(root/"core/dino/SHA256SUMS");reader=RawReader(root);rows=roster(root)
     cells=root/"raw_forks_strict";cells.mkdir(exist_ok=True)
     dat=[]
@@ -44,7 +44,13 @@ def run(root):
                 optical=np.stack([shift(im,r["key"]+"/opt/"+str(3 if j==0 else 4+h.index(offsets[j]))) for j,im in enumerate(view)])
                 z=reader(np.concatenate([view,optical])).reshape(2,15,17,32)
                 np.savez_compressed(p,base=z[:,0],end=z[:,1:].reshape(2,7,2,17,32),q=f["q"][:,ii],initial=f["history_q"][-1])
-        with np.load(p) as f:dat.append({k:torch.tensor(f[k],device="cuda").float() for k in f.files})
+        # q records all eight physical controls even when only two RGB endpoints were retained.
+        # Read the common measured target directly from the original file at ticks four and eight.
+        with np.load(p) as f, np.load(s) as raw:
+            observed={k:torch.tensor(f[k],device="cuda").float() for k in ("base","end","initial")}
+            assert raw["q"].shape[1]==8
+            observed["q"]=torch.tensor(raw["q"][:,[3,7]],device="cuda").float()
+            dat.append(observed)
     parts=np.array([r["part"] for r in rows]);R=torch.randn(544,192,device="cuda",generator=torch.Generator(device="cuda").manual_seed(2519))/544**.5
     d={k:torch.stack([v[k] for v in dat]) for k in dat[0]};q=(robot(d["q"])-robot(d["initial"])[:,None,None])*1000
     train=parts=="train";val=parts=="validation"
