@@ -52,7 +52,9 @@ def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
     if path.exists():return
     obs=sim.fresh_reset(c['suite'],c['task'],c['init'])
     assert obs['task'].lower().strip()==c['instruction'].lower().strip()
-    start=sim.fingerprint();first=digest(obs);rate=op(sim,'control_frequency')
+    start=sim.fingerprint();first=digest(obs)
+    initial_sensors=[hashlib.sha256(np.ascontiguousarray(obs[k]).tobytes()).hexdigest() for k in ('img','wrist','state')]
+    rate=op(sim,'control_frequency')
     lang=cam.words[cam.ids[cam.clean(obs['task'])]]
     cut=[];plans=[];original=[];actions=[];frames=[];film=[];wrist=[];frame_times=[];robot=[]
     checks=[];scores=[];turns=[];state=[];revision=[];attention=[];target=[];cost=[];span=6
@@ -88,7 +90,7 @@ def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
     assert np.array_equal(actions,np.stack(plans)[idx,np.arange(n)-np.array(cut)[idx]])
     if mode!='full10':
         for start_t in range(0,n-11,12):assert sum(start_t<=t<start_t+12 for t in cut)==2
-    emit(path,**c,method=mode,initial=start,first_digest=first,rate=rate,horizon=obs['max_steps'],steps=n,
+    emit(path,**c,method=mode,initial=start,first_digest=first,initial_sensors=initial_sensors,replayed_duration=(schedule or []),rate=rate,horizon=obs['max_steps'],steps=n,
         success=bool(obs['success']),history=ended,clauses=json.dumps(hist['labels']),cuts=cut,plans=plans,geo_native=original,
         action=actions,robot=robot,query_seconds=cost,decision_ticks=checks,margin=scores,turn=turns,enriched=state,
         previous_token_revision=revision,patch_attention=attention,target_xyz=target,frame_times=frame_times,rgb=film,wrist=wrist)

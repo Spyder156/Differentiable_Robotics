@@ -12,13 +12,14 @@ def build(root):
     for kind,title,note in [
       ('clock','Frozen π0.5 motor','Same released motor and noise stream in every row. The proposed methods decide when to request its next ten-command sequence.'),
       ('replication','Transfer to ten new instructions','All ten LIBERO-Goal tasks were excluded from clock fitting and model selection. A yoked control replays the turns from another initial state of the same task.'),
+      ('strong','Full-width ACT with learned timing','The source ACT issues exactly the same twenty commands before adaptation. Fixed, direct and turn variants then receive identical additional source training. This cohort targets one plan per ten controls.'),
       ('renewal','Free-running chunks','A learned policy can issue a fresh plan on any tick from age two through ten. Training sets a target rate of one plan per six ticks. Actual calls and successes are reported together.'),
       ('joint','Jointly trained motor and timing','Every row has its own trained controller except the duration-draw controls, which keep the same trained motor and sample a source-matched chunk length.')]:
         names=scores[kind]['methods'];rows=[]
         for name,v in names.items():
             if v:rows.append([name,str(v['solves'])+' / '+str(v['n']),v['task_count'],round(100*v['calls']/v['controls'],1)])
         sections.append(dict(title=title,note=note,head=['Controller','Complete goals','Task identities','Plans / 100 ticks'],rows=rows))
-        if kind in ('joint','renewal'):
+        if kind in ('joint','renewal','strong'):
             acquisition=[[k,v['acquisition']['contacts'],v['acquisition']['grasps'],v['acquisition']['lifts'],v['acquisition']['eligible']] for k,v in names.items() if v]
             if acquisition:sections.append(dict(title='Named object acquisition',note='A lift requires bilateral grasp and at least 25 mm of rise at the same recorded tick. Fixture-only tasks are excluded from the eligible count.',head=['Controller','Touched','Grasped','Held lift','Eligible'],rows=acquisition))
         rows=[]

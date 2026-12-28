@@ -16,6 +16,7 @@ def read_case(f,kind):
                   cond=str(z['condition']) if kind=='clock' else 'clean',
                   start=str(z['initial']) if kind=='clock' else z['start'][0].item(),
                   image=str(z['first_digest']) if kind=='clock' else z['start'][1].item())
+        row['sensors']=(z['initial_sensors'].tolist() if 'initial_sensors' in z else []) if kind=='clock' else z['start'][1:].tolist()
         if kind=='clock':
             assert z['history'].shape[0]==n+1 and row['solved']==int(z['history'][-1].all())
             row.update(predicates=float(z['history'][-1].mean()))
@@ -33,11 +34,11 @@ def read_case(f,kind):
                     if len(indices):
                         t0=int(indices[0]);row[label+'_tick']=t0
                         row[label+'_nearest_cut']=int(np.abs(cuts-t0).min())
-        two=kind!='renewal' and not(kind=='clock' and f.parent.name=='full10')
-        if kind=='renewal':assert np.all((np.diff(cuts)>=2)&(np.diff(cuts)<=10))
+        two=kind not in ('renewal','strong') and not(kind=='clock' and f.parent.name=='full10')
+        if kind in ('renewal','strong'):assert np.all((np.diff(cuts)>=2)&(np.diff(cuts)<=(20 if kind=='strong' else 10)))
         if two:
             for t in range(0,n-11,12):assert sum((cuts>=t)&(cuts<t+12))==2,f
-        row['duration']=dict(Counter(int(cuts[j+1]-cuts[j]) for j in range(len(cuts)-1) if kind=='renewal' or cuts[j]%12==0))
+        row['duration']=dict(Counter(int(cuts[j+1]-cuts[j]) for j in range(len(cuts)-1) if kind in ('renewal','strong') or cuts[j]%12==0))
         return row
 def key(r):return (r['suite'],r['task'],r['init'],r['cond'])
 def groupkey(r):return r['suite']+'/'+str(r['task'])
@@ -66,10 +67,10 @@ def main(root):
     all_results={};cache_file=root/'native_read_cache.json'
     cache=json.loads(cache_file.read_text()) if cache_file.exists() else {}
     def cached(f,kind):
-        k=str(f.relative_to(root));st=f.stat();sig=[2,st.st_size,st.st_mtime_ns]
+        k=str(f.relative_to(root));st=f.stat();sig=[3,st.st_size,st.st_mtime_ns]
         if k not in cache or cache[k][0]!=sig:cache[k]=[sig,read_case(f,kind)]
         return cache[k][1]
-    for dataset,kind,host,sub in [('clock','clock','clock','rollout'),('joint','joint','joint','native'),('replication','clock','clock','replication'),('renewal','renewal','joint','renewal_native')]:
+    for dataset,kind,host,sub in [('clock','clock','clock','rollout'),('joint','joint','joint','native'),('replication','clock','clock','replication'),('renewal','renewal','joint','renewal_native'),('strong','strong','joint','strong_native')]:
         directory=root/host/sub;groups={}
         if directory.exists():
             for folder in sorted(directory.iterdir()):
@@ -82,7 +83,7 @@ def main(root):
                 p=paired(groups.get(a,[]),groups.get(b,[]))
                 if p:contrasts[a+' vs '+b]=p
         else:
-            for repla in (('direct','fixed','duration_draw','integral') if kind=='renewal' else ('direct','fixed','duration_draw','detached_turn')):
+            for repla in (('direct','fixed','duration_draw','integral') if kind=='renewal' else (('direct','fixed','duration_draw','stock') if kind=='strong' else ('direct','fixed','duration_draw','detached_turn'))):
                 combined=[]
                 for seed in (11,22,33):
                     a=f'turn_{seed}_turn';b=(f'turn_{seed}_duration_draw' if repla=='duration_draw' else f'{repla}_{seed}_{repla}')
@@ -96,6 +97,20 @@ def main(root):
                     x=np.array([np.mean(v) for v in tasks.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
                     contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
         all_results[dataset]=dict(methods=summary,contrasts=contrasts)
+    # Both simulators expose the same rotated exterior/wrist arrays and measured robot state.
+    # Report any mismatch explicitly instead of pooling starts with different observations.
+    rows_by_path={k:v[1] for k,v in cache.items()}
+    pi={key(v):v for k,v in rows_by_path.items() if k.startswith(('clock/rollout/full10/','clock/replication/full10/'))}
+    cross={}
+    for name in all_results['strong']['methods']:
+        ours=[v for k,v in rows_by_path.items() if k.startswith('joint/strong_native/'+name+'/')]
+        pairs=[(r,pi[key(r)]) for r in ours if key(r) in pi];different=[];a=[];b=[]
+        for r,p0 in pairs:
+            if len(r['sensors'])!=3 or r['sensors']!=p0['sensors']:
+                different.append(key(r));continue
+            a.append(dict(r,start=r['sensors'][0],image=r['sensors'][1]));b.append(dict(p0,start=r['sensors'][0],image=r['sensors'][1]))
+        if pairs:cross[name]=dict(overlap=len(pairs),mismatches=different,paired=paired(a,b))
+    all_results['strong']['released_motor']=cross
     root.mkdir(parents=True,exist_ok=True);p=root/'native_scores.json';tmp=p.with_suffix('.part')
     tmp.write_text(json.dumps(all_results,indent=2));tmp.replace(p)
     tmp=cache_file.with_suffix('.part');tmp.write_text(json.dumps(cache,separators=(',',':')));tmp.replace(cache_file)
