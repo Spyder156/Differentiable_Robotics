@@ -36,6 +36,13 @@ def integrate(root, sections, parts):
             parts.append(dict(name="Intervention · instruction at the boundary",color="mixed",
                 text=f"Changing only the cutter’s destination instruction changed {v['changed_schedules']}/{v['comparisons']} schedules. Using the correct instruction at the cutter gained {v['correct_goal_gains']} requested destinations and lost {v['correct_goal_losses']}. The same motor always received the requested instruction.",
                 href="../goal_binding/scores.json"))
+    motion=root/"realized_motion.json"
+    if motion.exists():
+        d=json.loads(motion.read_text())["20Hz/familiar"];turn=d["fields"]["free_turn_deg"]["average_case_value"]
+        speed=d["fields"]["peak_hand_speed_mm_s"]["average_case_value"]
+        parts.append(dict(name="Does INERTIA smooth the real hand path?",color="mixed",
+            text=f"Across {d['comparable_moving_instants']:,} corresponding free-flight instants in 180 familiar trial triplets, matched for speed, mean per-trial hand turns were {turn['v1c']:.2f}° with INERTIA, {turn['raw']:.2f}° with raw DINO and {turn['ema']:.2f}° with averaged DINO. The average within-trial 95th-percentile hand speeds were {speed['v1c']:.0f}, {speed['raw']:.0f} and {speed['ema']:.0f} mm/s. The sizable task-success difference coexists with similar motion on this physical measure.",
+            href="../realized_motion.json"))
     gentle=root/"joint/gentle_transfer/scores.json"
     if gentle.exists():
         d=json.loads(gentle.read_text());r=d["results"]
