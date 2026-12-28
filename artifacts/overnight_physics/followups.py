@@ -150,3 +150,18 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Task credit · replay the same decision both ways",color="mixed",
             text=f"Across {c['pairs']} paired continuations from {d['physical_reference_cases']} previously unexposed reference episodes, requesting a plan early saved {v['early_terminal_better']} tasks and spoiled {v['late_terminal_better']}. The other {v['ties']} tied. Among the decisive pairs, geometry picked the better timing {c['oracle_terminal_choices']:.0f} times, the direct gate {dr['oracle_terminal_choices']:.0f} times and always waiting {v['late_terminal_better']} times. Decisive task feedback was sparse with this motor.",
             href="../clock/heldout_credit.json"))
+    precision=solver/"precision"
+    if (precision/"verified.sha256").is_file():
+        d=json.loads((precision/"scores.json").read_text());s=d["summary"]["ordered"]
+        labels={"fp32":"FP32 computation and storage","fp32_store_fp16":"FP32 computation, FP16 storage","fp32_store_bf16":"FP32 computation, BF16 storage","bf16_compute":"Deployed BF16 computation, FP16 storage","fp16_compute":"FP16 computation and storage","bf16_trunk_fp32_readout":"BF16 backbone, FP32 spatial pooling and heads"}
+        rows=[]
+        for name,label in labels.items():
+            r=s[name+"/moving_straight/25"];q=s[name+"/moving_straight/1"]
+            rows.append([label,f"{q['mean_turn_degrees']:.1f}°",f"{r['mean_turn_degrees']:.1f}°",f"{r['mean_tangent_cosine_with_fp32']:.3f}",f"{100*r['signed_displacement_relative_rms_error']:.1f}%"])
+        sections.append(dict(title="Which arithmetic preserves a robot’s observed direction?",
+            note="The same ordered INERTIA checkpoint processes every image. Measurements use genuine 2 ms solver increments and 50 ms native control intervals. Eligible nearly straight hand motions are selected separately at each interval. Relative error compares each full camera displacement with its FP32 counterpart.",
+            head=["Camera computation","Turn at 2 ms","Turn at 50 ms","50 ms direction cosine with FP32","50 ms relative RMS error"],rows=rows))
+        a=s["fp32/moving_straight/25"];b=s["bf16_compute/moving_straight/25"];c=s["fp16_compute/moving_straight/25"]
+        parts.append(dict(name="Precision · at the actual control frequency",color="positive",
+            text=f"Across {a['instants']:,} matched moving-straight centers in 16 physical trajectories, the temporally trained camera turned {a['mean_turn_degrees']:.1f}° in FP32, {b['mean_turn_degrees']:.1f}° in deployed BF16 and {c['mean_turn_degrees']:.1f}° with FP16 computation. Those three runs used identical weights and images. The separate native-policy crossover evaluates the effect on task success.",
+            href="../encoder_ablation/substep/precision/scores.json"))
