@@ -12,6 +12,10 @@ def build(root):
     for kind,title,note in [
       ('clock','Frozen π0.5 motor','Same released motor and noise stream in every row. The proposed methods decide when to request its next ten-command sequence.'),
       ('active','Does better training data improve timing?','The random and active cohorts add the same number of training labels. The active sampler chooses source states in which the freshly proposed commands differ most from the existing plan. Each row reports new, clean deployment starts.'),
+      ('metric','Which full-dimensional geometry?','Re-encode the same source frames in FP32. Compare native units, standardized units and a source-measured optical reliability weight, using all 2,304 dimensions. The FP16 storage control uses the same pooled source labels.'),
+      ('time','Measured demonstration time','Archived demonstrations use 0.10 seconds per sample. Native simulation uses 0.05 seconds per control tick. These four otherwise matched fits correct the earlier assumption of 0.05 seconds on demonstrations. Original and corrected rows use the same designated 24 starts.'),
+      ('time_new','Timing correction on fresh starts','Fourteen clean physical starts are separate from the original comparison. The nominal direct gate and both corrected heads share the same released motor.'),
+      ('joint_time','Seconds in the ordered motor loss','Refit the one actor whose displacement head uses elapsed seconds. Keep all demonstration batches, optimizer steps, initial states and timing controls paired.'),
       ('replication','Transfer to ten new instructions','All ten LIBERO-Goal tasks were excluded from clock fitting and model selection. A yoked control replays the turns from another initial state of the same task.'),
       ('strong','Full-width ACT with learned timing','The source ACT issues exactly the same twenty commands before adaptation. Fixed, direct and turn variants then receive identical additional source training. This cohort targets one plan per ten controls.'),
       ('renewal','Free-running chunks','A learned policy can issue a fresh plan on any tick from age two through ten. Training sets a target rate of one plan per six ticks. Actual calls and successes are reported together.'),
@@ -23,6 +27,17 @@ def build(root):
                 if kind=='clock':row+=[' / '.join(map(str,v['conditions'].get(c,[0,0]))) for c in ('clean','force')]
                 rows.append(row)
         sections.append(dict(title=title,note=note,head=['Controller','Complete goals','Task identities','Plans / 100 ticks']+(['Clean','Applied force'] if kind=='clock' else []),rows=rows))
+        if kind in ('clock','replication'):
+            schedules=[];runtime=[]
+            for comparison,v in scores[kind]['contrasts'].items():
+                x=v.get('schedules',{})
+                if x and comparison in ('prefix_turn vs prefix_direct','prefix_turn vs fixed6','prefix_turn vs yoked_turn'):
+                    schedules.append([comparison,x['different'],v['n'],x['different_same_outcome'],x['median_first_difference_tick']])
+            if schedules:sections.append(dict(title='Did the two robots actually replan at different times?',note='Compare each pair until the shorter episode ends. A changed plan time can lead to the same final task outcome. The last column uses only physically divergent schedules.',head=['Comparator','Different schedules','Pairs','Different schedules with same outcome','Median first difference (tick)'],rows=schedules))
+            for k in ('fixed6','full10','prefix_direct','prefix_turn'):
+                t=names.get(k,{}).get('timing',{});cost=t.get('clock_ms_per_decision')
+                if t:runtime.append([k,round(t['planner_ms_per_call'],1),round(cost[0],1) if cost else '—',round(cost[1],1) if cost else '—',round(cost[2],1) if cost else '—'])
+            if runtime:sections.append(dict(title='Measured inference time',note='Mean wall-clock milliseconds on the shared study GPU. Camera preparation, three-seed timing inference and extra diagnostic logging are itemized per timing decision. Motor time is per expensive plan request.',head=['Method','Motor (ms)','Camera and inputs (ms)','Mixer (ms)','Diagnostics (ms)'],rows=runtime))
         if kind in ('joint','renewal','strong'):
             acquisition=[[k,v['acquisition']['contacts'],v['acquisition']['grasps'],v['acquisition']['lifts'],v['acquisition']['eligible']] for k,v in names.items() if v]
             if acquisition:sections.append(dict(title='Named object acquisition',note='A lift requires bilateral grasp and at least 25 mm of rise at the same recorded tick. Fixture-only tasks are excluded from the eligible count.',head=['Controller','Touched','Grasped','Held lift','Eligible'],rows=acquisition))
@@ -86,7 +101,9 @@ def build(root):
           ('evidence','Did the object stay in the gripper?','Tests matched commands with different physical outcomes, evidence timing, and recovery against native ground truth.')]:
         p=root/key;href=None
         candidates=[v for v in p.rglob('*.html') if not any(n in v.parts for n in ('code','data','worker','inputs','models'))] if p.exists() else []
-        if candidates:href='../'+str(sorted(candidates,key=lambda x:(len(x.parts),str(x)))[0].relative_to(root))
+        preferred={'actor':['site/index.html','index.html'],'camera':['index.html'],'evidence':['site/index.html','index.html','preview/index.html']}[key]
+        first=next((p/n for n in preferred if (p/n).is_file()),None)
+        if first or candidates:href='../'+str((first or sorted(candidates,key=lambda x:(len(x.parts),str(x)))[0]).relative_to(root))
         parts.append(dict(name=title,text=text,href=href))
     complete=all((root/s/'closure.json').exists() for s in ('clock','joint'))
     d=dict(updated=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M'),

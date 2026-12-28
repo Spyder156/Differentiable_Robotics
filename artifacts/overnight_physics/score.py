@@ -19,7 +19,11 @@ def read_case(f,kind):
         row['sensors']=(z['initial_sensors'].tolist() if 'initial_sensors' in z else []) if kind=='clock' else z['start'][1:].tolist()
         if kind=='clock':
             assert z['history'].shape[0]==n+1 and row['solved']==int(z['history'][-1].all())
-            row.update(predicates=float(z['history'][-1].mean()))
+            row.update(predicates=float(z['history'][-1].mean()),at_reset=bool(z['history'][0].all()),
+                       cuts=cuts.tolist(),planner_seconds=float(z['query_seconds'].sum()))
+            elapsed=z['clock_seconds']
+            if elapsed.size:
+                row.update(clock_seconds=elapsed.sum(axis=0).tolist(),decisions=len(elapsed))
             if len(z['decision_ticks']):
                 row.update(margin=float(z['margin'].mean()),bend=float(z['turn'].mean()),revision=float(z['previous_token_revision'].mean()))
         else:
@@ -52,23 +56,49 @@ def paired(ra,rb):
     matrix=np.array([np.mean(v) for v in groups.values()])
     rng=np.random.default_rng(2718);bootstrap=rng.choice(matrix,(5000,len(matrix)),replace=True).mean(1)
     win=int((diffs==1).sum());lose=int((diffs==-1).sum())
-    return dict(n=len(common),w=win,l=lose,t=len(common)-win-lose,a=sum(a[k]['solved'] for k in common),
+    schedules={}
+    if all('cuts' in a[k] and 'cuts' in b[k] for k in common):
+        first=[];same=0;different_same_outcome=0
+        for k,v in zip(common,diffs):
+            length=min(a[k]['n'],b[k]['n'])
+            mismatch=[t for t in (set(a[k]['cuts'])^set(b[k]['cuts'])) if t<length]
+            if mismatch:
+                first.append(min(mismatch));different_same_outcome+=int(v==0)
+            else:same+=1
+        schedules=dict(identical_to_shorter_end=same,different=len(first),
+            different_same_outcome=different_same_outcome,median_first_difference_tick=float(np.median(first)) if first else None)
+    return dict(schedules=schedules,n=len(common),w=win,l=lose,t=len(common)-win-lose,a=sum(a[k]['solved'] for k in common),
           b=sum(b[k]['solved'] for k in common),tasks=len(groups),paired_task_mean=float(matrix.mean()),
           task_bootstrap95=np.quantile(bootstrap,[.025,.975]).tolist())
 def summarize(rows):
     if not rows:return {}
     duration=Counter()
     for r in rows:duration.update({int(k):v for k,v in r['duration'].items()})
-    return dict(n=len(rows),solves=sum(r['solved'] for r in rows),task_count=len({groupkey(r) for r in rows}),
+    timing={}
+    if all('planner_seconds' in r for r in rows):
+        seconds=sum(r['planner_seconds'] for r in rows);nplan=sum(r['calls'] for r in rows)
+        timing['planner_ms_per_call']=1000*seconds/nplan
+        timing['goal_at_reset']=sum(r['at_reset'] for r in rows)
+        nd=sum(r.get('decisions',0) for r in rows)
+        if nd:
+            times=sum(np.array(r['clock_seconds']) for r in rows if 'clock_seconds' in r)
+            timing['clock_ms_per_decision']=(1000*times/nd).tolist()
+    return dict(timing=timing,n=len(rows),solves=sum(r['solved'] for r in rows),task_count=len({groupkey(r) for r in rows}),
                 calls=sum(r['calls'] for r in rows),controls=sum(r['n'] for r in rows),duration=dict(sorted(duration.items())),
                 conditions={s:[sum(r['solved'] for r in rows if r['cond']==s),sum(r['cond']==s for r in rows)] for s in sorted({r['cond'] for r in rows})},
                 acquisition={k:sum(int(r.get(k,False)) for r in rows) for k in ('eligible','contacts','grasps','lifts')},
                 suites={s:[sum(r['solved'] for r in rows if r['suite']==s),sum(r['suite']==s for r in rows)] for s in sorted({r['suite'] for r in rows})})
 def main(root):
+    import fcntl
+    with (root/'native_score.lock').open('a+') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return score(root)
+
+def score(root):
     all_results={};cache_file=root/'native_read_cache.json'
     cache=json.loads(cache_file.read_text()) if cache_file.exists() else {}
     def cached(f,kind):
-        k=str(f.relative_to(root));st=f.stat();sig=[3,st.st_size,st.st_mtime_ns]
+        k=str(f.relative_to(root));st=f.stat();sig=[4,st.st_size,st.st_mtime_ns]
         if k not in cache or cache[k][0]!=sig:cache[k]=[sig,read_case(f,kind)]
         return cache[k][1]
     for dataset,kind,host,sub in [('clock','clock','clock','rollout'),('joint','joint','joint','native'),('replication','clock','clock','replication'),('renewal','renewal','joint','renewal_native'),('strong','strong','joint','strong_native')]:
@@ -112,6 +142,8 @@ def main(root):
         v=paired(active_groups.get(a,[]),active_groups.get(b,[]))
         if v:contrast[a+' vs '+b]=v
     all_results['active']=dict(methods={k:summarize(v) for k,v in active_groups.items()},contrasts=contrast)
+    from calibration_score import calibrated
+    all_results.update(calibrated(root,cached,summarize,paired))
     # Both simulators expose the same rotated exterior/wrist arrays and measured robot state.
     # Report any mismatch explicitly instead of pooling starts with different observations.
     rows_by_path={k:v[1] for k,v in cache.items()}
