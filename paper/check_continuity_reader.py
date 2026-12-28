@@ -10,19 +10,21 @@ import websocket
 
 OUT=Path('/media/raghav/HardDrive1/ActionTokenisation/continuity_study')
 URL='http://127.0.0.1:8850/'
-PORT=18951
 
 
 def main():
     with tempfile.TemporaryDirectory(dir=OUT,ignore_cleanup_errors=True) as profile:
         args=['google-chrome','--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
-            '--remote-debugging-port='+str(PORT),'--user-data-dir='+profile,'--window-size=1360,1000','about:blank']
+            '--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1360,1000',URL]
         proc=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             for _ in range(100):
                 try:
-                    tab=json.load(urlopen(f'http://127.0.0.1:{PORT}/json/list',timeout=2))[0];break
-                except OSError:time.sleep(.1)
+                    port=(Path(profile)/'DevToolsActivePort').read_text().splitlines()[0]
+                    tabs=json.load(urlopen(f'http://127.0.0.1:{port}/json/list',timeout=2))
+                    tab=next(x for x in tabs if x['type']=='page' and x['url'].startswith(URL));break
+                except (OSError,StopIteration,IndexError):time.sleep(.1)
+            else:raise RuntimeError('Could not find the research page in Chrome')
             ws=websocket.create_connection(tab['webSocketDebuggerUrl'],suppress_origin=True,timeout=15)
             seq=0
             def call(method,**params):
@@ -42,7 +44,6 @@ def main():
                     if js(code):return
                     time.sleep(.1)
                 raise RuntimeError(code)
-            call('Page.navigate',url=URL)
             wait("document.querySelector('#seek')?.max>20 && [...document.querySelectorAll('#views img')].every(x=>x.naturalWidth===128)")
             counts=js("({cases:lib.cases.length,longRows:Object.keys(lib.results).length,mediumRows:Object.keys(lib.medium).length})")
             assert counts=={'cases':78,'longRows':9,'mediumRows':8},counts
