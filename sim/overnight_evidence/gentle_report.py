@@ -106,7 +106,7 @@ def main():
     put(G/"summary.json",out)
     lines=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bounded grasp perturbations</title>',
            '<style>body{font:16px/1.55 system-ui;color:#20372c;background:#faf9f4;max-width:1080px;margin:auto;padding:30px 18px}h1{font-size:clamp(30px,5vw,52px);line-height:1.08}h2{margin-top:2em}table{border-collapse:collapse;width:100%;background:white}td,th{padding:8px;text-align:left;border-bottom:1px solid #ccd8cd;font-variant-numeric:tabular-nums}img{width:100%}a{color:#16684d}.scroll{overflow-x:auto}figcaption,small{color:#486156}</style>',
-           '<a href="../index.html">Full study</a><h1>Can the observer see a grasp fail under a small physical change?</h1>',
+           '<a href="../index.html">Full study</a> · <a href="reader/index.html">Inspect all 147 native starts</a><h1>Can the observer see a grasp fail under a small physical change?</h1>',
            '<p>We replayed the same seven arm and gripper commands in the same LIBERO scene. Only sliding friction or a short load on the intended object changed. We ran 640 calibration episodes across 64 source layouts to select two physical changes, then froze them before running 588 further episodes across 147 new task and layout pairs. Every observer and decision rule came from the original acquisition study.</p>',
            '<h2>Physical outcomes at the two predeclared landmarks</h2><p>Acquisition requires both pads on the named object at least 25 mm above its starting height for three ticks. Retention requires the same three-tick hold at the final observation before the source command opens, up to 18 ticks after the reference lift. The retention comparison includes only pairs already holding at perturbation onset with another five closed-jaw ticks available. All other cases remain in the total.</p>',
            '<div class="scroll"><table><tr><th>Native intervention</th><th>All pairs</th><th>Eligible</th><th>Nominal held</th><th>Changed held</th><th>Hurt / helped</th><th>Peak horizontal deviation median / P90</th></tr>']
@@ -129,6 +129,8 @@ def main():
             figures.append(f'<figure><img src="{im}" alt="Two identical-control trials recorded from exterior and wrist cameras"><figcaption>{html.escape(u["target"])} · {split} · {kind}. Top row held ({u["mode"]}), bottom row failed ({v["mode"]}). Three exterior columns then three wrist columns, at reference closure, lift and the scored landmark. First eligible discordant group in lexical order.</figcaption></figure>')
     lines.extend(['</table></div>',*figures,'<p><a href="summary.json">All paired effects and instruction intervals</a> · <a href="selection.json">Calibration receipt</a> · <a href="mosaic_transfer/complete.json">Eight-frame acquisition export</a> · <a href="retention_transfer/complete.json">Eight-frame retention export</a></p></html>'])
     (G/"index.html").write_text("".join(lines))
+    from gentle_reader import build
+    build()
     put(G/"published.json",dict(summary_sha256=sha(G/"summary.json"),index_sha256=sha(G/"index.html"),native_cases=1228,prospective=588,matched_groups=147,receipts=[out["acquisition_receipt"],out["retention_receipt"]]))
     print("Complete",out["selection"],out["physical_checks"],flush=True)
 if __name__=="__main__":main()
