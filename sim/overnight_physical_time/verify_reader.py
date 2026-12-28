@@ -35,11 +35,11 @@ def run(root,full):
             # Exercise every real tape, both time endpoints and every distinct encoding.
             checks=ev("""(()=>{let n=0;for(let i=0;i<80;i++){el('case').value=i;resetGeo();for(let v=0;v<5;v++){el('view').value=v;el('geoR').value=0;drawGeo();if(!Number.isFinite(+el('bend').textContent))throw Error('bad bend');el('geoR').value=el('geoR').max;drawGeo();n++;}}return n;})()""")
             ev("el('case').value=0;resetGeo();el('view').value=1;drawGeo();el('geometry').scrollIntoView();true")
-            ready("el('geoCam').getContext('2d').getImageData(10,10,1,1).data[3]>0");snapshot('startup_geometry')
+            ready("imgs.get(el('geoCam').dataset.sprite.split('#')[0])?.naturalWidth>0");snapshot('startup_geometry')
             ev("el('geoR').value=Math.min(24,+el('geoR').max);el('view').value=3;drawGeo();true");snapshot('natural_geometry')
             if full:
                 ev("el('physics').scrollIntoView();el('rollcase').value=0;resetRoll();el('rollR').value=60;drawRoll();true")
-                ready("el('cama').getContext('2d').getImageData(10,10,1,1).data[3]>0&&el('camb').getContext('2d').getImageData(10,10,1,1).data[3]>0")
+                ready("['cama','camb'].every(k=>imgs.get(el(k).dataset.sprite.split('#')[0])?.naturalWidth>0)")
                 snapshot('native_comparison');assert ev("el('endpoints').rows.length")>=13;assert ev("Object.keys(nativeReplays).length")==80
                 count=ev("Object.values(nativeReplays).reduce((a,v)=>a+Object.keys(v).length,0)");assert count==640
             receipt=dict(mode=mode,geometry_cases=n,interactive_encoding_checks=checks,main_result_table=full,native_replay_cells=count if full else 0)
