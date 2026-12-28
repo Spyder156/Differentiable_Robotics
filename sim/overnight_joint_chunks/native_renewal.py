@@ -41,7 +41,7 @@ class RenewalControl(Controller):
         return dict(boundary_ticks=self.tick_log,turn=self.bends,boundary_hazard=self.hazards,selected=self.cut_log,uniform_draw=self.draws)
 
 @torch.inference_mode()
-def main(root,width,family='renewal'):
+def main(root,width,family='renewal',port=None):
     if family not in ('renewal','strong'):raise ValueError(family)
     if family=='strong':
         from strong import StrongActor,RULES
@@ -52,10 +52,11 @@ def main(root,width,family='renewal'):
     spec=json.loads((root/(family+'_protocol.json')).read_text());torch.set_num_threads(2)
     cam=Camera(root/'inputs',Path(os.environ['INERTIA_V1C']))
     pool=ThreadPoolExecutor(width)
-    envs=list(pool.map(lambda i:Sim(port=(25520 if family=='strong' else 25480)+i,server=str(root/'inputs/server.py'),log=str(root/'logs'/f'{family}_sim_{i}.log')),range(width)))
+    first_port=port if port is not None else (25520 if family=='strong' else 25480)
+    envs=list(pool.map(lambda i:Sim(port=first_port+i,server=str(root/'inputs/server.py'),log=str(root/'logs'/f'{family}_sim_{i}.log')),range(width)))
     try:
-        for seed in SEEDS:
-            for rule in rules:
+        for seed in spec.get('seeds',SEEDS):
+            for rule in spec.get('rules',rules):
                 base=f'{rule}_{seed}';lock=root/(family+'_models')/(base+'.json');weight=lock.with_suffix('.pt')
                 while not lock.exists():time.sleep(15)
                 receipt=json.loads(lock.read_text());digest=sha(weight)

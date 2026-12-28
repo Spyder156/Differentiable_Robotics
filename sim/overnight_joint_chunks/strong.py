@@ -48,16 +48,17 @@ def parity(net,old,bank):
     if not torch.equal(a,b) or not torch.equal(original,new):raise ValueError('Base motor changed before fitting')
     return dict(source_windows=len(t),memory_max_abs=float((original-new).abs().max()),native_command_max_abs=float((a-b).abs().max()))
 
-def main(root):
-    spec=register(root);torch.set_num_threads(2);torch.set_float32_matmul_precision('high')
+def main(root, spec=None):
+    spec=register(root) if spec is None else spec
+    torch.set_num_threads(2);torch.set_float32_matmul_precision('high')
     bank=Bank(root,('train','validation'));tr=eligible(bank,'train',LENGTH);va=eligible(bank,'validation',LENGTH)[::37]
     out=root/'strong_models';out.mkdir(exist_ok=True);lo,hi=bank.ranges['train']
-    for seed in SEEDS:
+    for seed in spec['seeds']:
         base=root/'strong_source'/f'bidi_{seed}.pt';receipt=base.with_suffix('.json')
         while not receipt.exists():time.sleep(15)
         r=json.loads(receipt.read_text());initial=sha(base);assert r['weights']==initial
         ck=torch.load(base,map_location='cpu',weights_only=True);original=AttentionActor(Config(**ck['config'])).cuda().eval();original.load_state_dict(ck['state'])
-        for rule in RULES:
+        for rule in spec['rules']:
             tag=f'{rule}_{seed}';lock=out/(tag+'.json');weight=out/(tag+'.pt')
             if lock.exists():assert sha(weight)==json.loads(lock.read_text())['weight'];continue
             torch.manual_seed(seed+197);net=StrongActor(rule).cuda().eval();missing=net.load_state_dict(ck['state'],strict=False)
