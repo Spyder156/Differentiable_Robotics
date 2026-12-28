@@ -54,8 +54,9 @@ def build(h):
         a=[x for x in rows if x["arm"]=="geometry" and x["group"] in ("long","unseen90") and not x["key"].startswith("original_") and x["variant"]==variant]
         held.append([variant,len(a),*[sum(x[k] for x in a) for k in ("target_contact","target_grasp","target_lift","place","goal")]])
     intervention=table(["Gripper stream","Held-out starts","Target touch","Target grasp","Held lift","Official placement","Terminal task"],held)
-    shifts=table(["Compare with recorded gripper","Changed any gripper command","Exact action/physical prefixes","Grasp gains / losses","Lift gains / losses","Placement gains / losses"],[
+    shifts=table(["Compare with recorded gripper","Changed any gripper command","Measured jaw gap changed ≥10 mm","Exact action/physical prefixes","Grasp gains / losses","Lift gains / losses","Placement gains / losses"],[
         [m,sum(x["first_changed"] is not None for x in d["controlled"] if x["variant"]==m),
+         sum(x["peak_jaw_gap_change_mm"]>=10 for x in d["controlled"] if x["variant"]==m),
          sum(x["prefix_exact"] for x in d["controlled"] if x["variant"]==m),
          *[str(sum(x[k]>0 for x in d["controlled"] if x["variant"]==m))+" / "+str(sum(x[k]<0 for x in d["controlled"] if x["variant"]==m)) for k in ("target_grasp","target_lift","place")]]
         for m in ("proximity","midpoint")])

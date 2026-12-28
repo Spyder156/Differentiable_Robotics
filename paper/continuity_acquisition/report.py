@@ -102,7 +102,13 @@ def pairs(root,rows):
                     ok=all(np.array_equal(a[k][:limit+1],b[k][:limit+1]) for k in ("q","pos","pad","grasp","finger","clauses"))
                     if dc is not None:assert pos<=dc<pos+16
                     first_replayed=None if dc is None else int(dc)
-                    ledger.append(dict(key=key,variant=mode,prefix_exact=ok,first_changed=first_replayed,all_arm_commands_identical=True,
+                    qa=a["q"][:count+1];qb=b["q"][:count+1]
+                    gap_a=np.abs(qa[:,6]-qa[:,7]);gap_b=np.abs(qb[:,6]-qb[:,7])
+                    peak_jaw=float(1000*np.abs(gap_b-gap_a).max())
+                    peak_hand=float(1000*np.linalg.norm(qb[:,:3]-qa[:,:3],axis=1).max())
+                    near_n=a["pad"].max(2).min(1);ref=min(pos+16,len(near_n)-1)
+                    outward=float(1000*(near_n[ref]-near_n[pos]))
+                    ledger.append(dict(key=key,variant=mode,prefix_exact=ok,first_changed=first_replayed,all_arm_commands_identical=True,peak_jaw_gap_change_mm=peak_jaw,peak_hand_displacement_change_mm=peak_hand,nominal_target_clearance_shift_during_window_mm=outward,
                                        same_goal=n["goal"]==v["goal"],sustained_original_close=n["closed"],
                                        **{k:int(v[k])-int(n[k]) for k in ("target_contact","target_grasp","target_lift","target_release","place","goal")}))
     return ledger
