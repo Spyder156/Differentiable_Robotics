@@ -31,6 +31,17 @@ def cards(root):
         num=lambda k:r[k]['fp32_storage']['median_turn']
         result.append(dict(name='Verified · the units of a visual turn matter',color='mixed',
             text=f"On the same eight recorded action tapes, the median angle between adjacent visual displacements in original camera coordinates measured {num('fp32_raw'):.1f}° for DINO and {num('fp32_v1c'):.1f}° for INERTIA in FP32. Running INERTIA in BF16 moved the angle to {num('bf16_v1c'):.1f}°. The actor's standardized coordinates and the learned mixer's coordinates have their own geometry.",href='../actor/contrast/site/index.html'))
+    spectrum=root/'actor/spectrum/camera.json';individual=root/'actor/contrast/paired_camera/spectrum.json'
+    if spectrum.exists() and individual.exists():
+        import statistics
+        cross=json.loads(spectrum.read_text());ind=json.loads(individual.read_text())
+        local=statistics.median(v['full_v1c']['top_three'] for v in ind.values())
+        result.append(dict(name='Does INERTIA collapse to three axes?',color='mixed',text=f"Within eight individual recorded movements, the first three axes captured a median {100*local:.1f}% of camera variation. Across {cross['observations']:,} source observations from 30 instructions the first three captured {100*cross['top_three']:.1f}%, and {cross['axes_for_90pct']} axes were needed for 90%. Distinct movements can occupy different directions even when each single trajectory looks nearly three-dimensional.",href='../actor/spectrum/camera.json'))
+    from transfer_score import summarize
+    controlled=summarize(root)
+    if controlled:
+        runs=controlled['three motor-unseen instructions'];whole=runs['all'];mild=runs['exclude ejection'];tiny=runs['maximum 25 mm XY separation']
+        result.append(dict(name='Three instructions outside motor training',color='positive',text=f"Signed geometric turns ranked {whole['points']['turn']:.0f}/{whole['n']} held grasps above their empty-grasp twin, versus {whole['points']['direct']:.0f} for signed turns from the direct actor. Excluding the force-ejection condition gives {mild['points']['turn']:.0f}/{mild['n']} versus {mild['points']['direct']:.0f}. Only {tiny['n']} pairs had at most 25 mm peak horizontal separation. All comparisons use a source-only labeled retrieval gallery and frozen action models.",href='../pick_transfer_controls.json'))
     direction=root/'joint/transfer_turns/scores.json'
     if direction.exists():
         d=json.loads(direction.read_text());r=d['results']
