@@ -39,8 +39,8 @@ def score(model,bank,event="decision",offset=0,intervention="normal",all_arrays=
         if all_arrays:hh.extend(last.float().cpu().numpy());oo.extend(anchor.float().cpu().numpy())
     return dict(score=np.asarray(ss),old_score=np.asarray(ee),now_score=np.asarray(current),labels=np.asarray(labels),last=np.asarray(hh),old=np.asarray(oo))
 
-def train(mode,seed,trainset,val,steps=1200,unpaired=False):
-    folder=R/("observers_unpaired" if unpaired else "models");folder.mkdir(exist_ok=True);tag=mode+"_s"+str(seed);ck=folder/(tag+".pt");r=folder/(tag+".json")
+def train(mode,seed,trainset,val,steps=1200,unpaired=False,directory=None):
+    folder=directory if directory is not None else R/("observers_unpaired" if unpaired else "models");folder.mkdir(exist_ok=True);tag=mode+"_s"+str(seed);ck=folder/(tag+".pt");r=folder/(tag+".json")
     if r.is_file():
         assert digest(ck)==json.loads(r.read_text())["weights_sha256"];return
     torch.manual_seed(seed);np.random.seed(seed);rng=np.random.default_rng(seed);model=Observer(mode).cuda();opt=torch.optim.AdamW(model.parameters(),lr=6e-4,weight_decay=.018)

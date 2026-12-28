@@ -116,8 +116,12 @@ def main():
     splits=["train","newlayout","newtask"];banks={k:Bank(k,"cuda") for k in splits};rawtype=name in ("raw","proprio","commands")
     feat={k:files(b,name if rawtype else "commands") for k,b in banks.items()}
     if not rawtype:
-        ck=R/"observers_unpaired"/(name+".pt");doc=torch.load(ck,map_location="cpu",weights_only=True)
-        net=Observer(doc["mode"]).cuda().eval();net.load_state_dict(doc["state"])
+        null=name.startswith("shuffled_");rand=name.startswith("initial_")
+        stem=name.removeprefix("shuffled_").removeprefix("initial_");ck=R/("observers_shuffled" if null else "observers_unpaired")/(stem+".pt");doc=torch.load(ck,map_location="cpu",weights_only=True)
+        torch.manual_seed(doc["seed"]);net=Observer(doc["mode"]).cuda().eval()
+        if rand:
+            net.q_mean.copy_(doc["state"]["q_mean"].cuda());net.q_std.copy_(doc["state"]["q_std"].cuda())
+        else:net.load_state_dict(doc["state"])
         assert json.loads(ck.with_suffix(".json").read_text())["unpaired"]
         for k,bank in banks.items():feat[k]["turn"],feat[k]["chord"],feat[k]["valid"]=scenarios(bank,net)
     for k in splits[1:]:
