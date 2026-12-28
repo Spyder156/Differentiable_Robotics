@@ -85,7 +85,12 @@ def invariants(net,rows):
     d=forward(zl[:,:4],q[:,:4],a[:,:4],t[:,:4])
     # Separate revisit versus causal-emission: whole observed prefix can change earlier token on later observations.
     present=base[0][:,-3];earlier=c[0][:,-1]
-    out=dict(interior_and_edge_alias_full_state_max=delta(base[0],copy[0]),alias_cut_max=delta(base[1],copy[1]),alias_motor_max=delta(base[2],copy[2]),
+    if net.variant in ("elapsed_turn","ordinal_seconds_turn"):
+        aliases=dup[-8:].tolist()
+        corresponding=[aliases.index(i) for i in range(6)]
+        alias_error=delta(base[0],copy[0][:,corresponding])
+    else:alias_error=delta(base[0],copy[0])
+    out=dict(interior_and_edge_alias_full_state_max=alias_error,alias_cut_max=delta(base[1],copy[1]),alias_motor_max=delta(base[2],copy[2]),
              alias_hazard_max=delta(base[3],copy[3]),same_time_stationary_bend_max=stopped(same),local_stationary_tail_after_movement_bend_median=float(pt[1].median()),advancing_stationary_bend_max=stopped(static),
              stationary_advancing_time_vs_same_timestamp_motor_max=delta(static[2],same[2]),stopped_false_geometry_valid=int(same[4].sum()),advancing_static_state_span=delta(static[0][:,0],static[0][:,-1]),
              genuine_path_median=float(base[1].median()),nonuniform_seconds_motor_max=delta(base[2],changed[2]),nonuniform_seconds_cut_max=delta(base[1],changed[1]),
@@ -98,6 +103,9 @@ def invariants(net,rows):
     return out
 
 def main():
+    import fcntl
+    job=(R/"audit_process.lock").open("a");fcntl.flock(job.fileno(),fcntl.LOCK_EX)
+    if (R/"audit.complete").is_file():return
     torch.set_num_threads(2);torch.set_float32_matmul_precision('highest')
     dest=R/'audits';dest.mkdir(exist_ok=True);rows=assemble()
     meta=dict(n=len(rows),starts=80,landmarks=[0,2,4,8,12,24,48,96,144],mature='tick >=8',input_sha256={p.name:sha(p) for p in sorted((R/'legacy_tapes/native/fixed_11_fixed').glob('*.npz'))})

@@ -31,6 +31,9 @@ def validate(model,bank,t):
     return dict(loss=float(torch.cat(val).mean()),duration_weights=torch.cat(probs).mean(0).tolist(),oracle=float(cs.min(1).values.mean()),fixed_loss=float(cs[:,2].mean()),mean_bend=float(torch.cat(bend).mean()),n=len(t))
 
 def main(root):
+    import fcntl
+    lock_file=(root/'fit_process.lock').open('a');fcntl.flock(lock_file.fileno(),fcntl.LOCK_EX)
+    if (root/'fit.complete').is_file():return
     register(root);spec=json.loads((root/'protocol.json').read_text())
     torch.set_num_threads(2);torch.set_float32_matmul_precision('high');bank=Bank(root,('train','validation'))
     assert [len(bank.episodes[k]) for k in ('train','validation')]==[1183,131]
