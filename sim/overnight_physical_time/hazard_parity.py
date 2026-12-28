@@ -21,7 +21,7 @@ def main(root):
             actor=PhysicalActor(mode).cuda().eval();actor.load_state_dict(ck['state']);rates=conditional(ck['selected']['duration_weights']);reset_count=0;checks=0;commands=0
             for ep in [data[0],data[-1]]:
                 with np.load(root/'data/encoder_v1c/features_all'/ep['file']) as f:z=f['trained'];q=f['state'];applied=f['actions']
-                g=language[ep['task']].astype('f');case=dict(suite='validation_dry_run',task=ep['task'],init=ep['id'])
+                g=torch.tensor(language[ep['task']],device='cuda',dtype=torch.float32);case=dict(suite='validation_dry_run',task=ep['task'],init=ep['id'])
                 ctl=CommonHazard(actor,g,case,'dynamic',ck['selected']['duration_weights']);launch=[];expected=[];spent=False;known_plan=None
                 for t in range(min(len(z),72)):
                     phase=t%12;block=t//12
