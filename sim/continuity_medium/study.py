@@ -71,6 +71,10 @@ def rollout(folder, foundation, socket):
                 for mode in spec['modes']:
                     path=out/(case_name(case)+'_clean_'+mode+'.npz')
                     execute(path,case,'clean',mode,sim,conn,reader)
+            (folder/'budgeted.complete').write_text('All registered equal-budget arms complete.')
+            if (folder/'natural_protocol.json').exists():
+                import natural_baselines
+                natural_baselines.run(folder,sim,conn)
             conn.send(None)
     finally:
         sim.close()

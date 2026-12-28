@@ -29,14 +29,19 @@ def jpg(a,quality=80):
 def encode(file):
     films=OUT/'films';films.mkdir(exist_ok=True)
     dest=films/(file.stem+'.js')
-    if dest.exists() and dest.stat().st_mtime_ns==file.stat().st_mtime_ns:return
+    version='3'
+    cache_key=file.stat().st_mtime_ns + int(version)
+    if dest.exists() and dest.stat().st_mtime_ns==cache_key:return
     with np.load(file) as z:
         trace=dict(n=int(z['steps']),success=bool(z['success']),clauses=json.loads(str(z['clauses'])),
             history=z['history'].astype(int).tolist(),rgb=[jpg(im) for im in z['rgb']],wrist=[jpg(im) for im in z['wrist']])
         for k in ['decision_time','choices','cuts','frames']:trace[k]=z[k].tolist()
+        trace['plans']=z['plans'].round(4).tolist()
+        trace['jaw']=(1000*np.abs(z['q'][:,6]-z['q'][:,7])).round(2).tolist()
+        trace['score']=z['score'].round(5).tolist();trace['turn']=z['turn'].round(5).tolist()
     temp=dest.with_suffix('.part')
     temp.write_text('window.recvTrace('+json.dumps(file.stem)+','+json.dumps(trace,separators=(',',':'))+');');temp.replace(dest)
-    os.utime(dest,ns=(file.stat().st_atime_ns,file.stat().st_mtime_ns))
+    os.utime(dest,ns=(file.stat().st_atime_ns,cache_key))
 
 
 def generate():
@@ -77,7 +82,12 @@ def generate():
             for row in csv.DictReader(f):
                 if row['mode']=='fixed6':
                     cases.append(dict(key=row['case'],instruction=row['instruction'],init=row['init'],condition='clean',medium=True))
-    (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
+    thresholds=json.loads((RUN/'fit_lock.json').read_text())['threshold']
+    thresholds.update(json.loads((RUN/'utility_fit.json').read_text())['threshold'])
+    if (MED/'oriented_fit.json').exists():
+        thresholds['oriented_geometry']=json.loads((MED/'oriented_fit.json').read_text())['threshold']
+    natural=json.loads((MED/'natural_results.json').read_text()) if (MED/'natural_verified.json').exists() else {}
+    (OUT/'catalog.js').write_text('window.CATALOG='+json.dumps(dict(thresholds=thresholds,natural=natural,names=methods,cases=cases,results=counts,medium=medium,paired=paired,evidence=evidence),separators=(',',':'))+';')
     shutil.copyfile(Path(__file__).with_name('continuity_viewer.html'),OUT/'index.html')
     print('Published',len(rows),'native recordings across',len(cases),'matched starts')
 

@@ -10,3 +10,5 @@ until [[ -s "$out/native.complete" ]]; do
   if [[ ! -s "$out/native.complete" ]];then sleep 25;fi
 done
 python sim/continuity_medium/study.py audit "$out"
+
+python sim/continuity_medium/natural_baselines.py audit "$out" "$base/continuity_foundation"
