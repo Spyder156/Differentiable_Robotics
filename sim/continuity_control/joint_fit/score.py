@@ -112,7 +112,7 @@ def summarize(root):
     assert len(receipts)==400 and len(rows)==80
     save(area/"rows.json",rows);save(area/"disagreements.json",disagreements)
     save(area/"scores.json",dict(trajectories=len(receipts),primary_trajectories=sum(r["roster"]=="primary"for r in rows)*len(mode_names),
-         ticks=sum(v["steps"]for r in rows for v in r["modes"].values()),queries=sum(v["queries"]for r in rows for v in r["modes"].values()),mismatches=mismatches,
+         positive_prefixes=sum(v["same_control_ticks"]>0 for r in rows for v in r["pairs"].values()),same_weight_prefixes=sum(v["same_actor"]for r in rows for v in r["pairs"].values()),ticks=sum(v["steps"]for r in rows for v in r["modes"].values()),queries=sum(v["queries"]for r in rows for v in r["modes"].values()),mismatches=mismatches,
          prefix_controls=sum(v["same_control_ticks"]for r in rows for v in r["pairs"].values()),prefix_comparisons=sum(len(r["pairs"])for r in rows),
          totals=stats,paired=contrasts,files=receipts,disagreement_cases=len(disagreements)))
 
