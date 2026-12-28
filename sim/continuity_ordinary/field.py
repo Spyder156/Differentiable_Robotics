@@ -35,7 +35,12 @@ def reference(root,case,sim,conn,reader):
         if obs['done']:break
     eligible=np.flatnonzero(np.array(times)+10<len(u))
     if len(eligible)<4:raise ValueError((case,len(eligible)))
-    chosen=eligible[np.rint(np.quantile(np.arange(len(eligible)),[.15,.38,.62,.85])).astype(int)]
+    desired=np.rint(np.quantile(np.arange(len(eligible)),[.15,.38,.62,.85])).astype(int)
+    selected=[]
+    for j,value in enumerate(desired):
+        lower=selected[-1]+1 if selected else 0
+        selected.append(int(np.clip(value,lower,len(eligible)-(4-j))))
+    chosen=eligible[selected]
     assert len(np.unique(chosen))==4
     emit(path,**case,times=times,states=states,features=features,contexts=contexts,plans=plans,
         queries=queries,action=u,chosen=chosen,initial=initial,success=bool(obs['success']),horizon=obs['max_steps'])
