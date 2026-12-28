@@ -101,8 +101,12 @@ def verify(root,wave='full'):
             u=traces['clean',label];v=traces['pulse',label];n=min(len(u['q']),len(v['q']));onset=params[0];t=min(n,onset)
             strict=np.array_equal(u['u'][:t],v['u'][:t]) and np.array_equal(u['q'][:min(t+1,n)],v['q'][:min(t+1,n)])
             sc=np.setxor1d(u['c'][u['c']<n],v['c'][v['c']<n]);actual=np.flatnonzero(np.max(abs(u['app'][:n]-v['app'][:n]),1)>1e-6)
+            upcoming=20*(onset//20+1)
+            after=lambda record:record['c'][(record['c']>=upcoming+6)&(record['c']<=upcoming+14)&(record['c']<n)]
+            xc,yc=after(u),after(v)
             perturb_forks.append(dict(case=prefix,seed=seed,controller=label,strict_prefix=bool(strict),pulse_reached=onset<n,first_applied_difference=int(actual[0]) if len(actual) else None,
                 first_changed_clock=int(sc[0]) if len(sc) else None,
+                next_controllable_shift=(int(yc[0])-int(xc[0])) if len(xc) and len(yc) else None,
                 first_common_opportunity_shift=(int(v['c'][(v['c']>onset)&(v['c']<n)][0])-int(u['c'][(u['c']>onset)&(u['c']<n)][0])) if any((u['c']>onset)&(u['c']<n)) and any((v['c']>onset)&(v['c']<n)) else None,
                 physical_gap_mm_at_four_controls=float(1000*np.linalg.norm(u['q'][onset+4,:3]-v['q'][onset+4,:3])) if onset+4<n else None))
           if control['order']:
@@ -170,7 +174,10 @@ def verify(root,wave='full'):
         rr=[v for v in perturb_forks if v['controller']==m and v['strict_prefix'] and v['first_common_opportunity_shift'] is not None]
         shift=np.array([v['first_common_opportunity_shift'] for v in rr])
         gaps=[v['physical_gap_mm_at_four_controls'] for v in rr if v['physical_gap_mm_at_four_controls'] is not None]
-        responses[m]=dict(eligible=len(rr),earlier=int((shift<0).sum()),later=int((shift>0).sum()),equal=int((shift==0).sum()),
+        available=np.array([v['next_controllable_shift'] for v in rr if v['next_controllable_shift'] is not None])
+        responses[m]=dict(controllable_eligible=len(available),controllable_earlier=int((available<0).sum()),controllable_later=int((available>0).sum()),
+                          controllable_equal=int((available==0).sum()),controllable_mean_shift=float(available.mean()) if len(available) else None,
+                          any_later_clock_difference=sum(v['first_changed_clock'] is not None for v in rr),eligible=len(rr),earlier=int((shift<0).sum()),later=int((shift>0).sum()),equal=int((shift==0).sum()),
                           mean_shift=float(shift.mean()) if len(rr) else None,mean_four_control_pose_gap_mm=float(np.mean(gaps)) if gaps else None)
     dump(output/'trial_table.json',list(rows.values()));dump(output/'pairing.json',dict(starts=registry,distinct=len(registry),perturbation=perturb_forks,order=paired_forks))
     dump(output/'summary.json',dict(wave=wave,n=len(rows),source=spec['source_counts'],full_blocks=blocks,angle_max_abs=max_turn,order=order_audit,groups=summaries,pulse_timing=responses,
