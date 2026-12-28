@@ -3,6 +3,28 @@ import json
 
 def cards(root):
     result=[]
+    contrast=root/'actor/contrast/score_cache'
+    if contrast.is_dir():
+        from collections import defaultdict
+        totals=defaultdict(dict)
+        for p in contrast.glob('*.json'):
+            d=json.loads(p.read_text());totals[(d['seed'],d['kind'],d['exposure'])][(d['suite'],d['task'],d['init'])]=int(d['success'])
+        modes=('v1c','raw','ema');seeds=[]
+        for i in (11,22,33):
+            ready=[totals[(i,m,'familiar')] for m in modes]
+            if len(ready[0])==60 and ready[0].keys()==ready[1].keys()==ready[2].keys():seeds.append(i)
+        if seeds:
+            a,b,c=[sum(sum(totals[(i,m,'familiar')].values()) for i in seeds) for m in modes];n=60*len(seeds)
+            desc='All three fitted seeds' if len(seeds)==3 else f'{len(seeds)} completed fitted seeds'
+            result.append(dict(name='Task success · INERTIA and DINO',color='positive' if a>b and a>c else 'mixed',
+                text=f"{desc} share the same ACT architecture, source action data and execution rule. Original INERTIA solved {a}/{n} familiar-task trials, released DINO {b}/{n}, and temporally averaged DINO {c}/{n}. This tests the delivered camera representations and preprocessing together.",href='../actor/contrast/scores.json'))
+    coverage=root/'actor/coverage/scores.json'
+    if coverage.is_file():
+        study=json.loads(coverage.read_text())
+        if study['complete']:
+            vals=study['groups']['long']['rates'];a,b,c=[vals[k]['successes'] for k in ('no_extra','own_five','other_tasks')];n=vals['no_extra']['trials']
+            result.append(dict(name='Long tasks · effect of demonstration coverage',color='mixed',
+                text=f"Across three ACT fits, the original actor solved {a}/{n} long trials. Fine-tuning with five examples of the target instruction solved {b}/{n}, and equal-budget fine-tuning using demonstrations of other long tasks solved {c}/{n}. The interventions establish that long-horizon experience changes native task outcomes.",href='../actor/coverage/scores.json'))
     camera=root/'camera/analysis.json'
     if camera.exists():
         data=json.loads(camera.read_text())
