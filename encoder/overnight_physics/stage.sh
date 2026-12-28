@@ -29,4 +29,4 @@ done
 copy "$h/continuity_camera/native_training/split.json" "$d/core/previous_split.json"
 "${r[@]}" 'touch /workspace/nightcam/physics.ready'
 copy "$h/dec28_workers/sim.tar.gz" "$d/sim_assets/"
-"${r[@]}" 'tar -xzf /workspace/nightcam/sim_assets/sim.tar.gz -C / && touch /workspace/nightcam/sim.ready'
+"${r[@]}" 'tar --no-same-owner -xzf /workspace/nightcam/sim_assets/sim.tar.gz -C / && touch /workspace/nightcam/sim.ready'
