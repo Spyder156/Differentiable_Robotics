@@ -10,6 +10,7 @@ wait_marker(){ until [[ -e "$1" ]];do sleep 12;done; }
 run(){ local log=$1;shift;"$@" >"logs/$log" 2>&1 & pids+=($!); }
 pids=()
 run collect.log bash code/launch_native.sh
+run loss_labels.log python -u code/losslabels.py
 run features.log bash -c 'until [[ -f dino.ready && -f dino.libs ]];do sleep 8;done;python -u code/features.py'
 source_fits(){ wait_marker features.complete;python -u code/train.py --phase 0;python -u code/train.py --phase 1;touch heads.complete; }
 eval_fits(){ wait_marker features.complete;python -u code/evaluate.py --watch; }

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from observer import text_code
+from losslabels import labels as native_loss_labels
 
 R=Path(os.getenv("ACQUISITION_ROOT","/workspace/evidence"))
 class Bank:
@@ -16,6 +17,7 @@ class Bank:
             if not path.exists():continue
             with np.load(path) as f:
                 d={k:f[k] for k in ("z","q","prev","ticks","goal","objects","target","outcome","grasp","held","stable","ref_grasp","ref_lift","ref_close","decision")}
+            d["native_lost"]=native_loss_labels(R/"data"/split/(row["id"]+".npz"),d["ticks"],R/"loss_labels"/split/(row["id"]+".npz"))
             self.rows.append(row);self.objects.append(d["objects"].tolist());feat.append(d)
         assert feat,(split,"no features")
         n=len(feat);T=max(len(d["q"]) for d in feat);O=max(len(d["objects"]) for d in feat);self.N=n;self.T=T
@@ -29,9 +31,7 @@ class Bank:
             for k in ("z","q","prev","ticks"):hh[k][i,:T1]=d[k]
             hh["ticks"][i,T1:]=9999;hh["length"][i]=T1;hh["nobj"][i]=o;hh["name"][i,:o]=np.stack([text_code(v) for v in self.objects[i]])
             hh["target"][i]=d["target"];hh["outcome"][i,:o]=d["outcome"];hh["grasp"][i,:T1,:o]=d["grasp"];hh["held"][i,:T1,:o]=d["held"]
-            past=np.maximum.accumulate(d["stable"],axis=0)
-            clear=~d["grasp"];closed=d["prev"][:,6]>0
-            if T1>1:hh["lost"][i,1:T1,:o]=past[1:] & clear[1:] & clear[:-1] & closed[1:,None] & closed[:-1,None]
+            hh["lost"][i,:T1,:o]=d["native_lost"]
             hh["goal"][i]=d["goal"]/(np.linalg.norm(d["goal"])+1e-8)
         self.lengths=self.data["length"].copy();self.ticks=self.data["ticks"].copy();self.names=self.data["name"].copy();self.targets=self.data["target"].copy();self.nobj=self.data["nobj"].copy()
         self.outcomes=self.data["outcome"].copy();self.lookup={r["id"]:i for i,r in enumerate(self.rows)}
