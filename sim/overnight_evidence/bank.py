@@ -30,7 +30,7 @@ class Bank:
             hh["ticks"][i,T1:]=9999;hh["length"][i]=T1;hh["nobj"][i]=o;hh["name"][i,:o]=np.stack([text_code(v) for v in self.objects[i]])
             hh["target"][i]=d["target"];hh["outcome"][i,:o]=d["outcome"];hh["grasp"][i,:T1,:o]=d["grasp"];hh["held"][i,:T1,:o]=d["held"]
             hh["goal"][i]=d["goal"]/(np.linalg.norm(d["goal"])+1e-8)
-        self.ticks=self.data["ticks"].copy();self.names=self.data["name"].copy();self.targets=self.data["target"].copy();self.nobj=self.data["nobj"].copy()
+        self.lengths=self.data["length"].copy();self.ticks=self.data["ticks"].copy();self.names=self.data["name"].copy();self.targets=self.data["target"].copy();self.nobj=self.data["nobj"].copy()
         self.outcomes=self.data["outcome"].copy();self.lookup={r["id"]:i for i,r in enumerate(self.rows)}
         self.data={k:torch.as_tensor(v,device=device) for k,v in self.data.items()}
         self.groups=collections.defaultdict(list)
@@ -54,22 +54,24 @@ class Bank:
         # Never materialize samples after this batch's last observable tick.
         z=d["z"][idx,:T].float();q=d["q"][idx,:T];prev=d["prev"][idx,:T];goal=d["goal"][idx];name=d["name"][idx,qo]
         if intervention=="zero_camera":z=torch.zeros_like(z)
-        if intervention in ("shuffle_images","swap_wrist","swap_ext"):
+        if intervention in ("shuffle_images","swap_wrist","swap_ext","blind_swap"):
             # Replace only cameras using the opposite outcome member of this *same command group* when available.
             pairs=[]
             for i in ids:
                 group=self.groups[self.rows[i]["group"]]
-                choices=[j for j in group if self.outcomes[j,self.targets[j]]!=self.outcomes[i,self.targets[i]] and int(self.data["length"][j])>int(eb[len(pairs)])]
-                if not choices:choices=[j for j in group if j!=i and int(self.data["length"][j])>int(eb[len(pairs)])]
+                choices=[j for j in group if self.outcomes[j,self.targets[j]]!=self.outcomes[i,self.targets[i]] and self.lengths[j]>int(end[len(pairs)])]
+                if not choices or intervention=="blind_swap":choices=[j for j in group if j!=i and self.lengths[j]>int(end[len(pairs)])]
                 pairs.append(choices[0] if choices else i)
             donor=d["z"][torch.as_tensor(pairs,device=self.device),:T].float()
-            if intervention=="shuffle_images":z=donor
+            if intervention in ("shuffle_images","blind_swap"):z=donor
             elif intervention=="swap_wrist":z=torch.stack([z[:,:,0],donor[:,:,1]],2)
             else:z=torch.stack([donor[:,:,0],z[:,:,1]],2)
         if intervention in ("reverse_camera","freeze_camera"):
             pos=torch.arange(T,device=self.device)[None].expand(len(idx),-1)
             sel=(eb[:,None]-pos).clamp(min=0) if intervention=="reverse_camera" else torch.zeros_like(pos)
             z=z[torch.arange(len(idx),device=self.device)[:,None],sel]
-        if intervention=="shuffle_goal":goal=goal.roll(1,0);name=name.roll(1,0)
+        if intervention=="shuffle_goal":
+            other=[next(j for j in ((int(i)+p)%self.N for p in range(1,self.N)) if self.rows[j]["task_name"]!=self.rows[i]["task_name"]) for i in ids]
+            di=torch.as_tensor(other,device=self.device);goal=d["goal"][di];name=d["name"][di,d["target"][di]]
         labels=torch.stack([d["outcome"][idx,qo],d["grasp"][idx,eb,qo],d["held"][idx,eb,qo]],-1)
         return (z,q,prev,goal,name,eb,anchor),labels
