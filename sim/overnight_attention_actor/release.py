@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import zipfile
+from robustness import run as measure_joint_intervals
 from pathlib import Path
 
 
@@ -45,6 +46,7 @@ def pack(root):
     totals = {k: v["observed"] for k, v in supplements.items()}
     totals.update(primary=main["observed"], regional=cameras["observed"])
     assert sum(totals.values()) == 3696
+    measure_joint_intervals(root)
     lines = [
         "# INERTIA and learned temporal attention in robot control", "",
         "Open site/index.html in a browser. Its companion page at contrast/site/index.html follows eight identical physical camera trajectories through raw DINO, causal EMA-DINO and INERTIA. Both readers operate offline.", "",
@@ -70,7 +72,7 @@ def pack(root):
         lines.append("")
     lines.extend(["All uncertainty intervals, paired disagreements, exact common-prefix comparisons and numerical controls are available in the accompanying JSON. The visual precision replay reuses the eight frozen action sequences. Encoder pretraining history is separate from downstream motor exposure.", ""])
     (root / "FINDINGS.md").write_text("\n".join(lines))
-    names = [root / "FINDINGS.md",root / "camera_parity.json", root / "protocol.json", root / "native_scores.json",root / "prefix_audit.json",root / "rows.json",
+    names = [root / "FINDINGS.md",root / "simultaneous_intervals.json",root / "camera_parity.json", root / "protocol.json", root / "native_scores.json",root / "prefix_audit.json",root / "rows.json",
              root / "contrast/camera_parity.json",root / "contrast/protocol.json",root / "contrast/scores.json",root / "contrast/rows.json",root / "contrast/prefixes.json"]
     for case in supplements:
         names.extend(root / case / f for f in ("protocol.json","scores.json"))
