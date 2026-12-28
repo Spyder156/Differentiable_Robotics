@@ -63,7 +63,7 @@ def train(mode,seed,trainset,val,steps=1200,unpaired=False):
         # Delay far beyond the longest typical reach should not dominate the measured phase.
         with torch.autocast("cuda",torch.bfloat16):
             now,old=model(*inputs)
-            loss=F.binary_cross_entropy_with_logits(now[:,0],y[:,0])+.65*F.binary_cross_entropy_with_logits(old[:,0],y[:,0])+.45*F.binary_cross_entropy_with_logits(now[:,1:],y[:,1:])
+            loss=F.binary_cross_entropy_with_logits(now[:,0],y[:,0])+.65*F.binary_cross_entropy_with_logits(old[:,0],y[:,0])+.45*F.binary_cross_entropy_with_logits(now[:,1:3],y[:,1:3])+.16*F.binary_cross_entropy_with_logits(now[:,3],y[:,3],pos_weight=torch.tensor(3.,device=y.device))
         opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
         rate=.15+.85*(1+np.cos(np.pi*it/steps))/2
         for grp in opt.param_groups:grp["lr"]=float(6e-4*rate)

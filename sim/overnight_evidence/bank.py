@@ -15,12 +15,12 @@ class Bank:
             path=R/"features"/split/(row["id"]+".npz")
             if not path.exists():continue
             with np.load(path) as f:
-                d={k:f[k] for k in ("z","q","prev","ticks","goal","objects","target","outcome","grasp","held","ref_grasp","ref_lift","ref_close","decision")}
+                d={k:f[k] for k in ("z","q","prev","ticks","goal","objects","target","outcome","grasp","held","stable","ref_grasp","ref_lift","ref_close","decision")}
             self.rows.append(row);self.objects.append(d["objects"].tolist());feat.append(d)
         assert feat,(split,"no features")
         n=len(feat);T=max(len(d["q"]) for d in feat);O=max(len(d["objects"]) for d in feat);self.N=n;self.T=T
         assert T<=128
-        sizes={"z":(n,T,2,17,96),"q":(n,T,8),"prev":(n,T,7),"ticks":(n,T),"goal":(n,512),"name":(n,O,64),"target":(n,),"outcome":(n,O),"grasp":(n,T,O),"held":(n,T,O),"length":(n,),"nobj":(n,)}
+        sizes={"z":(n,T,2,17,96),"q":(n,T,8),"prev":(n,T,7),"ticks":(n,T),"goal":(n,512),"name":(n,O,64),"target":(n,),"outcome":(n,O),"grasp":(n,T,O),"held":(n,T,O),"lost":(n,T,O),"length":(n,),"nobj":(n,)}
         self.data={k:np.zeros(v,dtype=np.float16 if k=="z" else np.int64 if k in ("target","length","nobj","ticks") else np.float32) for k,v in sizes.items()}
         self.events={}
         for k in ("ref_close","ref_grasp","ref_lift","decision"):self.events[k]=np.asarray([int(d[k]) for d in feat])
@@ -29,6 +29,9 @@ class Bank:
             for k in ("z","q","prev","ticks"):hh[k][i,:T1]=d[k]
             hh["ticks"][i,T1:]=9999;hh["length"][i]=T1;hh["nobj"][i]=o;hh["name"][i,:o]=np.stack([text_code(v) for v in self.objects[i]])
             hh["target"][i]=d["target"];hh["outcome"][i,:o]=d["outcome"];hh["grasp"][i,:T1,:o]=d["grasp"];hh["held"][i,:T1,:o]=d["held"]
+            past=np.maximum.accumulate(d["stable"],axis=0)
+            clear=~d["grasp"];closed=d["prev"][:,6]>0
+            if T1>1:hh["lost"][i,1:T1,:o]=past[1:] & clear[1:] & clear[:-1] & closed[1:,None] & closed[:-1,None]
             hh["goal"][i]=d["goal"]/(np.linalg.norm(d["goal"])+1e-8)
         self.lengths=self.data["length"].copy();self.ticks=self.data["ticks"].copy();self.names=self.data["name"].copy();self.targets=self.data["target"].copy();self.nobj=self.data["nobj"].copy()
         self.outcomes=self.data["outcome"].copy();self.lookup={r["id"]:i for i,r in enumerate(self.rows)}
@@ -73,5 +76,5 @@ class Bank:
         if intervention=="shuffle_goal":
             other=[next(j for j in ((int(i)+p)%self.N for p in range(1,self.N)) if self.rows[j]["task_name"]!=self.rows[i]["task_name"]) for i in ids]
             di=torch.as_tensor(other,device=self.device);goal=d["goal"][di];name=d["name"][di,d["target"][di]]
-        labels=torch.stack([d["outcome"][idx,qo],d["grasp"][idx,eb,qo],d["held"][idx,eb,qo]],-1)
+        labels=torch.stack([d["outcome"][idx,qo],d["grasp"][idx,eb,qo],d["held"][idx,eb,qo],d["lost"][idx,eb,qo]],-1)
         return (z,q,prev,goal,name,eb,anchor),labels

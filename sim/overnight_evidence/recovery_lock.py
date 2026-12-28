@@ -21,6 +21,11 @@ def finish():
                 name=f"{mode}_{arm}_b{int(100*rate)}";threshold=float(np.quantile([q[arm][mode][0] for q in cal.values()],rate))
                 rules[name]=dict(type="threshold",mode=mode,arm=arm,threshold=threshold,target_rate=rate)
                 policies[name]={k:arm if v[arm][mode][0]<threshold else "carry" for k,v in test.items()}
+    for mode in ("causal_all","prefix_all","prefix_vision","prefix_state"):
+        for channel,label,sgn in ((2,"current_held",1),(3,"observed_loss",-1)):
+            name=f"{mode}_{label}_b50";thr=float(np.quantile([sgn*q["decision"][mode][channel] for q in cal.values()],.5))
+            rules[name]=dict(type="channel",mode=mode,channel=channel,sign=sgn,threshold=thr)
+            policies[name]={k:"decision" if sgn*v["decision"][mode][channel]<thr else "carry" for k,v in test.items()}
     utility={k:u(v) for k,v in test.items()};ut=float(np.quantile([u(v) for v in cal.values()],.5))
     policies["calibrated_return_b50"]={k:"decision" if val>ut else "carry" for k,val in utility.items()}
     policies["positive_calibrated_return"]={k:"decision" if val>0 else "carry" for k,val in utility.items()}

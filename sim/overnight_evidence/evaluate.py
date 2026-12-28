@@ -87,7 +87,7 @@ def one(ck,bank,split):
         d=score(net,bank,ev,off,all_arrays=(m in BASELINES))
         y=d["labels"][:,0].astype(float);s=d["score"];o=d["old_score"]
         rec[n]=dict(n=bank.N,positives=int(y.sum()),auc=auc(y,s),retrospective_auc=auc(y,o),grasp_auc=auc(d["labels"][:,1],d["now_score"][:,0]),
-                    current_lift_auc=auc(d["labels"][:,2],d["now_score"][:,1]),brier=float(np.mean((s-y)**2)),paired=compare(bank,pair,y,s),earlier_paired=compare(bank,pair,y,o))
+                    current_lift_auc=auc(d["labels"][:,2],d["now_score"][:,1]),observed_loss_auc=auc(d["labels"][:,3],d["now_score"][:,2]),observed_loss_positive=int(d["labels"][:,3].sum()),brier=float(np.mean((s-y)**2)),paired=compare(bank,pair,y,s),earlier_paired=compare(bank,pair,y,o))
         arrays[n]=s;arrays[n+"_past"]=o;arrays[n+"_state"]=d["now_score"];arrays[n+"_y"]=d["labels"]
         if m in BASELINES:hidden[n]=d["last"].astype(np.float16);old[n]=d["old"].astype(np.float16)
     main=by_mechanism(bank,intended,arrays["decision"],None);inter={}

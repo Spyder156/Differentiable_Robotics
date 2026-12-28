@@ -28,7 +28,7 @@ class Observer(nn.Module):
         self.pe=nn.Embedding(128,width)
         layer=nn.TransformerEncoderLayer(width,4,3*width,dropout=.09,activation="gelu",batch_first=True,norm_first=True)
         self.mix=nn.TransformerEncoder(layer,3,enable_nested_tensor=False);self.ln=nn.LayerNorm(width)
-        self.out=nn.Linear(width,3)
+        self.out=nn.Linear(width,4)
         self.register_buffer("q_mean",torch.zeros(8));self.register_buffer("q_std",torch.ones(8))
     def forward(self,z,q,prev,goal,name,end,anchor,keep=False):
         B,T=q.shape[:2];dev=q.device;ids=torch.arange(T,device=dev);idx=torch.arange(B,device=dev)

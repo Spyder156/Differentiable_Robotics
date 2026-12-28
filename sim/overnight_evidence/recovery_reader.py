@@ -37,7 +37,7 @@ class Reader:
         return out
 def source_features(x,q,stage="decision"):
     d=x[stage];p=d["prefix_all"];s=d["prefix_state"];v=d["prefix_vision"]
-    return np.array([1-p[0],1-p[1],1-p[2],1-p[3],1-s[0],1-v[0],abs(q[-1,6]-q[-1,7]),q[-1,2]-q[0,2]],np.float64)
+    return np.array([1-p[0],1-p[1],1-p[2],1-p[4],p[3],1-s[0],1-v[0],abs(q[-1,6]-q[-1,7]),q[-1,2]-q[0,2]],np.float64)
 def main():
     torch.set_num_threads(1);torch.set_float32_matmul_precision("highest");reader=Reader();meta=json.loads((S/"protocol.json").read_text())
     for split in ("cal","test"):
