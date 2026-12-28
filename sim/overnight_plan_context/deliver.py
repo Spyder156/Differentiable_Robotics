@@ -54,7 +54,7 @@ def verify(root):
     for f,digest in actual.items():assert sha(root/f)==digest,f
     assert len(actual)==receipt['total_native']==4080
     render(root);inspect(root)
-    datafiles=('protocol.json','summary.json','verified.json','native_digests.json','directional_mechanism.json','event_anticipation/results.json','event_anticipation/protocol.json','source/routing_gradients.json','source/plan_swap_protocol.json','source/live_parity.json')
+    datafiles=('protocol.json','summary.json','verified.json','native_digests.json','source_mechanism.json','directional_mechanism.json','event_anticipation/results.json','event_anticipation/protocol.json','source/routing_gradients.json','source/plan_swap_protocol.json','source/live_parity.json')
     files=[root/n for n in datafiles]+list(sorted((root/'report').rglob('*')))
     dest=root/'plan-context-reader.zip';tmp=dest.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED,compresslevel=4) as pack:
