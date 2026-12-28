@@ -137,7 +137,7 @@ def main(root, preview=False):
     out=dict(cases=cases,observers=list(MODES),explained={k:v[2] for k,v in basis.items()},selection=(
         "Source-only preview. These are the first four available pairs in deterministic task and tape order with different sustained acquisition outcomes." if preview else
         "Examples use the first informative matched trials for each represented task, up to two intervention types per task, plus up to three same-outcome controls. Selection uses native labels and excludes observer scores. Aggregate results include every registered trial."),
-        links="" if preview else '<a href="../control_reader/index.html">Actual recovery rollouts</a> · <a href="../atlas/index.html">Interactive cross-object turn atlas</a> · <a href="../summary.md">Full measured results</a> · <a href="../protocol.json">Acquisition protocol</a> · <a href="../recovery/outcomes.json">Native recovery returns</a> · <a href="../tangent_protocol.json">Tangent retrieval protocol</a>')
+        links="" if preview else '<a href="../control_reader/index.html">Actual recovery rollouts</a> · <a href="../atlas/index.html">Interactive cross-object turn atlas</a> · <a href="../index.html">Full measured results</a> · <a href="../protocol.json">Acquisition protocol</a> · <a href="../recovery/outcomes.json">Native recovery returns</a> · <a href="../tangent_protocol.json">Tangent retrieval protocol</a>')
     (folder/"evidence_data.js").write_text("window.EVIDENCE="+json.dumps(out,separators=(",",":"))+";")
     (folder/"index.html").write_text(INDEX)
     print(folder, len(cases))
