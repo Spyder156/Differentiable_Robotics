@@ -8,13 +8,18 @@ from PIL import Image
 import torch
 from torch import nn
 from torch.nn import functional as F
-from transformers import Dinov2Model
+from transformers import Dinov2Config, Dinov2Model
 
 
 class Features(nn.Module):
-    def __init__(self, checkpoint=None):
+    def __init__(self, checkpoint=None, backbone_config=None):
         super().__init__()
-        self.backbone = Dinov2Model.from_pretrained('facebook/dinov2-base',local_files_only=True)
+        if backbone_config is None:
+            self.backbone = Dinov2Model.from_pretrained('facebook/dinov2-base',local_files_only=True)
+        else:
+            if checkpoint is None:
+                raise ValueError('A trained backbone is required with a config-only initialization')
+            self.backbone = Dinov2Model(Dinov2Config.from_json_file(str(backbone_config)))
         self.inertia = checkpoint is not None
         if self.inertia:
             self.cls = nn.Sequential(nn.Linear(768,512),nn.GELU(),nn.Linear(512,256))
