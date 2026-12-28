@@ -46,6 +46,27 @@ def finish():
         members=sorted((k for k,x in test.items() if x["group"]==g),key=lambda k:hashlib.sha256(("random-control-229/"+k).encode()).hexdigest())
         n=sum(main[k]!="carry" for k in members);random.update({k:"decision" if j<n else "carry" for j,k in enumerate(members)})
     policies["hash_matched_prefix_calls"]=random
+    # The sequential controller gets its own exact number of early, later and unused calls per physical task/start.
+    sequential=policies["prefix_all_sequential_b50"];matched_times={}
+    for g in sorted({x["group"] for x in test.values()}):
+        members=sorted((k for k,v in test.items() if v["group"]==g),key=lambda k:hashlib.sha256(("time-control-332/"+k).encode()).hexdigest())
+        assigned=sorted(sequential[k] for k in members)
+        matched_times.update(zip(members,assigned))
+        assert sorted(matched_times[k] for k in members)==sorted(sequential[k] for k in members)
+    policies["hash_matched_sequential_times"]=matched_times
+    # Diagnostic with privileged disturbance ID, preventing a gate that detects condition alone from receiving credit for fine-grained state reasoning.
+    all_rows={z["id"]:z for z in map(json.loads,(S/"manifest.jsonl").read_text().splitlines())}
+    by_condition={}
+    for mode_name in sorted({all_rows[k]["mode"] for k in keys}):
+        hits=[int(Y[j]) for j,k in enumerate(keys) if all_rows[k]["mode"]==mode_name]
+        by_condition[mode_name]=(sum(hits)+3*float(np.mean(Y)))/(len(hits)+3)
+    privileged={}
+    for group in sorted({v["group"] for v in test.values()}):
+        ids=[k for k,v in test.items() if v["group"]==group]
+        ids.sort(key=lambda k:(-by_condition[all_rows[k]["mode"]],hashlib.sha256(("privileged-prior-72/"+k).encode()).hexdigest()))
+        n=sum(main[k]!="carry" for k in ids);privileged.update({k:"decision" if j<n else "carry" for j,k in enumerate(ids)})
+    policies["privileged_condition_return_budget"]=privileged
+    rules["privileged_condition_return_budget"]=dict(source_smoothed_benefit=by_condition,requires_private_condition_at_test=True)
     training_files={f.name:digest(f) for f in (R/"models").glob("*.pt") if f.stem.rsplit("_s",1)[0] in ("causal_all","prefix_all","last_all","prefix_state","prefix_vision")}
     write=dict(physics=proto["native_branches"],fresh_cases=len(test),rules=rules,choices=policies,
                utility_fit=dict(source_ids=keys,y=Y.tolist(),weights=reg.coef_.tolist(),intercept=float(reg.intercept_),mean=mean.tolist(),scale=std.tolist(),threshold=ut),

@@ -107,7 +107,7 @@ def main():
     checks = {}
     extracts = {}
     costs = {}
-    bases = ["always_carry", "hash_matched_prefix_calls", "prefix_state_decision_b50",
+    bases = ["always_carry", "hash_matched_prefix_calls", "hash_matched_sequential_times", "privileged_condition_return_budget", "prefix_state_decision_b50",
              "causal_all_decision_b50", "last_all_decision_b50", "prefix_all_decision_b50"]
     endpoints = ["goal", "named_placement", "acquired_after_decision"]
     for split, rows in groups.items():
