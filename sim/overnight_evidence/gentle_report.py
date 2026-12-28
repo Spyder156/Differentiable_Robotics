@@ -127,8 +127,10 @@ def main():
             ex=r["examples"][0];u=by_id[ex["positive"]];v=by_id[ex["negative"]];im=f"example_{kind}_{split}.png"
             film(u,v,G/im,"decision" if kind=="acquisition" else "retention")
             figures.append(f'<figure><img src="{im}" alt="Two identical-control trials recorded from exterior and wrist cameras"><figcaption>{html.escape(u["target"])} · {split} · {kind}. Top row held ({u["mode"]}), bottom row failed ({v["mode"]}). Three exterior columns then three wrist columns, at reference closure, lift and the scored landmark. First eligible discordant group in lexical order.</figcaption></figure>')
-    lines.extend(['</table></div>',*figures,'<p><a href="summary.json">All paired effects and instruction intervals</a> · <a href="selection.json">Calibration receipt</a> · <a href="mosaic_transfer/complete.json">Eight-frame acquisition export</a> · <a href="retention_transfer/complete.json">Eight-frame retention export</a></p></html>'])
+    lines.extend(['</table></div>',*figures,'<p><a href="summary.json">All paired effects and instruction intervals</a> · <a href="visibility.json">When each physical sensor first differs</a> · <a href="selection.json">Calibration receipt</a> · <a href="mosaic_transfer/complete.json">Eight-frame acquisition export</a> · <a href="retention_transfer/complete.json">Eight-frame retention export</a></p></html>'])
     (G/"index.html").write_text("".join(lines))
+    from gentle_visibility import main as visibility
+    visibility("score")
     from gentle_reader import build
     build()
     put(G/"published.json",dict(summary_sha256=sha(G/"summary.json"),index_sha256=sha(G/"index.html"),native_cases=1228,prospective=588,matched_groups=147,receipts=[out["acquisition_receipt"],out["retention_receipt"]]))

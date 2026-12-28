@@ -3,6 +3,7 @@ set -euo pipefail
 cd /workspace/evidence
 export ACQUISITION_ROOT=$PWD MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=/workspace/sim
 python code/register_gentle.py "$PWD"
+if [[ ! -s gentle/observability_protocol.json ]]; then python code/gentle_visibility.py register; fi
 until [[ -f tracking/live.complete ]];do sleep 8;done
 pids=()
 for n in 0 1 2 3 4 5;do
