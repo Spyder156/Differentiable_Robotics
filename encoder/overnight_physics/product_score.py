@@ -60,6 +60,7 @@ def metrics(pred,q):
 def load(root,a,seed):
     p=root/"results/product/models"/f"{a}_{seed}.pt";d=torch.load(p,weights_only=True,map_location="cuda");m=Product(a).cuda().eval();m.load_state_dict(d["m"]);return m
 
+@torch.inference_mode()
 def audit(root):
     base=root/"results/product";wait(base/"frozen.json");ds=Dataset(root);R=torch.randn(544,160,device="cuda",generator=torch.Generator(device="cuda").manual_seed(756013))/544**.5
     folder=base/"readouts";folder.mkdir(exist_ok=True);spec={};cal={}
