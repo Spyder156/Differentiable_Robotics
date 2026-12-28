@@ -1,0 +1,142 @@
+"""Full matched native success, causal disturbance and order-preservation analysis."""
+import argparse,hashlib,json
+from pathlib import Path
+import numpy as np
+
+def sha(p):
+    h=hashlib.sha256()
+    with p.open('rb') as f:
+        for chunk in iter(lambda:f.read(1<<20),b''):h.update(chunk)
+    return h.hexdigest()
+def load(p):return json.loads(p.read_text())
+def dump(p,v):
+    tmp=p.with_suffix('.part');tmp.write_text(json.dumps(v,indent=2,allow_nan=False));tmp.replace(p)
+def stress_params(case):
+    h=hashlib.sha256(f"transfer-path-v1/{case['suite']}/{case['task']}/{case['init']}".encode()).digest()
+    return (34,54)[h[0]%2],h[1]%2,(-.8,.8)[h[2]%2]
+def suite_ci(values):
+    # Each observation is an instruction-level difference or mean; resample within the native suite.
+    groups={}
+    for suite,task,value in values:groups.setdefault(suite,[]).append(value)
+    rng=np.random.default_rng(81137);samples=0
+    for vs in groups.values():
+        vs=np.array(vs);idx=rng.integers(0,len(vs),(12000,len(vs)));samples=samples+vs[idx].sum(1)
+    return (np.percentile(samples/len(values),[2.5,97.5])*100).tolist()
+def verify(root):
+    spec=load(root/'protocol.json');lock=load(root/'lock.json');seal=sha(root/'lock.json');base=root.parent
+    for rel,digest in lock['runtime'].items():assert sha(base/rel)==digest,(rel,'source integrity')
+    for name,digest in lock['models'].items():
+        regime,method,seed=name.split('_');folder=base if regime=='full' else root/'regimes'/regime
+        p=folder/'models'/f'{method}_{seed}.pt';assert sha(p)==digest==load(p.with_suffix('.json'))['sha256']
+    rows={};registry={};paired_forks=[];perturb_forks=[];max_turn=0.;blocks=0;order_audit={k:dict(plans=0,genuine_interior_changes=0,max_endpoint_error=0.,max_multiset_error=0.) for k in spec['interventions']}
+    models=[f'{regime}_{method}' for regime in ('quarter','half','full') for method in spec['methods']]+['parent_prior']
+    for control in spec['cohort']:
+      for init in spec['inits']:
+        case={**control,'init':init};prefix=f"{case['suite']}_{case['task']}_{init}";digests=set();ports=set();params=stress_params(case)
+        modes=models+(['full_'+m for m in spec['interventions']] if control['order'] else [])
+        for seed in spec['seeds']:
+          traces={}
+          for stress in spec['stress']:
+            for label in modes:
+                regime,mode=label.split('_',1);tag=f'{prefix}_{seed}_{stress}_{label}';p=root/'test'/(tag+'.npz');receipt=load(root/'receipts'/(tag+'.json'))
+                assert receipt['bytes']==p.stat().st_size and receipt['sha256']==sha(p)
+                with np.load(p,allow_pickle=False) as d:
+                    assert str(d['lock'])==seal and str(d['family'])==control['family'] and str(d['instruction'])==control['instruction']
+                    assert d['init']==init and d['task']==control['task'] and d['suite']==control['suite'] and d['mode']==mode and d['stress']==stress and d['seed']==seed and d['regime']==regime
+                    digests.add((str(d['camera']),str(d['start'])));ports.add(int(d['port']))
+                    n=int(d['steps']);ok=int(d['success']);calls=d['calls'];assert ok or n==int(d['horizon'])
+                    q=d['q'];u=d['action'];app=d['applied'];feedback=d['feedback'];assert q.shape==(n,8) and u.shape==app.shape==feedback.shape==(n,7)
+                    assert np.isfinite(q).all() and np.isfinite(u).all() and np.all(feedback[calls]==0)
+                    assert params==(int(d['onset']),int(d['axis']),float(d['override']))
+                    onset,axis,mag=params;expected=u.copy()
+                    if stress=='pulse':expected[onset:onset+6,axis]=mag
+                    assert np.array_equal(app,expected)
+                    expected=[];s=d['score'];threshold=float(d['threshold'])
+                    for st in range(0,n,20):
+                        expected.append(st);end=min(st+20,n);possible=np.arange(st+6,min(st+15,end))
+                        if mode in ('fixed','prior'):cut=st+10
+                        else:
+                            sel=possible[(s[possible]>=threshold)|(possible==st+14)];cut=int(sel[0]) if len(sel) else n
+                        if cut<end:expected.append(cut)
+                    assert np.array_equal(calls,expected);blocks+=n//20;assert sum(calls<(n//20)*20)==2*(n//20)
+                    m=d['mixed'];assert m.shape==(n,192) and np.isfinite(m).all()
+                    if mode!='prior' and n>2:
+                        v=np.diff(m.astype('float64'),axis=0);norm=np.maximum(np.linalg.norm(v,axis=1),1e-6);theta=.5*(1-(v[1:]*v[:-1]).sum(1)/(norm[:-1]*norm[1:]))
+                        err=np.max(abs(theta-d['turn'][2:]));max_turn=max(max_turn,float(err));assert err<1e-4
+                    plan=d['plan'];raw=d['fresh_plan'];ix=d['permutation'];assert plan.shape==raw.shape==(len(calls),20,7)
+                    assert np.array_equal(plan,raw[np.arange(len(calls))[:,None],ix])
+                    for j,call in enumerate(calls):
+                        span=20-call%20;ids=np.arange(20)
+                        if call%20 and mode in spec['interventions']:
+                            interior=ids[1:span-1].copy()
+                            ids[1:span-1]=interior[::-1] if mode=='order_reverse' else np.roll(interior,len(interior)//2)
+                            data=order_audit[mode];data['plans']+=1;data['genuine_interior_changes']+=int(np.any(raw[j,:span]!=plan[j,:span]))
+                            endpoint=float(abs(raw[j,[0,span-1]]-plan[j,[0,span-1]]).max())
+                            multiset=float(abs(np.sort(raw[j,:span],axis=0)-np.sort(plan[j,:span],axis=0)).max())
+                            data['max_endpoint_error']=max(endpoint,data['max_endpoint_error']);data['max_multiset_error']=max(multiset,data['max_multiset_error'])
+                        assert np.array_equal(ids,ix[j])
+                    assert d['frames'][0]==0 and d['frames'][-1]==n and len(d['frames'])==len(d['rgb'])
+                    phases=(calls[calls%20!=0]%20).tolist()
+                    row=dict(suite=case['suite'],task=case['task'],init=init,family=case['family'],seed=seed,stress=stress,controller=label,success=ok,steps=n,calls=len(calls),
+                        phases=phases,feedback_ticks=int((abs(feedback).max(1)>1e-7).sum()),file=p.name,port=int(d['port']))
+                    rows[(case['suite'],case['task'],init,seed,stress,label)]=row
+                    traces[stress,label]=dict(c=calls,q=q,u=u,m=m,tok=d['token'],raw=raw,app=app)
+          for label in modes:
+            u=traces['clean',label];v=traces['pulse',label];n=min(len(u['q']),len(v['q']));onset=params[0];t=min(n,onset)
+            strict=np.array_equal(u['u'][:t],v['u'][:t]) and np.array_equal(u['q'][:min(t+1,n)],v['q'][:min(t+1,n)])
+            sc=np.setxor1d(u['c'][u['c']<n],v['c'][v['c']<n]);actual=np.flatnonzero(np.max(abs(u['app'][:n]-v['app'][:n]),1)>1e-6)
+            perturb_forks.append(dict(case=prefix,seed=seed,controller=label,strict_prefix=bool(strict),pulse_reached=onset<n,first_applied_difference=int(actual[0]) if len(actual) else None,
+                first_changed_clock=int(sc[0]) if len(sc) else None))
+          if control['order']:
+            for stress in spec['stress']:
+                normal=traces[stress,'full_geometry']
+                for typ in spec['interventions']:
+                    alt=traces[stress,'full_'+typ];n=min(len(alt['q']),len(normal['q']))
+                    ix=next((i for i,c in enumerate(normal['c']) if c%20),None)
+                    if ix is None:continue
+                    t=int(normal['c'][ix]);end=min(n,t+1)
+                    paired_forks.append(dict(case=prefix,seed=seed,stress=stress,method=typ,
+                        identical_through_issue=bool(np.array_equal(normal['q'][:end],alt['q'][:end]) and np.array_equal(normal['u'][:end],alt['u'][:end]) and np.array_equal(normal['m'][:end],alt['m'][:end])),
+                        same_fresh_token=bool(np.array_equal(normal['tok'][ix],alt['tok'][ix])),same_fresh_plan=bool(np.array_equal(normal['raw'][ix],alt['raw'][ix])),
+                        motor_actually_changed=bool(np.any(normal['u'][:n]!=alt['u'][:n]))))
+        assert len(digests)==len(ports)==1,(prefix,digests,ports)
+        registry[prefix]=dict(initial=next(iter(digests))[1],port=next(iter(ports)),runs=len(modes)*len(spec['seeds'])*len(spec['stress']))
+    assert len(rows)==len(list((root/'test').glob('*.npz')))==spec['native']
+    def tall(subset,stress,label,seed=None):
+        rr=[r for r in rows.values() if r['family'] in subset and r['stress']==stress and r['controller']==label and (seed is None or r['seed']==seed)]
+        phases=[v for r in rr for v in r['phases']]
+        return dict(goals=sum(r['success'] for r in rr),n=len(rr),plans=sum(r['calls'] for r in rr),steps=sum(r['steps'] for r in rr),
+                    feedback_ticks=sum(r['feedback_ticks'] for r in rr),phase_hist=np.bincount(np.array(phases,dtype=int)-6,minlength=9).tolist())
+    def paired(subset,a,b,stress,otherstress=None):
+        diffs={};g=l=0
+        for (s,t,i,k,st,m),r in rows.items():
+            if r['family'] not in subset or st!=stress or m!=a:continue
+            other=rows.get((s,t,i,k,otherstress or stress,b))
+            if other is None:continue
+            d=r['success']-other['success'];g+=d>0;l+=d<0;diffs.setdefault((s,t),[]).append(d)
+        by=[(s,t,float(np.mean(ds))) for (s,t),ds in diffs.items()]
+        if not by:return None
+        n=sum(len(v) for v in diffs.values())
+        return dict(first=a,second=b,first_stress=stress,second_stress=otherstress or stress,n=n,gained=int(g),lost=int(l),
+                    delta_pp=100*(g-l)/n,instruction_interval=suite_ci(by),instruction_net={f'{s}_{t}':int(sum(ds)) for (s,t),ds in diffs.items()})
+    labels=models+['full_'+m for m in spec['interventions']]
+    families={'familiar':['seen','omitted'],'seen':['seen'],'omitted':['omitted'],'withheld':['withheld10','unseen90'],'withheld10':['withheld10'],'unseen90':['unseen90']}
+    summaries={}
+    for group,allowed in families.items():
+        what={}
+        for stress in spec['stress']:
+            contrasts={}
+            for regime in ('quarter','half','full'):
+                for alt in ('direct','fixed'):contrasts[f'{regime}_geometry_vs_{alt}']=paired(allowed,regime+'_geometry',regime+'_'+alt,stress)
+                for m in spec['methods']:
+                    if regime!='full':contrasts[f'{regime}_{m}_vs_full']=paired(allowed,f'{regime}_{m}',f'full_{m}',stress)
+            for alt in spec['interventions']:contrasts[alt+'_vs_fresh_order']=paired(allowed,'full_'+alt,'full_geometry',stress)
+            what[stress]=dict(total={m:tall(allowed,stress,m) for m in labels},seed={str(k):{m:tall(allowed,stress,m,k) for m in labels} for k in spec['seeds']},paired=contrasts)
+        what['pulse_vs_clean']={m:paired(allowed,m,m,'pulse','clean') for m in labels}
+        summaries[group]=what
+    dump(root/'trial_table.json',list(rows.values()));dump(root/'pairing.json',dict(starts=registry,distinct=len(registry),perturbation=perturb_forks,order=paired_forks))
+    dump(root/'summary.json',dict(n=len(rows),source=spec['source_counts'],full_blocks=blocks,angle_max_abs=max_turn,order=order_audit,groups=summaries,
+        exact_pulse_prefixes=sum(x['strict_prefix'] for x in perturb_forks),total_pulse_pairs=len(perturb_forks),
+        exact_order_prefixes=sum(x['identical_through_issue'] and x['same_fresh_token'] and x['same_fresh_plan'] for x in paired_forks),total_order_pairs=len(paired_forks)))
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);verify(p.parse_args().root)
