@@ -85,6 +85,7 @@ def main():
     strat=json.loads((R/"stratified/results.json").read_text())["held_out"]
     for p in (R/"turn_retrieval").glob("*.json"):
         d=json.loads(p.read_text());turns.setdefault(d["split"],{})[d["rep"]]=d["tests"]
+    ensemble=json.loads((R/"turn_ensembles/summary.json").read_text())
     for p in (R/"latency").glob("*.json"):
         d=json.loads(p.read_text());lat.setdefault(d["split"],{})[d["mode"]]=d["timing"]
     exact=json.loads((R/"revision_precision.json").read_text());motion=json.loads((R/"realized_motion.json").read_text());vis=json.loads((R/"visible_changes.json").read_text());rec=json.loads((R/"recovery/outcomes.json").read_text())
@@ -96,7 +97,7 @@ def main():
              requested_xy_error_mm_median=float(np.median([r["intended_xy_error_mm"] for r in aa])),
              non_target_position_delta_mm_max=max(r["other_max_mm"] for r in aa),robot_delta_max=max(r["robot_initial_delta"] for r in aa))
     sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
-    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],causal_precision_check=exact,small_physical_changes=motion["small_motion"],realized_physical_excursions=motion["physical"],
+    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,three_seed_turns=ensemble,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],causal_precision_check=exact,small_physical_changes=motion["small_motion"],realized_physical_excursions=motion["physical"],
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
     savejson(R/"summary.json",out)
     roster={k:dict(conditions=sum(r["split"]==k for r in manifest),task_initializations=len({(r["task_name"],r["init"]) for r in manifest if r["split"]==k}),instructions=len({r["task_name"] for r in manifest if r["split"]==k}),tapes=len({r["case"] for r in manifest if r["split"]==k})) for k in ("train","validation","newlayout","newtask")}
@@ -154,6 +155,9 @@ def main():
            "","| Representation (seed 11 where fitted) | New layouts | Held-out instructions |","|---|---:|---:|"]
     for ident in ("raw","proprio","commands","initial_causal_all_s11","shuffled_causal_all_s11","causal_all_s11","orthogonal_causal_all_s11","prefix_all_s11","orthogonal_prefix_all_s11"):
         text.append("| "+ident+" | "+" | ".join(fmt(turns[s][ident]["ref_lift_h4/turn/signed"].get("concordance")) for s in ("newlayout","newtask"))+" |")
+    for split in ("newlayout","newtask"):
+        x=ensemble[split]["causal_all"];e=x["ensemble"];change=x["paired_minus_camera_family"];per=", ".join(fmt(t) for t in x["per_seed"])
+        text.append(f"**{split}.** Causal observer seeds 11, 22 and 33 score {per}. Averaging neighbor scores across the three independent fits gives {fmt(e['concordance'])} on {e['opposite_pairs']} opposite-outcome pairs. Paired difference to raw DINO is {change['difference']*100:+.1f} points, object-family cluster interval [{change['cluster95'][0]*100:.1f},{change['cluster95'][1]*100:.1f}]. The corresponding net-chord readout scores {fmt(x['chord']['concordance'])}.")
     text+=["","Independent observer fits used per-episode physical labels. They had no paired, geometric alignment or contrastive objective. Removing the learned four-channel readout subspace tests how much retrieval remains outside its trained outcome directions. Full-dimensional chord, unsigned, within-group label-permutation, model-seed and object-family results are in summary.json.",
            "","## Can recognition improve a real recovery?","",
            "The registered test contains 180 perturbation conditions on 36 native task/initialization layouts across nine tasks. Nominal, slick and slip begin from the same reset for a given task and initialization. For each state, four true simulation branches run to native success or timeout. Gates were frozen using 60 independent calibration states. A retry opens the gripper, retreats, locates the target from current RGB using one annotated same-instruction demonstration, and re-executes an aligned approach. This actuator has few-shot same-task reference access. Each task has five perturbation conditions at four unseen state IDs.",

@@ -16,7 +16,7 @@ source_fits(){ wait_marker features.complete;python -u code/train.py --phase 0;p
 eval_fits(){ wait_marker features.complete;python -u code/evaluate.py --watch; }
 inventory(){ wait_marker data.complete;python -u code/inventory.py; }
 recover_gate(){ wait_marker models/prefix_vision_s33.json;wait_marker recovery/prefix_test.complete;python -u code/recovery_reader.py;wait_marker recovery/branches_cal.complete;python -u code/recovery_lock.py;python -u code/live_reader.py; }
-extras(){ wait_marker heads.complete;python -u code/binding.py;python -u code/precision_revision.py;wait_marker physics_inventory.json;python -u code/visible.py;wait_marker turns_orthogonal.complete;wait_marker scores.complete;python -u code/stratified.py;python -u code/excursions.py; }
+extras(){ wait_marker heads.complete;python -u code/binding.py;python -u code/precision_revision.py;wait_marker physics_inventory.json;python -u code/visible.py;wait_marker turns_orthogonal.complete;python -u code/tangent_summary.py;wait_marker scores.complete;python -u code/stratified.py;python -u code/excursions.py; }
 run train.log source_fits
 run eval.log eval_fits
 run inventory.log inventory
