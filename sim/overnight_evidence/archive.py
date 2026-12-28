@@ -28,7 +28,11 @@ def make(root):
         pat="*.pt" if group in ("models","observers_unpaired","observers_shuffled") else "*.npz"
         got=len(list((root/group).rglob(pat)))
         assert got==n,(group,got,n)
-    assert len(list((root/"turn_retrieval").glob("*.json")))==38
+    turn_files=list((root/"turn_retrieval").glob("*.json"))
+    assert len(turn_files)==38
+    for path in turn_files:
+        metrics=json.loads(path.read_text())["tests"];assert len(metrics)==24,(path.name,len(metrics))
+        assert "ref_lift_h4/turn/signed_full_gallery" in metrics
     assert len(list((root/"scores").rglob("summary.json")))==117
     ignore={"dino","sim.tar.gz","logs","scratch","worker","__pycache__","preview","remote_complete.json","remote_hashes.jsonl",
             "local_verification.json","budget_guard.json","urgent_archive.json","reader.zip"}
