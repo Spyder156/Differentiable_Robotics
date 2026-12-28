@@ -70,7 +70,7 @@ def pack(root):
         for name,v in sub["score"]["all"]["rates"].items():
             lines.append(f"- {name} solved {percent_pair(v)} and held a named target above 25 mm on {percent_pair(v,'held_lift_25mm')}.")
         lines.append("")
-    lines.extend(["All uncertainty intervals, paired disagreements, exact common-prefix comparisons and numerical controls are available in the accompanying JSON. The visual precision replay reuses the eight frozen action sequences. Encoder pretraining history is separate from downstream motor exposure.", ""])
+    lines.extend(["All uncertainty intervals, paired disagreements, exact common-prefix comparisons and numerical controls are available in the accompanying JSON. The visual precision replay reuses the eight frozen action sequences. Original v1c visual fitting used all 1,314 familiar demonstrations, including later motor-validation examples. The 379 long demonstrations were excluded from that encoder gradient fit; their geometry was inspected during development. Raw and EMA-DINO use pretrained public DINO. The native camera comparison identifies the delivered systems; it has no equally robot-exposed static-loss v1c control.", ""])
     (root / "FINDINGS.md").write_text("\n".join(lines))
     names = [root / "FINDINGS.md",root / "simultaneous_intervals.json",root / "camera_parity.json", root / "protocol.json", root / "native_scores.json",root / "prefix_audit.json",root / "rows.json",
              root / "contrast/camera_parity.json",root / "contrast/protocol.json",root / "contrast/scores.json",root / "contrast/rows.json",root / "contrast/prefixes.json"]
