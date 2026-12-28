@@ -87,6 +87,8 @@ def build(root):
             text=(f"All {result['prefix_actions_identical']} matched pairs with identical earlier actions had the same motor input history up to the first timing difference. Eight controls later the median hand separation was {follow['median_hand_mm']:.1f} mm. The two policies had issued opposite jaw-command signs on {follow['gripper_disagreements']} of {follow['starts']} trajectories in those eight controls.")
             if late:text+=f" By sixty controls the median separation was {late['median_hand_mm']:.1f} mm among {late['starts']} pairs still observable."
             parts.append(dict(name='Physical consequence of the first timing change · '+('primary panel' if panel=='rollout' else 'transfer suite'),text=text,href='../clock/first_timing_change.json'))
+    from component_cards import cards
+    parts.extend(cards(root))
     reference=list((croot/'reference').glob('*.npz'));forks=list((croot/'forks').glob('*.npz'))
     source=croot/'source_credit.json';smoke=croot/'smoke.log'
     if smoke.exists():
@@ -126,6 +128,17 @@ def build(root):
        status=('Both timing cohorts are complete and their files match the producing workers.' if complete else
           'Live archive. Each denominator counts completed files available in this snapshot. Comparisons use only shared starts.'),
        clips=clips,sections=sections,parts=parts)
+    summary=[]
+    for k,label,expected in [('clock','Released π0.5 · 12 held-out tasks',48),('replication','Released π0.5 · new ten-task suite',50),('joint','Jointly trained motor · anchored chunks',240),('renewal','Jointly trained motor · free chunks',240),('strong','Pretrained ACT · free chunks',240)]:
+        methods=scores[k]['methods']
+        if k in ('clock','replication'):
+            names=['prefix_turn','prefix_direct','fixed6'];series=[[methods.get(name,{})] for name in names]
+        else:
+            series=[[methods.get(f'{m}_{s}_{m}',{}) for s in (11,22,33)] for m in ('turn','direct','fixed')]
+        if not any(v for col in series for v in col):continue
+        ns=[sum(v.get('n',0) for v in col) for col in series];values=[sum(v.get('solves',0) for v in col) for col in series]
+        summary.append([label,*[f'{v}/{n}' if n else 'Pending' for v,n in zip(values,ns)],'Complete' if all(n==expected for n in ns) else 'Accumulating'])
+    d['summary']=summary
     template=Path(__file__).with_name('reader.html').read_text()
     html=template.replace('__DATA__',json.dumps(d,separators=(',',':')).replace('</','<\\/'))
     tmp=out/'index.part';tmp.write_text(html);tmp.replace(out/'index.html')
