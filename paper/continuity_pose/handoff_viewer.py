@@ -24,7 +24,8 @@ def film(root):
             cells.append(f'<div><b>{label}</b><img src="data:image/jpeg;base64,{frame(rgb[j])}"><small>Camera {rad}, event {t}<br>{flag(t)} command · '+("held rise" if held[t] else "grasp" if gr[t] else "no bilateral grasp")+'</small></div>')
         after=ends-h
         desc=(f"The first open command came {open_at} controls after the handoff." if open_at is not None else f"ACT issued zero open commands in the remaining {after} controls.")
-        reason="The bilateral grasp failed before that opening." if open_at is not None and last-h<open_at-1 else ""
+        losses=np.flatnonzero(~gr[h:])
+        reason="Bilateral contact was lost before the first open command." if open_at is not None and len(losses) and int(losses[0])<open_at else ""
         cards.append(f'<article><h2>{escape(str(a["instruction"]))}</h2><p>{escape(obj)} · {escape(rec["case"])}. {desc} {reason} The last ≥25 mm held lift occurred {last-h} controls after handoff. Terminal success {int(a["goal"])}.</p><section>'+''.join(cells)+'</section></article>')
         a.close()
     assert len(cards)==5
