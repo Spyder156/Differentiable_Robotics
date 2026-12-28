@@ -15,7 +15,7 @@ copy(){
  return 1
 }
 if [[ "${1:-live}" == verify ]];then
- bash artifacts/dec28/remote.sh vision 'cd /workspace/continuity_camera && test -s trajectory_display.json && test -s use/complete.json && test -s physical/complete.json && test -f retention.ready && find code models evaluation physical use -type f -not -name "*.tmp" -not -path "*/__pycache__/*" -print0 | sort -z | xargs -0 sha256sum > learned.sha256 && sha256sum *_fit_lock.json data_lock.json tasks.json trajectory_display.json >>learned.sha256 && sha256sum shards/*.npz >source_original.sha256 && sha256sum encoder_v1c_step6000.pt text_clip.npz >source_camera.sha256'
+ bash artifacts/dec28/remote.sh vision 'cd /workspace/continuity_camera && test -s trajectory_display.json && test -s use/complete.json && test -s physical/complete.json && test -f retention.ready && find code models evaluation physical use native_training -type f -not -name "*.tmp" -not -path "*/__pycache__/*" -print0 | sort -z | xargs -0 sha256sum > learned.sha256 && sha256sum *_fit_lock.json data_lock.json tasks.json trajectory_display.json >>learned.sha256 && sha256sum shards/*.npz >source_original.sha256 && sha256sum encoder_v1c_step6000.pt text_clip.npz >source_camera.sha256'
  copy
  (cd "$dest";sha256sum --quiet -c learned.sha256)
  /usr/bin/python3 - "$dest" "$h" <<'PY'

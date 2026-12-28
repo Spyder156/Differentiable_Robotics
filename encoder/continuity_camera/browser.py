@@ -34,6 +34,19 @@ def inspect(root):
             after=js('document.querySelector("#orbit").toDataURL()');assert before!=after
             assert js('document.querySelector("#frame-readout").textContent')=='13'
             shot=call('Page.captureScreenshot',dict(format='png'));(root/'viewer_screenshot.png').write_bytes(base64.b64decode(shot['data']))
+            if (root/'native_training/index.html').exists():
+                call('Page.navigate',dict(url=(root/'native_training/index.html').as_uri()))
+                for _ in range(140):
+                    if js('document.readyState==="complete" && document.querySelectorAll("#scene option").length===40'):break
+                    time.sleep(.1)
+                allrows=js('({starts:document.querySelector("#scene").length, cameras:document.querySelector("#model").length,rows:document.querySelector("#example tbody").rows.length,photos:[...document.images].map(x=>x.naturalWidth),links:[...document.querySelectorAll("a")].map(x=>x.getAttribute("href"))})')
+                assert allrows['starts']==40 and allrows['cameras']==5 and allrows['rows']==7 and all(allrows['photos'])
+                for link in allrows['links']:assert (root/'native_training'/link).is_file(),link
+                one=js('document.querySelector("#example tbody").innerText')
+                js('document.querySelector("#scene").value=39;document.querySelector("#model").value="native_shuffled";document.querySelector("#conditioning").value="command";document.querySelector("#coord").value=0;document.querySelector("#horizon").value=0;document.querySelector("#scene").onchange();document.querySelector("#example").scrollIntoView({block:"center"});true')
+                assert js('document.querySelector("#example tbody").innerText')!=one
+                f=call('Page.captureScreenshot',dict(format='png'));(root/'native_training/browser.png').write_bytes(base64.b64decode(f['data']))
+                (root/'native_training/browser_check.json').write_text(json.dumps(allrows,indent=1))
             ws.close()
         finally:proc.terminate();proc.wait(timeout=15)
     (root/'browser_check.json').write_text(json.dumps(dict(structure=structure,page=hashlib.sha256((root/'index.html').read_bytes()).hexdigest(),controls_verified=True,changed_canvas=before!=after),indent=1))

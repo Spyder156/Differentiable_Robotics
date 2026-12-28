@@ -10,9 +10,11 @@ import json,sys
 p=json.load(open(sys.argv[1]))['pod']
 assert p['id']=='8mxies3iq7fu6s' and p['name']=='aktok-continuity_encoder-vision',p
 PY
-until bash artifacts/dec28/remote.sh vision 'cd /workspace/continuity_camera && test -s physical/complete.json && test -s use/complete.json && test -s trajectory_display.json';do sleep 15;done
+until bash artifacts/dec28/remote.sh vision 'cd /workspace/continuity_camera && test -s physical/complete.json && test -s use/complete.json && test -s trajectory_display.json && test -s native_training/complete.json';do sleep 15;done
 bash encoder/continuity_camera/archive.sh verify
 "$py" encoder/continuity_camera/verify.py "$r"
+"$py" encoder/continuity_camera/native_verify.py "$r"
+"$py" encoder/continuity_camera/native_report.py "$r"
 "$py" encoder/continuity_camera/report.py "$r"
 "$py" encoder/continuity_camera/browser.py "$r"
 cp "$worker/native_worker.json" "$r/worker_created.json"
@@ -22,7 +24,7 @@ from pathlib import Path
 p=Path(sys.argv[1]);obj=json.loads((p/'verification.json').read_text())
 assert obj['validated_models']==27 and obj['archive']['native_branch_recordings']==340
 assert json.loads((p/'browser_check.json').read_text())['controls_verified']
-files=['index.html','viewer_screenshot.png','heldout-command.svg','native-fork.jpg','optical-example.jpg','camera_use.json','paired_intervals.json','physical_summary.json','trajectory_display.json','browser_check.json','verification.json','archive_receipt.json','learned.sha256','worker_created.json']
+files=['index.html','viewer_screenshot.png','heldout-command.svg','native-fork.jpg','optical-example.jpg','camera_use.json','paired_intervals.json','physical_summary.json','trajectory_display.json','browser_check.json','verification.json','archive_receipt.json','learned.sha256','worker_created.json','native_training/index.html','native_training/verification.json','native_training/summary.json','native_training/native_examples.json','native_training/browser_check.json','native_training/browser.png']
 (p/'deliverables.sha256').write_text(''.join(hashlib.sha256((p/f).read_bytes()).hexdigest()+'  '+f+'\n' for f in files))
 PY
 (cd "$r"; sha256sum --quiet -c deliverables.sha256)
