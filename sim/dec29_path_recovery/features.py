@@ -63,7 +63,7 @@ def worker():
         buf=io.BytesIO();np.save(buf,z);send(channel,buf.getvalue())
 def fresh(hdd):
     out=hdd/'dec29_path_recovery';target=out/'fresh_features';target.mkdir(exist_ok=True);spec=json.loads((out/'protocol.json').read_text())
-    py=Path(__file__).resolve();node=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','-i',str(Path.home()/'.runpod/ssh/runpodctl-ssh-key'),'-p','28201','root@213.173.110.156'];r='/dev/shm/dec29_path_recovery'
+    py=Path(__file__).resolve();node=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=2','-i',str(Path.home()/'.runpod/ssh/runpodctl-ssh-key'),'-p','28201','root@213.173.110.156'];r='/dev/shm/dec29_path_recovery'
     for f in [py,py.with_name('protocol.py')]:
         with f.open('rb') as fin:subprocess.run(node+[f'cat > {r}/{f.name}'],stdin=fin,check=True)
     with (out/'camera.log').open('a') as log:
