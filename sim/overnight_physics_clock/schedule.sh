@@ -13,16 +13,21 @@ case "${1:?stage}" in
  train)
     until [[ -s all_0.complete && -s all_1.complete && -f demo_input/ready ]];do sleep 12;done
     python -u code/train.py "$root" >train.log 2>&1;;
- evaluate)
+ evaluate|replicate)
     shard=${2:?shard};shards=${3:-2}
     until [[ -s fit.lock.json ]];do sleep 10;done
+    if [[ $1 == replicate ]];then until [[ -s all_rollout_0.complete && -s all_rollout_1.complete ]];do sleep 12;done;fi
     sock=/tmp/overnight_eval_${shard}_$BASHPID.sock
-    parity="$root/eval_official_$shard";mkdir -p "$parity";cp protocol.json "$parity/protocol.json"
+    parity="$root/${1}_official_$shard";mkdir -p "$parity";cp protocol.json "$parity/protocol.json"
     PYTHONPATH="$old/authors/src" /tmp/aktok_openpi_venv311/bin/python -u "$old/code/traced.py" "$parity" "$foundation/assets/pi05_libero" "$sock" >"$parity/log" 2>&1 &
     pid=$!
     trap 'kill "$pid" 2>/dev/null || true' EXIT
     until [[ -S "$sock" ]];do kill -0 "$pid";sleep 2;done
-    python -u code/rollout.py "$root" "$sock" all "$shard" "$shards" >"rollout_$shard.log" 2>&1
+    if [[ $1 == replicate ]];then
+        python -u code/replication.py run "$root" "$sock" "$shard" "$shards" >"replication_$shard.log" 2>&1
+    else
+        python -u code/rollout.py "$root" "$sock" all "$shard" "$shards" >"rollout_$shard.log" 2>&1
+    fi
     wait "$pid";;
  *) exit 2;;
 esac

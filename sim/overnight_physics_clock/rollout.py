@@ -47,8 +47,8 @@ class Rules:
             if weights is not None:attn=weights[0,-1].reshape(len(LAGS),16).cpu().numpy().astype('float16')
         return bool(np.mean(scores)>0),scores,turns,pool,revision[0],attn
 
-def execute(root,c,mode,sim,conn,cam,rule):
-    path=root/'rollout'/mode/(c['id']+'.npz')
+def execute(root,c,mode,sim,conn,cam,rule,group='rollout',schedule=None):
+    path=root/group/mode/(c['id']+'.npz')
     if path.exists():return
     obs=sim.fresh_reset(c['suite'],c['task'],c['init'])
     assert obs['task'].lower().strip()==c['instruction'].lower().strip()
@@ -75,6 +75,9 @@ def execute(root,c,mode,sim,conn,cam,rule):
             if phase==0:
                 if mode=='blind':span=[2,10][seed_at(c,t,'blind-clock')%2]
                 elif mode=='geo_flow':span=int(np.clip(out['k'],2,10))
+                elif mode=='fixed_early':span=2
+                elif mode=='fixed_late':span=10
+                elif mode=='yoked_turn':span=schedule[(t//12)%len(schedule)]
                 else:span=6
         u=plans[-1][t-cut[-1]].copy();actions.append(u);obs.update(sim.step(u))
         if obs['done']:break
