@@ -1,0 +1,18 @@
+"""Seal the learned bandwidth experiment before native endpoint evaluation."""
+from pathlib import Path
+import json,sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from protocol import checksum,save,SUITES
+
+def register(root):
+    source=json.loads((root/'design.json').read_text());out=root/'adaptive';out.mkdir(exist_ok=True)
+    cases=[dict(suite=su,task=t,seed=seed,init=i)for seed,ids in [(11,(17,47)),(22,(17,))]for t in (0,2,5,8)for su in SUITES for i in ids]
+    spec=dict(cases=cases,conditions=['raw_reference','ema_reference','unfiltered','constant','visual','sensor','mean_sensor'],source=checksum(root/'design.json'),
+       participant='The actual frozen policy input is 17×32=544 DINO features (CLS and 16 regional cells), 8D proprio, previous 7D issued command and task instruction. For each frame E_t=.25*x_t+.75*E_(t-1). A causal bounded coefficient per region returns E_t+g_t*(x_t-E_t). The output of this residual is quantized at the original half-precision boundary. Background EMA always updates from its own observations. Sensor gate takes raw/previous/EMA cells, measured q_t, q_(t-1), prior actually applied native action. Visual-only uses the same architecture with sensor input zeros. Scalar is one trainable mixing coefficient; mean_sensor clamps the fitted sensor gate to its per-region average on held-out source validation. Native fingertip truth is logged for diagnostics and unavailable to either learned gate.',
+       training=dict(source_splits=['train','validation'],training_episodes=1183,validation_episodes=131,updates=950,batch_size=48,learning_rate=.00075,candidates=['constant','visual','sensor'],initial_alpha=.1,seed=[11,22],loss='Frozen deterministic ACT deployed plan: smooth-L1 loss on normalized first six commands over the next ten actions plus logistic imitation of actual binary gripper signs. Weight .80 arm, .20 jaw. The frozen actor, including its action proposal/normalization and source vision, receives gradients but its parameters never change. Same exact sampled task-balanced source window indices, optimizer and steps per fit within seed; only the adaptive gate changes. Checkpoints at updates 190,380,570,760,950, selected solely by fixed equally spaced held-out source validation windows. For a deliberately stronger static comparison, include eight extra source-validation scalar candidates (0,.05,.1,.2,.35,.5,.75,1; numerical bounds 1e-7) and keep the best of the shared-gradient fit and that grid. Static per-region mean computed from all non-duplicated validation frame times, not deployment videos.'),
+       endpoint='Original native LIBERO task success at exactly one ACT launch per ten controls. Primary source-independent comparison: sensor+visual vs trained constant on seed11, with canonical EMA motor and untouched raw-trained/raw motor as competence references. Same-state secondary comparisons vs visual-only, clamp, fully unfiltered EMA-trained actor. Report task cluster uncertainty, all outcomes, per-region gate values and native contact stages. Fresh physical initial ids17 and47 are excluded from prior diagnostic states10 and35. Original pretraining may overlap historical simulation layouts. Three suite/task rosters, 12 familiar task identities; no inference about unseen language tasks. Seed22 intervention replicates at one fresh layout per task.')
+    spec['code']={p.name:checksum(p)for p in sorted((out/'code').glob('*.py')) if p.name in ['gate.py','fit.py','deploy.py','register.py']}
+    target=out/'protocol.json'
+    if target.exists():assert json.loads(target.read_text())==json.loads(json.dumps(spec))
+    else:save(target,spec)
+if __name__=='__main__':register(Path(sys.argv[1]))
