@@ -66,7 +66,8 @@ class PhysicalActor(JointActor):
         x=base
         age=(t[:,-1:]-t).clamp_min(0)
         # Time can modulate an observed change; passing time alone cannot synthesize a path.
-        x=x+(x-x[:,0:1])*interp(self.pos,H-1-age*10)
+        dx=torch.diff(x,dim=1,prepend=x[:,:1])
+        x=x+dx*interp(self.pos,H-1-age*10)
         h=self.context(x,src_key_padding_mask=pad)
         # Padded queries are exact copies of the sole initial observation representation.
         first=(~pad).long().argmax(1)
