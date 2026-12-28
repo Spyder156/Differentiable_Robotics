@@ -49,7 +49,7 @@ def add_rows(root):
         for seed,dg in h['seeds'].items():
             q=dg['deployed_command_mae'];st.append(f"- Seed {seed}: mean deployed command MAE {q['means']['constant']:.4f} at the fitted constant, {q['means']['sensor']:.4f} with the trained adaptive gate, and {q['per_window_oracle']:.4f} when the future expert sequence chooses its preferred static gain independently per window.")
     st+=['','## Scope and audit','',f"{s['pulse_prefixes']} pulse interventions were checked against continuous smoothing through the earliest action launch that could receive a changed image. The audit checked {s['matched_prefix_controls']:,} applied prefix controls with {len(s['prefix_mismatches'])} flagged comparisons. The independent learned panel checked {a['shared_first_action_blocks']} same-motor first-action blocks with {len(a['prefix_mismatch'])} mismatches. All native starts and file hashes are archived. This is a test of camera bandwidth in a fixed-ten ACT policy. The 17×32 source-PCA DINO cells are distinct from the project's full INERTIA frame encoder and its separate learned action-boundary experiments.",'',
-        '[Interactive camera and contact replay](index.html) · [Learned regional gains and camera replay](adaptive/index.html) · [Complete intervention statistics](scores.json) · [Learned results](adaptive/scores.json) · [Reference parity](sentinel.json).']
+        '[Architecture and outcome figure](visual_bandwidth.pdf) · [Interactive camera and contact replay](index.html) · [Learned regional gains and camera replay](adaptive/index.html) · [Complete intervention statistics](scores.json) · [Learned results](adaptive/scores.json) · [Reference parity](sentinel.json).']
     utility=root/'utility/scores.json'
     if utility.is_file():
         v=json.loads(utility.read_text());sources=json.loads((root/'utility/sources.json').read_text());st+=['','## Can explicit action utility choose the bandwidth?','',
@@ -77,6 +77,12 @@ def audit(root):
     assert u['rollouts']==252 and len(list((root/'utility/native').glob('*.npz')))==252 and len(list((root/'utility/sentinel').glob('*.npz')))==2
     for f,h in ud['code'].items():assert checksum(root/'utility/code'/f)==h
     for k,h in u['files'].items():assert checksum(root/'utility/native'/(k+'.npz'))==h
+    import os
+    os.environ.setdefault('MPLCONFIGDIR', '/dev/shm/continuity-matplotlib')
+    from overview import render as draw_overview
+    from viewer import render as draw_landing
+    draw_overview(root)
+    draw_landing(root)
     add_rows(root);files={}
     for p in sorted(root.rglob('*')):
         rel=p.relative_to(root)
