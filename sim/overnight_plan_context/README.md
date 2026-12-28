@@ -6,7 +6,7 @@ This experiment asks whether knowing the unexecuted commands of the active motor
 
 Every seed starts from its previously fitted fixed-six ACT. At block onset the actor sees an exterior camera stream, robot state, actual previous commands and the instruction, and predicts ten ordered native commands. The same motor supplies the conditioning proposal during training and deployment. The training histories come from demonstrations, whose physical states still follow expert actions.
 
-Each timing opportunity re-encodes eight observed frames. A goal-conditioned attention query reads the unexecuted command slots. Every model knows the exact plan age and which slots remain. The blind models receive zero-valued command contents. The full 2,304-coordinate visual path feeds both the timing rule and the motor decoder. A separate seven-frame pass predicts the full signed turn using only the preceding observed prefix and the plan that was available then.
+Each timing opportunity re-encodes eight observed frames. A goal-conditioned attention query reads the unexecuted command slots. Every model knows the exact plan age in issued-command slots and which slots remain. Source demonstration records are 10 Hz, while native simulation executes at 20 Hz. Slot alignment matches the number of commands; the wall-clock interval represented by a source sample is different, and historical demonstration actuation dwell is unverified. The blind models receive zero-valued command contents. The full 2,304-coordinate visual path feeds both the timing rule and the motor decoder. A separate seven-frame pass predicts the full signed turn using only the preceding observed prefix and the plan that was available then.
 
 | Timing rule | Statistic |
 |---|---|
