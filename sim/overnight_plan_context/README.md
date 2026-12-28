@@ -19,7 +19,7 @@ All five training arms carry the same auxiliary full-space prediction task. The 
 
 ## Controls and artifacts
 
-The same motor runs three ways, using learned timing, a duration sampled from source-validation frequencies, or a fixed six-control timing. The learned and random timing executions use exactly the same uniform draws indexed by task, initial state, block and candidate phase. A common original fixed-six controller runs in all three seeds. The signed model has a fourth intervention that removes only realized-versus-predicted directional alignment. The validation-only plan-swap audit keeps actual motor proposals fixed while testing sensitivity of the timing distribution.
+The same motor runs three ways, using learned timing, a duration sampled from source-validation frequencies, or a fixed six-control timing. The learned and random timing executions use exactly the same uniform draws indexed by task, initial state, block and candidate phase. These draws are also shared across training seeds. Native intervals therefore describe the enrolled instructions under this fixed common-noise realization. A common original fixed-six controller runs in all three seeds. The signed model has a fourth intervention that removes only realized-versus-predicted directional alignment. The validation-only plan-swap audit keeps actual motor proposals fixed while testing sensitivity of the timing distribution.
 
 The owner of the existing policy worker archives the following directory under `/media/raghav/HardDrive1/ActionTokenisation/overnight_physics/joint/plan_context`.
 
