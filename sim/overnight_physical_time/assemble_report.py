@@ -19,7 +19,7 @@ def main(root):
     s=read(root/'native_summary.json');supp=read(root/'clock_only/summary.json');aud=root/'audits';ranks=root/'ranks'
     rd=root/'reader';rd.mkdir(exist_ok=True)
     old=[read(a)['contrast'] for a in sorted(aud.glob('original*.json'))];assert len(old)==18
-    reset=np.array([x['identical_everything/t0/within']['median'] for x in old]);removed=np.array([x['zero_slot_only/t0/within']['median'] for x in old])
+    reset=np.array([x['identical_everything/t0/within']['median'] for x in old]);removed=np.array([x['zero_slot_only/t0/within']['median'] for x in old]);advancing=np.median([x['stationary_advancing_no_slot/mature/within']['median'] for x in old])
     seeds=[11,22,33];physical=[read(aud/f'physical_turn_{n}.json')['checks'] for n in seeds]
     full=[read(p)['checks'] for p in (*aud.glob('physical_*.json'),*aud.glob('emitted_turn*.json'))];assert len(full)==12
     mature=[read(aud/f'original_turn_{n}.json')['contrast'] for n in seeds]
@@ -55,13 +55,13 @@ def main(root):
 
 ## What the old clock measured
 
-Across 18 historic checkpoints, repeating the exact same observation and time produced median bend {np.median(reset):.3f}, range {reset.min():.3f}–{reset.max():.3f}. Removing only ordinal position vectors yielded {removed.max():.3f} in every checkpoint. With genuine post-warmup observations the original three geometric actors' median within-window bend was {bendm('natural/mature/within'):.3f}, versus {bendm('natural/mature/emitted'):.3f} across the same actors' previously emitted endpoints. A 0–1 bend equals half the distance between two normalized consecutive 2,304-dimensional movements. Geometric turns are sampled finite differences. Tick zero is a forced plan launch for every arm.
+Across 18 historic checkpoints, repeating the exact same observation and time produced median bend {np.median(reset):.3f}, range {reset.min():.3f}–{reset.max():.3f}. Removing only ordinal position vectors yielded {removed.max():.3f} in every checkpoint. Advancing the clock across a stationary held observation is a distinct intervention. Even with ordinal vectors removed, its old timed sensory features yielded median bend {advancing:.3f} across the 18 actors on mature windows. With genuine post-warmup observations the original three geometric actors' median within-window bend was {bendm('natural/mature/within'):.3f}, versus {bendm('natural/mature/emitted'):.3f} across the same actors' previously emitted endpoints. A 0–1 bend equals half the distance between two normalized consecutive 2,304-dimensional movements. Geometric turns are sampled finite differences. Tick zero is a forced plan launch for every arm.
 
 ## What the repair does
 
 All twelve full physical-time actors passed state, boundary and complete plan duplicate-invariance checks on real histories. The physical-time model uses only distinct times as attention keys and stores the unduplicated geometry. It gates the elapsed lag coefficient by the adjacent change in sensor encoding. Elapsed time and prior command times elapsed interval also enter the motor independently. Its motor therefore can respond when the arm has stalled. Source sampling was 10 Hz; native control was 20 Hz. Real observations removed by resampling can legitimately change the output.
 
-The elapsed-only ablation has the original attention and decoder, with an elapsed-time position lookup substituted for its ordinal table. The full physical-time model also changes duplicate treatment, clock validity and the separate time signal reaching the motor. Attribution to any one change is limited to the corresponding isolated control.
+The continuous learned lag coefficient interpolates eight source-grid parameters over 0–0.7 seconds and clamps outside this interval. The separate motor timing signal still takes actual elapsed seconds. The elapsed-only ablation has the original attention and decoder, with an elapsed-time position lookup substituted for its ordinal table. The full physical-time model also changes duplicate treatment, clock validity and the separate time signal reaching the motor. Attribution to any one change is limited to the corresponding isolated control.
 
 ## Stopping after real movement
 
