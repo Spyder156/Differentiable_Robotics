@@ -17,11 +17,12 @@ def hazard(logit,bend,t,age,rule,bias,gain):
         return (bias+F.softplus(gain)*(measured-2.)).sigmoid()
     return logit[:,t].sigmoid()
 
-def marginal(cost,logit,bend,rule,bias,gain,warm=WARMUP):
+def marginal(cost,logit,bend,rule,bias,gain,warm=WARMUP,fixed_interval=6):
     # The distribution at the previous tick has ages 0..9. At a candidate
     # decision those same plans have ages 1..10, with the last forced to refresh.
+    max_age=cost.shape[-1]
     batch,n=logit.shape;device=logit.device
-    one=torch.ones_like(logit[:,0]);ages=torch.arange(1,MAX_AGE+1,device=device)
+    one=torch.ones_like(logit[:,0]);ages=torch.arange(1,max_age+1,device=device)
     ticks=torch.arange(n,device=device)
     if rule=='integral':
         running=F.pad(bend.cumsum(1),(1,0))
@@ -29,12 +30,12 @@ def marginal(cost,logit,bend,rule,bias,gain,warm=WARMUP):
         values=running[:,1:,None]-running[:,start]
         p=(bias+F.softplus(gain)*(values-2.)).sigmoid()
     elif rule=='fixed':
-        p=(ages==6).to(logit.dtype)[None,None].expand(batch,n,-1)
-    else:p=logit.sigmoid()[:,:,None].expand(-1,-1,MAX_AGE)
-    p=torch.where(ages<MIN_AGE,0.,torch.where(ages==MAX_AGE,1.,p))
+        p=(ages==fixed_interval).to(logit.dtype)[None,None].expand(batch,n,-1)
+    else:p=logit.sigmoid()[:,:,None].expand(-1,-1,max_age)
+    p=torch.where(ages<MIN_AGE,0.,torch.where(ages==max_age,1.,p))
     current=ages-1;launch=(ticks[:,None]-current).clamp_min(0)
     error=cost[:,launch,current.expand(n,-1)]
-    w=F.pad(one[:,None],(0,MAX_AGE-1))
+    w=F.pad(one[:,None],(0,max_age-1))
     losses=[error[:,0,0]];launches=[one];hist=[]
     for t in range(1,n):
         mass=w*p[:,t];new=mass.sum(1);hist.append(mass)

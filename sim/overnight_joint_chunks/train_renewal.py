@@ -24,7 +24,7 @@ def register(root):
 
 def eligible(bank,split):
     lo,hi=bank.ranges[split];t=torch.arange(lo,hi,device='cuda')
-    return t[t+LENGTH+MAX_AGE-2<=bank.fields['end'][t]]
+    return t[t+LENGTH-1<=bank.fields['end'][t]]
 def fields(net,bank,t):
     d=bank.fields;step=torch.arange(LENGTH,device=t.device);age=torch.arange(MAX_AGE,device=t.device)
     clock=t[:,None]+step;s=clock.flatten()
@@ -33,15 +33,17 @@ def fields(net,bank,t):
     with torch.autocast(device_type='cuda',dtype=torch.bfloat16):
         m,z=net.observe(d['visual'][hist].float(),d['pose'][hist],prev,tick,bank.language[d['task'][s]])
         score,bend=net.hazard(m,z);u=net.plan(m)[0].float().reshape(len(t),LENGTH,MAX_AGE,7)
-    y=(d['action'][clock[:,:,None]+age]-net.am)/net.astd
+    target_index=clock[:,:,None]+age;end=d['end'][t,None,None]
+    valid=target_index<=end
+    y=(d['action'][target_index.minimum(end)]-net.am)/net.astd
     cost=F.smooth_l1_loss(u,y,reduction='none').mean(-1)
-    return cost,score.float().reshape(len(t),LENGTH),bend.float().reshape(len(t),LENGTH)
+    return cost,score.float().reshape(len(t),LENGTH),bend.float().reshape(len(t),LENGTH),(cost*valid).sum()/valid.sum()
 
 @torch.no_grad()
 def validate(net,bank,t,rule):
     net.eval();results=[]
     for v in t.split(12):
-        results.append(fields(net,bank,v))
+        results.append(fields(net,bank,v)[:3])
     cost,score,bend=[torch.cat(k) for k in zip(*results)]
     def measure(offset):
         loss,q,d,_=marginal(cost,score+offset,bend,rule,net.cut_bias+offset,net.cut_gain)
@@ -70,10 +72,10 @@ def main(root):
             gen=torch.Generator(device='cuda').manual_seed(1000+seed);dual=.02;best=1e9;hist=[]
             for i in range(1,spec['steps']+1):
                 net.train();t=tr[torch.randint(len(tr),(spec['batch'],),generator=gen,device='cuda')]
-                cost,score,bend=fields(net,bank,t)
+                cost,score,bend,auxiliary=fields(net,bank,t)
                 loss,q,_,mass=marginal(cost,score,bend,rule,net.cut_bias,net.cut_gain)
                 diff=q-1/6
-                obj=loss+.15*cost.mean()+dual*diff+4*diff.square()
+                obj=loss+.15*auxiliary+dual*diff+4*diff.square()
                 opt.zero_grad(set_to_none=True);obj.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(),2.,error_if_nonfinite=True);opt.step()
                 dual=float(np.clip(dual+.08*float(diff.detach()),-1.,1.))

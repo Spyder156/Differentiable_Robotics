@@ -18,6 +18,9 @@ def build(root):
         for name,v in names.items():
             if v:rows.append([name,str(v['solves'])+' / '+str(v['n']),v['task_count'],round(100*v['calls']/v['controls'],1)])
         sections.append(dict(title=title,note=note,head=['Controller','Complete goals','Task identities','Plans / 100 ticks'],rows=rows))
+        if kind in ('joint','renewal'):
+            acquisition=[[k,v['acquisition']['contacts'],v['acquisition']['grasps'],v['acquisition']['lifts'],v['acquisition']['eligible']] for k,v in names.items() if v]
+            if acquisition:sections.append(dict(title='Named object acquisition',note='A lift requires bilateral grasp and at least 25 mm of rise at the same recorded tick. Fixture-only tasks are excluded from the eligible count.',head=['Controller','Touched','Grasped','Held lift','Eligible'],rows=acquisition))
         rows=[]
         for k,v in scores[kind]['contrasts'].items():
             if 'w' not in v:continue

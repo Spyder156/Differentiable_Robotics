@@ -21,6 +21,18 @@ def read_case(f,kind):
             row.update(predicates=float(z['history'][-1].mean()))
             if len(z['decision_ticks']):
                 row.update(margin=float(z['margin'].mean()),bend=float(z['turn'].mean()),revision=float(z['previous_token_revision'].mean()))
+        else:
+            targets=z['terminals'].astype(int);goals=z['clauses'];assert len(goals)==n+1
+            row.update(predicates=float(goals[-1].mean()),eligible=bool(len(targets)))
+            if len(targets):
+                contact=z['finger'][:,targets].any((1,2));grasp=z['grasp'][:,targets].any(1)
+                lift=(z['grasp'][:,targets]&(z['rise'][:,targets]>=.025)).any(1)
+                row.update(contacts=bool(contact.any()),grasps=bool(grasp.any()),lifts=bool(lift.any()))
+                for label,flag in [('grasp',grasp),('lift',lift)]:
+                    indices=np.flatnonzero(flag)
+                    if len(indices):
+                        t0=int(indices[0]);row[label+'_tick']=t0
+                        row[label+'_nearest_cut']=int(np.abs(cuts-t0).min())
         two=kind!='renewal' and not(kind=='clock' and f.parent.name=='full10')
         if kind=='renewal':assert np.all((np.diff(cuts)>=2)&(np.diff(cuts)<=10))
         if two:
@@ -48,12 +60,13 @@ def summarize(rows):
     for r in rows:duration.update({int(k):v for k,v in r['duration'].items()})
     return dict(n=len(rows),solves=sum(r['solved'] for r in rows),task_count=len({groupkey(r) for r in rows}),
                 calls=sum(r['calls'] for r in rows),controls=sum(r['n'] for r in rows),duration=dict(sorted(duration.items())),
+                acquisition={k:sum(int(r.get(k,False)) for r in rows) for k in ('eligible','contacts','grasps','lifts')},
                 suites={s:[sum(r['solved'] for r in rows if r['suite']==s),sum(r['suite']==s for r in rows)] for s in sorted({r['suite'] for r in rows})})
 def main(root):
     all_results={};cache_file=root/'native_read_cache.json'
     cache=json.loads(cache_file.read_text()) if cache_file.exists() else {}
     def cached(f,kind):
-        k=str(f.relative_to(root));st=f.stat();sig=[st.st_size,st.st_mtime_ns]
+        k=str(f.relative_to(root));st=f.stat();sig=[2,st.st_size,st.st_mtime_ns]
         if k not in cache or cache[k][0]!=sig:cache[k]=[sig,read_case(f,kind)]
         return cache[k][1]
     for dataset,kind,host,sub in [('clock','clock','clock','rollout'),('joint','joint','joint','native'),('replication','clock','clock','replication'),('renewal','renewal','joint','renewal_native')]:
