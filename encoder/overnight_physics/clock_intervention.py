@@ -24,7 +24,7 @@ def run(root):
                     val=[]
                     for t in sorted(set(tasks)):
                         ind=tasks==t;v=((c["dynamic"][ind,-1]).sum()/c["dref"][ind,-1].sum().clamp_min(1e-8)).item()
-                        val.append([t,float((c["motor"][ind,:6]-y[ind,:6]).abs().mean()),float(((c["motor"][ind,6]>=0)==(y[ind,6]>.5)).float().mean()),1-v,float(native[ind,-1,:3].norm(dim=-1).mean()),float(native[ind,-1,3].abs().mean())])
+                        val.append([int(t),float((c["motor"][ind,:6]-y[ind,:6]).abs().mean()),float(((c["motor"][ind,6]>=0)==(y[ind,6]>.5)).float().mean()),1-v,float(native[ind,-1,:3].norm(dim=-1).mean()),float(native[ind,-1,3].abs().mean())])
                     results[tag+"_"+fitted+"_"+inputclock]=val
     p=out/"same_weight_clock.json";write(p,dict(variables=["task","standardized arm MAE","command sign","future visual R2 at sample8","future hand mm","future jaw mm"],cells=results,nominal=digest(root/"results/fit_lock.json"),recorded=digest(out/"fit_lock.json"),method="Identical fixed camera frames, applied action identities and ticks on all 379 excluded instruction demonstrations; fit convention × evaluation timestamp presentation. Frozen weights for both evaluation conventions."))
 if __name__=="__main__":
