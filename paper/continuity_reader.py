@@ -129,8 +129,10 @@ def rerun():
     import rerun.blueprint as bp
     with (RUN/'trials.csv').open() as f:rows=list(csv.DictReader(f))
     cases=sorted({r['case'] for r in rows if r['condition']=='clean'})
-    ordinary_key='10_t00_i36'
+    ordinary_key='10_t00_i36';medium_key=None
     def load(case,mode):
+        if case==medium_key:
+            with np.load(MED/'live'/(case+'_clean_'+mode+'.npz')) as z:return {k:z[k] for k in z.files}
         if case==ordinary_key:
             with np.load(MED/'ordinary/live'/(case+'_clean_'+mode+'.npz')) as z:return {k:z[k] for k in z.files}
         entry=next(r for r in rows if r['case']==case and r['mode']==mode)
@@ -143,6 +145,14 @@ def rerun():
             if k not in taken and vals['adaptive_geometry']==x and vals['fixed6']==y:
                 showcase.append((title,k));taken.add(k);break
     selections={k:['adaptive_geometry','fixed6','geo'] for _,k in showcase}
+    if (MED/'verified.json').is_file():
+        with (MED/'trials.csv').open() as file:medium=list(csv.DictReader(file))
+        groups={}
+        for trial in medium:groups.setdefault(trial['case'],{})[trial['mode']]=int(trial['solved'])
+        medium_key=next((k for k,v in groups.items() if v['trained_direct']>v['adaptive_geometry']),None)
+        if medium_key:
+            showcase.append(('Direct gate wins on a harder task',medium_key))
+            selections[medium_key]=['trained_direct','adaptive_geometry','fixed6']
     if (MED/'ordinary/remote_evidence.json').is_file():
         showcase.append(('Training at ordinary opportunities',ordinary_key))
         selections[ordinary_key]=['adaptive_geometry','ordinary_geometry','ordinary_direct']
