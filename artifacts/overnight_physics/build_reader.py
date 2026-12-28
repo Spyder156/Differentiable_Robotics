@@ -146,7 +146,13 @@ def build(root):
         ns=[sum(v.get('n',0) for v in col) for col in series];values=[sum(v.get('solves',0) for v in col) for col in series]
         summary.append([label,*[f'{v}/{n}' if n else 'Pending' for v,n in zip(values,ns)],'Complete' if all(n==expected for n in ns) else 'Accumulating'])
     d['summary']=summary
+    if (out/'mixer-trace.rrd').is_file():
+        parts.append(dict(name='Rerun · inside a bowl placement',color='mixed',text='Scrub the actual exterior camera, all four 2,304-coordinate streams, three retrospectively enriched states, ordered plans, applied actions and measured held lift. The playback reproduces every recorded bend at a real cutter decision.',href='mixer-trace.rrd'))
     template=Path(__file__).with_name('reader.html').read_text()
+    figure=''
+    if (out/'mixer-trace.png').exists():
+        figure='<section><h2>Where the mixer introduces a turn</h2><figure style="margin:0"><a href="mixer-trace.pdf"><img src="mixer-trace.png" style="display:block;max-width:100%;height:auto" alt="Actual bowl placement and traces of raw, learned and enriched coordinates"></a><figcaption class="figcap">The left plot follows the latest token emitted at each tick, on common display axes. The deployed cutter instead measures three frame tokens after remixing them together at the current tick. The blue curve measures the bend between the three successively emitted tokens. Every bend uses all 2,304 coordinates. Purple changes only the query instruction on the recorded inputs.</figcaption></figure></section>'
+    template=template.replace('__MIXER_FIGURE__',figure)
     html=template.replace('__DATA__',json.dumps(d,separators=(',',':')).replace('</','<\\/'))
     tmp=out/'index.part';tmp.write_text(html);tmp.replace(out/'index.html')
     print(out/'index.html')
