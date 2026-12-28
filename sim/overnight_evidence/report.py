@@ -87,7 +87,7 @@ def main():
         d=json.loads(p.read_text());turns.setdefault(d["split"],{})[d["rep"]]=d["tests"]
     for p in (R/"latency").glob("*.json"):
         d=json.loads(p.read_text());lat.setdefault(d["split"],{})[d["mode"]]=d["timing"]
-    vis=json.loads((R/"visible_changes.json").read_text());rec=json.loads((R/"recovery/outcomes.json").read_text())
+    motion=json.loads((R/"realized_motion.json").read_text());vis=json.loads((R/"visible_changes.json").read_text());rec=json.loads((R/"recovery/outcomes.json").read_text())
     audits=[r for p in sorted((R/"initial_audit").glob("*.json")) for r in json.loads(p.read_text())]
     ar={}
     for mode in ("nominal","offset_near","offset_far"):
@@ -96,7 +96,7 @@ def main():
              requested_xy_error_mm_median=float(np.median([r["intended_xy_error_mm"] for r in aa])),
              non_target_position_delta_mm_max=max(r["other_max_mm"] for r in aa),robot_delta_max=max(r["robot_initial_delta"] for r in aa))
     sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
-    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],
+    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],small_physical_changes=motion["small_motion"],realized_physical_excursions=motion["physical"],
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
     savejson(R/"summary.json",out)
     n=phys["all/all"];hidden=[v for v in data["pairs"] if v["mode"] in ("slick","slip")];nom=phys["all/nominal"]
@@ -117,6 +117,8 @@ def main():
         same=sensory[s]["methods"]["prefix_all"]["all"]
         if same["natural"]:
             text.append(f"Replacing the entire measured robot history by the same nominal history in both executions leaves camera-only pair ranking at {fmt(same['vision_with_nominal_robot']['first'])}. Fixing both camera histories to nominal while varying the measured robot leaves {fmt(same['state_with_nominal_cameras']['first'])}. These are controlled input substitutions on {same['natural']['n']} fully time-aligned discordant pairs.")
+        fine=motion["small_motion"][s]["prefix_all"]["all_max_25mm"]
+        if fine:text.append(f"Restricting evaluation further to nominal/perturbed pairs in which the intended object's entire 3D path stayed within 25 mm until the decision leaves {fine['n']} discordant pairs. Full-reader ranking there is {fmt(fine['first'])}. The most severe synthetic condition applies a mass-scaled lateral force for five native controls and temporarily lowers friction; its realized excursions are archived separately.")
         bind=json.loads((R/"binding"/(s+".json")).read_text())
         if bind.get("interactions"):
             value=bind["methods"]["prefix_all"]["all"]
