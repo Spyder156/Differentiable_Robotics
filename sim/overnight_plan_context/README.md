@@ -1,6 +1,6 @@
 # Plan-conditioned action timing
 
-This experiment asks whether knowing the unexecuted commands of the active motor plan helps a robot make a better decision about replacing it. The main protocol was sealed after earlier LIBERO clock comparisons and before fitting these actors. It covers all forty tasks in the four standard LIBERO suites at new initialization IDs 19 and 44. The 30 familiar and ten demonstration-excluded tasks are reported separately.
+This experiment asks whether knowing the unexecuted commands of the active motor plan helps a robot make a better decision about replacing it. The main protocol was sealed after earlier LIBERO clock comparisons and before fitting these actors. It covers all forty tasks in the four standard LIBERO suites at new initialization IDs 19 and 44. The 30 familiar and ten demonstration-excluded tasks are reported separately. The fixed original INERTIA v1c had already fitted all 1,314 familiar demonstrations, including the 131 later motor-validation episodes. Its historical gradient fit excluded all 379 LIBERO-10 demonstrations; a subset was used in earlier visual diagnostic evaluation.
 
 ## Learned path and motor
 
