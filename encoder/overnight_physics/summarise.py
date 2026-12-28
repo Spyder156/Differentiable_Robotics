@@ -55,6 +55,16 @@ def audit(root):
                         data[arm]=np.mean(entries,axis=0)
                     out[f"{h}_{reg}_{view}"]=pair(dict(columns=["seven-way action accuracy","hand mm","jaw mm"]),data,g,"original")
         output["physical_forks"]=out
+        exposure=c["task"][sel];by={}
+        for label in sorted(set(exposure)):
+            keep=exposure==label;values={"DINO":c["8_all_clean"][sel][keep]}
+            for a in ARMS:
+                ss=[]
+                for seed in SEEDS:
+                    with np.load(r/"fork_audit"/f"{a}_{seed}.npz") as f:ss.append(f["test_8_clean_all"][keep])
+                values[a]=np.mean(ss,0)
+            by[label]=pair(dict(columns=["seven-way accuracy","hand mm","jaw mm"]),values,np.asarray(g)[keep],"original")
+        output["physical_fork_exposure"]=by
     if (r/"demo_audit/complete.json").exists():
         comparisons={}
         for mode in ["mixed","dense","sparse","mixed_no_action","mixed_wrong_time","mixed_no_action_wrong_time"]:
@@ -179,6 +189,8 @@ def audit(root):
         output["product"]=new
     source=read(r/"source_lock.json");output["source_counts"]={k:len(v) for k,v in source["train"].items()}
     output["quality"]=dict(tasks_unseen=10,method="Intervals resample whole instruction IDs, averaging paired observations and then training seeds within an instruction. Fixed learned controls, named benchmark instructions; interpret sparse task counts explicitly.")
+    from supplement import extra
+    output.update(extra(r,pair,summary,native))
     return output
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("root",type=Path);a=p.parse_args();dst=a.root/"analysis.json";dump(dst,audit(a.root));print(dst)

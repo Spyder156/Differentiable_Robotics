@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 
-MARKERS=["fit_lock.json","fork_audit/complete.json","demo_audit/complete.json","optical_windows/complete.json","raw_control_aligned/complete.json","semantic_audit/complete.json","evidence_audit/complete.json","event_timing/complete.json","display/complete.json","pixel_parity.json","product/complete.json","material/audit/complete.json","material/attribution/complete.json","material/confirmation/complete.json","material/display.json","world/independent_forks.npz"]
+MARKERS=["fit_lock.json","fork_audit/complete.json","demo_audit/complete.json","optical_windows/complete.json","raw_control_aligned/complete.json","semantic_audit/complete.json","evidence_audit/complete.json","event_timing/complete.json","display/complete.json","pixel_parity.json","product/complete.json","material/audit/complete.json","material/attribution/complete.json","material/confirmation/complete.json","material/display.json","world/independent_forks.npz","event_null/complete.json","recorded_clock/fit_lock.json","recorded_clock/fork_audit/complete.json","recorded_clock/demo_audit/complete.json"]
 def sha(p):
     h=hashlib.sha256()
     with p.open("rb") as f:
@@ -43,12 +43,12 @@ def block(base,plan,seed,extra):
 def produce(root):
     r=root/"results";archive=r/"archive_checksums.json"
     for name in MARKERS:wait(r/name)
-    for field in ("servo","material/native","material/forced_field","world"):
+    for field in ("servo","material/native","material/forced_field","world","recorded_clock/servo"):
         for j in (0,1):wait(r/field/"native_11"/f"shard_{j}.json")
     for seed in (22,33):
         for j in (0,1):wait(r/"servo"/f"native_{seed}"/f"shard_{j}.json")
     audit={};shared={}
-    for lane in ("servo","material/native","material/forced_field","world"):
+    for lane in ("servo","material/native","material/forced_field","world","recorded_clock/servo"):
         base=r/lane;plan=read(base/"protocol.json");a,keys=block(base,plan,11,shared if lane=="material/forced_field" else {})
         audit[lane]=a
         if lane in ("servo","material/native"):shared.update(keys)
