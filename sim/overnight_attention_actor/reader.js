@@ -97,3 +97,14 @@ function modelDetail(){
  for(const k of kinds)for(const seed of [11,22,33]){const a=fits[k+"_"+seed];if(!a)continue;const r=scores.by_seed[String(seed)][k];row(els("fitStats").tBodies[0],[names[k]+" · "+seed,a.params.toLocaleString(),a.chosen.toLocaleString(),a.validation[String(a.chosen)].action_l1.toFixed(3),fraction(r)])}
 }
 summary();modelDetail();extra();if(records.length)setup();
+
+function dimensionality(){
+ const fields=["top_three","entropy_effective_rank","axes_for_90pct"];
+ const med=xs=>{let arr=[...xs].sort((a,b)=>a-b);return (arr[(arr.length-1)>>1]+arr[arr.length>>1])/2;};
+ const add=(name,rr)=>{if(!rr.length)return;let v=fields.map(k=>med(rr.map(x=>x[k])));row(els("dimensionality").tBodies[0],[name,pc(v[0]),v[1].toFixed(1),v[2].toFixed(1)]);};
+ const local=Object.values(supplementary.motion_dimensions||{}),source=supplementary.source_dimensions||{};
+ for(const [k,caption] of [["full_raw","DINO"],["full_ema","Causal EMA-DINO"],["full_v1c","INERTIA"]])add(caption+" · within each native motion",local.map(r=>r[k]));
+ if(source.camera)add("Original full INERTIA · pooled source observations",[source.camera]);
+ for(const k of kinds){const zz=[11,22,33].map(s=>source[k+"_"+s]?.source_only).filter(Boolean);if(zz.length)add(names[k]+" · source, "+zz.length+" fit"+(zz.length>1?"s":""),zz);}
+}
+dimensionality();

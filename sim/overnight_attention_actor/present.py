@@ -84,7 +84,10 @@ def build(root):
         if source.exists():
             data=json.loads(source.read_text());studies[name]={k:data[k]for k in ("observed","expected","required","complete","score","groups")if k in data}
     calibrations={p.stem:json.loads(p.read_text())for p in (root/"revision/calibration").glob("*.json")}
-    writejs(page/"additional.js","supplementary",{"studies":studies,"revision_calibration":calibrations})
+    dimensions={p.stem:json.loads(p.read_text())for p in (root/"spectrum").glob("*.json")}
+    frame_spectra=root/"contrast/paired_camera/spectrum.json"
+    physical=json.loads(frame_spectra.read_text()) if frame_spectra.exists() else {}
+    writejs(page/"additional.js","supplementary",{"studies":studies,"revision_calibration":calibrations,"source_dimensions":dimensions,"motion_dimensions":physical})
     code=Path(__file__).parent
     for name in ("reader.html","reader.js","reader.css"):(page/("index.html" if name=="reader.html"else name)).write_bytes((code/name).read_bytes())
     print(str(page/"index.html"),len(available),"camera replays, native rows",outcome["observed"],"/",outcome["expected"])
