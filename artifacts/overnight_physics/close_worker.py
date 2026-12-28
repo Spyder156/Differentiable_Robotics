@@ -21,7 +21,7 @@ def audit(kind):
     if not specfile.exists():return False
     spec=json.loads(specfile.read_text())
     if kind=='clock':
-        if not all((dest/f'all_rollout_{i}.complete').exists() for i in (0,1)):return False
+        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication')):return False
         ncases=sum(c['split']=='test' for c in spec['cases'])
         lock=json.loads((dest/'fit.lock.json').read_text());methods=set(lock['modes'])|{'fixed6','full10','geo_flow','blind'}
         expected={m:ncases for m in methods}
@@ -30,7 +30,12 @@ def audit(kind):
         assert len(refs)==sum(c['split']!='test' for c in spec['cases'])
         forks=sum(2*len(np.load(f)['chosen']) for f in refs)
         assert len(list((dest/'forks').glob('*.npz')))==forks
-        dirs='models reference forks rollout'
+        rep=json.loads((dest/'replication_protocol.json').read_text())
+        for m in rep['methods']:
+            files=sorted((dest/'replication'/m).glob('*.npz'))
+            if len(files)!=len(rep['cases']):return False
+            for f in files:read_case(f,'clock')
+        dirs='models reference forks rollout replication'
     else:
         if not(dest/'native.complete').exists():return False
         expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']
@@ -49,7 +54,7 @@ def audit(kind):
         checked+=1
     assert checked>=sum(expected.values())
     (dest/'producer_sha256.txt').write_text(remote)
-    (dest/'closure.json').write_text(json.dumps(dict(native_trials=sum(expected.values()),methods=expected,
+    (dest/'closure.json').write_text(json.dumps(dict(native_trials=sum(expected.values()),replication_trials=(len(rep['methods'])*len(rep['cases']) if kind=='clock' else 0),methods=expected,
        matched_remote_digests=checked,verified_utc=time.strftime('%Y-%m-%d %H:%M:%S UTC',time.gmtime())),indent=2))
     subprocess.run([sys.executable,'artifacts/dec28/workers.py','retire',role],check=True)
     return (rec/'worker_retired.json').exists()

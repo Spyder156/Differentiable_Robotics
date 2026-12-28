@@ -11,6 +11,7 @@ def build(root):
     parts=[];sections=[];croot=root/'clock';jroot=root/'joint'
     for kind,title,note in [
       ('clock','Frozen π0.5 motor','Same released motor and noise stream in every row. The proposed methods decide when to request its next ten-command sequence.'),
+      ('replication','Transfer to ten new instructions','All ten LIBERO-Goal tasks were excluded from clock fitting and model selection. A yoked control replays the turns from another initial state of the same task.'),
       ('joint','Jointly trained motor and timing','Every row has its own trained controller except the duration-draw controls, which keep the same trained motor and sample a source-matched chunk length.')]:
         names=scores[kind]['methods'];rows=[]
         for name,v in names.items():

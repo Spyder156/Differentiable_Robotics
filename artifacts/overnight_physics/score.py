@@ -50,7 +50,7 @@ def summarize(rows):
                 suites={s:[sum(r['solved'] for r in rows if r['suite']==s),sum(r['suite']==s for r in rows)] for s in sorted({r['suite'] for r in rows})})
 def main(root):
     all_results={}
-    for kind,sub in [('clock','rollout'),('joint','native')]:
+    for dataset,kind,sub in [('clock','clock','rollout'),('joint','joint','native'),('replication','clock','replication')]:
         directory=root/kind/sub;groups={}
         if directory.exists():
             for folder in sorted(directory.iterdir()):
@@ -58,7 +58,7 @@ def main(root):
                     groups[folder.name]=[read_case(f,kind) for f in sorted(folder.glob('*.npz'))]
         summary={name:summarize(v) for name,v in groups.items()};contrasts={}
         if kind=='clock':
-            for a,b in [('prefix_turn','prefix_direct'),('prefix_turn','fixed6'),('prefix_turn','full10'),('causal_turn','causal_direct'),
+            for a,b in [('prefix_turn','fixed_early'),('prefix_turn','fixed_late'),('prefix_turn','yoked_turn'),('prefix_turn','prefix_direct'),('prefix_turn','fixed6'),('prefix_turn','full10'),('causal_turn','causal_direct'),
                         ('physical_turn','physical_direct'),('retrieval_turn','retrieval_direct'),('prefix_turn','blind'),('prefix_turn','geo_flow')]:
                 p=paired(groups.get(a,[]),groups.get(b,[]))
                 if p:contrasts[a+' vs '+b]=p
@@ -76,7 +76,7 @@ def main(root):
                     for task,delta in combined:tasks[task].append(delta)
                     x=np.array([np.mean(v) for v in tasks.values()]);q=np.random.default_rng(27).choice(x,(5000,len(x))).mean(1)
                     contrasts['across seeds turn vs '+repla]=dict(n=len(combined),tasks=len(x),paired_task_mean=float(x.mean()),task_bootstrap95=np.quantile(q,[.025,.975]).tolist())
-        all_results[kind]=dict(methods=summary,contrasts=contrasts)
+        all_results[dataset]=dict(methods=summary,contrasts=contrasts)
     root.mkdir(parents=True,exist_ok=True);p=root/'native_scores.json';tmp=p.with_suffix('.part')
     tmp.write_text(json.dumps(all_results,indent=2));tmp.replace(p)
     print({s:{k:v.get('n',0) for k,v in data['methods'].items()} for s,data in all_results.items()})
