@@ -84,7 +84,7 @@ def invariants(net,rows):
     present=base[0][:,-3];earlier=c[0][:,-1]
     out=dict(interior_and_edge_alias_full_state_max=delta(base[0],copy[0]),alias_cut_max=delta(base[1],copy[1]),alias_motor_max=delta(base[2],copy[2]),
              alias_hazard_max=delta(base[3],copy[3]),same_time_stationary_bend_max=stopped(same),advancing_stationary_bend_max=stopped(static),
-             stopped_false_geometry_valid=int(same[4].sum()),advancing_static_state_span=delta(static[0][:,0],static[0][:,-1]),
+             stationary_advancing_time_vs_same_timestamp_motor_max=delta(static[2],same[2]),stopped_false_geometry_valid=int(same[4].sum()),advancing_static_state_span=delta(static[0][:,0],static[0][:,-1]),
              genuine_path_median=float(base[1].median()),nonuniform_seconds_motor_max=delta(base[2],changed[2]),nonuniform_seconds_cut_max=delta(base[1],changed[1]),
              future_corruption_cannot_reach_prior_prediction_max=delta(c[2],d[2]),historical_revision_median_l2=float((present-earlier).norm(dim=-1).median()),
              observed_timestamps=t.shape[1],samples=len(z))

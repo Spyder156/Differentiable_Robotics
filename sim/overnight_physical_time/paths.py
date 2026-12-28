@@ -57,7 +57,13 @@ class PhysicalActor(JointActor):
             return mem,enriched,torch.zeros_like(sec,dtype=torch.bool)
         ix,pad=unique_suffix(sec,H)
         zn,qn,prev,t=gather(xn,ix),gather(qn,ix),gather(prev,ix),gather(sec,ix)
-        x=self.visual(zn,qn,prev,torch.zeros_like(t),lang)
+        base=self.visual(zn,qn,prev,torch.zeros_like(t),lang)
+        # The motor can distinguish a held command that achieved no movement over 50 vs 500 ms.
+        # It receives seconds, elapsed intervals, and the previously APPLIED command integrated over that interval.
+        # Reuse the same sensor projector; these timing/command features do not manufacture geometric turns.
+        dt=torch.diff(t,dim=1,prepend=t[:,:1]).clamp_min(0)
+        timed=self.visual(zn,qn,prev*(dt*10)[...,None],t*10,lang)
+        x=base
         age=(t[:,-1:]-t).clamp_min(0)
         # Time can modulate an observed change; passing time alone cannot synthesize a path.
         x=x+(x-x[:,0:1])*interp(self.pos,H-1-age*10)
@@ -65,7 +71,7 @@ class PhysicalActor(JointActor):
         # Padded queries are exact copies of the sole initial observation representation.
         first=(~pad).long().argmax(1)
         h=torch.where(pad[:,:,None],h[torch.arange(len(h),device=h.device),first][:,None],h)
-        e=zn+self.expand(h);m=self.integrate(h+self.gather(e))
+        e=zn+self.expand(h);m=self.integrate(h+self.gather(e)+(timed-base))
         return m,e,pad
 
     def encode(self,z,q,u,sec,lang,clock_view=None):
