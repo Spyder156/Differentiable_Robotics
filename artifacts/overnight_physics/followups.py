@@ -32,9 +32,9 @@ def integrate(root, sections, parts):
             sections.append(dict(title="Two instructions, one physical starting state",
                 note="The bowl can go to the stove or the plate. The bottle can go to the rack or the cabinet. Both destinations exist in every corresponding scene. A trial ends at the first destination or after 300 controls. Each method sees 12 world states under two instructions and three seeds. The last column counts paired trials where the robot could reach either requested destination from the identical world state.",
                 head=["Policy","Requested first","Other first","Timeout","Both requests obeyed"],rows=rows))
-            v=d["clock_language_only"]
+            v=d["clock_language_only"];w=d["methods"]["turn/own"]
             parts.append(dict(name="Intervention · instruction at the boundary",color="mixed",
-                text=f"Changing only the cutter’s destination instruction changed {v['changed_schedules']}/{v['comparisons']} schedules. Using the correct instruction at the cutter gained {v['correct_goal_gains']} requested destinations and lost {v['correct_goal_losses']}. The same motor always received the requested instruction.",
+                text=f"Changing only the cutter’s destination instruction changed {v['changed_schedules']}/{v['comparisons']} schedules. Using the correct instruction at the cutter gained {v['correct_goal_gains']} requested destinations and lost {v['correct_goal_losses']}. The same motor always received the requested instruction. With identical observed histories, changing the instruction shifted the geometric replan probability by {w['average_abs_p_change']:.3f} on average. Its signed changes had mean cosine {w['mean_signed_turn_cosine']:.3f}.",
                 href="../goal_binding/scores.json"))
     motion=root/"realized_motion.json"
     if motion.exists():
