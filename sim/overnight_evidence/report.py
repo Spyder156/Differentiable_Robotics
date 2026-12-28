@@ -87,7 +87,7 @@ def main():
         d=json.loads(p.read_text());turns.setdefault(d["split"],{})[d["rep"]]=d["tests"]
     for p in (R/"latency").glob("*.json"):
         d=json.loads(p.read_text());lat.setdefault(d["split"],{})[d["mode"]]=d["timing"]
-    rec=json.loads((R/"recovery/outcomes.json").read_text())
+    vis=json.loads((R/"visible_changes.json").read_text());rec=json.loads((R/"recovery/outcomes.json").read_text())
     audits=[r for p in sorted((R/"initial_audit").glob("*.json")) for r in json.loads(p.read_text())]
     ar={}
     for mode in ("nominal","offset_near","offset_far"):
@@ -96,7 +96,7 @@ def main():
              requested_xy_error_mm_median=float(np.median([r["intended_xy_error_mm"] for r in aa])),
              non_target_position_delta_mm_max=max(r["other_max_mm"] for r in aa),robot_delta_max=max(r["robot_initial_delta"] for r in aa))
     sensory={k:json.loads((R/"sensory_split"/(k+".json")).read_text()) for k in ("newlayout","newtask")}
-    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,
+    out=dict(physical=phys,independent_resets=ar,recognition=re,tangent_retrieval=turns,latency=lat,factorial_sensory_substitutions=sensory,within_condition_and_priors=strat,visible_changes=vis["summary"],
              prospective_returns=rec["options"],prospective_budgets=rec["budgets"],live=rec["live"])
     savejson(R/"summary.json",out)
     n=phys["all/all"];hidden=[v for v in data["pairs"] if v["mode"] in ("slick","slip")];nom=phys["all/nominal"]
@@ -123,6 +123,18 @@ def main():
             text.append(f"Changing both the physical execution and the explicitly named query produced {bind['interactions']} informative query-by-scene contrasts across {bind['physical_groups']} native groups. Full-reader accuracy was {fmt(value['first'])}; {bind['genuine_identity_reversal']} pairs actually reversed which object was acquired. Prompt-independent scene confidence and scene-independent word bias both cancel in this contrast.")
         n_alt=q[0]["n"]
         if n_alt:text.append(f"Querying another real target from the same source tape gives {q[0]['informative']}/{n_alt} informative query pairs. Seed-11 correct target preference is {fmt(q[0]['actual_named_target_preference'])}.")
+    text+=["","## What actually changes in the image and in the old token?","",
+           "The following timing starts when the perturbation is applied during a genuinely matched motion. Both cameras can be pixel-identical until contact dynamics have had time to influence the next observation. Raw DINO distance is measured in all 13,056 coordinates per view. The source median adjacent two-tick movement supplies the reference scale; two successive above-scale observations are required for the reported visual onset."]
+    for k in ("newlayout","newtask"):
+        v=vis["summary"][k+"/both/opposite"];parts=[]
+        for camera in ("exterior","wrist"):
+            d=v["views"][camera]["first_typical_DINO_step_ms"]
+            parts.append(f"{camera} {d['p10_p50_p90'][1]:.0f} ms ({d['n']}/{v['n']} pairs reached the scale)" if d["n"] else f"{camera} no threshold crossings")
+        q=re[k]["models"]["prefix_all"]["full_dimensional"];rank=np.mean([x["revision_effective_rank"] for x in q]);latest=np.mean([x["latest_effective_rank"] for x in q])
+        text.append(f"**{k}.** Median full-DINO change after a hidden intervention that flipped acquisition: "+", ".join(parts)+f". Across three fitted observers, the 128-coordinate latest token has effective rank {latest:.1f}, while the closure-token revision from close to decision has effective rank {rank:.1f}.")
+        vals=lat[k]["prefix_all"]
+        ts=[m+" "+(str(vals[m]["first_sustained_ms"])+" ms" if vals[m]["first_sustained_ms"] is not None else "no sustained crossing") for m in ("slick","slip")]
+        text.append("For the seed-11 full-prefix reader, the first three consecutive scoring times above 65% pair ranking with the task-cluster interval above chance were "+", ".join(ts)+". Source-event alignment and the limited number of task clusters constrain exact timing conclusions.")
     text+=["","## Does the observer learn more than the disturbance base rate?","",
         "A deliberate hidden perturbation does not determine the outcome, but it predicts acquisition frequency strongly. The following comparison grants a frequency-only baseline the true perturbation identity. Prevalences are fitted on source trials. For the stricter visual test, instruction, object query, command tape, perturbation and evaluation clock all stay fixed; success and failure must occur on different held-out physical initializations within the same stratum. Each eligible stratum counts equally.",
         "","| Predictor | New-layout paired rank at fixed condition | New-instruction paired rank at fixed condition |","|---|---:|---:|"]
