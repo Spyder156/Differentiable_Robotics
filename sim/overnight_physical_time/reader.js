@@ -49,4 +49,6 @@ el('case').onchange=resetGeo;el('rollcase').onchange=resetRoll;el('geoR').oninpu
 el('pca').textContent='Each projected axis was fitted solely on '+geo.axes.source_episodes+' training demonstrations. Three axes capture '+(100*geo.axes.first_three_variance_fraction).toFixed(1)+'% of their standardized raw visual variance. All five displayed bends use the original 2,304 coordinates. The colored path and raw projection use the same axes and scale at each frame.';
 function table(node,heads,rows){const tr=arr=>{const row=document.createElement('tr');arr.forEach(t=>{const c=document.createElement(node.rows.length?'td':'th');c.textContent=t;row.appendChild(c);});node.appendChild(row);};tr(heads);rows.forEach(tr);}
 if(results){el('conclusion').innerHTML=results.intro;table(el('endpoints'),results.columns,results.rows);table(el('seeds'),results.seedColumns,results.seedRows);el('diagnose').innerHTML=results.diagnostic;}
-resetGeo();resetRoll();toggle('playGeo','geoR',drawGeo,1);toggle('playRoll','rollR',drawRoll,3);
+resetGeo();toggle('playGeo','geoR',drawGeo,1);
+if(replay){resetRoll();toggle('playRoll','rollR',drawRoll,3);}else{el('physics').hidden=true;}
+if(!results){el('result').hidden=true;el('scope').hidden=true;document.querySelectorAll('nav a').forEach(a=>{if(['#result','#physics','#scope'].includes(a.getAttribute('href')))a.hidden=true;});}
