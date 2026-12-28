@@ -51,8 +51,12 @@ def main(root):
     html=Path(__file__).with_name('reader.html').read_text()
     for marker,value in dict(INTRO=lang['intro'],AUDIT=lang['audit'],PRIMARY=primary,PAIRED=paired,SOURCE=src,OPTIONS=options,METHODS=methods,DATA=json.dumps(data,separators=(',',':')),CHART=json.dumps(display)).items():
         html=html.replace('@@'+marker+'@@',value)
+    paper='<img style="width:100%" alt="Training and native execution of the geometric token actor" src="data:image/svg+xml;base64,'+base64.b64encode((root/'figures/architecture.svg').read_bytes()).decode()+'"><p class="mini"><a href="figures/architecture.pdf">Download architecture figure (PDF)</a></p>'
+    html=re.sub(r'<svg viewBox="0 0 1040 166".*?</svg>',lambda _:paper,html,count=1,flags=re.S)
+    strip='<img style="width:100%" alt="Real frames from the first registered intervention pair" src="data:image/png;base64,'+base64.b64encode((root/'figures/counterfactual.png').read_bytes()).decode()+'">'
+    html=html.replace('<h2>What enters the action decision?</h2>',strip+'<h2>What enters the action decision?</h2>')
     (root/'index.html').write_text(html)
-    bundle=[root/n for n in ('index.html','summary.json','trial_table.json','probes.json','protocol.json','lock.json')]+sorted((root/'models').glob('*.json'))+[root/'code/PROTOCOL.md']
+    bundle=[root/n for n in ('index.html','summary.json','trial_table.json','probes.json','protocol.json','lock.json')]+sorted((root/'models').glob('*.json'))+[root/'code/PROTOCOL.md',*sorted((root/'figures').glob('*'))]
     with zipfile.ZipFile(root/'path-actor-study.zip','w',zipfile.ZIP_DEFLATED,compresslevel=4) as zipf:
         for p in bundle:zipf.write(p,p.relative_to(root))
     allfiles=sorted(set(bundle+[root/'path-actor-study.zip']+[p for name in ('code','models','inputs','test','receipts') for p in (root/name).glob('*') if p.is_file() and p.suffix!='.part']))
