@@ -30,7 +30,7 @@ The three fit seeds are 11, 22 and 33. The primary full-dimensional input is 2,3
 The published code contains no weights or private recordings. A study root holds these versioned inputs.
 
 ```text
-code/{actor,data,register,fit,native,vector}.py
+code/{actor,data,register,fit,native,vector,lock_variant}.py
 data/multichunk/cache/manifest.json
 data/encoder_v1c/features_all/episode_*.npz
 inputs/{text_clip.npz,tasks.json,grasp_state.py,dinov2_base_config.json,source_pixels.npz}
@@ -47,7 +47,7 @@ Use the existing pinned LIBERO simulator and visual-encoder environment. Set `IN
 python code/register.py .
 python code/native.py parity .
 python code/fit.py . --modes gru causal bidi --seeds 11 22 33
-python code/native.py lock . --phase causal_11 --variants causal --seeds 11
+python code/lock_variant.py . causal 11
 python code/vector.py . causal_11 --width 8
 ```
 
