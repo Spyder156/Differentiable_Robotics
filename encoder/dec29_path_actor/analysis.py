@@ -69,7 +69,7 @@ def verify(root):
                 same_visual=np.array_equal(base[5][:min(t+1,n)],alt[5][:min(t+1,n)])
                 commanded=int(np.any(base[2][:n]!=alt[2][:n]))
                 forks.append(dict(suite=sid[0],task=sid[1],init=sid[2],seed=seed,variant=mode,possible_tick=int(t),matched_pre_action=pre_actions,
-                    matched_pre_state=pre_sensor,matched_pre_mixed=same_visual,changed_action=commanded,early_end=t==n))
+                    matched_pre_state=pre_sensor,matched_pre_mixed=same_visual,changed_action=commanded,early_end=bool(t==n)))
         assert len(starts)==1 and len(ports)==1
         pairing[tag]=dict(same_initial_inputs=21,port=list(ports)[0],start=next(iter(starts))[0])
     assert len(records)==len(list((root/'test').glob('*.npz')))==504
