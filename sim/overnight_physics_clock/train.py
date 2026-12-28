@@ -75,16 +75,24 @@ def evaluate(net,data):
     al=action_loss(ordered,a[:,:,:10],ma)
     return score.cpu().numpy(),dict(ordered=float(al),forecast=float(ml),turn_mean=float(turn.mean()),turn_std=float(turn.std()))
 
-def train_one(root,name,seed,init,data,val,y_np,yscale,a):
+def train_one(root,name,seed,init,data,val,y_np,yscale,a,groups):
     file=root/'models'/f'{name}_s{seed}.pt'
     if file.exists():return
     torch.manual_seed(seed);net=Mixer(name).cuda()
     net.load_state_dict(init);net.arc_radius.fill_(a.radius);rng=np.random.default_rng(seed)
     opt=stepper(net,.00018);best=None;table=[]
+    shuffled=np.arange(len(y_np))
+    if name=='prefix_shuffle':
+        control_rng=np.random.default_rng(seed+909)
+        for key in np.unique(groups):
+            ids=np.flatnonzero(groups==key)
+            if len(ids)>1:shuffled[ids]=np.roll(ids,control_rng.integers(1,len(ids)))
     for i in range(a.steps):
         ix=rng.integers(len(y_np),size=a.batch)
         x,(act,tr,mh,ma),rate,y=minibatch(data,ix)
-        net.train();score,_,ordered,h,z=net(*x);scaled=(y/yscale).clamp(-4.,4.)
+        net.train();score,_,ordered,h,z=net(*x)
+        if name=='prefix_shuffle':y=data[-1][shuffled[ix]]
+        scaled=(y/yscale).clamp(-4.,4.)
         # Native utility differences carry signed supervision, including ties at zero.
         loss=F.smooth_l1_loss(score,scaled)+.30*action_loss(ordered,act[:,:,:10],ma)
         if net.cfg.dynamics:
@@ -132,7 +140,7 @@ def main(a):
     for seed in (11,22,33):
         for mode in MODES:
             init=pretrain(root,demos+train_refs,stats,seed,mode,a)
-            train_one(root,mode,seed,init,data,val,yn,scale,a)
+            train_one(root,mode,seed,init,data,val,yn,scale,a,np.asarray([r['case'] for r in rows['train']]))
     paths=[root/'models'/f'{k}_s{s}.pt' for k in MODES for s in (11,22,33)]
     document(root/'fit.lock.json',dict(seeds=[11,22,33],modes=list(MODES),sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in paths+[out]},args={k:v for k,v in vars(a).items() if k!='root'}))
 if __name__=='__main__':

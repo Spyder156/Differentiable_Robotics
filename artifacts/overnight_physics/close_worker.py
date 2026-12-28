@@ -21,7 +21,8 @@ def audit(kind):
     if not specfile.exists():return False
     spec=json.loads(specfile.read_text())
     if kind=='clock':
-        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication')):return False
+        if not all((dest/f'{phase}_{i}.complete').exists() for i in (0,1) for phase in ('all_rollout','replication','credit')):return False
+        if not (dest/'heldout_credit.json').exists():return False
         ncases=sum(c['split']=='test' for c in spec['cases'])
         lock=json.loads((dest/'fit.lock.json').read_text());methods=set(lock['modes'])|{'fixed6','full10','geo_flow','blind'}
         expected={m:ncases for m in methods}
@@ -35,7 +36,10 @@ def audit(kind):
             files=sorted((dest/'replication'/m).glob('*.npz'))
             if len(files)!=len(rep['cases']):return False
             for f in files:read_case(f,'clock')
-        dirs='models reference forks rollout replication'
+        credit=json.loads((dest/'heldout_credit.json').read_text());nc=credit['physical_reference_cases'];nfk=len(credit['pairs'])
+        assert len(list((dest/'credit_test/reference').glob('*.npz')))==nc
+        assert len(list((dest/'credit_test/forks').glob('*.npz')))==2*nfk
+        dirs='models reference forks rollout replication credit_test'
     else:
         if not all((dest/f).exists() for f in ('native.complete','renewal_native.complete','strong_native.complete')):return False
         expected={f'{m}_{s}_{timing}':len(spec['cases']) for m in spec['methods'] for s in spec['seeds']

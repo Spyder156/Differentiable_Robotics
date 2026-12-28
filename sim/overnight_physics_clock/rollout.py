@@ -10,7 +10,7 @@ from records import load_camera,external,perturbation,plan,Sim,op,emit,seed_at,d
 
 CONTROLS=('fixed6','full10','geo_flow','blind')
 METHODS=('fixed6','prefix_direct','prefix_turn','causal_direct','causal_turn','full10','geo_flow','blind',
-         'physical_turn','physical_direct','retrieval_turn','retrieval_direct','predictive_surprise','arc_turn','arc_direct')
+         'physical_turn','physical_direct','retrieval_turn','retrieval_direct','predictive_surprise','arc_turn','arc_direct','prefix_stopgrad','prefix_shuffle')
 
 class Rules:
     def __init__(self,root,mode):

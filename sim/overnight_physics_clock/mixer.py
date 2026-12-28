@@ -10,7 +10,7 @@ V=2304
 LAGS=(-40,-32,-24,-16,-12,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0)
 HORIZONS=(1,4,8,16)
 MODES=('causal_direct','causal_turn','prefix_direct','prefix_turn','physical_direct','physical_turn',
-       'retrieval_direct','retrieval_turn','predictive_surprise','arc_direct','arc_turn')
+       'retrieval_direct','retrieval_turn','predictive_surprise','arc_direct','arc_turn','prefix_stopgrad','prefix_shuffle')
 
 @dataclass(frozen=True)
 class Design:
@@ -22,6 +22,7 @@ class Design:
 def design(name):
     if name not in MODES:raise ValueError(name)
     group,rule=name.split('_')
+    if rule in ('stopgrad','shuffle'):rule='turn'
     return Design(group=='causal',group=='retrieval',group in ('physical','predictive','retrieval','arc'),rule)
 
 class Mixer(nn.Module):
@@ -97,7 +98,8 @@ class Mixer(nn.Module):
             change,turn,_=support(z,time,self.arc_radius)
         # A turn is measured in all coordinates. z includes the current task's context.
         if self.cfg.rule=='turn':
-            score=self.offset+F.softplus(self.gain)*(turn-.5)
+            timing=turn.detach() if self.name=='prefix_stopgrad' else turn
+            score=self.offset+F.softplus(self.gain)*(timing-.5)
             if self.cfg.dynamics and not self.name.startswith('arc_'):
                 heading=F.normalize(self.axis(h[:,-1]),dim=-1)
                 score=score+self.oriented*(change*heading).sum(-1)*(math.sqrt(V)/2)

@@ -3,12 +3,15 @@
     "physical_direct",
     "retrieval_direct",
     "arc_turn",
-    "arc_direct"
+    "arc_direct",
+    "prefix_stopgrad",
+    "prefix_shuffle"
   ],
   "purpose": "Each physics-supervised or spatial-retrieval turn model has a direct gate with the same observation, optimizer and forecast loss.",
   "fixed_head": "The primary prefix_turn and causal_turn heads use the norm of the change between successive unit tangents in all 2304 enriched coordinates. The physical_turn and retrieval_turn secondary heads can also read the signed component along a context-conditioned full-dimensional direction.",
   "pretraining": "Models share source-only ordered action and action-conditioned finite-displacement initialization within each attention architecture. Forecasts receive subsequent applied controls only as training-time conditioning. All source, validation and native decision features end at the decision tick.",
   "selection": "Three train-quantile thresholds and checkpoints every forty updates compete on validation downstream return. Validation ordered action loss breaks ties. The test policy ensembles three fit seeds and thresholds the mean source-calibrated margin at zero. A terminal-success flip is reported separately from auxiliary predicate and timing return.",
-  "native": "Fifteen controllers run on the same 48 held-out cases. Fixed6 and all learned schedules use two motor calls per completed twelve-control block. Full10 uses the released ten-command proposal at its original cadence. Geo flow is a budget-constrained comparator. All boundary calculations in the proposed methods use unprojected vectors.",
-  "arc_support": "The arc-length pair uses two equal-length intervals of the observed full-dimensional latent polyline. Each interval spans three median source visual frame displacements, or half the available arc if the prefix is shorter. Compare it with the one-frame turn under matched physical supervision, and use the same support in an unrestricted direct gate. The original unprojected one-frame primary remains frozen."
+  "native": "Seventeen controllers run on the same 48 held-out cases. Fixed6 and all learned schedules use two motor calls per completed twelve-control block. Full10 uses the released ten-command proposal at its original cadence. Geo flow is a budget-constrained comparator. All boundary calculations in the proposed methods use unprojected vectors.",
+  "arc_support": "The arc-length pair uses two equal-length intervals of the observed full-dimensional latent polyline. Each interval spans three median source visual frame displacements, or half the available arc if the prefix is shorter. Compare it with the one-frame turn under matched physical supervision, and use the same support in an unrestricted direct gate. The original unprojected one-frame primary remains frozen.",
+  "credit_controls": "The stop-gradient control preserves ordered action training and the same geometric cutter but stops the signed native return gradient at the turn. A second control rotates advantage labels among fork ticks of the same source trajectory. Sampled examples, initialization, losses and source validation selection are otherwise identical. Both enter prospective closed-loop and held-out same-state fork evaluation."
 }
