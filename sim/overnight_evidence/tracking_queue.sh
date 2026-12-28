@@ -9,6 +9,7 @@ run(){ local stage=$1 n=$2;local -a pids=();for ((i=0;i<n;i++));do
 until [[ -f recovery/branches_cal.complete ]];do sleep 10;done
 run fit 3
 python -u code/tracking_fit.py fit >logs/track_fit_head.log 2>&1
+python -u code/tracking_scales.py >logs/tracking_scales.log 2>&1
 run prefix 3
 until [[ -f recovery/decision_lock.json ]];do sleep 10;done
 python -u code/tracking_fit.py lock >logs/track_lock.log 2>&1

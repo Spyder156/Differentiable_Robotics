@@ -19,7 +19,7 @@ def sha(p):
 def make(root):
     for tag in ("data.complete","features.complete","heads.complete","scores.complete","turns.complete",
                 "turns_null.complete","turns_orthogonal.complete","initial_audit.complete","recovery/live_test.complete",
-                "index.html","publication/architecture.pdf","publication/physical_pair.pdf","publication/matched_outcomes.pdf","tracking/outcomes.json","control_reader/index.html","loss_labels.complete","revision_precision.json","realized_motion.json","visible_changes.json","turn_ensembles.complete","stratified.complete","binding.complete","atlas.complete","sensory_split.complete","latency.complete","physics_inventory.json","recovery/outcomes.json","summary.json","summary.md","reader/index.html"):
+                "index.html","publication/architecture.pdf","publication/physical_pair.pdf","publication/matched_outcomes.pdf","tracking/localization_scale.json","tracking/outcomes.json","control_reader/index.html","loss_labels.complete","revision_precision.json","realized_motion.json","visible_changes.json","turn_ensembles.complete","stratified.complete","binding.complete","atlas.complete","sensory_split.complete","latency.complete","physics_inventory.json","recovery/outcomes.json","summary.json","summary.md","reader/index.html"):
         assert (root/tag).exists(),tag
     counts={"data":3590,"loss_labels":3590,"features":3590,"turns/raw":3590,"models":39,"observers_unpaired":6,
             "observers_shuffled":3,"observers_permuted":3,"recovery/prefix":240,"recovery/branches":960,"recovery/live":27,

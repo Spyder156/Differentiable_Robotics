@@ -7,7 +7,7 @@ from score_recovery import R,contrast,summarize_path
 def main():
     d=R/"tracking";proto=json.loads((d/"protocol.json").read_text());lock=json.loads((d/"decision_lock.json").read_text())
     rows=[json.loads(v) for v in (d/"manifest.jsonl").read_text().splitlines() if json.loads(v)["split"]=="test"]
-    paths={};live=[];common=0
+    paths={};live=[];common=0;disturbance={}
     for r in rows:
         uid=r["id"];rec={};actions={}
         with np.load(d/"prefix/test"/(uid+".npz")) as f:expected={k:str(f[k]) for k in ("initial","fork","reobserve")}
@@ -17,6 +17,9 @@ def main():
             with np.load(d/folder/"test"/(uid+"_"+arm+".npz")) as f:
                 assert str(f["initial"])==expected["initial"] and str(f["fork"])==expected["fork"],(uid,arm)
                 go=int(f["go"]);a=f["actions"];s=summarize_path(f,go)
+                if arm=="current":
+                    j=int(f["truth_target"]);position=f["truth_positions"];right=min(go+8,len(position)-1)
+                    disturbance[uid]=float(np.linalg.norm(position[right,j,:2]-position[0,j,:2])*1000)
                 if s["calls"]:assert str(f["reobserve"])==expected["reobserve"]
                 s.update(weights=f["weights"].tolist(),delta=f["delta"].tolist())
                 rec[arm]=s;actions[arm]=a
@@ -33,6 +36,9 @@ def main():
         paths[uid]=rec
     assert len(live)==27 and len(rows)==90
     subsets={"all":rows,"novel_instruction":[r for r in rows if r["heldout"]],"familiar":[r for r in rows if not r["heldout"]]}
+    subsets["no_force_pulse"]=[r for r in rows if r["mode"]!="slip"]
+    subsets["object_moved_at_most_50mm"]=[r for r in rows if disturbance[r["id"]]<=50]
+    subsets["object_moved_over_180mm"]=[r for r in rows if disturbance[r["id"]]>180]
     for mode in sorted(set(r["mode"] for r in rows)):subsets[mode]=[r for r in rows if r["mode"]==mode]
     counts={};effects={}
     for pop,rr in subsets.items():
@@ -48,7 +54,7 @@ def main():
             effects[pop][name]={}
             for base in ("never_current","always_initial","always_current","always_bounded","prefix_all_current","prefix_all_initial","prefix_state_learned","equal_count_hash_learned"):
                 effects[pop][name][base]={e:contrast(v,values[base][e],tasks) for e,v in xx.items()}
-    info=dict(physical_test_paths=450,physical_live_paths=27,common_predecision_action_checks=common,policies=counts,paired=effects,live=live,paths=paths)
+    info=dict(physical_target_motion_mm_at_reobservation=disturbance,physical_test_paths=450,physical_live_paths=27,common_predecision_action_checks=common,policies=counts,paired=effects,live=live,paths=paths)
     dest=d/"outcomes.json";tmp=dest.with_suffix(".part");tmp.write_text(json.dumps(info,indent=1,allow_nan=False)+"\n");tmp.replace(dest)
     print("Original versus learned visual action after the same decision",counts["all"]["always_current"],counts["all"]["always_learned"],flush=True)
 
