@@ -2,6 +2,7 @@
 import argparse,hashlib,json
 from pathlib import Path
 import numpy as np
+import torch
 
 def sha(p):
     h=hashlib.sha256()
@@ -28,6 +29,11 @@ def verify(root):
     for name,digest in lock['models'].items():
         regime,method,seed=name.split('_');folder=base if regime=='full' else root/'regimes'/regime
         p=folder/'models'/f'{method}_{seed}.pt';assert sha(p)==digest==load(p.with_suffix('.json'))['sha256']
+    motor_stats={}
+    for seed in spec['seeds']:
+        state=torch.load(root.parent/'inputs'/f'predictive_{seed}.pt',weights_only=True,map_location='cpu')
+        motor_stats[seed]=(state['am'].numpy(),state['astd'].numpy())
+    order_strength={k:[] for k in spec['interventions']}
     rows={};registry={};paired_forks=[];perturb_forks=[];max_turn=0.;blocks=0;order_audit={k:dict(plans=0,genuine_interior_changes=0,max_endpoint_error=0.,max_multiset_error=0.) for k in spec['interventions']}
     models=[f'{regime}_{method}' for regime in ('quarter','half','full') for method in spec['methods']]+['parent_prior']
     for control in spec['cohort']:
@@ -70,6 +76,9 @@ def verify(root):
                         if call%20 and mode in spec['interventions']:
                             interior=ids[1:span-1].copy()
                             ids[1:span-1]=interior[::-1] if mode=='order_reverse' else np.roll(interior,len(interior)//2)
+                            am,asd=motor_stats[seed];a=raw[j,:span]*asd+am;b=plan[j,:span]*asd+am
+                            delta=abs(np.clip(a[:,:6],-1,1)-np.clip(b[:,:6],-1,1))
+                            order_strength[mode].append((float(delta.mean()),float(delta.max()),int(np.any((a[:,6]>0)!=(b[:,6]>0)))))
                             data=order_audit[mode];data['plans']+=1;data['genuine_interior_changes']+=int(np.any(raw[j,:span]!=plan[j,:span]))
                             endpoint=float(abs(raw[j,[0,span-1]]-plan[j,[0,span-1]]).max())
                             multiset=float(abs(np.sort(raw[j,:span],axis=0)-np.sort(plan[j,:span],axis=0)).max())
@@ -102,6 +111,8 @@ def verify(root):
                     t=int(normal['c'][ix]);end=min(n,t+1)
                     paired_forks.append(dict(case=prefix,seed=seed,stress=stress,method=typ,
                         identical_through_issue=bool(np.array_equal(normal['q'][:end],alt['q'][:end]) and np.array_equal(normal['u'][:end],alt['u'][:end]) and np.array_equal(normal['m'][:end],alt['m'][:end])),
+                        first_segment_peak_arm_change=float(abs(normal['u'][t:min(n,(t//20+1)*20),:6]-alt['u'][t:min(n,(t//20+1)*20),:6]).max(initial=0.)),
+                        next_block_gap_mm=float(1000*np.linalg.norm(normal['q'][(t//20+1)*20,:3]-alt['q'][(t//20+1)*20,:3])) if (t//20+1)*20<n else None,
                         same_fresh_token=bool(np.array_equal(normal['tok'][ix],alt['tok'][ix])),same_fresh_plan=bool(np.array_equal(normal['raw'][ix],alt['raw'][ix])),
                         motor_actually_changed=bool(np.any(normal['u'][:n]!=alt['u'][:n]))))
         assert len(digests)==len(ports)==1,(prefix,digests,ports)
@@ -139,6 +150,15 @@ def verify(root):
             what[stress]=dict(total={m:tall(allowed,stress,m) for m in labels},seed={str(k):{m:tall(allowed,stress,m,k) for m in labels} for k in spec['seeds']},paired=contrasts)
         what['pulse_vs_clean']={m:paired(allowed,m,m,'pulse','clean') for m in labels}
         summaries[group]=what
+    for mode,v in order_strength.items():
+        z=np.array(v);o=order_audit[mode]
+        o.update(mean_abs_arm_command_change=float(z[:,0].mean()),median_peak_arm_command_change=float(np.median(z[:,1])),
+                 p90_peak_arm_command_change=float(np.percentile(z[:,1],90)),fraction_peak_below_002=float((z[:,1]<.02).mean()),
+                 segments_with_planned_gripper_change=int(z[:,2].sum()))
+        pairs=[x for x in paired_forks if x['method']==mode]
+        gaps=[x['next_block_gap_mm'] for x in pairs if x['next_block_gap_mm'] is not None]
+        o.update(first_segment_median_observed_gap_mm=float(np.median(gaps)) if gaps else None,
+                 first_segment_median_peak_applied_arm_change=float(np.median([x['first_segment_peak_arm_change'] for x in pairs])))
     responses={}
     for m in models:
         rr=[v for v in perturb_forks if v['controller']==m and v['strict_prefix'] and v['first_common_opportunity_shift'] is not None]
