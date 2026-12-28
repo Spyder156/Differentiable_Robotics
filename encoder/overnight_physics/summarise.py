@@ -16,11 +16,11 @@ def summary(values,groups):
     return dict(mean=task.mean(0).tolist(),low=ci[0].tolist(),high=ci[1].tolist(),groups=len(keys),observations=len(values))
 def pair(report,values,groups,reference):
     return dict(rows={k:summary(v,groups) for k,v in values.items()},deltas={k:summary(v-values[reference],groups) for k,v in values.items() if k!=reference},reference=reference,**report)
-def native(result,source,arms,lane="native_11",partial=False):
-    spec=read(source/"protocol.json");rc=[];records={a:[] for a in arms};groups=[];goals=[];latency={}
+def native(result,source,arms,lane="native_11",partial=False,custom_spec=None,locations=None):
+    spec=custom_spec or read(source/"protocol.json");rc=[];records={a:[] for a in arms};groups=[];goals=[];latency={}
     for c in spec["cases"]:
         for g,ds in enumerate(c["goals"]):
-            case=c["key"]+"_g"+str(g);files={n:result/lane/(case+"_"+n+".npz") for n in arms}
+            case=c["key"]+"_g"+str(g);files={n:(locations or {}).get(n,result/lane)/(case+"_"+n+".npz") for n in arms}
             if not all(p.exists() for p in files.values()):
                 if partial:continue
                 return None
@@ -142,6 +142,41 @@ def audit(root):
     if (mat/"native/source_lock_11.json").exists():
         n=native(mat/"native",mat/"native",["original_tail","fixed_address","selected_transport","hold","replay"])
         if n:output["native_visual_tail"]=n
+    world=r/"world"
+    if (world/"source_lock_11.json").exists():
+        modes=read(world/"protocol.json")["test_arms"];n=native(world,world,modes)
+        if n:output["world_planning"]=n
+        f=world/"independent_forks.npz"
+        if f.exists() and control.exists():
+            raw=np.load(control);keys=raw["key"][raw["groups"]=="test"];groups=["/".join(k.split("_")[-3:-1]) for k in keys]
+            z=np.load(f);scores={}
+            for h in (4,8):
+                variants={};truth=z["truth"+str(h)]
+                for a in modes:
+                    if a in ("hold","replay"):continue
+                    dec=z[a+str(h)+"_choices"];chosen=truth[np.arange(len(dec))[:,None],dec]
+                    variants[a]=np.stack([(dec==np.arange(7)).mean(1),np.linalg.norm((chosen-truth)*[1,1,1,.5],axis=-1).mean(1)],1)
+                scores[str(h)]=pair(dict(columns=["choice matches actual goal command","true one-step joint regret mm"]),variants,groups,"displacement_mean")
+            output["world_forks"]=scores
+    rep=r/"servo/replication_protocol.json"
+    if rep.exists():
+        plan=read(rep);byseed={}
+        for s in SEEDS:
+            n=native(r/"servo",r/"servo",["original",*plan["test_arms"]],lane=f"native_{s}",custom_spec=plan,locations={"original":r/"servo/native_11"})
+            if n:byseed[str(s)]=n
+        if len(byseed)==3:output["native_replication"]=byseed
+    force=mat/"forced_field"
+    if (force/"source_lock_11.json").exists():
+        n=native(mat/"native",mat/"native",["original_tail","fixed_address","selected_transport","supervised_field","hold","replay"],locations={"supervised_field":force/"native_11"})
+        if n:output["native_visual_tail_with_measured"]=n
+    product=r/"product"
+    if (product/"complete.json").exists():
+        d=read(product/"complete.json");z=np.load(product/"independent_outcomes.npz");groups=[c["suite"]+"/"+str(c["task"]) for c in d["cases"]];new={}
+        for h in (4,8):
+            for mode in ("clean","shifted","no_commands","known_command","held_image_known"):
+                vals={a:np.mean([z[f"{a}_{s}_{h}_{mode}"] for s in SEEDS],axis=0) for a in ["static","literal","ordinary","innovation"]}
+                new[str(h)+"_"+mode]=pair(dict(columns=d["metrics"]),vals,groups,"static")
+        output["product"]=new
     source=read(r/"source_lock.json");output["source_counts"]={k:len(v) for k,v in source["train"].items()}
     output["quality"]=dict(tasks_unseen=10,method="Intervals resample whole instruction IDs, averaging paired observations and then training seeds within an instruction. Fixed learned controls, named benchmark instructions; interpret sparse task counts explicitly.")
     return output

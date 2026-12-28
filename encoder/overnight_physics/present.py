@@ -26,7 +26,46 @@ def material_examples(root,assets):
                     if v[i,j].sum() and np.hypot(dx,dy)>.35:
                         draw.line([(x,y),(x+dx,y+dy)],fill=(245,87,19),width=2);draw.ellipse((x-1,y-1,x+1,y+1),fill=(62,250,246))
             oi=0;ot=int(d["opt_ticks"][oi]);cases.append(dict(key=r["key"],part=part,ticks=[int(s),int(t)],source=save_image(rgb[idx[s]],assets,part+"_source"),field=save_image(first,assets,part+"_flow"),target=save_image(rgb[idx[t]],assets,part+"_target"),camera=save_image(d["rgb_opt"][oi],assets,part+"_extrinsic"),before=save_image(rgb[idx[ot]],assets,part+"_base"),px=float(d["opt_px"][oi]),contact=d["contact"][[s,t]].tolist(),instruction=str(d["instruction"])))
+    for item in cases:
+        fld=root/"results/material"/(item["part"]+"_fields.npz")
+        if not fld.exists():continue
+        src=Image.open(root/item["target"]).convert("RGB");preds={}
+        with np.load(fld) as f:
+            for method in ("actual","frozen","image_transport","measured_transport"):
+                canvas=src.copy();draw=ImageDraw.Draw(canvas);flow=f[method]
+                for iy in range(16):
+                    for ix in range(16):
+                        vx,vy=flow[iy,ix];px=14*ix+7;py=14*iy+7
+                        if f["valid"][iy,ix]>=.5 and np.hypot(vx,vy)>.5:
+                            draw.line([(px,py),(px+vx,py+vy)],fill=(154,38,255) if method!="actual" else (36,255,202),width=2)
+                            draw.ellipse((px-1,py-1,px+1,py+1),fill=(255,235,100))
+                preds[method]=save_image(canvas,assets,item["part"]+"_backward_"+method)
+        item["backward"]=preds
     return cases
+
+def contact_example(root,assets):
+    source=root.parent/"evidence";manifest=source/"manifest.jsonl"
+    if not manifest.exists():return {}
+    rows=[json.loads(t) for t in manifest.read_text().splitlines()];groups={}
+    for r in rows:
+        if r["split"]=="train" and r["mode"] in ("nominal","offset_far"):groups.setdefault(r["group"],{})[r["mode"]]=r
+    for g in sorted(groups):
+        group=groups[g]
+        if len(group)!=2:continue
+        p=[source/"data/train"/(group[k]["id"]+".npz") for k in ("nominal","offset_far")]
+        if not all(f.exists() for f in p):continue
+        ck=[];result={}
+        for f in p:
+            with np.load(f) as d:
+                target=int(d["truth_target"]);ck.append((d["ticks"],d["actions"],d["truth_grasp"][:,target],d["truth_touch"][:,target].any(1)))
+        if not np.array_equal(ck[0][0],ck[1][0]) or not np.array_equal(ck[0][1],ck[1][1]):continue
+        if not ((ck[0][2]&~ck[1][2]).sum()>=4):continue
+        ticks=np.unique(np.linspace(0,len(ck[0][0])-1,18).astype(int))
+        for k,(mode,f) in enumerate(zip(("nominal","offset_far"),p)):
+            with np.load(f) as d:
+                rgbs=d["rgb"];result[mode]=dict(frames=[save_image(rgbs[t],assets,"paired_"+mode+str(i)) for i,t in enumerate(ticks)],grasp=ck[k][2][ticks].tolist(),touch=ck[k][3][ticks].tolist())
+        return dict(group=g,ticks=ck[0][0][ticks].astype(int).tolist(),views=result)
+    return {}
 
 def example(root,assets):
     r=root/"results";out={};files=r/"display"
@@ -64,20 +103,38 @@ def table(summary,indices,units):
     return "<div class='scroll'><table><thead><tr><th>Camera</th>"+thead+"</tr></thead><tbody>"+"".join(tr)+"</tbody></table></div>"
 def run(root):
     assets=root/"images";assets.mkdir(exist_ok=True);status=audit(root);dump(root/"analysis.json",status)
-    viz=dict(traces=example(root,assets),surface=material_examples(root,assets),servo=servo_example(root,assets),models=STYLES)
+    viz=dict(traces=example(root,assets),surface=material_examples(root,assets),servo=servo_example(root,assets),contact=contact_example(root,assets),models=STYLES)
     sections=[]
     def put(name,desc,metrics,indices,units=""):
         sections.append(f"<section><h2>{html.escape(name)}</h2><p>{html.escape(desc)}</p>"+table(metrics,indices,units)+"</section>")
     if "native_servo" in status:put("Closed-loop image-goal reaching","144 targets across 24 instructions. Four decisions per trajectory. Native hand position and finger aperture are available only for scoring. Hit radius is 10 mm in joint distance. Intervals resample complete instructions.",status["native_servo"],[0,1,2,3])
     if "physical_forks" in status:put("Can the camera distinguish physically different endings?","Each of 40 held physical states produces the same seven alternative four- or eight-control branches. A source-trained readout receives the observed beginning and end. The displayed eight-control result withholds the final branch command from every temporal encoder.",status["physical_forks"]["8_all_clean"],[0,1,2])
-    if "identity" in status:put("Which identical-shaped mug was held?","96 counterbalanced physical trials on eight fresh layouts from an earlier experiment. All eight layouts were withheld from this semantic readout.",status["identity"]["clean"],[0],"Correct object identity")
+    if "identity" in status:put("Which identical-shaped mug was held?","The 120 labelled source prefixes contain 60 white-mug and 60 red-mug examples, with no empty-gripper examples. All camera variants classified 64/64 held mugs correctly and missed all 32 empty hands in the 96-trial earlier physical test. The three-class result therefore measures a missing source class as well as visual information.",status["identity"]["clean"],[0],"Correct object identity")
     if "contact_evidence" in status:put("Did the gripper actually acquire the object?","Evaluation uses genuine MuJoCo contact and bilateral-grasp flags on fresh instructions. A readout fitted on separate robot trajectories receives exterior camera representations and their recent change. The camera never receives hidden object pose, contacts or task labels.",status["contact_evidence"]["newtask_clean"],[0,1,2])
     if "events" in status:put("When does the expert switch its gripper command?","All ticks of complete excluded-instruction episodes were scored. Prediction is causal and sign-sensitive. A detector can match one expert transition within two native ticks.",status["events"]["unseen_clean"],[0,1,2,3])
     if "demonstrations" in status:put("Action and future camera prediction","Frozen encoders on ten excluded LIBERO-10 instructions. The motor action metric uses source-standardized controls. Forecasts may receive the proposed eight controls. Current state encoders receive only previously applied controls.",status["demonstrations"]["unseen_mixed"],[0,2,4,5,6])
     if "optics" in status:put("What a one-pixel shift does","Exactly the same camera frame is shifted by one pixel. Natural adjacent frames reflect real physical time. Their coordinate RMS and turn angles are measured in the full 17 × 32 representation.",status["optics"],[0,1,6,7])
     if "material" in status:put("Can a learned final transformer block transport a surface?","For each real starting patch, measured native depth, visible geometry and its motion identify where the same physical surface appeared eight controls later. Values below are on entirely withheld LIBERO-10 tasks. Moving patches are reported separately.",status["material"]["newtask_true_proposal"],[0,1,3,4,5])
     if "native_visual_tail" in status:put("Does the transported surface improve goal control?","The identical initial camera block was frozen or trained. The transport family was chosen only on source calibration. 48 new image targets span 24 instructions.",status["native_visual_tail"],[0,1,2,3])
-    text=Path(__file__).with_name("reader.html").read_text().replace("__DATA__",json.dumps(viz,separators=(",",":"))).replace("__TABLES__","".join(sections)).replace("__STATUS__",f"{len(sections)} completed evaluation panels. Exact source and event-level receipts are stored alongside this page.")
+    if "product" in status:put("Can the camera preserve appearance and add a physical innovation?","48 newly registered native starts across 24 instructions. The first 32 coordinates per region are exactly the original camera for every variant. The independent reach readout was fitted only on cardinal source actions. Held-out diagonal and coupled grip-plus-translation controls are evaluated by measured hand and aperture errors.",status["product"]["8_clean"],[0,1,2,3,4])
+    if "world_forks" in status:put("Choosing a command by predicting its visual effect","Seven alternative actual branch endings were measured from each of 40 held starting states. The forward model sees the current observation, hypothetical command and duration. The desired endpoint is provided as a picture.",status["world_forks"]["8"],[0,1])
+    if "world_planning" in status:put("Can a learned forward model control the hand?","Every method receives the same image goal. The mean planner assumes an average motor effect, the motion planner predicts candidate-specific hand/finger changes, and the image planner predicts candidate-specific visual motion. Four proposals are selected and executed successively in 48 fresh physical trials.",status["world_planning"],[0,1,2,3])
+    if "native_visual_tail_with_measured" in status:put("The physically supervised field in the closed loop","The measured-field model improved held-out field prediction. This separately registered follow-up deployed that particular checkpoint alongside the source-selected one on the identical 48 native camera targets.",status["native_visual_tail_with_measured"],[0,1])
+    findings=[]
+    if "physical_forks" in status:
+        z=status["physical_forks"]["8_all_clean"];base=z["rows"]["original"]["mean"];raw=z["rows"]["DINO"]["mean"];df=z["deltas"]["DINO"]
+        findings.append(f"Original INERTIA identifies {100*base[0]:.1f}% of seven possible native arms or jaw movements, versus {100*raw[0]:.1f}% for released DINOv2. The paired gain spans {-100*df['high'][0]:.1f} to {-100*df['low'][0]:.1f} percentage points across 20 instructions. Hand displacement error is {base[1]:.2f} versus {raw[1]:.2f} mm.")
+        dy=z["deltas"]["displacement"];findings.append(f"The finite-displacement camera lowers measured jaw error by {-dy['mean'][2]:.2f} mm relative to original INERTIA. Its hand error changes by {dy['mean'][1]:+.2f} mm. The two physical quantities respond differently to learning.")
+    if "demonstrations" in status:
+        d=status["demonstrations"];acc=d["unseen_mixed"]["rows"]["displacement"]["mean"][2];no=d["unseen_mixed_no_action"]["rows"]["displacement"]["mean"][2];findings.append(f"Across ten excluded demonstration tasks, gripper command-sign accuracy for finite displacement is {100*acc:.1f}% with command history and {100*no:.1f}% when past applied commands are withheld. Timing and physical-contact tests below assess different capabilities.")
+    if "material" in status:
+        d=status["material"]["newtask_true_proposal"]["rows"];a=d["measured_transport"]["mean"];b=d["frozen"]["mean"]
+        findings.append(f"Training the camera with measured material trajectories improves moving-surface prediction from {b[0]:.2f} to {a[0]:.2f} pixels over eight controls. Predicting the original future visual coordinates becomes less accurate on the same scenes (R² {b[3]:.2f} to {a[3]:.2f}).")
+    if "native_servo" in status:
+        n=status["native_servo"];b=n["rows"]["original"]["mean"];g=n["rows"]["displacement"]["mean"];v=n["deltas"]["displacement"]
+        findings.append(f"Closed-loop image reaching ends {g[0]:.2f} mm from the goal using finite displacement and {b[0]:.2f} mm using original INERTIA. The paired change is {v['mean'][0]:+.2f} mm, with an instruction-level interval of {v['low'][0]:+.2f} to {v['high'][0]:+.2f} mm.")
+    finding_html="<section><h2>What the measurements show</h2><ul>"+"".join("<li>"+html.escape(v)+"</li>" for v in findings)+"</ul></section>" if findings else ""
+    text=Path(__file__).with_name("reader.html").read_text().replace("__DATA__",json.dumps(viz,separators=(",",":"))).replace("__FINDINGS__",finding_html).replace("__TABLES__","".join(sections)).replace("__STATUS__",f"{len(sections)} completed evaluation panels. Exact source and event-level receipts are stored alongside this page.")
     (root/"index.html").write_text(text);print(root/"index.html")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("root",type=Path);a=p.parse_args();run(a.root)
