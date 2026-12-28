@@ -3,7 +3,7 @@ set -euo pipefail
 role=$1
 hdd=/media/raghav/HardDrive1/ActionTokenisation
 study=${AKTOK_WORKER_STUDY:-dec28}
-case "$study" in dec28|dec29|continuity) ;; *) exit 2;; esac
+case "$study" in dec28|dec29|continuity|overnight_physics) ;; *) exit 2;; esac
 folder="$hdd/${study}_workers/$role"
 for attempt in {1..120}; do
  if addr=$(python artifacts/dec28/workers.py address "$role" 2>/dev/null); then

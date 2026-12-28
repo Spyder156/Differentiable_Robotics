@@ -6,7 +6,7 @@ import sys
 role=sys.argv[2]
 if role not in ('recovery','policy','vision','clock'):raise ValueError(role)
 study=os.environ.get('AKTOK_WORKER_STUDY','dec28')
-if study not in ('dec28','dec29','continuity','continuity_encoder'):raise ValueError(study)
+if study not in ('dec28','dec29','continuity','continuity_encoder','overnight_physics'):raise ValueError(study)
 folder=old.ROOT/(study+'_workers')/role;folder.mkdir(parents=True,exist_ok=True);receipt=folder/'native_worker.json'
 name='aktok-'+study+'-'+role
 def stamp():return datetime.datetime.now(datetime.timezone.utc).isoformat()
