@@ -16,6 +16,11 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def read(p):return json.loads(p.read_text())
 def collect(root):
     dest=root/"coverage";spec=read(dest/"protocol.json");values={}
+    if (dest/"observations_lock.json").exists():
+        complete=read(dest/"observations_lock.json")
+        assert set(complete)=={r["row"]["id"] for r in spec["sources"]}
+        assert all(sha(dest/"observations"/(rid+".npz"))==details["sha"] for rid,details in complete.items())
+        return
     for entry in spec["sources"]:
         r=entry["row"];rid=r["id"];p=root/"alignment/train"/(rid+"_annotated.npz");assert sha(p)==entry["archived"]
         with np.load(p) as z:
@@ -25,6 +30,14 @@ def collect(root):
                 values[rid+"__"+key]=np.array([hashlib.sha256(np.ascontiguousarray(im).tobytes()).hexdigest() for im in z[image]])
     p=dest/"source_controls.npz";np.savez_compressed(p,**values)
     put(p,"coverage_source.npz");put(dest/"protocol.json","coverage_protocol.json");put(HERE/"observe.py","study/coverage_observe.py");put(HERE/"environment.py","study/coverage_env.py")
+    done_ids=[]
+    for entry in spec["sources"]:
+        rid=entry["row"]["id"];existing=dest/"observations"/(rid+".npz")
+        if existing.exists():
+            with np.load(existing) as z:
+                assert str(z["id"])==rid and np.array_equal(z["a"],values[rid+"__a"]) and bool(z["success"])
+            done_ids.append(rid)
+    resume=dest/"observed.txt";resume.write_text("\n".join(done_ids));put(resume,"coverage_observed.txt")
     subprocess.run([sys.executable,str(HERE.parent/"recovery_integration_native/relay.py"),str(root),*SSH,
                     ENV+"python -u study/coverage_observe.py"],check=True)
     done=list((dest/"observations").glob("*.npz"));assert len(done)==50

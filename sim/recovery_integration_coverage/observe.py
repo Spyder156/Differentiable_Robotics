@@ -59,7 +59,10 @@ def main():
             save("coverage/observations/"+rid+".npz",dict(**{k:np.asarray(v) for k,v in trace.items()},id=rid,arm="early_retry",
                 success=True,fork=fork,task_index=idx,prefix_match=prefix.hexdigest()==str(get("prefix")),camera_differences=differences,
                 source_frames=len(snaps),initial=archive_initial,policy_initial=policy_initial))
-        vector([r["row"] for r in spec["sources"]],1,case)
+        resume=ROOT/"coverage_observed.txt"
+        done=set(resume.read_text().splitlines()) if resume.exists() else set()
+        pending=[r["row"] for r in spec["sources"] if r["row"]["id"] not in done]
+        if pending:vector(pending,1,case)
 
 if __name__=="__main__":
     try:main()

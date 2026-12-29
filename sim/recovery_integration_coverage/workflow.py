@@ -58,6 +58,17 @@ def main(root):
     for tag in ("supported","expanded"):locks["late_"+tag]=read(dest/tag/"weights_lock.json")["weights"]
     out=dest/"weights_lock.json";out.write_text(json.dumps(locks,indent=2)+"\n");put(out,"coverage_weights_lock.json")
     put(HERE/"rollout.py","study/coverage_rollout.py")
+    if (dest/"native.complete").exists():
+        subprocess.run([sys.executable,str(HERE/"score.py"),str(root)],check=True)
+        return
+    done=[]
+    for r in read(dest/"protocol.json")["target"]:
+        rid=r["id"];paths={key:dest/"test"/key/(rid+".npz") for key in ("carry",*locks)}
+        if all(p.exists() for p in paths.values()) and (dest/"test/features"/(rid+".npz")).exists():
+            for key,p in paths.items():
+                with np.load(p) as z:assert str(z["id"])==rid and str(z["actor_sha256"])==locks["late_original" if key=="carry" else key]
+            done.append(rid)
+    resume=dest/"testing_done.txt";resume.write_text("\n".join(done));put(resume,"coverage_testing_done.txt")
     wait(root/"handoff/native.complete")
     subprocess.run([sys.executable,str(HERE.parent/"recovery_integration_native/relay.py"),str(root),*SSH,
         ENV+"python -u study/coverage_rollout.py"],check=True)

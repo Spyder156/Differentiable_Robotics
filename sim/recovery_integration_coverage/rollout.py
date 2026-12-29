@@ -20,7 +20,10 @@ def main():
         common=yield from run_one(row,"carry",actor,adapters["late_original"],cam,None,locks["late_original"],prefix_root="coverage")
         for name,adapter in adapters.items():
             yield from run_one(row,name,actor,adapter,cam,common,locks[name],prefix_root="coverage")
-    vector(spec["target"],2,case)
+    resume=ROOT/"coverage_testing_done.txt"
+    done=set(resume.read_text().splitlines()) if resume.exists() else set()
+    pending=[r for r in spec["target"] if r["id"] not in done]
+    if pending:vector(pending,2,case)
 if __name__=="__main__":
     try:main()
     finally:finish()
