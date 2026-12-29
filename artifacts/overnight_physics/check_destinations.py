@@ -71,6 +71,30 @@ def check(root):
                 (reader/"solver_playback.json").write_text(json.dumps(selections,indent=2))
                 png=call("Page.captureScreenshot",format="png",captureBeyondViewport=True)["data"]
                 (reader/"solver-playback.png").write_bytes(base64.b64decode(png))
+            two=reader/"two-camera-calibration.html"
+            if two.is_file():
+                call("Page.navigate",url=two.resolve().as_uri())
+                for _ in range(120):
+                    if js("document.body?.dataset.ready==='true' && typeof records!=='undefined'"):break
+                    time.sleep(.1)
+                assert js("document.body?.dataset.ready==='true' && typeof records!=='undefined'")
+                response=call("Runtime.evaluate",expression="""(async()=>{
+                  const results=[];
+                  for(const scene of Object.keys(records)){
+                    el('scene').value=scene;
+                    for(const radius of [0,1])for(const pos of [0,25]){
+                      el('radius').value=radius;el('axis').value=pos;el('encoder').value=pos?'dino':'ordered';
+                      await draw();
+                      const maximum=id=>{const d=el(id).getContext('2d').getImageData(0,0,224,224).data;let m=0;for(let i=0;i<d.length;i+=4)m=Math.max(m,d[i]);return m};
+                      results.push({scene,radius,pos,reference:records[scene].states[1+26*radius+pos],exterior:maximum('front'),wrist:maximum('wrist'),change:maximum('frontDelta'),coordinate:el('coordinates').textContent,metrics:el('rows').rows.length});
+                    }
+                  }
+                  return results
+                })()""",awaitPromise=True,returnByValue=True)
+                assert "exceptionDetails" not in response,response
+                checks=response["result"]["value"]
+                assert len(checks)==32 and all(v["exterior"]>0 and v["wrist"]>0 and v["metrics"]==4 and "mm" in v["coordinate"] for v in checks)
+                (reader/"two_camera_playback.json").write_text(json.dumps(checks,indent=2))
             ws.close()
         finally:
             chrome.terminate()

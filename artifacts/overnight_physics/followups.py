@@ -381,3 +381,22 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Camera to policy · real wrist against an equal-width exterior duplicate",color="mixed",
             text=f"Of {x['paired']} familiar trials per model, adding synchronized wrist images changed whole-task solves from {c['ordered/repeat']} to {c['ordered/dual']} on the temporal representation and {c['static/repeat']} to {c['static/dual']} on the spatial and semantic representation. Twelve trained ACT policies ran {d['total_native_rollouts']} complete native episodes.",
             href="../dualview/comparison.json"))
+
+    if (root/"reader/two-camera-calibration.html").is_file():
+        parts.append(dict(name="Interactive calibration · move an object under two cameras",color="positive",
+            text="Choose any of eight scenes, two displacement scales and 26 world-space directions. Inspect the two synchronized photographs, amplified measured pixel changes, and 3D recovery error from each encoder.",
+            href="two-camera-calibration.html"))
+    scale=solver/"scale_transfer"
+    if (scale/"verified.sha256").is_file():
+        d=json.loads((scale/"scores.json").read_text())["summary"]
+        table=[]
+        for s,label in (("object","Object moves"),("observer","Camera moves")):
+            for arm,model in (("dino","DINO"),("ordered","Temporal INERTIA"),("static","Spatial and semantic")):
+                vals=d[f"{s}/{arm}/fine"]
+                table.append([label,model,*[f"{100*vals[k]['relative_error']:.1f}%" for k in ("0.0005/0.0005","0.0005/0.0001","0.0001/0.0001")],f"{vals['0.0005/0.0001']['operator_cosine']:.3f}"])
+        sections.append(dict(title="Does the same physical derivative work at smaller distances?",
+            note="Fit the mapping from XYZ movement to every visual coordinate on positive and negative axis translations. Score on 20 unseen diagonal directions at the same or a different distance. Errors are relative to the measured visual change, averaged over eight scenes. The agreement column is the full-matrix cosine between the operators fit at 0.5 and 0.1 mm. The score archive includes all 16 scale combinations from 0.1 to 8 mm, with both dense and native rendering.",
+            head=["Physical intervention","Encoder","Fit 0.5 / test 0.5 mm","Fit 0.5 / test 0.1 mm","Fit 0.1 / test 0.1 mm","Agreement between fitted derivatives"],rows=table))
+        parts.append(dict(name="Physics · transfer the visual derivative to another scale",color="mixed",
+            text="Temporal INERTIA’s local operator retained its direction better than raw DINO as the physical displacement shrank. The spatial and semantic training control also did so. All three encoders were less predictable at 0.1 mm than at 0.5 mm under dense rendering.",
+            href="../encoder_ablation/substep/scale_transfer/scores.json"))

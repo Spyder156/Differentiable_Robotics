@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One displacement, two cameras</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#162728;font:16px/1.45 system-ui,sans-serif}main{max-width:1080px;margin:0 auto;padding:34px 26px}h1{font:700 clamp(30px,5vw,58px)/1.04 Georgia,serif;margin:8px 0 12px;letter-spacing:-.045em}h2{font:600 23px/1.1 Georgia,serif;margin:21px 0 8px}p{max-width:810px}label{font-weight:600;font-size:13px;display:flex;flex-direction:column;gap:4px}select{padding:7px 9px;background:#fff;color:#192422;border:1px solid #9aaca3;border-radius:3px;max-width:100%;font:inherit}.controls{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:17px 0}.films{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}figure{margin:0}canvas{width:100%;height:auto;display:block;max-width:260px;background:#23312c}figcaption{font-size:13px;margin:6px 0}table{border-collapse:collapse;width:100%;margin-top:6px}td,th{text-align:left;border-bottom:1px solid #cbd3cc;padding:8px}thead th{font-size:13px}.coordinate{font:500 14px/1.4 ui-monospace,monospace;margin:10px 0 16px;color:#125652}small{font-size:13px;color:#40554d}.controls.short{grid-template-columns:200px 1fr;align-items:end}.panel{overflow-x:auto}.key{display:inline-block;width:57px;height:8px;background:linear-gradient(to right,black,#ffaa44);margin:0 4px}.object{font-weight:600}a{color:#11605c}@media(max-width:700px){main{padding:18px 14px}.controls,.controls.short{grid-template-columns:1fr 1fr}.controls label:first-child{grid-column:1/-1}.films{grid-template-columns:1fr 1fr}td,th{padding:5px;font-size:12px}}
+</style><main><h1>One displacement, two cameras</h1>
+<p>Move one object by a known distance in a frozen LIBERO scene. Both cameras observe exactly the same object pose. The illuminated pixels show where each camera registered the movement.</p>
+<div class="controls"><label>Recorded scene<select id="scene"></select></label><label>Displacement<select id="radius"><option value="0">0.5 mm</option><option value="1">2.0 mm</option></select></label><label>Direction<select id="axis"></select></label></div>
+<div id="coordinates" class="coordinate"></div>
+<div class="films"><figure><canvas id="front" width="224" height="224"></canvas><figcaption>External camera</figcaption></figure><figure><canvas id="frontDelta" width="224" height="224"></canvas><figcaption>External RGB change</figcaption></figure><figure><canvas id="wrist" width="224" height="224"></canvas><figcaption>Wrist camera</figcaption></figure><figure><canvas id="wristDelta" width="224" height="224"></canvas><figcaption>Wrist RGB change</figcaption></figure></div>
+<small>Both change images use the same scale. Black <span class="key"></span> amber spans 0 to 8 RGB levels of maximum channel change from the reference pose. Brighter changes saturate.</small>
+<h2>Recovering the physical displacement</h2><p>Six axial measurements estimate a local mapping from 3D translation to visual change. We invert that mapping on 20 new diagonal directions. Each row summarizes all 20 directions in the selected scene at the selected radius.</p>
+<div class="controls short"><label>Visual representation<select id="encoder"><option value="ordered">Temporal INERTIA</option><option value="static">Spatial and semantic camera</option><option value="dino">Released DINO</option></select></label><small id="sensitivity"></small></div>
+<div class="panel"><table><thead><tr><th>Visual input</th><th>3D error, mm</th><th>Depth error, mm</th><th>Weakest / strongest sensitivity</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p><small>Depth error is the component along the exterior camera’s viewing ray. The object was raised 20 mm from its original pose before these calibration translations. These are rendered physical poses. The complete-task deployments in the main reader measure motor behavior.</small></p></main>
+<script>
+const records=__STUDY__, el=id=>document.getElementById(id), cache=new Map();
+for(const [key,v] of Object.entries(records))el('scene').add(new Option(v.instruction+' · '+key,key));
+for(const [i,axis] of ['+X','+Y','+Z','−X','−Y','−Z',...Array.from({length:20},(_,k)=>'Held-out diagonal '+(k+1))].entries())el('axis').add(new Option(axis,i));
+el('axis').value='6';
+function loadImage(src){if(!cache.has(src)){cache.set(src,new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src}))}return cache.get(src)}
+let generation=0;
+async function draw(){
+ const current=++generation, item=records[el('scene').value], r=Number(el('radius').value), pos=1+26*r+Number(el('axis').value);
+ const views=['front','wrist'], pics=await Promise.all(views.flatMap(k=>[loadImage(item.views[k].rgb),loadImage(item.views[k].delta)]));
+ if(current!==generation)return;
+ for(const [i,id] of ['front','frontDelta','wrist','wristDelta'].entries())el(id).getContext('2d').drawImage(pics[i],224*(pos%8),224*Math.floor(pos/8),224,224,0,0,224,224);
+ el('coordinates').textContent=item.object.replace(/_/g,' ')+'   ·   [X, Y, Z] = ['+item.offsets[pos].map(v=>v.toFixed(3)).join(', ')+'] mm';
+ const m=item.metrics[el('encoder').value][r===0?'0.0005':'0.002'];
+ el('rows').replaceChildren();
+ for(const [key,title] of [['front','Exterior only'],['wrist','Wrist only'],['both','Both views'],['balanced','Both, sensitivity balanced']]){
+  const tr=el('rows').insertRow();for(const v of [title,m[key].inverse_mm.toFixed(3),m[key].exterior_depth_mm.toFixed(3),m[key].min_to_max.toFixed(3)])tr.insertCell().textContent=v;
+ }
+ el('sensitivity').textContent='Pixels changing by over 0.25 RGB levels at this offset  ·  exterior '+item.views.front.changed[pos]+'  ·  wrist '+item.views.wrist.changed[pos];
+ document.body.dataset.ready='true';document.body.dataset.scene=el('scene').value;
+}
+for(const id of ['scene','axis','encoder','radius'])el(id).addEventListener('change',draw);
+draw();
+</script></html>
