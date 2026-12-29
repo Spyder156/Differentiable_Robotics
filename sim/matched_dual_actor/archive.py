@@ -43,7 +43,19 @@ def verify(root):
     assert json.loads((root/'reader_verified.json').read_text())['sha256']==receipt['replay.html']
     assets=root.parent/'matched_dual/worker/training_manifest.sha256'
     receipt['source_training_manifest']=sha(assets)
-    receipt['source_record_count']=1314
+    source=root.parent/'overnight_physics/dualview/ordered'
+    count=0
+    for line in assets.read_text().splitlines():
+        checksum,name=line.split(None,1);name=name.strip()
+        if name.startswith('episodes/'):
+            local=source/'source/data/ordered'/name
+            count+=1
+        elif name=='design.json':local=source/'source/design.json'
+        elif name=='text_clip.npz':local=source/'inputs/text_clip.npz'
+        else:raise ValueError(name)
+        assert sha(local)==checksum,local
+    assert count==1314
+    receipt['source_record_count']=count
     receipt['fit_updates']=9*(1800+18000)
     (root/'training_verified.json').write_text(json.dumps(receipt,indent=2)+'\n')
     print('Verified',len(receipt['regimes']),'regimes, 18 weight/receipt pairs,',receipt['fit_updates'],'optimizer updates.')
