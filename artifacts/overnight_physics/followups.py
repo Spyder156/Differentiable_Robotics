@@ -295,13 +295,30 @@ def integrate(root, sections, parts):
             v=outcomes[k]
             rows.append([label,*[f"{v[g]['goal']}/{v[g]['n']}" for g in ("all","familiar","withheld")],f"{100*v['all']['calls']/v['all']['steps']:.1f}"])
         sections.append(dict(title="Do the motor and timing effects repeat on fresh starts?",
-            note="The roster was locked after the original result and before scoring any of these episodes. Forty initial scenes across forty instructions had no known appearance in the prior trial metadata. Three locked training seeds reran each scene, with no weight or threshold changes.",
+            note="The roster was locked after the original result and before scoring any of these episodes. The pre-outcome exposure audit identified previously unreferenced starts on 35 instructions. Five fallback layouts had a prior record. The table below covers all forty instructions. Three locked training seeds reran each scene, with no weight or threshold changes.",
             head=["Motor training and deployment","All solves","Familiar solves","Withheld long solves","Plans per 100 controls"],rows=rows))
         a,b,c=[outcomes[k]["all"]["goal"] for k in labels]
         parts.append(dict(name="Fresh physical states · separate motor training from live timing",color="mixed",
-            text=f"On 120 paired executions, a fixed-trained motor at fixed cadence solved {a}, a geometry-trained motor at the same cadence solved {b}, and that exact motor with its adaptive clock solved {c}. The earlier 240-run panel scored 89, 107 and 111 in the same order.",
+            text=f"On 120 paired executions including the five fallback layouts, a fixed-trained motor at fixed cadence solved {a}, a geometry-trained motor at the same cadence solved {b}, and that exact motor with its adaptive clock solved {c}. The earlier 240-run panel scored 89, 107 and 111 in the same order.",
             href="../physical_time/fresh_replication/published.json"))
     if (root/"encoder_ablation/motor_view/index.html").is_file():
         parts.append(dict(name="Watch the controlled cameras run all 240 paired starts",color="positive",
             text="Choose a task, initial scene and motor seed. Scrub four closed-loop recordings with the same motor-training schedule: two encoder objectives, crossed with two camera precisions. The displayed outcome is the simulator's whole-task goal.",
             href="../encoder_ablation/motor_view/index.html"))
+
+    active=root/"clock/active_heldout_credit.json"
+    if active.is_file():
+        c=json.loads(active.read_text())
+        a=json.loads((root/"clock/active_sampling_results.json").read_text())
+        rr=[]
+        for k,label in (("original","Original intervention set"),("random","Random extra opportunities"),("active","Large command-disagreement opportunities"),("all","All distinct extra opportunities")):
+            d=c[k+"_prefix_turn"];e=c[k+"_prefix_direct"]
+            sample=a[k]["new"] if k in a else None
+            rr.append([label,sample["pairs"] if sample else 0,(sample["early_better"]+sample["late_better"]) if sample else 0,
+                       f"{d['oracle_terminal_choices']:.0f}/{d['terminal_changes']}",f"{e['oracle_terminal_choices']:.0f}/{e['terminal_changes']}"])
+        sections.append(dict(title="Can a better choice of training interventions supply stronger goal credit?",
+            note="The active sampler chooses points where a new motor proposal most disagrees with the held commands. Random and active use equal training label counts and three optimization seeds. Both methods are judged on the same six informative decisions among 96 independently collected test pairs. Additional closed-loop deployment appears in the complete-task tables.",
+            head=["Training set","New source pairs","New source pairs with altered goal","Geometric decisions correct","Direct decisions correct"],rows=rr))
+        parts.append(dict(name="Training credit · disagreement between motor plans",color="mixed",
+            text=f"Among {a['random']['new']['pairs']} new source decisions per selection rule, choosing by command disagreement yielded {a['active']['new']['early_better']+a['active']['new']['late_better']} different terminal outcomes. Random selection yielded {a['random']['new']['early_better']+a['random']['new']['late_better']}. On the six informative held-out decisions pooled geometry chose correctly {c['all_prefix_turn']['oracle_terminal_choices']:.0f} times, and the pooled direct gate {c['all_prefix_direct']['oracle_terminal_choices']:.0f} times.",
+            href="../clock/active_heldout_credit.json"))
