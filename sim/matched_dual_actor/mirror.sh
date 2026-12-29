@@ -11,8 +11,8 @@ for d in . mature; do
     if printf '%s\n' "$have" | grep -Fxq "$n"; then continue; fi
     p=${n%.json}
     temp=$(mktemp -d -p "$h/$d/models")
-    bash "$here/remote.sh" "cd $src/models && tar -cf - $n $p.pt" | tar --no-same-owner -xf - -C "$temp"
-    python - "$temp" "$p" <<'PY'
+    bash "$here/remote.sh" "cd $src/models && tar --blocking-factor=1 -cf - $n $p.pt" | tar --no-same-owner -xf - -C "$temp"
+    /usr/bin/python3 - "$temp" "$p" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
 d=Path(sys.argv[1]);p=sys.argv[2];assert hashlib.sha256((d/(p+'.pt')).read_bytes()).hexdigest()==json.loads((d/(p+'.json')).read_text())['sha256']
