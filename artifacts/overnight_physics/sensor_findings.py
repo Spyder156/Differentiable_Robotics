@@ -68,3 +68,21 @@ def sensor_findings(root, sections, parts):
             text=f"Geometry completed {p['a']}/{p['n']} test trees and direct timing {p['b']}/{p['n']}. An oracle choosing among the three actual futures could solve {g['oracle']}. Inspect every native branch, both scores from the shared mixer and the exact differentiation of final goal success.",
             href="../encoder_ablation/recovery_timing/reader/index.html"))
 
+
+    surprise=exp/"recovery_surprise"
+    if (surprise/"reader/index.html").is_file():
+        d=json.loads((surprise/"independent_scores.json").read_text())
+        g=d["groups"]["all"];p=g["primary"];n=d["new_disturbances"]["all"]["primary"]
+        cells=[]
+        for label,scores in (("54 reused static perturbations",d["reused_conditions"]),("36 new late disturbances",d["new_disturbances"]),("All 90 test trees",d["groups"])):
+            for k in ("angle_true","direct_true","angle_intact","magnitude_true","always_early_retry","always_late_retry","always_carry"):
+                v=scores["all"]["models"][k]
+                cells.append([label,k.replace("_"," "),f"{v['goals']}/{v['n']}",v["early"],v["late"],v["never"]])
+        sections.append(dict(title="Can shared timing adapt when the disturbance starts after the early observation?",
+            head=["Test population","Timing policy","Whole goals","Early retry","Late retry","No retry"],rows=cells,
+            note="The union model trains on 60 complete three-branch native trees, including unannounced changes in friction or a physical slip. The model receives the same sensors and goal at either opportunity. We report the 36 new late-disturbance test cases separately from the 54 reused static-placement cases."))
+        x=d["early_sensor_equality"]
+        parts.insert(0,dict(name="Unified timing · see a disturbance arrive after identical early pictures",color="mixed",
+            text=f"Using one shared signed-turn rule at both times solved {p['a']}/{p['n']}; direct timing solved {p['b']}. On just the 36 new late disturbances they solved {n['a']} and {n['b']}. All early measurements were identical to their nominal siblings in {x['exact']}/{x['pairs']} comparisons. Scrub the three real futures and compare every alternative timing.",
+            href="../encoder_ablation/recovery_surprise/reader/index.html"))
+
