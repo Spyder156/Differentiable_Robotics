@@ -29,7 +29,7 @@ def main(root):
     out=root/"reader";(out/"frames").mkdir(parents=True,exist_ok=True)
     small=root.parent/"matched_dual_native"
     native=json.loads((small/"native_results.json").read_text())
-    for src,name in ((small/"displacement/replay.html","displacement.html"),(small/"architecture.png","architecture.png"),(small/"architecture.pdf","architecture.pdf"),(small/"viewer","scratch"),(root.parent/"matched_dual_actor/replay.html","demonstration.html")):
+    for src,name in ((small/"stories","stories"),(small/"displacement/replay.html","displacement.html"),(small/"architecture.png","architecture.png"),(small/"architecture.pdf","architecture.pdf"),(small/"viewer","scratch"),(root.parent/"matched_dual_actor/replay.html","demonstration.html")):
         target=out/name
         if not target.exists() and src.exists():target.symlink_to(src,target_is_directory=src.is_dir())
     score=flow_score(root/"pretrained")
