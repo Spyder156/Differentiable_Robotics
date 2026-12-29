@@ -87,6 +87,7 @@ def integrate_attention(root, sections, parts):
             href="../turn_transfer/reader/index.html"))
 
     for path,title,desc in (
+        ("joint/joint_chart/report/index.html","Can a jointly trained invertible camera make geometry useful?","Inspect native outcomes and complete motor trajectories when a reversible 2,304-coordinate camera map trains together with the motor and boundary rule."),
         ("encoder_ablation/path_area/report/index.html","See the oriented motion inside a chunk","Inspect the observed camera frames and nine genuine emitted states. The full readout uses every one of 18,336 coordinate-plane areas."),
         ("token_maturity/reader/index.html","Watch real history change the next action","Scrub all 96 pairs. Inspect the twelve actual token differences, the identical newest token and the seven motor coordinates in the first differing plan."),
         ("encoder_ablation/recovery_credit/reader/index.html","Watch a physical regrasp and inspect every gate coordinate","Choose one of 180 test conditions and watch both measured physical futures. Compare terminal goals, sensed finger aperture, and all 192 contributions to the recovery utility."),
