@@ -26,6 +26,12 @@ def package(root):
         src=(reader/href).resolve();rel=src.relative_to(root)
         if src.parent==reader and src.suffix=='.html':
             add(src,src.name);card['href']=src.name;continue
+        if rel.parts[:2]==("encoder_ablation","motor_view") and src.suffix==".html":
+            base=root/"encoder_ablation/motor_view"
+            for asset in base.rglob("*"):
+                if asset.is_file():add(asset,"studies/camera-deployment/"+asset.relative_to(base).as_posix())
+            card["href"]="studies/camera-deployment/index.html"
+            continue
         if rel.parts[:2]==('physical_time','reader') and src.suffix=='.html':
             base=root/'physical_time'
             for asset in (base/'reader').rglob('*'):

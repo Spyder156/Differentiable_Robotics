@@ -285,3 +285,23 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Camera arithmetic · native consequences",color="mixed",
             text=f"On 180 familiar trials per arm, the temporal camera completed {o['bf16']['successes']} in its source BF16 format and {o['fp32']['successes']} in FP32. The spatial and semantic camera completed {s['bf16']['successes']} and {s['fp32']['successes']}. The control reuses every trained motor and measures actual native goals.",
             href="../encoder_ablation/camera_precision/scores.json"))
+
+    fresh=root/"physical_time/fresh_replication/published.json"
+    if fresh.is_file():
+        d=json.loads(fresh.read_text());outcomes=d["outcomes"]
+        labels={"fixed_trained_fixed":"Trained fixed, deployed fixed","turn_trained_fixed":"Trained geometric, deployed fixed","turn_trained_online":"Same geometric motor, deployed with adaptive timing"}
+        rows=[]
+        for k,label in labels.items():
+            v=outcomes[k]
+            rows.append([label,*[f"{v[g]['goal']}/{v[g]['n']}" for g in ("all","familiar","withheld")],f"{100*v['all']['calls']/v['all']['steps']:.1f}"])
+        sections.append(dict(title="Do the motor and timing effects repeat on fresh starts?",
+            note="The roster was locked after the original result and before scoring any of these episodes. Forty initial scenes across forty instructions had no known appearance in the prior trial metadata. Three locked training seeds reran each scene, with no weight or threshold changes.",
+            head=["Motor training and deployment","All solves","Familiar solves","Withheld long solves","Plans per 100 controls"],rows=rows))
+        a,b,c=[outcomes[k]["all"]["goal"] for k in labels]
+        parts.append(dict(name="Fresh physical states · separate motor training from live timing",color="mixed",
+            text=f"On 120 paired executions, a fixed-trained motor at fixed cadence solved {a}, a geometry-trained motor at the same cadence solved {b}, and that exact motor with its adaptive clock solved {c}. The earlier 240-run panel scored 89, 107 and 111 in the same order.",
+            href="../physical_time/fresh_replication/published.json"))
+    if (root/"encoder_ablation/motor_view/index.html").is_file():
+        parts.append(dict(name="Watch the controlled cameras run all 240 paired starts",color="positive",
+            text="Choose a task, initial scene and motor seed. Scrub four closed-loop recordings with the same motor-training schedule: two encoder objectives, crossed with two camera precisions. The displayed outcome is the simulator's whole-task goal.",
+            href="../encoder_ablation/motor_view/index.html"))
