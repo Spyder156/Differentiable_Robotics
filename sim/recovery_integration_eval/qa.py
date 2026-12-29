@@ -119,6 +119,29 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def geometry(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let pairs=0,paths=0,ticks=0;
+      for(const key of Object.keys(D.rows)){trial.value=key;trial.dispatchEvent(new Event('change'));
+        for(const st of stage.options){stage.value=st.value;stage.dispatchEvent(new Event('change'));
+          for(const fam of ['act_query','reference_retry']){family.value=fam;family.dispatchEvent(new Event('change'));
+            const s=current(),g=s.families[fam];if([s.original,g.signed.xyz,g.direct.xyz].some(p=>p.length!==9||p.some(q=>q.length!==3||q.some(v=>!Number.isFinite(v)))))throw Error('Incomplete PCA trajectory');
+            paths+=3;
+            if(!$('#scores').textContent.includes(g.signed.ensemble.toFixed(3)))throw Error('Wrong gate readout');
+            for(const t of [0,4,8]){time.value=t;time.dispatchEvent(new Event('input'));
+              if(!$('#frame').textContent.includes('Native tick '+s.frames[t].tick+' '))throw Error('Incorrect camera tick');ticks++;
+              await Promise.all([$('#front'),$('#wrist')].map(im=>im.decode()));
+              for(const im of [$('#front'),$('#wrist')]){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);photo(cv);}
+              pairs++;
+            }
+          }
+        }
+      }
+      return {cases:Object.keys(D.rows).length,projected_paths:paths,measured_camera_pairs:pairs,physical_tick_checks:ticks};
+    })()""")
+
+
 def check(study,archive=None):
     dst=study/'reader';qa=study/'qa';qa.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=qa) as extracted,TemporaryDirectory(dir='/dev/shm') as prof:
@@ -143,6 +166,7 @@ def check(study,archive=None):
                 for name in links:
                     if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
                 result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery') if k+'/index.html' in links}
+                result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
