@@ -68,6 +68,25 @@ def check(root, deployment_only=False):
                 }return checked;
             })()""")
             assert values['deployed_camera_checks']==8*3*3*2
+            values['transfer_camera_checks']=c.evaluate("""(async()=>{
+                if(!D.transferRows.length)return 0;el('filter').value='transfer';fill();let checks=0;
+                for(const example of D.transferRows){
+                    el('case').value=example.id;choose();
+                    for(let i=0;i<100&&(!images.now||!images.wait);i++)await new Promise(x=>setTimeout(x,25));
+                    if(!images.now||!images.wait)throw Error('Missing actual held-out paired camera '+example.id);
+                    for(let t of [Math.max(0,example.fork),Math.max(...example.steps)]){
+                        el('tick').value=t;draw();for(let k of ['now','wait']){
+                            const ctx=el(k).getContext('2d');let signs=[];
+                            for(let x of [0,112]){let p=ctx.getImageData(x,0,112,112).data,colors=new Set(),signature=0;
+                                for(let j=0;j<p.length;j+=64){let v=(p[j]<<16)+(p[j+1]<<8)+p[j+2];colors.add(v);signature=(signature+v*j)%2147483647}
+                                if(colors.size<25)throw Error('Blank transfer film '+example.id);signs.push(signature);checks++;
+                            }
+                            if(signs[0]===signs[1])throw Error('Duplicate transfer cameras');
+                        }
+                    }
+                }return checks;
+            })()""")
+            assert values['transfer_camera_checks']==8*len(data.get('transferRows',[]))
             assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
             c.evaluate("el('livePanel').scrollIntoView({block:'center'});true" if deployment_only else "el('filter').value='photos';fill();el('films').scrollIntoView({block:'center'});true")
             c.evaluate("new Promise(resolve=>setTimeout(resolve,400))")
