@@ -256,6 +256,12 @@ def integrate(root, sections, parts):
             text=f"Moving one boundary four ticks earlier rescued {d['early_wins']} of 240 trials and spoiled {d['late_wins']}. The other {d['ties']} tied. Across held-out instructions the goal-trained geometric clock had {rates['turn/outcome_fit']['expected_native_solves']:.1f} expected solves and the goal-trained direct gate {rates['direct/outcome_fit']['expected_native_solves']:.1f}. Their paired task interval for the difference was {100*v['paired_interval'][0]:+.1f} to {100*v['paired_interval'][1]:+.1f} percentage points.",
             href="../single_cut/cut_scores.json"))
 
+    for mode,description in (("rescue","saved"),("spoil","spoiled")):
+        record="one-cut-"+mode+".rrd"
+        if (root/"reader"/record).is_file():
+            parts.append(dict(name="Rerun · one earlier boundary "+description+" a bowl placement",color="mixed",
+                text="The two tapes use the same motor, task, initial state and preceding commands. Inspect the camera, all 2,304 visual coordinates, the motor’s 12 × 192 mixed history, complete proposed and executed controls, named lift and goal. Both clocks resume their common schedule after the changed block.",
+                href=record))
     optical=solver/"render_scale"
     if (optical/"verified.sha256").is_file():
         d=json.loads((optical/"scores.json").read_text());m=d["summaries"]
