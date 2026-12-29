@@ -103,7 +103,8 @@ def disagreement(carry,z,t):
     a=carry['a'][t:t+actual];b=z['a'][t:t+actual]
     assert np.array_equal(a,old[:actual]) and np.array_equal(b,new[:actual])
     changed=np.flatnonzero(np.any(a!=b,axis=1))
-    return dict(any_different=bool(diff.any()),arm_mae=float(diff[:,:6].mean()),
+    return dict(retained_five=old.round(5).tolist(),fresh_five=new.round(5).tolist(),
+                any_different=bool(diff.any()),arm_mae=float(diff[:,:6].mean()),
                 translation_mae=float(diff[:,:3].mean()),rotation_mae=float(diff[:,3:6].mean()),
                 changed_gripper_signs=int(np.sum((new[:,6]>0)!=(old[:,6]>0))),
                 applied_before_first_change=int(changed[0]) if len(changed) else actual,
