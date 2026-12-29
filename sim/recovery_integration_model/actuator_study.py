@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+import time
 
 import numpy as np
 
@@ -165,12 +166,27 @@ def pipeline(width):
     score()
 
 
+def scheduled():
+    phase_done=LOCAL.parent/"phase_grid/live.complete"
+    while not phase_done.exists():time.sleep(5)
+    json_file(HERE/"started.json",dict(previous_native_complete=digest(phase_done),workers=2,
+                                 protocol=digest(HERE/"protocol.json"),unix_time=time.time()))
+    pipeline(2)
+    paths=[p for part in ("calibration","test")for p in (HERE/part/"sealed").glob("*.npz")]
+    assert len(paths)==315 and (HERE/"results.json").exists()
+    release=LOCAL.parent/"handoff/lanes.ready"
+    release.parent.mkdir(parents=True,exist_ok=True)
+    json_file(release,dict(source="same_actuator",complete_native=len(paths),study_results=digest(HERE/"results.json"),workers_released=2))
+    print("315 native futures complete. Both independent simulator slots released.",flush=True)
+
+
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","calibration","test","fit","lock","score","pipeline"))
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","calibration","test","fit","lock","score","pipeline","scheduled"))
     p.add_argument("--width",type=int);p.add_argument("--camera")
     a=p.parse_args()
     if a.action=="stage":stage(a.camera)
     elif a.action=="freeze":freeze_runtime()
+    elif a.action=="scheduled":scheduled()
     elif a.action in ("calibration","test"):
         assert a.width and 1<=a.width<=7
         collect(a.action,a.width)
