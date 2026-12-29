@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let streams = [], activeCase, interval, generation = 0;
   controls.forEach(control => Object.entries(names).forEach(([key, label]) => control.add(new Option(label, key))));
   controls[0].value = 'carry'; controls[1].value = names.late_active ? 'late_active' : Object.keys(names)[1];
+  const query=new URLSearchParams(location.search);
+  ['left','right'].forEach((key,i) => {const value=query.get(key);if(Object.hasOwn(names,value))controls[i].value=value;});
   function stop() { clearInterval(interval); interval = undefined; button.textContent = 'Play'; }
   function draw() {
     const t = Number(scrub.value);
@@ -65,5 +67,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 50);
   });
   select(false);
+  if (query.has('tick') && Number.isFinite(Number(query.get('tick')))) {
+    scrub.value=Math.max(0,Math.min(Number(scrub.max),Math.round(Number(query.get('tick')))));
+    draw();
+  }
 });
 </script>
