@@ -145,6 +145,9 @@ def build(root):
         if not any(v for col in series for v in col):continue
         ns=[sum(v.get('n',0) for v in col) for col in series];values=[sum(v.get('solves',0) for v in col) for col in series]
         summary.append([label,*[f'{v}/{n}' if n else 'Pending' for v,n in zip(values,ns)],'Complete' if all(n==expected for n in ns) else 'Accumulating'])
+    from morning_brief import build as morning_brief
+    if morning_brief(root):
+        parts.insert(0,dict(name="Internal research brief · the evidence for a larger study",color="positive",text="One page with the architecture hypothesis, paired whole-task comparisons, the strongest memory intervention, and the limit of geometric generalization.",href="morning-brief.html"))
     from takeaways import takeaways
     d['takeaways']=takeaways(root,scores)
     d['summary']=summary
@@ -168,6 +171,7 @@ def build(root):
         photo=f"fixed-cutter-{panel}"
         if (out/(photo+".png")).is_file():
             figure+=f'<section><h2>{title}</h2><figure style="margin:0"><a href="{photo}.pdf"><img src="{photo}.png" style="max-width:100%;height:auto" alt="Identical observation histories, bends from three pretrained and reward-trained mixers, and both actual terminal futures."></a></figure></section>'
+    template=template.replace("__BRIEF_LINK__", '<a href="morning-brief.html">Morning brief</a>' if (out/"morning-brief.html").is_file() else "")
     template=template.replace('__MIXER_FIGURE__',figure)
     html=template.replace('__DATA__',json.dumps(d,separators=(',',':')).replace('</','<\\/'))
     tmp=out/'index.part';tmp.write_text(html);tmp.replace(out/'index.html')
