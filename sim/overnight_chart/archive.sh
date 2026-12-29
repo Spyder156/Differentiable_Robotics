@@ -11,6 +11,7 @@ until [[ -s "$rec/worker_retired.json" ]];do
   bash artifacts/dec28/remote.sh chart 'cd /workspace/camera_chart && find code inputs motor actor_runtime bounded wide -type f ! -name "*.pyc" ! -name "*.part" ! -name "cache.npy" ! -path "*/logs/*" ! -path "*/__pycache__/*" -print0 | sort -z | xargs -0 sha256sum && sha256sum calibration.json chart_scores.json geometry_scores.json motor_protocol.json design_source.json' >"$localdir/producer.sha256"
   if (cd "$localdir" && sha256sum --quiet -c producer.sha256);then
    PYTHONPATH="$localdir/code:$localdir/motor:$localdir/actor_runtime" python sim/overnight_chart/verify.py "$localdir"
+   until [[ -s "$h/overnight_physics/single_cut/verified.json" ]];do sleep 30;done
    python artifacts/dec28/workers.py retire chart
    test -s "$rec/worker_retired.json"
    break
