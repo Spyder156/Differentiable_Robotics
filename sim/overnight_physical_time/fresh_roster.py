@@ -55,8 +55,8 @@ def run(h,out):
                     for s in SUITES:add(s,t,i,src,'unspecified_suite_conservative',rel)
             # Only prospective protocol/manifests are consulted, and only metadata keys above.
             if suffix not in {'.json','.jsonl'} or not any(k in nl for k in ('protocol','roster','manifest','registered','cases','wave','cohort')):continue
-            if path.stat().st_size>8*1024*1024:continue
             try:
+                if path.stat().st_size>8*1024*1024:continue
                 if suffix=='.json':data=json.loads(path.read_text());structured(data,src,rel)
                 else:
                     for line in path.read_text().splitlines():
