@@ -155,8 +155,18 @@ def score():
     json_file(HERE/"results.json",dict(decision_lock=digest(HERE/"decision_lock.json"),statistics=statistics,cases=rec))
 
 
+def pipeline(width):
+    if not (HERE/"weights_lock.json").exists():
+        collect("calibration",width);fit()
+        print("Source-only corrected-actuator clock fit locked.",flush=True)
+    if not (HERE/"decision_lock.json").exists():
+        collect("test",width);lock()
+        print("All fresh choices locked before loading held-out physical rewards.",flush=True)
+    score()
+
+
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","calibration","test","fit","lock","score"))
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","calibration","test","fit","lock","score","pipeline"))
     p.add_argument("--width",type=int);p.add_argument("--camera")
     a=p.parse_args()
     if a.action=="stage":stage(a.camera)
@@ -164,4 +174,7 @@ if __name__=="__main__":
     elif a.action in ("calibration","test"):
         assert a.width and 1<=a.width<=7
         collect(a.action,a.width)
+    elif a.action=="pipeline":
+        assert a.width and 1<=a.width<=7
+        pipeline(a.width)
     else:{"fit":fit,"lock":lock,"score":score}[a.action]()
