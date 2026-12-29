@@ -43,6 +43,37 @@ def build(root):
     if (a/'acquisition_test.json').exists():
         physical=read(a/'acquisition_test.json')['contrasts'];w=physical['early_retry']['all']['outcomes']['rescued'];h=physical['late_retry']['common_stage_3']['paired'];m=physical['late_retry']['common_stage_0']['paired']
         lines+=['','## What did the retry physically repair?','',f"Early reference recovery newly gave {w['alt_lift_and_carry_no_lift']} of its {w['n']} rescued starts a measured named-target grasp and 25 mm lift. At the late fork, on {h['n']} already-held starts, carry completed {h['b']} and retry {h['a']}. On {m['n']} starts without target contact, carry completed {m['b']} and retry {m['a']}. These use privileged measurements for diagnosis."]
+    if (a/'intent_check.json').exists():
+        option=read(a/'intent_check.json')['effects'];overall=option['all']['signed vs direct'];novel=option['recovery_unseen']['signed vs direct']
+        lines+=['','## Can the actor learn the recovery commands?','',
+                'A separate ACT learned a persistent recovery mode from 55 successful source trajectories. A timing policy can switch it on once while the robot acts.',
+                '',f"- The signed clock vs its direct comparator solved {describe(overall).replace(';', ',')}. They solved {novel['a']} and {novel['b']} of {novel['n']} on the three instructions absent from recovery training."]
+        lookup=root/'native/intent/instruction_lookup.json'
+        if lookup.exists():
+            l=read(lookup)['summary']['all']
+            lines.append(f"- A follow-up rule assigns one source-estimated schedule per instruction. It solved {l['lookup']}/{l['n']} using {l['calls']} interventions. Its definition followed the first test summary, and its schedules were fitted on source trials only.")
+        if (a/'full_turn_check.json').exists():
+            g=read(a/'full_turn_check.json')['counts']['option_to_option']
+            lines.append(f"- Separate locked readouts gave {g['energy']} goals for fixed all-direction curvature, {g['context_turn']} for a context-dependent full-vector turn, and {g['context_direct']} for an equally sized direct readout. The choice of readout changed the ranking.")
+    if (a/'public_foundation_release.json').exists():
+        d=read(a/'public_foundation_release.json');p=d['ordinary'];act=group
+        lines+=['','## Does the same intervention help a stronger motor?','',
+                f"On {d['cases']} shared initial scenes, π0.5 completed {p['carry']} with fixed-ten replanning, {d['fixed5']} with fixed-five, {p['early_retry']} with the early reference retry and {p['late_retry']} with the late retry. The ACT counts at fixed ten, early retry and late retry were {act['carry vs carry']['a']}, {act['early_retry vs carry']['a']} and {act['late_retry vs carry']['a']}. Both motors used the same eligibility rule, which could fire at different ticks in their respective rollouts.",
+                '', '[Compare the synchronized native trajectories](../foundation-recovery/index.html)']
+    for split,title in [('old90','Original panel, exploratory'),('fresh54','Independent preregistered panel')]:
+        p=a/'visibility'/f'{split}_scores.json'
+        if not p.exists():continue
+        if split=='old90':
+            lines+=['','## Can the observations identify a held target?','',
+                    'These observational probes predict simultaneous contact by both fingers on the named target at the late opportunity. Source fitting used 120 original ACT trajectories across four layouts. This measurement was kept separate from all recovery decisions.']
+        v=read(p);metrics=v['result']['grasp']['all'];img=metrics['image']
+        lines+=['',f"**{title}.** {img['positive']}/{img['n']} measured targets were held. The table separates ranking across all cases from ranking held and empty cases within the same instruction.",'',
+                '| Observation | AUROC | Balanced accuracy | Within-instruction AUROC |','|---|---:|---:|---:|']
+        for field,label in [('image','Current exterior image'),('emission','Last mixed state'),('turn','Full signed turn'),('proprio','Fingers and hand motion'),('task_time','Instruction and time')]:
+            u=metrics[field]
+            fmt=lambda x:'—' if x is None else f'{x:.3f}'
+            lines.append(f"| {label} | {fmt(u['auroc'])} | {fmt(u['balanced_accuracy'])} | {fmt(u['within_task_pair_weighted_auroc'])} |")
+        lines+=['',f"Within-instruction estimates use {img['within_task_pos_neg_pairs']} opposite-grasp pairs across {img['informative_tasks']} instructions. [Inspect the measured camera histories and uncertainty](../visibility/index.html)."]
     lines+=['','## Physical interpretation and scope','',
         '- In the earlier 90-case demonstration-tape benchmark, early reference retries rescued 23 tasks and spoiled none. On 21 of those 23 rescues the tape never achieved a 25 mm held lift. Late retries sometimes broke an already secure grasp.',
         '- Four of six recovery-calibration instructions supplied successful corrective motor commands. Two contributed zero successful examples. Three additional instructions were absent from recovery calibration. Training seeds repeat these same physical starts and share one pretrained actor.',
