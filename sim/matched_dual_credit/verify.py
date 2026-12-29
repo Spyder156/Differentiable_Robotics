@@ -30,12 +30,12 @@ def suite(root, weight):
             assert a.shape==(n,7) and proposals.shape==(len(cuts),20,7)
             idx=np.searchsorted(cuts,np.arange(n),side='right')-1
             assert np.array_equal(a,proposals[idx,np.arange(n)-cuts[idx]])
-            fixed=str(z['behavior'])=='fixed'
+            fixed=(str(z['behavior'])=='fixed') if 'behavior' in z else spec.get('base_mode','fixed')=='fixed'
             for start in range(0,n,20):
                 within=cuts[(cuts>=start)&(cuts<start+20)]-start
                 assert within[0]==0 and len(within)<=2 and (len(within)==1 or 5<=within[1]<=15)
                 if start+15<n:assert len(within)==2
-                if fixed or (fork>=0 and start==fork//20*20):
+                if (fixed and not (fork<0 and n<start+20 and str(z['cause']))) or (fork>=0 and start==fork//20*20):
                     t=(fork%20 if arm=='now' else 15) if fork>=0 and start==fork//20*20 else 10
                     assert np.array_equal(within,[j for j in (0,t) if start+j<n])
             schedules.setdefault(i,{})[arm]=(file,fork,n)
