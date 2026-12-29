@@ -48,10 +48,19 @@ def serve(socket):
                                        camera_heights=256,camera_widths=256)
                 env.seed(7);env.reset();obs=env.set_init_state(suite.get_task_init_states(msg["index"])[msg["layout"]])
                 for _ in range(10):obs,_,_,_=env.step([0,0,0,0,0,0,-1])
+                factor=float(msg.get("friction",1))
+                model=env.env.sim.model
+                collision=(model.geom_contype!=0)|(model.geom_conaffinity!=0)
+                count=int(collision.sum())
+                if factor!=1:
+                    initial=model.geom_friction[collision,0].copy()
+                    model.geom_friction[collision,0]=initial*factor
+                    assert count and (initial>0).any() and np.allclose(model.geom_friction[collision,0],initial*factor)
                 done=False
             else:
                 obs,_,done,_=env.step(msg["action"])
-            client.send(emit(obs,env,done,name))
+            rec=emit(obs,env,done,name);rec.update(friction=factor,modified_geoms=count if factor!=1 else 0)
+            client.send(rec)
         if env is not None:env.close()
 
 
