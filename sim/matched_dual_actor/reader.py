@@ -35,6 +35,11 @@ def render(root):
         payload['fork']=json.loads((study/'terminal/native_results.json').read_text())
     if (study/'terminal_extension/native_results.json').is_file():
         payload['extension']=json.loads((study/'terminal_extension/native_results.json').read_text())
+    full_return=root/'matched_dual_native/return_heads_complete.json'
+    if full_return.is_file():
+        heads=json.loads(full_return.read_text())
+        assert heads['common_starts']==40 and heads['all_four_reset_hashes_equal']
+        payload['repeated_return']={k:{'goals':v['goals'],'n':v['n'],'mean_second_phase':sum(int(a)*n for a,n in v['second_phase_hist'].items())/sum(v['second_phase_hist'].values())}for k,v in heads['native'].items()}
     if (study/'architecture.svg').is_file():
         payload['figure']='data:image/svg+xml;base64,'+base64.b64encode((study/'architecture.svg').read_bytes()).decode('ascii')
     page=Path(__file__).with_name('reader.html').read_text()
