@@ -25,12 +25,14 @@ def digest(p):
 def verify():
     if not (ROOT/"motor.complete").is_file() or not (ROOT/"pixel.complete").is_file():
         return False
-    if not all((ROOT/f).is_file() for f in ("substep/figure.sha256","motion_readout/local.sha256","camera_precision.complete","substep/precision/verified.sha256","substep/canonical_cadence/verified.sha256","substep/render_scale/verified.sha256","substep/local_map/verified.sha256","substep/second_view/verified.sha256","motor_verification/producer.sha256")):
+    if not all((ROOT/f).is_file() for f in ("substep/figure.sha256","motion_readout/local.sha256","camera_precision.complete","substep/precision/verified.sha256","substep/canonical_cadence/verified.sha256","substep/render_scale/verified.sha256","substep/local_map/verified.sha256","substep/second_view/verified.sha256","substep/scale_transfer/verified.sha256","lift_fork/verified.sha256","motor_verification/producer.sha256")):
         return False
     substeps = json.loads((ROOT/"substep/scores.json").read_text())["audits"]
     assert len(substeps) == 16 and all(v["independent_solver_twins"] for v in substeps.values())
     displacement = json.loads((ROOT/"motion_readout/paired_scores.json").read_text())
     assert displacement["unseen_1"]["hand_all"]["tasks"] == 10
+    fork = json.loads((ROOT/"lift_fork/scores.json").read_text())
+    assert fork["registered_prefixes"] == 180 and fork["exact_prefixes"] > 0
     precision_native = list((ROOT/"camera_precision").glob("*/native/**/*.npz"))
     assert len(precision_native) == 480, len(precision_native)
     result = json.loads((ROOT/"motor_scores.json").read_text())
@@ -57,7 +59,7 @@ def verify():
             return False
     assert len(sums.splitlines()) > 3800
     (ROOT/"producer_sha256.txt").write_text(sums)
-    (ROOT/"closure.json").write_text(json.dumps(dict(physical_trials=480, precision_crossover_trials=len(precision_native), paired_initials=240, matched_remote_digests=len(sums.splitlines()),
+    (ROOT/"closure.json").write_text(json.dumps(dict(physical_trials=480, precision_crossover_trials=len(precision_native), paired_initials=240, same_lift_continuations=fork["swapped_native"], same_lift_replay_controls=len(fork["source_replay_controls"]), matched_remote_digests=len(sums.splitlines()),
         source_training_steps_per_camera=6000, identical_initial_parameters=initial[0].strip(),
         matched_solver_replays=len(substeps), solver_images=sum(v["subframes"] for v in substeps.values()),
         native_prefix_mismatches=len(result["prefix_mismatches"]), utc=time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime())),indent=2))
