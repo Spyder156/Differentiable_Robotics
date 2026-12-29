@@ -4,7 +4,9 @@ h=/media/raghav/HardDrive1/ActionTokenisation/overnight_physics
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2
 required=(clock/closure.json joint/closure.json encoder_ablation/closure.json goal_binding/verified.json
           clock_transfer/verified.json camera_chart/static_comparison.json long_geometry/verified.json
-          single_cut/verified.json physical_time/fresh_replication/published.json dualview/comparison.json)
+          single_cut/verified.json physical_time/fresh_replication/published.json physical_time/direct_fixed/published.json
+          dualview/comparison.json encoder_ablation/token_recall/verified_producer.sha256 token_maturity/verified.json
+          joint/joint_chart/verified.json)
 while true; do
  if [[ -s "$h/camera_chart/verified.json" && -s "$h/encoder_ablation/motor.complete" && ! -s "$h/camera_chart/static_comparison.json" ]]; then
   python sim/overnight_chart/static_comparison.py "$h"
