@@ -67,3 +67,41 @@ def integrate_attention(root, sections, parts):
             text=f"Learning the visual coordinates and geometric motor jointly solved {z['a']}/{z['n']} complete tasks. Learning the geometric motor in the original coordinates solved {z['b']}/{z['n']}. The paired comparison includes {z['wins']} gains and {z['losses']} losses across the same initial scenes.",
             href="../joint/joint_chart/summary.json"))
 
+
+    audit = root/"turn_transfer/reader/audit.json"
+    if audit.exists():
+        a = read("turn_transfer/reader/audit.json")
+        rows = []
+        for actor, label in (("causal","Causal ACT"),("bidi","Observed-window ACT")):
+            g = a["groups"][actor+"/held_out_instruction"]
+            for group, desc in (("registered","Earlier phase, same tape"),("registered_on_same_supported_positives","Earlier phase, same positive subset"),("same_query_tick","Same tick, other layout")):
+                p = g[group]
+                rows.append([label,desc,p["pairs"],p["tasks"],*[f"{100*p['rates'][k]['rate']:.1f}%" for k in ("visual_turn","mixed_turn","mixed_velocity","kinematics")]])
+        sections.append(dict(title="Does the direction of a turn identify an acquisition on another task?",
+            head=["Source motor","Control used for comparison","Event pairs","Task identities","Raw visual turn","Mixed turn","Mixed velocity","Measured hand and jaw"],
+            rows=rows,note="Freeze every weight. For each test instruction, fit a mean event-minus-control direction using other task identities. Use the signed, full-dimensional change of unit tangent at consecutive plan requests. The same-tape control is always earlier. The same-tick secondary control is a separate run on the same instruction where the target has yet to lift. It keeps the positive event and trained direction fixed. All rates weight each represented instruction equally."))
+        parts.append(dict(name="Signed turns · watch held lifts under two control comparisons",color="mixed",
+            text="Watch actual camera windows and measured grip. Earlier windows are easy to distinguish from a lift. At the exact same task time, learned turns scored 58.3% for both ACTs on the supported pairs. The reader shows the timing of every feature and image and the residual difference in hand motion.",
+            href="../turn_transfer/reader/index.html"))
+
+    for path,title,desc in (
+        ("joint/plan_context/report/index.html","See the planned motion and its observed deviation","Scrub actual robot films, compare the signed geometric policy with its own timing controls, and inspect when their actions and goals diverge."),
+        (recall+"/report/index.html","See which older observations received attention","Watch the native runs and inspect the three slots selected by the action decoder and a matched source demonstration."),
+        ("dualview/ordered/native_view/index.html","Watch the temporal camera with and without wrist access","Compare all exterior and wrist movies across 240 matched starts and motor seeds, including the wrist image recorded but hidden from the control motor."),
+        ("dualview/static/native_view/index.html","Watch the spatial camera with and without wrist access","Scrub both sensor views on the independent spatial and semantic encoder across every recorded pair.")):
+        if (root/path).is_file():
+            parts.append(dict(name=title,text=desc,href="../"+path))
+
+    if (root/"encoder_ablation/recovery_credit/verified.json").is_file():
+        d = read("encoder_ablation/recovery_credit/scores.json")
+        rows=[]
+        for scope in ("all","familiar","heldout"):
+            for model in ("turn/adapted","direct/adapted","turn/frozen","direct/frozen"):
+                a=d["rates"][scope][model+"/positive"]
+                rows.append([scope,model.replace("/"," · "),f"{a['goals']}/{a['n']}",a["calls"],a["gains"],a["losses"],f"{a['blind_matched_expected']:.2f}"])
+        sections.append(dict(title="Can actual carry-versus-retry rewards train the temporal mixer?",
+            head=["Gate training exposure","Readout · mixer training","Native task goals","Retries","Rescued vs carrying","Spoiled vs carrying","Blind same-budget expected goals"],rows=rows,
+            note=f"Twelve new fits use 60 calibrated pairs. The motor observes only a genuine 20-tick exterior-camera, gripper, action and instruction history. Every test choice selects one of two previously executed physical futures from the same state. The test has 180 conditions in nine instructions. {d['calibration_decisive']} calibration pairs and {d['informative_test_conditions']} test pairs had different terminal outcomes. All controllers share a predetermined lift opportunity and the same reference-conditioned retry primitive. The score file includes source-median thresholds, held-out tasks and uncertainty."))
+        a,b=[d["rates"]["all"][k+"/adapted/positive"] for k in ("turn","direct")]
+        parts.append(dict(name="Outcome learning · train the mixer from the value of a regrasp",color="mixed",
+            text=f"Geometry recovered {a['goals']}/180 whole tasks with {a['calls']} retries. An equally trained direct readout recovered {b['goals']}/180 with {b['calls']} retries. Both use the original action-trained motor mixer. These are measured branch outcomes scored retrospectively.",href="../encoder_ablation/recovery_credit/scores.json"))
