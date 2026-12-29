@@ -75,13 +75,20 @@ def package(root):
         if src.suffix=='.rrd':new=src.name
         else:new='results/'+src.relative_to(root).as_posix()
         add(src,new);card['href']=new
+    if "morning-brief.html" in files:
+        asset="encoder_ablation/recovery_surprise/input_figures/wrist.png"
+        if (root/asset).is_file():add(root/asset,"studies/"+asset)
     for src in [root/'native_scores.json',root/'clock/demo_timing.json',root/'clock/time_protocol.json',root/'joint/protocol.json',reader/'replay_selection.json']:
         if src.exists():add(src,'results/'+src.relative_to(root).as_posix())
     html=html[:begin]+json.dumps(data,separators=(',',':')).replace('</','<\\/')+html[begin+n:]
     dest=root/'robot-timing-study.zip';tmp=dest.with_suffix('.part')
     with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as bundle:
         bundle.writestr('index.html',html)
-        for dst,src in sorted(files.items()):bundle.write(src,dst)
+        for dst,src in sorted(files.items()):
+            if dst=="morning-brief.html":
+                child=src.read_text().replace('="../encoder_ablation/','="studies/encoder_ablation/')
+                bundle.writestr(dst,child)
+            else:bundle.write(src,dst)
     with zipfile.ZipFile(tmp) as bundle:
         err=bundle.testzip();assert err is None,err
         names=set(bundle.namelist());assert all(p['href'] in names for p in data['parts'] if p.get('href'))

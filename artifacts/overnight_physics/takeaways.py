@@ -44,5 +44,12 @@ def takeaways(root, scores):
     if (root/"long_geometry/verified.json").is_file():
         q=read("long_geometry/long_scores.json")["groups"]
         items.append(("Long-horizon control","mixed",f"The geometric policy solved {q['exposed']['turn']['solves']}/60 long-task trials with demonstration exposure and {q['withheld']['turn']['solves']}/60 without that instruction. With exposure, direct and fixed timing each solved {q['exposed']['fixed']['solves']}/60. Training distribution materially changes the result."))
+    if (root/"encoder_ablation/recovery_surprise/independent_scores.json").is_file():
+        u=read("encoder_ablation/recovery_surprise/independent_scores.json");g=u["groups"]["all"];c=g["primary"];r=g["models"]
+        items.insert(2,("One shared policy chooses early, late or continue","mixed",f"Full-trajectory task credit trained the mixer at both observations. Geometry solved {c['a']}/90, the matched direct gate {c['b']}/90, and always retrying early {r['always_early_retry']['goals']}/90. The three-future oracle could solve {g['oracle']}/90. The full cohort includes 36 new late disturbances and 54 previously measured placement cases."))
+    if (root/"short_holdout/policy_release.json").is_file():
+        d=read("short_holdout/seed_panel_2/scores.json")["rates"]
+        familiar=d["all/familiar/all/turn_dynamic"];held=d["all/unseen/all/turn_dynamic"]
+        items.insert(3,("When the motor also has to transfer","negative",f"Geometry completed {familiar['success']}/{familiar['n']} on instructions included in motor training and {held['success']}/{held['n']} when those same instructions were withheld, on the same physical starts. Held lifts fell from {familiar['lift']} to {held['lift']} of {held['eligible']} eligible cases. On one start the robot was instructed to pick up tomato sauce and lifted the milk."))
     return items
 

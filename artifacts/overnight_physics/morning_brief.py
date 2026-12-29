@@ -53,6 +53,10 @@ def build(root):
         rows.append(row("Unified timing including late disturbances",f"Signed geometry {p['a']}/90, direct {p['b']}/90, always retry early {a}/90, always carry {b}/90. On the 36 new disturbance cases: geometry {n['a']}, direct {n['b']}.",
             "The same early camera, fingers, commands, and goal can precede distinct late outcomes. The expanded model sees 60 source trees. A late retry was uniquely successful on only one of them."))
     template=Path(__file__).with_name("morning_brief.html").read_text()
+    if not expanded.is_file():
+        for start,stop in (("<!--union-link-->","<!--end-link-->"),("<!--union-photo-->","<!--end-photo-->")):
+            left,tail=template.split(start,1)
+            template=left+tail.split(stop,1)[1]
     out=root/"reader"/"morning-brief.html"
     out.write_text(template.replace("<!--rows-->","".join(rows)))
     return out
