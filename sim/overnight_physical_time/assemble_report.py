@@ -125,4 +125,6 @@ On a common fixed-policy recording, score candidate times for a native named-tar
 [All 3,600 trial records](native_trials.csv) · [Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
 """
     (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],common_hazard_native=common['native_rows'],common_uniform=risk,paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
+    from package_reader import pack
+    pack(root)
 if __name__=='__main__':main(Path(sys.argv[1]))

@@ -1,0 +1,31 @@
+"""Package the interactive camera reader, complete tables and paper figures for offline sharing."""
+import hashlib,json,re,zipfile
+from html.parser import HTMLParser
+from pathlib import Path,PurePosixPath
+
+class Links(HTMLParser):
+    def __init__(self):super().__init__();self.refs=set()
+    def handle_starttag(self,tag,attrs):
+        for k,v in attrs:
+            if k in ('src','href') and v and not v.startswith('#'):self.refs.add(v)
+
+def pack(root):
+    p=root/'physical-time-reader.zip';tmp=p.with_suffix('.part')
+    routes=['index.html','protocol.json','report.md','native_trials.csv','native_summary.json','camera_parity.json',
+            'clock_only/summary.json','common_hazards/published.json','common_hazards/matched_trials.csv',
+            'event_timing/summary.json','environment.json','publication/selection.json']
+    files={root/v for v in routes}
+    for dirname in ('reader','publication'):
+        files.update(x for x in (root/dirname).rglob('*') if x.is_file() and x.suffix in ('.html','.js','.json','.webp','.png','.pdf','.npz','.svg'))
+    for html in [x for x in files if x.suffix=='.html']:
+        links=Links();links.feed(html.read_text())
+        for ref in links.refs:
+            path=(html.parent/ref).resolve()
+            assert path in {p.resolve() for p in files},(html,ref)
+    with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as out:
+        for src in sorted(files):out.write(src,str(src.relative_to(root)))
+    with zipfile.ZipFile(tmp) as inp:
+        assert inp.testzip() is None and len(inp.namelist())==len(files)
+    tmp.replace(p);doc=dict(file=p.name,bytes=p.stat().st_size,files=len(files),sha256=hashlib.file_digest(p.open('rb'),'sha256').hexdigest(),open='Extract the ZIP, then open index.html. Recordings and estimates are included; full per-tick native controls remain in the scientific archive.')
+    (root/'reader_package.json').write_text(json.dumps(doc,indent=2)+'\n')
+if __name__=='__main__':pack(Path(__import__('sys').argv[1]))
