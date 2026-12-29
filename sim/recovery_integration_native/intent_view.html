@@ -18,6 +18,27 @@
    const v=t['late/'+key+'/'+group];row.insertCell().textContent=v?v.reacquired_and_held25+' / '+v.n:'0 / 0';
   }
  }
+});</script><section id="clauses" hidden><h2>Which part of the instruction was completed?</h2><label>Official task <select id="clause-task"></select></label>
+<p>Each column is one native terminal condition. A multi-step instruction succeeds only when every required condition is simultaneously true. An already closed fixture can satisfy a condition without being manipulated.</p><div id="clause-table" class="table"></div><p><a href="goal_components.json">Official task filenames, hashes and predicate order</a></p></section>
+<script>document.addEventListener('DOMContentLoaded',() => {
+ const definitions=D.extras.goal_components;if(!definitions)return;
+ document.querySelector('#clauses').hidden=false;const select=document.querySelector('#clause-task');
+ for(const [task,value] of Object.entries(definitions))select.add(new Option(value.instruction,task));
+ select.value='10_3';
+ function display(){
+  const task=select.value,desc=definitions[task],group=D.rows.filter(row=>row.task===task);
+  const table=document.createElement('table'), header=table.createTHead().insertRow();
+  for(const cell of ['Policy',...desc.condition_order.map(c=>c.join(' · ').replaceAll('_',' ')),'Full goal']){
+   const th=document.createElement('th');th.textContent=cell;header.append(th);
+  }
+  const body=table.createTBody();for(const [key,label] of Object.entries(names)){
+   const row=body.insertRow();row.insertCell().textContent=label;
+   for(let i=0;i<desc.condition_order.length;i++)row.insertCell().textContent=group.filter(r=>r.outcomes[key].final_clauses[i]).length+' / '+group.length;
+   row.insertCell().textContent=group.filter(r=>r.outcomes[key].success).length+' / '+group.length;
+  }
+  document.querySelector('#clause-table').replaceChildren(table);
+ }
+ select.onchange=display;display();
 });</script><h2>Where the policy changed an outcome</h2><div class="table" id="pairs"></div><p class="muted">Each difference pairs the same physical start. Intervals resample task identities. Six instructions were enrolled for motor training. Only four yielded successful correction demonstrations. Two enrolled instructions yielded no successful corrective action examples. Three further instructions were held out from the correction adapter and its clock. The original ACT had already trained on the three short LIBERO suites, including familiar short instructions in this panel. Its original training excluded the long suite. The assisted teacher has a distinct demonstration for each of the nine instructions.</p>
 <div id="chance"></div><div id="predict"></div><section id="visual-dependence" hidden>
 <h2>Which corrective actions depend on the current view?</h2>

@@ -20,10 +20,12 @@ def quantile_ci(diff,tasks):
 def facts(path):
     with np.load(path)as a:
         t=int(a['truth_target']);rise=a['truth_rise'][:,t];grasp=a['truth_grasp'][:,t];touch=a['truth_touch'][:,t]
+        clauses=a['truth_clauses'].astype(bool)
+        assert clauses.shape[0]==int(a['steps'])+1 and bool(clauses[-1].all())==bool(a['success'])
         return dict(success=int(a['success']),touch=int(touch.any()),grasp=int(grasp.any()),lift25=int((grasp&(rise>.025)).any()),
                 steps=int(a['steps']),calls=len(a['launch']),fork=int(a['fork']),front=a['front_hash'].astype(str),
                 physics=a['physics'].astype(str),q=a['q_hash'].astype(str),wrist=a['wrist_hash'].astype(str),
-                applied=a['a'],initial=str(a['initial']))
+                applied=a['a'],initial=str(a['initial']),initial_clauses=clauses[0].tolist(),final_clauses=clauses[-1].tolist())
 
 def strip(path,out,anchor,terminal):
     with np.load(path)as a:
@@ -44,6 +46,8 @@ def report(root):
     proto=json.loads((root/"protocol.json").read_text());spec=json.loads((root/"intent/protocol.json").read_text())
     target={r['id']:r for r in proto['rows']if r['split']=='test'};rows=[];primary=set(spec['target'])
     positives={r["id"].split("_i")[0] for r in json.loads((root/"intent/models/option11.json").read_text())["dataset"]}
+    definition_file=root/"intent/goal_components.json"
+    definitions=json.loads(definition_file.read_text()) if definition_file.exists() else {}
     out=root/"intent/presentation";out.mkdir(exist_ok=True);media=out/"frames";media.mkdir(exist_ok=True)
     movies=out/"motion";movies.mkdir(exist_ok=True)
     names=["carry","early_refresh","late_refresh","early_retry","late_retry","early_active","late_active","signed","direct"]
@@ -58,6 +62,9 @@ def report(root):
             dif={k:int(np.sum(v[k][:cutoff+1]!=base[k][:cutoff+1]))for k in ("front","physics","q","wrist")}
             dif['actions']=int(np.sum(np.any(v['applied'][:cutoff]!=base['applied'][:cutoff],axis=-1)))
             case['outcomes'][name]={**{k:v[k]for k in ("success","touch","grasp","lift25","steps","calls","fork")},"initial_match":v['initial']==base['initial'],"common_prefix_discrepancies":dif}
+            if definitions:
+                assert len(v['final_clauses'])==len(definitions[c['task_name']]['condition_order'])
+                case['outcomes'][name].update(initial_clauses=v['initial_clauses'],final_clauses=v['final_clauses'])
             case['outcomes'][name]['playback']=motion_record(path(rid,name), movies/(rid+'_'+name+'.webp'))
         rows.append(case)
     subsets=[("all",rows),("six_source_instructions",[r for r in rows if r["exposed_task"]]),
@@ -115,6 +122,9 @@ def report(root):
     if reacquired.exists():
         extras["reacquisition"]=json.loads(reacquired.read_text())["summary"]
         shutil.copy2(reacquired,out/"reacquisition.json")
+    if definitions:
+        extras["goal_components"]=definitions
+        shutil.copy2(definition_file,out/"goal_components.json")
     data=dict(extras=extras,total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
     (out/'scores.json').write_text(json.dumps(data,indent=2)+"\n")
     figure=Path(__file__).parent/"option_pipeline.dot"
