@@ -19,6 +19,9 @@ def main(root,split,width):
     assert live.model_sha(ck)==spec["corrected_actor"]
     cam=live.Camera(live.ROOT/"inputs",Path(os.environ["INERTIA_V1C"]))
     net=live.read_actor(ck);live.vector.camera=cam
+    prior_path=root.parent/"inputs/bidi_11.pt"
+    assert live.model_sha(prior_path)=="905bae2f3a8bf62706eab9888fa560740e8f76049d5879a15205f16101b8f1a0"
+    prior=live.read_actor(prior_path)
     before=torch.backends.mha.get_fastpath_enabled()
     def record(_,d):
         uid=str(d["id"]);policy=str(d["policy"]);folder=split
@@ -27,6 +30,9 @@ def main(root,split,width):
             try:
                 torch.backends.mha.set_fastpath_enabled(False)
                 s=one(net,cam.language[int(d["task_index"])],d)
+                legacy=one(prior,cam.language[int(d["task_index"])],d)
+                assert np.array_equal(legacy["queue"],s["queue"]) and np.array_equal(legacy["available"],s["available"])
+                s["transfer_emission"]=legacy["emission"]
             finally:torch.backends.mha.set_fastpath_enabled(before)
             save(f"{folder}/sensor/{uid}.npz",dict(**s,id=uid,initial=d["initial"]))
         # Retain actual footage and per-tick fingerprints in an independently sealed output.

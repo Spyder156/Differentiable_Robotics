@@ -50,6 +50,20 @@ def freeze_runtime():
     json_file(HERE/"native_snapshot.json",native)
 
 
+def preflight_controls():
+    assert not (HERE/"started.json").exists()
+    old=digest(HERE/"runtime.json")
+    hashes={}
+    for name in ("actuator_collect.py","actuator_fit.py"):
+        put(CODE/name,"same_actuator/"+name)
+        expected=digest(CODE/name)
+        assert remote(f"sha256sum {REMOTE_ROOT}/{name}",capture_output=True,text=True).stdout.split()[0]==expected
+        hashes[name]=expected
+    content=json.loads((CODE/"actuator_controls.json").read_text())
+    json_file(HERE/"controls_protocol.json",content)
+    json_file(HERE/"controls_runtime.json",dict(previous_runtime=old,code=hashes,controls_protocol=digest(HERE/"controls_protocol.json")))
+
+
 def collect(split,width):
     r=json.loads((HERE/"runtime.json").read_text())
     done=HERE/"completed_names.txt"
@@ -71,7 +85,7 @@ def pack(split):
         path=HERE/split/"sensor"/(uid+".npz");source_hash[uid]=digest(path)
         with np.load(path)as f:
             assert str(f["id"])==uid
-            for k in ("emission","queue","age","available","times","language","normal_launches","native_controls"):
+            for k in ("emission","transfer_emission","queue","age","available","times","language","normal_launches","native_controls"):
                 assembled.setdefault(k,[]).append(f[k])
     suffix="source" if split=="calibration"else "test"
     dest=HERE/(suffix+"_features.npz")
@@ -138,15 +152,16 @@ def score():
             else:choice=name if name in mapping else cases[uid]["methods"][name]["choice"]
             with np.load(HERE/"test/sealed"/(uid+"_"+choice+".npz"))as b:
                 per[name]=dict(success=int(b["success"]),extra=int(int(b["fork"])>=0),choice=choice,steps=int(b["steps"]),calls=len(b["launch"]))
-        rec.append(dict(id=uid,task=meta[uid]["task_name"],unseen=meta[uid]["meta"]["heldout"],per=per))
+        rec.append(dict(id=uid,task=meta[uid]["task_name"],unseen=meta[uid]["meta"]["heldout"],both_eligible=all(cases[uid]["available"]),per=per))
     statistics={}
-    for part,selection in (("all",rec),("source_instructions",[r for r in rec if not r["unseen"]]),("excluded_instructions",[r for r in rec if r["unseen"]])):
+    for part,selection in (("all",rec),("both_eligible",[r for r in rec if r["both_eligible"]]),("source_instructions",[r for r in rec if not r["unseen"]]),("excluded_instructions",[r for r in rec if r["unseen"]])):
+        if not selection:continue
         tasks=sorted({r["task"]for r in selection});rng=np.random.default_rng(2910)
         draws=rng.integers(0,len(tasks),(20000,len(tasks)));panel={}
         for name in names:
             cell=[r["per"][name]for r in selection]
             comparisons={}
-            for ref in ("direct","fixed"):
+            for ref in ("direct","fixed","direct_paid","always_early","always_late","transfer_signed","transfer_direct"):
                 deltas=np.array([np.mean([r["per"][name]["success"]-r["per"][ref]["success"]for r in selection if r["task"]==task])for task in tasks])
                 comparisons[ref]=dict(delta=float(deltas.mean()),task_bootstrap95=np.quantile(deltas[draws].mean(1),[.025,.975]).tolist())
             panel[name]=dict(success=sum(c["success"]for c in cell),n=len(cell),elective_calls=sum(c["extra"]for c in cell),
@@ -181,11 +196,12 @@ def scheduled():
 
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","calibration","test","fit","lock","score","pipeline","scheduled"))
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","controls","calibration","test","fit","lock","score","pipeline","scheduled"))
     p.add_argument("--width",type=int);p.add_argument("--camera")
     a=p.parse_args()
     if a.action=="stage":stage(a.camera)
     elif a.action=="freeze":freeze_runtime()
+    elif a.action=="controls":preflight_controls()
     elif a.action=="scheduled":scheduled()
     elif a.action in ("calibration","test"):
         assert a.width and 1<=a.width<=7
