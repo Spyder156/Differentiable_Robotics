@@ -119,6 +119,25 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def grid_cases(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let n=0,portions=0;
+      for(const r of d.cases){$('task').value=r.task;$('variant').value=r.mode;
+        for(const k of d.grid){$('alternative').value='tick_'+k;show();
+          if(cards.length!==4)throw Error('Missing real policy or alternative');
+          await Promise.all(cards.map(v=>v.image.decode()));
+          for(const t of [0,k,+$('tick').max]){$('tick').value=t;draw();for(const c of cards){
+            for(const y of [0,128]) {const a=document.createElement('canvas');a.width=a.height=128;
+              a.getContext('2d').drawImage(c.ctx.canvas,0,y,128,128,0,0,128,128);photo(a);portions++;}
+            if(t>=c.f.steps&&!c.status.textContent.includes('ended'))throw Error('Missing real terminal status');
+          }}n++;
+        }
+      }
+      return {cases:d.cases.length,forced_choices:n,real_camera_checks:portions};
+    })()""")
+
+
 def geometry(c,url):
     c.go(url)
     return c.evaluate("""(async()=>{"""+PIXELS+"""
@@ -167,6 +186,7 @@ def check(study,archive=None):
                     if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
                 result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery') if k+'/index.html' in links}
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
+                if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
