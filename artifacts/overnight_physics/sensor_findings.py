@@ -98,3 +98,10 @@ def sensor_findings(root, sections, parts):
         parts.append(dict(name="Physical control · same finger histories and different images before closure",color="mixed",
             text="All 36 prospective siblings stayed within one millimetre in both finger readings for twenty ticks. Both camera sequences changed. Zero qualifying pairs strictly reversed which branch completed the task. The preregistered visual-versus-finger accuracy on those pairs is undefined.",href="../encoder_ablation/recovery_early/matched_support.json"))
 
+
+    remaining=exp/"recovery_surprise/failure_stages.json"
+    if remaining.is_file():
+        parts.append(dict(name="When timing cannot finish the goal · inspect all forty failed starts",color="negative",
+            text="Nineteen of forty starts lifted the recovery target on at least one of the three native trajectories but still missed the final goal. Four never touched it, ten touched without grasping, and seven grasped without a held lift. The record lists the observed stage, object, branch and actual time for each start.",
+            href="../encoder_ablation/recovery_surprise/failure_stages.json"))
+
