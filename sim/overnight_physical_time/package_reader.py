@@ -13,7 +13,7 @@ def pack(root):
     p=root/'physical-time-reader.zip';tmp=p.with_suffix('.part')
     routes=['index.html','protocol.json','report.md','native_trials.csv','native_summary.json','camera_parity.json',
             'clock_only/summary.json','common_hazards/published.json','common_hazards/matched_trials.csv',
-            'fresh_replication/published.json','fresh_replication/roster.json','fresh_replication/protocol.json','fresh_replication/native_trials.csv','fresh_replication/prefix_audit.json','event_timing/summary.json','held_command.json','environment.json','publication/selection.json']
+            'fresh_replication/published.json','fresh_replication/amendment.json','fresh_replication/amendment_installed.json','fresh_replication/registration_v1/roster.json','fresh_replication/registration_v1/protocol.json','fresh_replication/roster.json','fresh_replication/protocol.json','fresh_replication/native_trials.csv','fresh_replication/prefix_audit.json','event_timing/summary.json','held_command.json','environment.json','publication/selection.json']
     files={root/v for v in routes}
     for dirname in ('reader','publication'):
         files.update(x for x in (root/dirname).rglob('*') if x.is_file() and x.suffix in ('.html','.js','.json','.webp','.png','.pdf','.npz','.svg'))

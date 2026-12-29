@@ -17,7 +17,7 @@ def ratio(x):return f"{x['a']} / {x['b']} of {x['n']}"
 def pretty(label,v):return [label,ratio(v),f"{v['delta_points']:+.1f}",interval(v),f"{v['wins']} / {v['losses']}"]
 def main(root):
     while not all((root/k).exists() for k in ('common_hazards/published.json','fresh_replication/published.json')):time.sleep(12)
-    fresh=read(root/'fresh_replication/published.json');fr=fresh['outcomes'];fc=fresh['contrasts']
+    fresh=read(root/'fresh_replication/published.json');fr=fresh['outcomes'];fc=fresh['contrasts'];fp=fresh['populations']['strictly_fresh_35'];strict=fp['outcomes'];sc=fp['contrasts']
     timed=read(root/'held_command.json')['measurements']
     held_delta=np.median([v['measures']['same_final_time_different_elapsed_interval_arm_mae']['median'] for v in timed.values()])
     route_delta=np.median([v['measures']['command_times_interval_route_replaced_by_unscaled_arm_mae']['median'] for v in timed.values()])
@@ -44,8 +44,10 @@ def main(root):
     eligible=s['outcomes']['physical_turn/dynamic'];hcore=eligible['all'];hnew=eligible['withheld']
     intro+=f"<p>On the {hcore['held_eligible_n']} trials with an instructed movable object, the adaptive actor physically grasped and lifted a target on {hcore['held']}. On withheld instructions it achieved that intermediate milestone on {hnew['held']}/{hnew['held_eligible_n']} target-eligible trials and completed the entire native goal on {hnew['success']}/{hnew['n']}.</p>" 
     freshrow=fc['training_at_identical_fixed_six']['native_goal']['all'];fclock=fc['online_vs_same_motor_fixed_six']['native_goal']['all'];fglobal=fc['online_vs_independent_fixed']['native_goal']['all']
-    intro+=f"<p><strong>Fresh layout replication.</strong> The fixed-trained motor reached {fr['fixed_trained_fixed']['all']['goal']}/120 at fixed timing. The geometric-trained motor reached {fr['turn_trained_fixed']['all']['goal']}/120 at the same cadence and {fr['turn_trained_online']['all']['goal']}/120 with its live gate. The dedicated three-way gallery contains all forty new starts. <a href='fresh.html'>Inspect the independent camera replays</a>.</p>"
-    rr.extend([pretty('Fresh starts · train geometrically / fixed with same fixed clock',freshrow),pretty('Fresh starts · live geometric / same motor fixed',fclock),pretty('Fresh starts · geometric online / independent fixed',fglobal)])
+    cleanrow=sc['training_at_identical_fixed_six']['native_goal']['all'];cleanclock=sc['online_vs_same_motor_fixed_six']['native_goal']['all'];cleanglobal=sc['online_vs_independent_fixed']['native_goal']['all']
+    intro+=f"<p><strong>Strictly fresh layout replication.</strong> The fixed-trained motor reached {strict['fixed_trained_fixed']['all']['goal']}/105 at fixed timing. The geometric-trained motor reached {strict['turn_trained_fixed']['all']['goal']}/105 at the same cadence and {strict['turn_trained_online']['all']['goal']}/105 with its live gate. The forty-start gallery labels the 35 strictly fresh task–state pairs and the five earlier exposures. <a href='fresh.html'>Inspect the three-way camera replays</a>.</p>"
+    rr.extend([pretty('35 strictly fresh starts · geometric / fixed training, identical clock',cleanrow),pretty('35 strictly fresh starts · geometric clock / same motor fixed',cleanclock),pretty('35 strictly fresh starts · geometric online / independent fixed',cleanglobal)])
+    rr.extend([pretty('All 40 replication starts · train geometrically / fixed with same fixed clock',freshrow),pretty('All 40 replication starts · live geometric / same motor fixed',fclock),pretty('All 40 replication starts · geometric online / independent fixed',fglobal)])
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
     for k,v in sorted(s['outcomes'].items()):
@@ -114,7 +116,7 @@ The within-window adaptive actor and its same-uniform control achieved {ratio(ri
 
 ## Independent physical-layout replication
 
-Forty previously untested instruction–initialization pairs were selected with a hash after examining the original cohort. All 40 had no prior exposure in the historical metadata survey of score-bearing and selection candidates. The scan cannot prove absence from unindexed traces or foundation pretraining. All three trained weights per arm were fixed before these runs. Each instruction provides one new physical state for the fixed-trained motor at fixed six, the geometric-trained motor at the same fixed six, and that same geometric-trained motor with live cuts.
+Forty instruction–initialization pairs were selected with a hash after examining the original cohort. A second metadata sweep found prior native records for twelve first-pass selections. Both registrations were archived. Eight state assignments changed before any prospective episode, and all 360 final outcomes are retained. The union of native filenames, 385 recognized protocols, 33,911 nested result JSONs, 251 JSONLs and 41 CSVs left 35 instruction–state pairs with no known earlier use. The other five had exactly one earlier study namespace per pair; all official indices for those instructions had previous references under the conservative audit. The strictly fresh comparison has 28 familiar and seven withheld instruction names (105 episodes per arm). The audit cannot prove absence from unindexed traces or foundation pretraining. All three trained weights per arm were fixed before these runs. Each instruction provides one new physical state for the fixed-trained motor at fixed six, the geometric-trained motor at the same fixed six, and that same geometric-trained motor with live cuts.
 
 | Deployment | All | Familiar | Withheld LIBERO-10 |
 | --- | --- | --- | --- |
@@ -122,7 +124,9 @@ Forty previously untested instruction–initialization pairs were selected with 
 | Geometric training, fixed schedule | {fr['turn_trained_fixed']['all']['goal']}/120 | {fr['turn_trained_fixed']['familiar']['goal']}/90 | {fr['turn_trained_fixed']['withheld']['goal']}/30 |
 | Geometric training, live geometric schedule | {fr['turn_trained_online']['all']['goal']}/120 | {fr['turn_trained_online']['familiar']['goal']}/90 | {fr['turn_trained_online']['withheld']['goal']}/30 |
 
-Under identical fixed timing, the fresh geometric-training difference was {freshrow['delta_points']:+.2f} points, {interval(freshrow)}. With that motor held constant, the effect of using the live clock was {fclock['delta_points']:+.2f} points, {interval(fclock)}. [All physical prefix checks](fresh_replication/prefix_audit.json) · [Fresh three-way camera reader](reader/fresh.html)
+On the 35 strictly fresh starts, fixed-trained/fixed, geometric-trained/fixed and geometric-trained/online achieved {strict['fixed_trained_fixed']['all']['goal']}, {strict['turn_trained_fixed']['all']['goal']} and {strict['turn_trained_online']['all']['goal']} goals out of 105 apiece. The corresponding familiar counts were {strict['fixed_trained_fixed']['familiar']['goal']}, {strict['turn_trained_fixed']['familiar']['goal']}, {strict['turn_trained_online']['familiar']['goal']} out of 84; withheld counts were {strict['fixed_trained_fixed']['withheld']['goal']}, {strict['turn_trained_fixed']['withheld']['goal']}, {strict['turn_trained_online']['withheld']['goal']} out of 21. The strict training-at-fixed-timing contrast was {cleanrow['delta_points']:+.2f} points, {interval(cleanrow)}; the same-motor live timing contrast was {cleanclock['delta_points']:+.2f} points, {interval(cleanclock)}. These 315 independent executions used {fp['applied_commands']:,} native applied commands. [Versioned pre-outcome correction](fresh_replication/amendment.json)
+
+Across all forty, under identical fixed timing, the geometric-training difference was {freshrow['delta_points']:+.2f} points, {interval(freshrow)}. With that motor held constant, the effect of using the live clock was {fclock['delta_points']:+.2f} points, {interval(fclock)}. [All physical prefix checks](fresh_replication/prefix_audit.json) · [Fresh three-way camera reader](reader/fresh.html)
 
 ## Do the turns identify a physical grasp?
 
@@ -146,7 +150,7 @@ On a common fixed-policy recording, score candidate times for a native named-tar
 
 [All 3,600 trial records](native_trials.csv) · [Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
 """
-    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],common_hazard_native=common['native_rows'],fresh_native=fresh['native_rows'],fresh_training=freshrow,fresh_live=fclock,common_uniform=risk,paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
+    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],common_hazard_native=common['native_rows'],fresh_native=fresh['native_rows'],fresh_training=cleanrow,fresh_live=cleanclock,all40_training=freshrow,all40_live=fclock,common_uniform=risk,paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
     from package_reader import pack
     pack(root)
 if __name__=='__main__':main(Path(sys.argv[1]))
