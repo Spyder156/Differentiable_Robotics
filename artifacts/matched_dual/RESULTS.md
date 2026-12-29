@@ -34,6 +34,14 @@ Each complete 16-step block has two calls. Stock and the fixed fine-tune call at
 
 The stock policy solved all 40 nominal starts. On 28 held-out demonstration probes its full velocity mean squared error on the seven physical action coordinates was 0.00675, compared with 0.01048 fixed, 0.01056 direct and 0.01041 geometric after fine-tuning. The small fine-tune made that prediction metric worse even where the task still succeeded. The miniature wrist control was encouraging on familiar tasks, but adding a wrist path to a small pretrained adapter is not automatically beneficial. Replacing only the adapter’s wrist features with their training mean lowered held-out executed velocity error for all three fine-tunes; the original expert continued to receive the real wrist camera.
 
+### Is a pretrained motor incompatible with geometric timing?
+
+The two-mug instruction asks the robot to place the white mug on the left plate and the yellow-and-white mug on the right plate. Both action experts solved the identical scene at fixed timing. The stock expert finished in 279 ticks and the turn-trained expert in 237. Both ran out of time at tick 520 under geometric timing. The first timing difference was tick 6. Swapping only the timing therefore replicated the failure with either set of motor weights on this start. The remaining question is which visible changes deserve an early new plan. We cannot infer the purpose of each individual boundary from the terminal outcome.
+
+Across the 40 nominal starts geometric timing chose tick 6 on 310 of 411 second calls, tick 8 on 60 and tick 10 on 41. The direct gate chose the three ages 134, 42 and 243 times. This motivates the control that reuses a source-trained constant time with the same expert. The quota applies to each complete block. Policies that take longer to finish can generate more total plans per task.
+
+[Download the synchronized four-way Rerun recording](http://127.0.0.1:8853/rollouts/matched.rrd)
+
 ## When does task completion supply a boundary gradient?
 
 A frozen miniature fixed-timing actor supplied two authentic closed-loop futures on 90 separate source starts. Only the time of one plan call differed. Both branches received the same physics, observations and controls before that choice. On 60 fitting starts, calling earlier gained one completion and lost three. On 30 independent source-validation starts, it gained one and lost zero. In total the two choices solved 45 and 46 starts; the best measured choice per start solved 48. Three episodes terminated before the contemplated fork. The deployed readouts were selected at 30 geometric updates and 10 direct updates on the validation surrogate. They share the original actor. Those changes establish real learning from task consequences; their value is judged on new deployments.
