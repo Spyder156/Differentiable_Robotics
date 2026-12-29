@@ -43,6 +43,13 @@ def movies(root):
 
 def render(root):
     study=read(root/'scores.json'); plots=movies(root)
+    padding={}
+    for a,b in [('full','prefix'),('attention','donor')]:
+        runs=[r for r in study['prefixes'] if (r['left'],r['right'])==(a,b)]
+        d=[r['first_command_difference'] for r in runs]
+        padding[a+'_vs_'+b]=dict(pairs=len(d),tick_zero=d.count(0),
+            before_tick20=sum(t is not None and t<20 for t in d),
+            from_tick20=sum(t is not None and t>=20 for t in d),same_until_end=d.count(None))
     components=[]
     for key,label in [('full_vs_prefix','Revise all vs keep all as first read'),
                       ('attention_vs_donor','Attention vs same-age source slots'),
@@ -70,6 +77,15 @@ def render(root):
     body+=f'<label>Instruction <select id="scene">{opts}</select></label><label>Control <input id="tick" type="range" min=0 step=1 value=0> <span id="status" class="timeline"></span></label><p id="cohort"></p><main>'+''.join(grids)+'</main>'
     body+="""<h2>Paired physical completions</h2><p>Eight instruction identities were excluded from the earlier revision diagnostic. Six are familiar to the underlying motor and two come from LIBERO-10. Two physical starts per instruction and three trained motors give 48 seeded executions per mode. Intervals resample whole instructions. In the excluded column only two distinct tasks contribute.</p><div class=scroll><table><thead><tr><th rowspan=2>Comparison</th><th colspan=3>Familiar · 12 physical starts</th><th colspan=3>Excluded · 4 physical starts</th></tr><tr><th>Solved</th><th>Unique wins / losses</th><th>Δ pp [95%]</th><th>Solved</th><th>Unique wins / losses</th><th>Δ pp [95%]</th></tr></thead><tbody>"""
     body+=''.join(components)+'</tbody></table></div>'
+    p=padding['full_vs_prefix'];s=padding['attention_vs_donor']
+    body+=(f"<h2>When did commands first diverge?</h2><p>Full and prefix readouts issued different "
+           f"first commands on {p['tick_zero']}/{p['pairs']} pairs. A total of {p['before_tick20']}/{p['pairs']} "
+           f"diverged before tick 20, the first plan query with twelve distinct observed timestamps. "
+           f"The attention and source-donor readouts diverged at tick zero in {s['tick_zero']}/{s['pairs']} "
+           "pairs. All twelve slots contain the same measurement at reset, with distinct positional "
+           "embeddings. The success comparison therefore includes effects of how the transformer "
+           "initializes its padded history.</p>")
+    (root/'padding_diagnostic.json').write_text(json.dumps(padding,indent=2))
     body+=f"<p>All {study['unique_physical_starts']} starts matched across modes and seeds. Across {study['total_common_launches']} pairwise common-input launches, the normal current memory and the ordinary full proposal matched exactly. Each launch can enter several pairwise comparisons. The source donor uses recorded demonstration positions at 10 Hz. Native controls run at 20 Hz.</p>"
     body+='<p><a href="../protocol.json">Registered protocol</a> · <a href="../scores.json">Per-task outcomes and paired prefix checks</a> · <a href="../verified.json">Verification</a></p>'
     payload=json.dumps(plots,separators=(',',':')).replace('</','<\\/')
