@@ -50,23 +50,25 @@ def feature(self, obs, x, time):
     return hidden.astype(jnp.float32),self.action_out_proj(hidden).astype(jnp.float32)
 
 
-class ConditionedProjection(nnx.Module):
-    def __init__(self, native, left, right, bias):
-        self.native=native
-        self.factors=(left,right,bias)
+class NativeSampler:
+    """Merge the learned velocity readout into the actual released projection before sampling."""
+    def __init__(self, model):
+        self.model=model
+        self.weight=model.action_out_proj.kernel.value
+        self.bias=model.action_out_proj.bias.value
+        graph, self.state=nnx.split(model)
+        def call(state, rng, obs, *, noise):
+            return nnx.merge(graph,state).sample_actions(rng,obs,noise=noise)
+        self.sample=jax.jit(call)
+        self.weights={}
 
-    def __call__(self, hidden):
-        left,right,bias=self.factors
-        native=self.native(hidden)
-        latent=jnp.einsum("bth,bhr->btr",hidden.astype(jnp.float32),left)+bias[:,None,:]
-        extra=jnp.einsum("btr,brd->btd",latent,right)
-        # Preserve the released projection's arithmetic dtype through every ODE step.
-        return (native.astype(jnp.float32)+extra).astype(native.dtype)
-
-
-def conditioned(self, obs, noise, left, right, bias):
-    self.action_out_proj=ConditionedProjection(self.action_out_proj,left,right,bias)
-    return self.sample_actions(jax.random.key(0),obs,noise=noise)
+    def __call__(self,mode,obs,noise,left,right,context):
+        if mode not in self.weights:
+            self.weights[mode]=self.weight if mode=="stock" else (self.weight+jnp.asarray(left@right)).astype(self.weight.dtype)
+        self.model.action_out_proj.kernel.value=self.weights[mode]
+        self.model.action_out_proj.bias.value=self.bias if mode=="stock" else (self.bias+jnp.asarray(context@right)).astype(self.bias.dtype)
+        _,state=nnx.split(self.model)
+        return self.sample(state,jax.random.key(0),obs,noise=noise)
 
 
 def extract(folder):

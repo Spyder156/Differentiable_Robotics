@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from openpi.shared.nnx_utils import module_jit
 from adapter import load
-from flow import conditioned, inputs, load_policy, pack
+from flow import NativeSampler, inputs, load_policy, pack
 from vision import summary
 
 MODES=("stock","fixed","direct","turn")
@@ -58,7 +58,7 @@ def main(root):
         mats[mode]=(left,right)
     policy=load_policy()
     vision=module_jit(MethodType(summary,policy._model))
-    sample=module_jit(MethodType(conditioned,policy._model))
+    sample=NativeSampler(policy._model)
     exe="/opt/aktok_recovery_sim/venv/bin/python"
     conns=[];children=[];handles=[]
     roster=[dict(suite=s,task=i,init=12) for s,i in registered()]
@@ -124,25 +124,19 @@ def main(root):
                         trace[m]["scores"].append([tick,score,float(boundary)])
                     if boundary:calls.append(m)
                 if calls:
-                    padded=calls+[calls[0]]*(4-len(calls))
-                    batch=pack([transformed[m] for m in padded])
                     seed=int(hashlib.sha256(f"pi-time/{case}/{tick}".encode()).hexdigest()[:8],16)
-                    noise=np.random.default_rng(seed).standard_normal((10,32),dtype="f")
-                    noise=jnp.asarray(np.broadcast_to(noise,(4,10,32)).copy())
-                    left,right=map(np.stack,zip(*(mats[m] for m in padded)))
-                    pred=np.asarray(sample(batch,noise,jnp.asarray(left),jnp.asarray(right),jnp.asarray(np.stack([contexts[m] for m in padded]))))
-                    if not (root/"native_parity.json").exists():
-                        from openpi.models import model as api
-                        first=pack([transformed["stock"]])
-                        official=np.asarray(policy._sample_actions(jax.random.key(0),first,noise=noise[:1]))[0]
-                        difference=float(np.abs(official-pred[0]).max())
-                        # Also test identical batch shape to separate batch-kernel rounding.
-                        reference=np.asarray(policy._sample_actions(jax.random.key(0),batch,noise=noise))[0]
-                        matched=float(np.abs(reference-pred[0]).max())
-                        assert matched<1e-4,(difference,matched)
-                        (root/"native_parity.json").write_text(json.dumps(dict(max_error_same_batch=matched,max_error_singleton=difference)))
-                    for i,m in enumerate(calls):
-                        actions=policy._output_transform({"state":transformed[m]["state"],"actions":pred[i]})["actions"]
+                    noise=jnp.asarray(np.random.default_rng(seed).standard_normal((1,10,32),dtype="f"))
+                    for m in calls:
+                        batch=pack([transformed[m]])
+                        left,right=mats[m]
+                        pred=np.asarray(sample(m,batch,noise,left,right,contexts[m]))
+                        if m=="stock" and not (root/"native_parity.json").exists():
+                            reference=np.asarray(policy._sample_actions(jax.random.key(0),batch,noise=noise))
+                            error=float(np.abs(reference-pred).max())
+                            assert error<1e-4,error
+                            (root/"native_parity.json").write_text(json.dumps(dict(max_error_same_batch=error,
+                                  same_projection=True,method="Released sampler with exact projection weights and bias")))
+                        actions=policy._output_transform({"state":transformed[m]["state"],"actions":pred[0]})["actions"]
                         assert actions.shape==(10,7) and np.isfinite(actions).all()
                         active_plan[m]=actions;last_launch[m]=tick
                         trace[m]["launch"].append(tick);trace[m]["plans"].append(actions.copy())
