@@ -54,3 +54,17 @@ def sensor_findings(root, sections, parts):
             head=["Task exposure","Source-trained rule","Native goals","Retries","Gains vs carry","Losses vs carry"],rows=rows,
             note="Actual nominal, near-shifted, and far-shifted object positions on two new layouts per instruction. Both the calibration and evaluation decisions occur six ticks before the nominal reference first commands gripper closure. Linear readouts keep the complete ordered camera or finger histories. Every terminal outcome was independently reconstructed after the 54 predictions were sealed."))
 
+
+    timing=exp/"recovery_timing"
+    if (timing/"reader/index.html").is_file():
+        d=json.loads((timing/"independent_scores.json").read_text())
+        g=d["groups"]["all"];p=g["primary"];rows=[]
+        for name,v in g["models"].items():
+            rows.append([name.replace("_"," "),f"{v['goals']}/{v['n']}",v["early"],v["late"],v["never"],f"{v['blind_matched_by_instruction']:.1f}"])
+        sections.append(dict(title="Can a single shared mixer choose between early recovery, later recovery and carrying?",rows=rows,
+            head=["Policy","Complete goals","Early retry","Wait, then retry","Continue both times","Blind expected goals at matched per-task frequencies"],
+            note="One shared policy receives final-goal credit through both time points using the three genuine terminal futures. Each of 36 calibration trees supplies the early, late and carry returns. During evaluation a positive early score ends the decision process. A late observation can affect behavior only when the policy continues early. Both opportunity times and the recovery motor are provided."))
+        parts.insert(0,dict(name="Whole-trajectory credit · watch one mixer choose early, late or continue",color="mixed",
+            text=f"Geometry completed {p['a']}/{p['n']} test trees and direct timing {p['b']}/{p['n']}. An oracle choosing among the three actual futures could solve {g['oracle']}. Inspect every native branch, both scores from the shared mixer and the exact differentiation of final goal success.",
+            href="../encoder_ablation/recovery_timing/reader/index.html"))
+

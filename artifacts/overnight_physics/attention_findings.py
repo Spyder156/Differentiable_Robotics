@@ -87,6 +87,7 @@ def integrate_attention(root, sections, parts):
             href="../turn_transfer/reader/index.html"))
 
     for path,title,desc in (
+        ("encoder_ablation/sensor_readout/third/reader/index.html","Rotate a trained full-space turn at the moment of the decision","Scrub both real cameras for all 45 sensor histories. The three axes are for display. Every signed timing score is computed in all 4,610 coordinates with the fixed calibration direction."),
         ("physical_time/reader/index.html","Watch all three physical-time timing policies","Start with the same camera scene and scrub the native motor runs. Follow the links to the fresh-layout gallery, direct-gate comparison, or full-dimensional timing geometry."),
         ("joint/joint_chart/report/index.html","Can a jointly trained invertible camera make geometry useful?","Inspect native outcomes and complete motor trajectories when a reversible 2,304-coordinate camera map trains together with the motor and boundary rule."),
         ("encoder_ablation/path_area/report/index.html","See the oriented motion inside a chunk","Inspect the observed camera frames and nine genuine emitted states. The full readout uses every one of 18,336 coordinate-plane areas."),
