@@ -321,6 +321,11 @@ def check(study,archive=None):
                 links=c.evaluate("[...document.querySelectorAll('a[href]')].map(x=>x.getAttribute('href'))")
                 for name in links:
                     if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
+                ledger=read(dst/'evidence/provenance.json')
+                for key,entry in ledger.items():
+                    entry_path=dst/'evidence'/entry['portable_path']
+                    assert entry_path.is_file() and entry_path.stat().st_size==entry['bytes'] and digest(entry_path)==entry['sha256'],key
+                result['verified_study_receipts']=len(ledger)
                 result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage') if k+'/index.html' in links}
                 for name,count,arms in [('handoff',45,6),('coverage',54,4)]:
                     if name in result['supplementary']:
