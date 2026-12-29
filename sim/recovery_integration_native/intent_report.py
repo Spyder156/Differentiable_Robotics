@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+from motion_reader import record as motion_record
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def quantile_ci(diff,tasks):
@@ -43,17 +44,20 @@ def report(root):
     target={r['id']:r for r in proto['rows']if r['split']=='test'};rows=[];primary=set(spec['target'])
     positives={r["id"].split("_i")[0] for r in json.loads((root/"intent/models/option11.json").read_text())["dataset"]}
     out=root/"intent/presentation";out.mkdir(exist_ok=True);media=out/"frames";media.mkdir(exist_ok=True)
+    movies=out/"motion";movies.mkdir(exist_ok=True)
     names=["carry","early_refresh","late_refresh","early_retry","late_retry","early_active","late_active","signed","direct"]
     def path(rid,n):
         return root/"test/sealed"/f"{rid}_{n}.npz" if n in names[:5] else root/"intent/test"/n/(rid+".npz")
     for rid in spec['target']:
         c=target[rid];f={n:facts(path(rid,n))for n in names};base=f["carry"]
-        case=dict(id=rid,task=c['task_name'],mode=c['mode'],layout=c['init'],exposed_task=not c['meta']['heldout'],positive_instruction=c["task_name"]in positives,suite=c['meta']['suite'],outcomes={})
+        case=dict(id=rid,task=c['task_name'],instruction=c['meta']['instruction'],target_object=c['meta']['object'],
+                  mode=c['mode'],layout=c['init'],exposed_task=not c['meta']['heldout'],positive_instruction=c["task_name"]in positives,suite=c['meta']['suite'],outcomes={})
         for name,v in f.items():
             cutoff=v['fork'] if v['fork']>=0 else min(v['steps'],base['steps'])
             dif={k:int(np.sum(v[k][:cutoff+1]!=base[k][:cutoff+1]))for k in ("front","physics","q","wrist")}
             dif['actions']=int(np.sum(np.any(v['applied'][:cutoff]!=base['applied'][:cutoff],axis=-1)))
             case['outcomes'][name]={**{k:v[k]for k in ("success","touch","grasp","lift25","steps","calls","fork")},"initial_match":v['initial']==base['initial'],"common_prefix_discrepancies":dif}
+            case['outcomes'][name]['playback']=motion_record(path(rid,name), movies/(rid+'_'+name+'.webp'))
         rows.append(case)
     summary={}
     for name in names:
@@ -98,7 +102,8 @@ def report(root):
     for fmt in ("png","pdf"):
         subprocess.run(["dot","-T"+fmt,"-Gdpi=125",str(figure),"-o",str(out/("option_pipeline."+fmt))],check=True)
     template=(Path(__file__).parent/"intent_view.html").read_text()
-    (out/'index.html').write_text(template.replace('DATA_INSERT',json.dumps(data).replace('</','<\\/')))
+    player=(Path(__file__).parent/"motion_reader.html").read_text()
+    (out/'index.html').write_text(template.replace('MOTION_PLAYER_INSERT',player).replace('DATA_INSERT',json.dumps(data).replace('</','<\\/')))
     print(out/'index.html')
 
 if __name__=='__main__':

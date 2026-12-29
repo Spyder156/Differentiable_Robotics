@@ -1,0 +1,69 @@
+<style>
+.replay-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:750px}
+.replay-pair figure{margin:0}.replay-pair select{width:100%;margin:5px 0}.replay-pair canvas{width:100%;display:block;background:#14242a}
+.replay-controls{max-width:750px;margin:12px 0}.replay-controls input{width:100%}.replay-controls button{font:inherit;padding:4px 12px}
+.replay-pair figcaption{font-variant-numeric:tabular-nums}
+</style>
+<div class="replay-pair">
+  <figure><label>First policy <select id="replay-left"></select></label><canvas width="160" height="160" aria-label="First policy native camera"></canvas><figcaption></figcaption></figure>
+  <figure><label>Second policy <select id="replay-right"></select></label><canvas width="160" height="160" aria-label="Second policy native camera"></canvas><figcaption></figcaption></figure>
+</div>
+<div class="replay-controls"><input type="range" min="0" max="1" value="0" id="native-time" aria-label="Native control tick"><button type="button" id="native-play">Play</button> <output id="native-stamp"></output></div>
+<p class="muted">Both runs start from the same registered robot and scene. Playback uses recorded camera pairs at eight-control intervals and each terminal frame. The captions report simulator measurements for the named target at the displayed tick. An ended run holds its final frame while the other continues.</p>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const controls = [...document.querySelectorAll('.replay-pair select')];
+  const scrub = document.querySelector('#native-time'), button = document.querySelector('#native-play');
+  const stamp = document.querySelector('#native-stamp'), cases = document.querySelector('#which');
+  let streams = [], activeCase, interval, generation = 0;
+  controls.forEach(control => Object.entries(names).forEach(([key, label]) => control.add(new Option(label, key))));
+  controls[0].value = 'carry'; controls[1].value = 'late_active';
+  function stop() { clearInterval(interval); interval = undefined; button.textContent = 'Play'; }
+  function draw() {
+    const t = Number(scrub.value);
+    stamp.textContent = 'Control tick ' + t + ' · ' + (t/20).toFixed(2) + ' seconds';
+    for (const {policy, image, canvas, caption, facts} of streams) {
+      const p = facts.playback;
+      let i = 0;
+      while (i+1 < p.ticks.length && p.ticks[i+1] <= t) i++;
+      const frame = p.ticks[i], ctx = canvas.getContext('2d');
+      if (image.complete && image.naturalWidth) {
+        ctx.drawImage(image, 160*(i%8), 160*Math.floor(i/8), 160,160,0,0,160,160);
+      }
+      const jaw = p.last_jaw[i] === null ? 'no prior command' : p.last_jaw[i] > 0 ? 'jaw closing command' : 'jaw opening command';
+      const contact = p.bilateral[i] ? 'bilateral grasp' : p.contact[i] ? 'finger contact' : 'no contact';
+      const phase = facts.fork < 0 ? '' : frame >= facts.fork ? ' · switched at ' + facts.fork : ' · before switch';
+      const end = t >= facts.steps ? (facts.success ? ' · goal reached' : ' · goal missed') : '';
+      caption.textContent = 'Frame ' + frame + phase + end + ' · ' + contact + ' · target height change ' + p.rise_mm[i] + ' mm · ' + jaw;
+    }
+  }
+  function select(preserveTime) {
+    stop(); const version = ++generation;
+    activeCase = D.rows.find(row => row.id === plays[cases.value].id);
+    streams = controls.map(control => {
+      const parent = control.closest('figure'), image = new Image(), policy = control.value;
+      image.onload = () => { if (version === generation) draw(); };
+      image.src = 'motion/' + activeCase.id + '_' + policy + '.webp';
+      const canvas = parent.querySelector('canvas'); canvas.getContext('2d').clearRect(0,0,160,160);
+      return {policy, image, canvas, caption:parent.querySelector('figcaption'), facts:activeCase.outcomes[policy]};
+    });
+    scrub.max = Math.max(...streams.map(stream => stream.facts.steps));
+    scrub.value = preserveTime ? Math.min(Number(scrub.value), Number(scrub.max)) : 0;
+    draw();
+  }
+  controls.forEach(control => control.addEventListener('change', () => select(true)));
+  cases.addEventListener('change', () => select(false));
+  scrub.addEventListener('input', draw);
+  button.addEventListener('click', () => {
+    if (interval) { stop(); return; }
+    if (Number(scrub.value) >= Number(scrub.max)) scrub.value = 0;
+    const start = performance.now(), first = Number(scrub.value);
+    button.textContent = 'Pause';
+    interval = setInterval(() => {
+      scrub.value = Math.min(Number(scrub.max), first + Math.floor((performance.now()-start)/50));
+      draw(); if (Number(scrub.value) >= Number(scrub.max)) stop();
+    }, 50);
+  });
+  select(false);
+});
+</script>
