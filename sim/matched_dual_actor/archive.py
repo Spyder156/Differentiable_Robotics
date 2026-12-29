@@ -39,8 +39,8 @@ def verify(root):
         receipt['regimes'][str(steps)]={'models':models,'paired_seeds':pairs,'heldout_evidence':sha(study/'audit/summary.json'),
             'training_log':sha(study/'fit.log'),'example':sha(study/'example.json'),'findings':sha(study/'findings.json')}
     assert receipt['regimes']['1800']['paired_seeds'][11][1]==receipt['regimes']['18000']['paired_seeds'][11][1]
-    for name in ('reader_verified.json','reader_browser.png','replay.html'):receipt[name]=sha(root/name)
-    assert json.loads((root/'reader_verified.json').read_text())['sha256']==receipt['replay.html']
+    assert json.loads((root/'reader_verified.json').read_text())['sha256']==sha(root/'replay.html')
+    receipt['viewer_verification']='reader_verified.json independently identifies the current generated viewer. Native follow-ups may update it after training closes.'
     assets=root.parent/'matched_dual/worker/training_manifest.sha256'
     receipt['source_training_manifest']=sha(assets)
     source=root.parent/'overnight_physics/dualview/ordered'
