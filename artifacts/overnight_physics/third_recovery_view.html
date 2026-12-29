@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Independent test of the learned geometric recovery rule</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#203238;background:#fafaf7}*{box-sizing:border-box}main{max-width:1080px;margin:auto;padding:38px 24px 70px}h1,h2{font-family:Georgia,serif;line-height:1.05;font-weight:500}h1{font-size:clamp(34px,6vw,66px);margin:12px 0 18px}h2{font-size:31px;margin:32px 0 12px}p{max-width:870px}.filters,.timeline{display:flex;gap:16px;flex-wrap:wrap;align-items:center}label{display:flex;flex-direction:column;font-size:13px}button,select{font:inherit;padding:5px;max-width:100%}.timeline input{flex:1;min-width:180px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:12px 0}article{background:white;border:1px solid #cbd5cc;padding:12px}article.chosen{border:2px solid #207960;padding:11px}article h3{margin:0 0 8px}canvas{width:100%;max-height:250px;object-fit:contain;background:#eff1ed}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #cbd5cc;padding:7px 10px;text-align:left}th{background:#e8ece8}.green{color:#0c6a50}.red{color:#a34c35}.small,small{color:#53676c}.small{font-size:.9rem}.links{display:flex;gap:20px}.summary{font-size:19px;max-width:850px}@media(max-width:650px){main{padding:22px 12px}.grid{gap:6px}article{padding:5px}article.chosen{padding:4px}th,td{padding:4px;font-size:13px}.filters{display:grid;grid-template-columns:1fr 1fr}}
+</style><main><h1>Can a learned turn choose a successful recovery on a new layout?</h1>
+<p>Each case starts with the same instruction, pictures, measured robot state and applied commands. At one physical opportunity, the simulator executes both futures. One robot continues carrying. The other attempts a regrasp. Each trained rule chooses one future from the common history.</p><p>The geometric model keeps 4,610 coordinates from both camera views and measured fingers. Its primary scalar measures the change between two full-space tangent directions along one fixed source-derived axis. An additional turn-magnitude readout responds to changes orthogonal to that axis as well.</p>
+<p class="summary" id="claim"></p><div id="table"></div>
+<h2>Watch both physical futures</h2><div class="filters"><label>Instruction, layout and disturbance<select id="case"></select></label><label>Decision rule<select id="model"></select></label><label>Camera<select id="camera"><option value="rgb">Exterior</option><option value="wrist">Wrist</option></select></label></div>
+<p id="intent"></p><div class="grid" id="movies"></div>
+<div class="timeline"><button id="play">Play</button><input id="time" type="range" min="0" value="0" step="1" aria-label="Native control tick"><output id="tick"></output><button id="jump">Jump to regrasp decision</button></div>
+<p id="which"></p><p class="small">Both views and both terminal outcomes come from executed simulator trajectories. The task opportunity and recovery motion were supplied across every model. The models were trained on sixty earlier physical cases. Task-cluster intervals reuse the nine instructions and condition on these model fits and test layouts.</p>
+<p class="links"><a href="../independent_scores.json">Paired scores</a><a href="../verified_native_digests.json">Native trace hashes</a></p></main>
+<script>
+const d=/*DATA*/null, q=id=>document.getElementById(id), el=(t,v)=>{const n=document.createElement(t);if(v!==undefined)n.textContent=v;return n};
+const labels={angle_intact:"Intact representation, fixed signed turn",angle_true:"Reward-trained mixer, fixed signed turn",angle_exchanged:"Fixed signed turn with exchanged rewards",direct_true:"Matched direct replan gate",fingers:"Measured fingers, direct mixer",wrist:"Wrist camera, direct mixer",carry:"Always continue",retry:"Always regrasp"};
+const fmt=k=>labels[k]||k.replaceAll("_"," ");
+const group=d.result.groups.all,cmp=group.geometry_vs_direct,ci=cmp.task_interval_pp;
+q("claim").textContent="The trained geometric rule solved "+cmp.a+"/"+cmp.n+" complete tasks and the matched direct gate "+cmp.b+"/"+cmp.n+". Geometry alone won "+cmp.wins+" pairs and lost "+cmp.losses+". The paired 95% interval is "+ci[0].toFixed(1)+" to "+ci[1].toFixed(1)+" percentage points.";
+const t=el("table"),h=el("tr");for(const s of ["Decision rule","Goals","Retries","Rescued vs carry","Spoiled vs carry"])h.append(el("th",s));t.append(h);
+const models=[d.result.primary,d.result.direct,...Object.keys(group.models).filter(k=>k!==d.result.primary&&k!==d.result.direct)];
+for(const name of models){const v=group.models[name],r=el("tr");for(const a of [fmt(name),v.goals+" / "+v.n,v.retry_calls,v.vs_carry.wins,v.vs_carry.losses])r.append(el("td",a));t.append(r);if(name!=="carry"&&name!=="retry")q("model").add(new Option(fmt(name),name))}q("table").append(t);
+for(const [i,row] of d.rows.entries())q("case").add(new Option(row.instruction+" · "+row.mode+" · layout "+row.init,i));
+let clips=[],timer=null,epoch=0;
+function halt(){clearInterval(timer);timer=null;q("play").textContent="Play"}
+function setup(){
+ halt();const row=d.rows[+q("case").value],e=++epoch,camera=q("camera").value;clips=[];q("movies").replaceChildren();q("time").max=Math.max(...row.movies.map(v=>v.steps));q("time").value=row.decision;
+ q("intent").textContent="Instruction: "+row.instruction+".";
+ for(const [j,m] of row.movies.entries()){
+ const a=el("article"),h=el("h3",j?"Attempt a regrasp":"Continue carrying"),cv=el("canvas"),sub=el("small");cv.width=m.w;cv.height=m.h;a.append(h,cv,sub);q("movies").append(a);
+ const im=new Image();clips.push({a,im,cv,sub,m,j});im.onload=()=>{if(e===epoch)draw()};im.src=m[camera]
+ }draw()
+}
+function draw(){const row=d.rows[+q("case").value],now=+q("time").value,choice=row.choices[q("model").value]?1:0;
+ q("tick").textContent="Tick "+now;q("which").textContent=fmt(q("model").value)+" chose to "+(choice?"attempt a regrasp":"continue carrying")+" at tick "+row.decision+".";
+ for(const {a,cv,sub,im,m,j} of clips){let i=0;while(i+1<m.ticks.length&&m.ticks[i+1]<=now)i++;
+ if(im.complete&&im.naturalWidth)cv.getContext("2d").drawImage(im,(i%8)*m.w,Math.floor(i/8)*m.h,m.w,m.h,0,0,cv.width,cv.height);
+ a.classList.toggle("chosen",choice===j);sub.textContent=(choice===j?"Selected · ":"")+"Recorded tick "+m.ticks[i]+(now>=m.steps?(m.goal?" · Full goal achieved":" · Timed out"):"")
+ }}
+q("case").onchange=setup;q("camera").onchange=setup;q("model").onchange=draw;q("time").oninput=draw;q("jump").onclick=()=>{halt();q("time").value=d.rows[+q("case").value].decision;draw()};
+q("play").onclick=()=>{if(timer){halt();return}if(+q("time").value>=+q("time").max)q("time").value=0;q("play").textContent="Pause";timer=setInterval(()=>{const n=Math.min(+q("time").max,+q("time").value+4);q("time").value=n;draw();if(n===+q("time").max)halt()},100)};setup();
+</script></html>

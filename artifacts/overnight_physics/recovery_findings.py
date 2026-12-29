@@ -6,6 +6,8 @@ def integrate_recovery(root,sections,parts):
     base=root/"encoder_ablation"
     def read(path):return json.loads(path.read_text())
 
+    from sensor_findings import sensor_findings
+    sensor_findings(root,sections,parts)
     native=base/"recovery_replication"
     if (native/"verified.json").exists():
         d=read(native/"scores.json")

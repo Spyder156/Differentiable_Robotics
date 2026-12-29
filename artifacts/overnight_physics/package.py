@@ -52,6 +52,7 @@ def package(root):
             ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"), ("token_maturity","reader"), ("encoder_ablation","recovery_replication","reader"), ("encoder_ablation","path_area","report"), ("encoder_ablation","recovery_credit","reader"),
             ("encoder_ablation","token_recall","report"), ("dualview","ordered","native_view"),
             ("dualview","static","native_view"), ("joint","joint_chart","report"), ("short_holdout","seed_panel_2","viewer"),
+            ("encoder_ablation","sensor_readout","report"), ("encoder_ablation","recovery_third","reader"),
         )
         if src.suffix==".html" and any(tuple(rel.parts[:-1])==d for d in pictured):
             base=src.parent
