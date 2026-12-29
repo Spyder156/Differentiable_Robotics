@@ -236,12 +236,13 @@ def run(archive,qa):
                 assert c.evaluate("typeof DATA==='object'&&document.querySelectorAll('#parts a').length>0"),'Central file:// direct-open failed'
                 sb=siblings(c,(root/'same-motion.html').as_uri(),qa)
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
+                orphans=sorted(set(st['html_files'])-set(children));extra=nested(c,endpoint,root,orphans) if orphans else {}
                 off=[u for u in c.requests if u.startswith(('http:','https:')) and not u.startswith(endpoint)]
                 assert not c.errors,c.errors[:8];assert not off,off[:8];assert not c.http_failures,c.http_failures[:8]
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,nested_browser_pages=children,external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,nested_browser_pages=children,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':
