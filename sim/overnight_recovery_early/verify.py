@@ -15,12 +15,12 @@ def verify(root,split,lock=None,lock_sha=None):
         k=r['id'];c=json.loads((base/'receipts'/(k+'_prefix.json')).read_text());pre=base/'prefix'/(k+'.npz');assert sha(pre)==c['sensor_sha']==src['matched_raw_sensor_sha256'][k]
         files=[base/'branches'/(k+'_'+arm+'.npz') for arm in ('carry','decision')];dig=[sha(p) for p in files]
         for p,h in zip(files,dig):assert json.loads(p.with_suffix('.json').read_text())['sha256']==h
-        with np.load(pre) as f,np.load(files[0]) as a,np.load(files[1]) as b:
+        with np.load(pre) as f,np.load(files[0]) as a,np.load(files[1]) as b,np.load(root/'inputs/recovery/refs'/(r['task_name']+'.npz')) as ref:
             t=int(f['decision']);ix=f['ticks'].astype(int);assert t==r['source_close']-6 and min(ix)>0
             checks=dict(start=c['initial']==str(a['initial'])==str(b['initial']),
                 history=all(json.loads(str(z['prefix_hash']))[str(t)]==c['prefix_hash'][str(t)] for z in (a,b)),
                 controls=np.array_equal(a['actions'][:t],b['actions'][:t]),
-                source_commands=hashlib.sha256(np.ascontiguousarray(a['actions'][:t]).tobytes()).hexdigest()==c['source_action_hash'],
+                source_commands=np.array_equal(a['actions'][:t],ref['action'][:t]) and hashlib.sha256(np.ascontiguousarray(ref['action'][:t]).tobytes()).hexdigest()==c['source_action_hash'],
                 physics=all(np.array_equal(a[x][:t+1],b[x][:t+1]) for x in ('q','truth_positions','truth_touch','truth_grasp','truth_clauses')),
                 proprio=all(np.array_equal(z['q'][ix],f['q']) and np.array_equal(z['actions'][ix-1],f['prev']) for z in (a,b)))
             fa=a['frames']<=t;fb=b['frames']<=t;checks['films']=all(np.array_equal(a[x][fa],b[x][fb]) for x in ('frames','rgb','wrist'))
