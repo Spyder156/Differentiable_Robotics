@@ -269,6 +269,45 @@ def prospective_recovery(c,url,n):
     assert (result['unique_cases'],result['camera_views'],result['colored_canvas_cells'],result['model_selections'])==(n,2*n,8*n,2*n)
     return result
 
+def timing_trees(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+       const ids=new Set,modes=new Set,examples={},counts={cases:0,views:0,branch_camera_cells:0,model_choices:0};
+       for(const [i,r] of d.rows.entries()){
+         ids.add(r.id);modes.add(r.mode);counts.cases++;
+         $('case').value=i;$('case').dispatchEvent(new Event('change'));
+         if($('words').textContent!==r.instruction||r.t_early>=r.t_late)throw Error('Instruction or temporal ordering drift');
+         const signatures=[];
+         for(const camera of ['rgb','wrist']){
+           $('view').value=camera;$('view').dispatchEvent(new Event('change'));
+           await Promise.all(cards.map(x=>x.im.decode()));
+           if(cards.map(x=>x.k).join()!=='carry,early_retry,late_retry')throw Error('Expected all three physical actions');
+           const sig=[];
+           for(const key of ['early','late','terminal']){
+             if(key==='terminal'){$('time').value=$('time').max;$('time').dispatchEvent(new Event('input'))}
+             else{$(key).click();if(+$('time').value!==r['t_'+key])throw Error('Incorrect decision jump')}
+             if($('tick').textContent!=='Control tick '+$('time').value)throw Error('Wrong displayed control tick');
+             for(const x of cards){sig.push(photo(x.cv));counts.branch_camera_cells++;
+               if(key==='terminal'&&!x.note.textContent.includes(x.m.goal?'Goal complete':'Timeout'))throw Error('Wrong final native goal');}
+           }
+           signatures.push(sig.join());counts.views++;
+         }
+         if(signatures[0]===signatures[1])throw Error('Wrist duplicates exterior');
+         for(const key of ['angle_true','direct_true']){
+           $('model').value=key;$('model').dispatchEvent(new Event('change'));
+           const issued=r.choices[key],expected=r.early_utilities[key]>0?'early_retry':r.late_utilities[key]>0?'late_retry':'carry';
+           if(issued!==expected||!cards.find(x=>x.k===issued).box.classList.contains('chosen')||document.querySelectorAll('#grid .chosen').length!==1||
+              !$('utility').textContent.includes(branches[issued])||!$('utility').textContent.includes('at tick '+r.t_early+':')||
+              !$('utility').textContent.includes('at tick '+r.t_late+':'))throw Error('Wrong model action or score time');
+           counts.model_choices++;
+         }
+         if(!(r.mode in examples))examples[r.mode]={id:r.id,early:r.t_early,late:r.t_late,geometry:r.choices.angle_true,direct:r.choices.direct_true};
+       }
+       if(ids.size!==counts.cases||![54,90].includes(ids.size))throw Error('Missing registered case');
+       if(ids.size===90&&(!modes.has('slick')||!modes.has('slip')))throw Error('Missing late perturbation siblings');
+       return {...counts,modes:[...modes],examples};
+    })()""")
+
 def freshness(archive,root,transfer):
     source=archive.parent/'reader'
     if not source.is_dir():return {'available':False}
@@ -309,6 +348,10 @@ def run(archive,qa):
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
                 assert 'instruction-transfer.html' in children,'Cold instruction-transfer reader is unreachable'
                 prospective={}
+                timing={}
+                for name,doc in children.items():
+                    if doc['title']=='One policy, two opportunities, three real futures':
+                        timing[name]=timing_trees(c,endpoint+name)
                 for tag,count in (('third',45),('early',54)):
                     name='studies/encoder_ablation/recovery_'+tag+'/reader/index.html'
                     if (root/name).is_file():
@@ -320,7 +363,7 @@ def run(archive,qa):
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,timing_trees=timing,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':
