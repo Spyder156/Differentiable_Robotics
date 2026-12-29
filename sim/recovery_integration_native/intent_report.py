@@ -80,7 +80,15 @@ def report(root):
         with np.load(path(rid,'carry'))as f:anchor=int(f['early'])
         for name in titles:strip(path(rid,name),media/(rid+'_'+name+'.webp'),anchor,r['outcomes'][name]['steps'])
         examples.append(dict(label=label,id=rid,modes=titles))
-    data=dict(total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
+    extras={}
+    for name in ("chance_results","motor_drift","teacher_forced","reflex_results"):
+        doc=root/"intent"/(name+".json")
+        if doc.exists():
+            extra=json.loads(doc.read_text())
+            extras[name]=extra.get("summary",extra.get("methods",{}))
+            if name=="chance_results":
+                extras["oracle"]=extra["unconstrained_oracle"];extras["fixed_winner"]=extra["source_fixed"];extras["fixed_winner_goals"]=extra["source_selected_fixed_target"]
+    data=dict(extras=extras,total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
     (out/'scores.json').write_text(json.dumps(data,indent=2)+"\n")
     figure=Path(__file__).parent/"option_pipeline.dot"
     for fmt in ("png","pdf"):
