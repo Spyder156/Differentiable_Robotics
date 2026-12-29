@@ -10,7 +10,11 @@ def read(p):return json.loads(p.read_text())
 
 def summarize(rows):
     elig=[x for x in rows if x['has_subject']]
+    durations=Counter()
+    for row in rows:durations.update(row['split_counts'])
     return dict(n=len(rows),success=sum(x['success'] for x in rows),eligible=len(elig),grasp=sum(x['grasp'] for x in elig),
+                target_contact=sum(x['contact'] for x in elig),other_lift=sum(x['other_lift'] for x in elig),
+                after_target_lift_unfinished=sum(x['lift'] and not x['success'] for x in elig),second_launch_phase=dict(durations),
                 lift=sum(x['lift'] for x in elig),held3=sum(x['sustained'] for x in elig),
                 steps=sum(x['steps'] for x in rows),plans=sum(x['calls'] for x in rows),candidate_queries=sum(x['candidates'] for x in rows))
 
@@ -24,7 +28,7 @@ def estimate(pairs):
                 interval_pp=(100*np.quantile(sums[draw].sum(1)/ns[draw].sum(1),[.025,.975])).tolist())
 
 def check(root,nseeds):
-    train=root/'recovery';deploy=root/'policy';rows=[];checks=[];raw_hashes={};registered={};filtering={}
+    train=root/'recovery';deploy=root/'policy';rows=[];checks=[];timing=[];raw_hashes={};registered={};filtering={}
     for fold in (0,1):
         f=train/f'fold{fold}';g=deploy/f'fold{fold}';cfg=read(f/'protocol.json')
         assert sha(f/'protocol.json')==sha(g/'protocol.json') and cfg['cases']==cases(fold)
@@ -56,16 +60,23 @@ def check(root,nseeds):
                         if rule=='fixed':assert np.array_equal(cut,np.arange(0,len(t),6))
                         assert (str(z['lock']),str(z['checkpoint']))==locks[mode]
                         assert int(z['task_index'])==c['task_index_expected'] and int(z['fold'])==fold and int(z['fitseed'])==seed
-                        target=z['terminals'].astype(int);grasp=z['grasp'][:,target];lift=grasp&(z['rise'][:,target]>=.025)
+                        target=z['terminals'].astype(int);all_grasp=z['grasp'];all_lift=all_grasp&(z['rise']>=.025);grasp=all_grasp[:,target];lift=all_lift[:,target]
+                        other=np.setdiff1d(np.arange(all_grasp.shape[1]),np.union1d(target,z['receivers']))
                         row=dict(**c,fold=fold,seed=seed,arm=arm,has_subject=bool(len(target)),steps=len(t),calls=len(cut),
                                  candidates=len(z['boundary_ticks']),split_counts=dict(Counter(map(int,(cut%12)[cut%12!=0]))),
-                                 success=bool(z['success']),grasp=bool(grasp.any()),lift=bool(lift.any()),sustained=bool((lift[2:]&lift[1:-1]&lift[:-2]).any()),
+                                 success=bool(z['success']),grasp=bool(grasp.any()),lift=bool(lift.any()),contact=bool(z['finger'][:,target].any()),other_lift=bool(all_lift[:,other].any()),sustained=bool((lift[2:]&lift[1:-1]&lift[:-2]).any()),
                                  instruction=str(z['task_name']),relpath=str(p.relative_to(root)))
-                        rows.append(row);paths[c['suite'],c['task'],arm]=(z['start'],z['a'],z['q'],z['img'])
+                        rows.append(row);paths[c['suite'],c['task'],arm]=(z['start'],z['a'],z['q'],z['img'],cut)
             for c in cases(fold):
                 trip={k[2]:v for k,v in paths.items() if k[:2]==(c['suite'],c['task'])}
                 for l,r in combinations(sorted(trip),2):
-                    sa,a,q,im=trip[l];sb,b,v,jm=trip[r];n=min(len(a),len(b));diff=np.flatnonzero(np.any(a[:n]!=b[:n],axis=1));prefix=min(n,1+int(diff[0])) if len(diff) else n
+                    sa,a,q,im,cl=trip[l];sb,b,v,jm,cr=trip[r];n=min(len(a),len(b));diff=np.flatnonzero(np.any(a[:n]!=b[:n],axis=1));prefix=min(n,1+int(diff[0])) if len(diff) else n
+                    if {l,r}=={'turn_dynamic','turn_fixed'}:
+                        timing_delta=sorted(set(int(x) for x in cl if x<n)^set(int(x) for x in cr if x<n))
+                        first_clock=timing_delta[0] if timing_delta else None;first_action=int(diff[0]) if len(diff) else None
+                        timing.append(dict(fold=fold,suite=c['suite'],task=c['task'],seed=seed,exposure=c['exposure'],first_different_launch=first_clock,first_different_command=first_action,
+                            action_precedes_clock=first_action is not None and (first_clock is None or first_action<first_clock),
+                            all_actions_equal=bool(np.array_equal(a,b)),all_launches_equal=bool(np.array_equal(cl,cr))))
                     checks.append(dict(fold=fold,task=c['task'],suite=c['suite'],seed=seed,a=l,b=r,prefix=prefix,
                         start=bool(np.array_equal(sa,sb)),q=bool(np.array_equal(q[:prefix],v[:prefix])),rgb=bool(np.array_equal(im[:prefix],jm[:prefix]))))
     assert set(filtering[0]['source_ids'])==set(filtering[1]['held_ids']) and set(filtering[1]['source_ids'])==set(filtering[0]['held_ids'])
@@ -94,8 +105,10 @@ def check(root,nseeds):
     failures=[list(k) for k,v in cross_starts.items() if len(v)!=1]
     receipt=dict(seeds=list(SEEDS[:nseeds]),physical_rollouts=len(rows),matched_raw_digests=len(raw_hashes),cold_models=len(registered),
                  cross_exposure_same_4_part_start=len(cross_starts)-len(failures),cross_exposure_start_mismatches=failures,
-                 prefix_comparisons=len(checks),prefix_failures=bad,source_filter=filtering,rates=metrics,contrasts=contrasts)
-    dest=root/f'seed_panel_{nseeds}';write(dest/'rows.json',rows);write(dest/'prefixes.json',checks)
+                 prefix_comparisons=len(checks),prefix_failures=bad,source_filter=filtering,rates=metrics,contrasts=contrasts,
+                 same_weight_timing=dict(pairs=len(timing),different_launches=sum(not r['all_launches_equal'] for r in timing),
+                         differing_commands_before_clock=[r for r in timing if r['action_precedes_clock']]))
+    dest=root/f'seed_panel_{nseeds}';write(dest/'rows.json',rows);write(dest/'prefixes.json',checks);write(dest/'same_weight_timing.json',timing)
     write(dest/'raw_sha256.json',raw_hashes);write(dest/'scores.json',receipt);write(dest/'training_receipts.json',registered)
     return receipt
 
