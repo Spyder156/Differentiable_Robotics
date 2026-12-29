@@ -66,15 +66,18 @@ def main(root, extension=False):
     main_arms={m:(m,m if m in ("direct","turn") else "fixed") for m in ("stock","fixed","direct","turn")}
     cross_arms={"turn_at8":("turn","fixed"),"direct_at8":("direct","fixed"),
                 "stock_turn":("stock","turn"),"stock_direct":("stock","direct")}
+    lookup_arms={kind+"_"+rule:(kind,rule) for kind in ("direct","turn") for rule in ("instruction","global")}
+    schedules=json.loads((root/"training_schedules.json").read_text()) if extension else {}
     if extension:
         order=[("crossover",case) for case in registered()[:8]]+[("friction",case) for case in registered()[:8]]
-        order += [("crossover",case) for case in registered()[8:]]
+        order += [("lookup",case) for case in registered()[:8]]+[("crossover",case) for case in registered()[8:]]
     else:
         order=[("trials",case) for case in registered()]
     roster=[dict(panel=p,suite=s,task=i,init=12) for p,(s,i) in order]
     plan=dict(cases=roster,modes=MODES,block=16,opportunities=[6,8,10],default=8,env_seed=7,
               weights={k:digest(np.fromfile(root/(k+".pt"),dtype="u1")) for k in models},
               implementation=digest(np.fromfile(__file__,dtype="u1")),policy="pi05_libero")
+    if extension:plan["source_schedules"]=schedules
     lock=root/("extension.json" if extension else "deployment.json")
     if lock.exists():assert json.loads(lock.read_text())==json.loads(json.dumps(plan))
     else:lock.write_text(json.dumps(plan,indent=2)+"\n")
@@ -91,7 +94,7 @@ def main(root, extension=False):
                 time.sleep(.1)
             conns.append(Client(socket,family="AF_UNIX"))
         for panel,(suite,idx) in order:
-            mapping=cross_arms if panel=="crossover" else main_arms
+            mapping=cross_arms if panel=="crossover" else lookup_arms if panel=="lookup" else main_arms
             MODES=tuple(mapping)
             out=root/panel;out.mkdir(exist_ok=True)
             case=f"{suite}_{idx:02}_12"
@@ -134,6 +137,11 @@ def main(root, extension=False):
                         score,contexts[m]=mixed_scores(models,motor,clock,histories[m],age)
                         if age:
                             boundary=(age==8) if clock=="fixed" else (age==10 or score>0)
+                            if clock in ("instruction","global"):
+                                source=schedules[motor]
+                                instruction=obs[m]["task"].lower().replace("_"," ").strip()
+                                choice=source["instructions"].get(instruction,source["global_age"]) if clock=="instruction" else source["global_age"]
+                                boundary=age==choice
                             if boundary:second[m]=True
                         trace[m]["scores"].append([tick,score,float(boundary)])
                     if boundary:calls.append(m)

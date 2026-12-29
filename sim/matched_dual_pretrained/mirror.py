@@ -19,7 +19,7 @@ def run(root, once=False):
     dest=root/"pretrained";receipt=dest/"producer_hashes.json"
     copied=json.loads(receipt.read_text()) if receipt.exists() else {}
     while True:
-        command="cd /workspace/matched_flow && for f in deployment.json fit.json native_parity.json fixed.pt direct.pt turn.pt extension.json trials/*.npz crossover/*.npz friction/*.npz; do if test -f \"$f\"; then sha256sum \"$f\"; fi; done"
+        command="cd /workspace/matched_flow && for f in deployment.json fit.json native_parity.json fixed.pt direct.pt turn.pt extension.json trials/*.npz crossover/*.npz friction/*.npz lookup/*.npz training_schedules.json; do if test -f \"$f\"; then sha256sum \"$f\"; fi; done"
         lines=subprocess.check_output([*ssh,command],text=True).splitlines()
         proposed={}
         for line in lines:
