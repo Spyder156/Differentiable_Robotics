@@ -21,11 +21,12 @@ def compare(x,b,policy,model_changed=False):
         assert f%10==5 and f<n;expected=np.sort(np.r_[expected,f])
     assert np.array_equal(x['launch'],expected)and x['proposal'].shape==(len(expected),20,7),(policy,f,n,x['launch'])
     scalar_equal=str(x['initial'])==str(b['initial']);k=0 if model_changed else(f if f>=0 else min(n,len(b['a'])))
-    dif={"a":int((x['a'][:k]!=b['a'][:k]).any(1).sum())}
+    observed={"a":np.flatnonzero((x['a'][:k]!=b['a'][:k]).any(1))}
     for name in ("physics","q_hash","front_hash","wrist_hash"):
-        dif[name]=int(np.count_nonzero(x[name][:k+1]!=b[name][:k+1]))
+        observed[name]=np.flatnonzero(x[name][:k+1]!=b[name][:k+1])
+    dif={name:len(value) for name,value in observed.items()}
     return dict(success=int(x['success']),steps=n,queries=len(expected),elective=int(f>=0),initial=scalar_equal,
-                compared_prefix=k,pre=dif)
+                compared_prefix=k,fork=f,pre=dif,positions={name:value.tolist() for name,value in observed.items() if len(value)})
 
 def digest(path):
     import hashlib
@@ -53,7 +54,8 @@ def run(root,partial):
     for rid,row in grouped.items():
         if row["mode"]==modes[(tasks.index(row["task_name"])+2*layouts.index(row["init"]))%5]:neutral_ids.append(rid)
     def files(condition,ids,path,base,actor_sha,gate_sha="",changed=False):
-        tally=dict(expected=len(ids),completed=0,success=0,steps=0,calls=0,elective=0,initial_mismatch=0,nonidentical={},rows=[])
+        tally=dict(expected=len(ids),completed=0,success=0,steps=0,calls=0,elective=0,initial_mismatch=0,
+                   compared_observations=0,compared_controls=0,all_modalities_equal=0,consumed_inputs_and_physics_equal=0,nonidentical={},rows=[])
         tally.update(actor_sha256=actor_sha,gate_sha256=gate_sha)
         for rid in ids:
             file=path(rid);baseline=base(rid)
@@ -64,8 +66,14 @@ def run(root,partial):
             assert (row["actor_sha256"],row["gate_sha256"])==(actor_sha,gate_sha),rel
             proof=compare(row,arrays(baseline),condition,changed)
             if not proof['initial']:tally['initial_mismatch']+=1
+            tally['compared_controls']+=proof['compared_prefix'];tally['compared_observations']+=proof['compared_prefix']+1
+            tally['all_modalities_equal']+=not any(proof['pre'].values())
+            tally['consumed_inputs_and_physics_equal']+=not any(proof['pre'][k] for k in ('a','physics','front_hash','q_hash'))
             for k,d in proof['pre'].items():
-                if d:tally['nonidentical'].setdefault(k,[]).append(dict(id=rid,ticks=d))
+                if d:
+                    positions=proof['positions'][k]
+                    tally['nonidentical'].setdefault(k,[]).append(dict(id=rid,ticks=d,positions=positions,
+                        at_invocation=(proof['fork']>=0 and proof['fork'] in positions)))
             tally['completed']+=1;tally['success']+=proof['success'];tally['steps']+=proof['steps']
             tally['calls']+=proof['queries'];tally['elective']+=proof['elective'];tally['rows'].append(rid)
             records[rel]=digest(file)
