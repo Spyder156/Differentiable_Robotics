@@ -6,7 +6,10 @@ import numpy as np
 
 def arrays(p):
     with np.load(p)as f:
-        return {k:f[k]for k in ("a","q","prev","ticks","launch","proposal","initial","fork","physics","q_hash","front_hash","wrist_hash","success","steps")}
+        row={k:f[k]for k in ("a","q","prev","ticks","launch","proposal","initial","fork","physics","q_hash","front_hash","wrist_hash","success","steps")}
+        row["actor_sha256"]=str(f["actor_sha256"]) if "actor_sha256" in f else ""
+        row["gate_sha256"]=str(f["gate_sha256"]) if "gate_sha256" in f else ""
+        return row
 
 def compare(x,b,policy,model_changed=False):
     n=len(x['a']);f=int(x['fork']);t=np.arange(n);expected=np.arange(0,n,10)
@@ -33,20 +36,33 @@ def digest(path):
 
 def run(root,partial):
     p=json.loads((root/"protocol.json").read_text());ctl=json.loads((root/"controls_protocol.json").read_text())
-    cases=[r['id']for r in p['rows']if r['split']=='test'];stats={};records={};declared={}
+    cases=[r['id']for r in p['rows']if r['split']=='test'];stats={};records={}
+    models=root.parent/"model";declared={}
+    for cohort in ("ordinary","corrected"):
+        for seed in (11,22,33):
+            tag=f"{cohort}_{seed}";weight=models/"models"/(tag+".pt")
+            declared[tag]=digest(weight)
+            assert declared[tag]==json.loads(weight.with_suffix(".json").read_text())["checkpoint_sha256"]
+    option_weight=digest(root/"intent/models/option11.pt")
+    assert option_weight==json.loads((root/"intent/models/weights_lock.json").read_text())["checkpoint"]
+    ordinary_gate=digest(models/"gates/gates.pt");option_gate=digest(root/"intent/gates/gates.pt")
+    assert option_gate==json.loads((root/"intent/gates/weights_lock.json").read_text())["weights"]
     neutral_ids=[]
     grouped={r['id']:r for r in p['rows']if r['split']=='test'};tasks=sorted({r['task_name']for r in grouped.values()})
     layouts=p["layouts"]["test"];modes=["nominal","offset_near","offset_far","slick","slip"]
     for rid,row in grouped.items():
         if row["mode"]==modes[(tasks.index(row["task_name"])+2*layouts.index(row["init"]))%5]:neutral_ids.append(rid)
-    def files(condition,ids,path,base,changed=False):
+    def files(condition,ids,path,base,actor_sha,gate_sha="",changed=False):
         tally=dict(expected=len(ids),completed=0,success=0,steps=0,calls=0,elective=0,initial_mismatch=0,nonidentical={},rows=[])
+        tally.update(actor_sha256=actor_sha,gate_sha256=gate_sha)
         for rid in ids:
             file=path(rid);baseline=base(rid)
             if not file.exists() or not baseline.exists():
                 if partial:continue
                 raise FileNotFoundError(file)
-            rel=str(file.relative_to(root));proof=compare(arrays(file),arrays(baseline),condition,changed)
+            rel=str(file.relative_to(root));row=arrays(file)
+            assert (row["actor_sha256"],row["gate_sha256"])==(actor_sha,gate_sha),rel
+            proof=compare(row,arrays(baseline),condition,changed)
             if not proof['initial']:tally['initial_mismatch']+=1
             for k,d in proof['pre'].items():
                 if d:tally['nonidentical'].setdefault(k,[]).append(dict(id=rid,ticks=d))
@@ -58,18 +74,20 @@ def run(root,partial):
     fixed_corrected=lambda k:root/"test/live/corrected_11_fixed"/(k+".npz")
     for s in (11,22,33):
         for tag in ("ordinary","corrected"):
-            cond=f"{tag}_{s}_fixed";files(cond,cases,lambda k,c=cond:root/"test/live"/c/(k+".npz"),original,True)
+            cond=f"{tag}_{s}_fixed";files(cond,cases,lambda k,c=cond:root/"test/live"/c/(k+".npz"),original,declared[f"{tag}_{s}"],changed=True)
     for m in ("signed","direct","always_early","always_late"):
-        cond="corrected_11_"+m;files(cond,cases,lambda k,c=cond:root/"test/live"/c/(k+".npz"),fixed_corrected)
+        cond="corrected_11_"+m;files(cond,cases,lambda k,c=cond:root/"test/live"/c/(k+".npz"),fixed_corrected,
+                                     declared["corrected_11"],ordinary_gate if m in ("signed","direct") else "")
     for m in ("early_stale","late_stale"):
-        files(m,ctl["stale_cases"],lambda k,c=m:root/"test/stale"/(k+"_"+c+".npz"),original)
+        files(m,ctl["stale_cases"],lambda k,c=m:root/"test/stale"/(k+"_"+c+".npz"),original,p["actor_sha256"])
     for m in ("early_active","late_active","signed","direct","early_neutral","late_neutral","late_reflex"):
         ids=neutral_ids if m.endswith("neutral")else ctl["stale_cases"]if m=="late_reflex"else cases
-        files("intent_"+m,ids,lambda k,c=m:root/"intent/test"/c/(k+".npz"),original)
+        files("intent_"+m,ids,lambda k,c=m:root/"intent/test"/c/(k+".npz"),original,option_weight,
+              option_gate if m in ("signed","direct") else "")
     source=json.loads((root/"intent/protocol.json").read_text())["calibration"]
     for m in ("carry","early_active","late_active"):
         ids=[r['id']for r in source]
-        files("calibration_"+m,ids,lambda k,c=m:root/"intent/calibration"/c/(k+".npz"),lambda k:root/"intent/calibration/carry"/(k+".npz"))
+        files("calibration_"+m,ids,lambda k,c=m:root/"intent/calibration"/c/(k+".npz"),lambda k:root/"intent/calibration/carry"/(k+".npz"),option_weight)
     logged={r['name']:r['sha']for r in map(json.loads,(root/"transfer.jsonl").read_text().splitlines())}
     assert all(logged[k]==v for k,v in records.items())
     out=dict(groups=stats,hashes=records,completed=sum(x['completed']for x in stats.values()),
