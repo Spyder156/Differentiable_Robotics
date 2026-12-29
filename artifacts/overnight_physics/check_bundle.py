@@ -308,6 +308,24 @@ def timing_trees(c,url):
        return {...counts,modes:[...modes],examples};
     })()""")
 
+def morning_brief(c,endpoint,root,archive):
+    c.go(endpoint+'morning-brief.html')
+    result=c.evaluate("""(async()=>{"""+PIXELS+"""
+      const target='studies/encoder_ablation/recovery_surprise/reader/index.html';
+      const links=[...document.querySelectorAll('a')].filter(a=>a.getAttribute('href')===target);
+      if(!links.length)throw Error('Missing link to combined timing cases');
+      const img=document.querySelector('img[src$="recovery_surprise/input_figures/wrist.png"]');
+      if(!img)throw Error('Missing physical wrist picture');
+      await img.decode();const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+      cv.getContext('2d').drawImage(img,0,0);const pixel_signature=photo(cv);
+      return {portable_links:links.length,linked_page:target,photo:img.getAttribute('src'),width:cv.width,height:cv.height,pixel_signature};
+    })()""")
+    image=root/result['photo']
+    result['photo_sha256']=sha(image)
+    current=archive.parent/result['photo'].removeprefix('studies/')
+    if current.exists():assert sha(current)==result['photo_sha256']
+    return result
+
 def freshness(archive,root,transfer):
     source=archive.parent/'reader'
     if not source.is_dir():return {'available':False}
@@ -346,6 +364,10 @@ def run(archive,qa):
                 sb=siblings(c,(root/'same-motion.html').as_uri(),qa)
                 transfer=cold_transfer(c,(root/'instruction-transfer.html').as_uri(),qa);current=freshness(archive,root,transfer)
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
+                if (root/'studies/encoder_ablation/recovery_surprise/reader/index.html').exists():
+                    assert 'morning-brief.html' in children
+                    morning=morning_brief(c,endpoint,root,archive)
+                else:morning=None
                 assert 'instruction-transfer.html' in children,'Cold instruction-transfer reader is unreachable'
                 prospective={}
                 timing={}
@@ -363,7 +385,7 @@ def run(archive,qa):
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,timing_trees=timing,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,timing_trees=timing,morning_brief=morning,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':
