@@ -400,3 +400,30 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Physics · transfer the visual derivative to another scale",color="mixed",
             text="Temporal INERTIA’s local operator retained its direction better than raw DINO as the physical displacement shrank. The spatial and semantic training control also did so. All three encoders were less predictable at 0.1 mm than at 0.5 mm under dense rendering.",
             href="../encoder_ablation/substep/scale_transfer/scores.json"))
+
+    from acquisition_stages import write_report
+    attribution=write_report(root)
+    if attribution:
+        rows=[]
+        for name,d in attribution.items():
+            for stage,v in d["stages"].items():
+                rows.append([name,stage.replace("first","comparator").replace("second","treatment"),v["pairs"],v["second_only_goal"],v["first_only_goal"],v["both_goal"]])
+        sections.append(dict(title="Did the whole-task difference occur on pairs where both arms lifted the object?",
+            note="Each row groups paired familiar trials by observed bilateral 25 mm held lift. The first method named in each comparison is the treatment. These groups are retrospective. The two arms can lift from different poses and at different times. Only the separate same-prefix continuation experiment holds that history fixed.",
+            head=["Comparison","Named lift across the two rollouts","Matched trials","Treatment alone solved","Comparator alone solved","Both solved"],rows=rows))
+        parts.append(dict(name="Task completion · locate the difference around acquisition",color="mixed",
+            text="Compare actual whole goals on starts where both robots lifted the named target, where only one did, and where neither did. Fixtures have their own row.",
+            href="../acquisition_stages.json"))
+    fork=root/"encoder_ablation/lift_fork"
+    if (fork/"verified.sha256").is_file():
+        f=json.loads((fork/"scores.json").read_text());rows=[]
+        for prefix,label in (("ordered","Temporal reached lift"),("static","Spatial reached lift"),("all","Both prefix sources")):
+            g=f["groups"][prefix];r=g["strict"]
+            rows.append([label,g["registered"],r["n"],r["ordered"],r["static"],r["ordered_only"],r["static_only"]," to ".join(f"{100*v:+.1f}"for v in r["task_interval"])+" pp"])
+        sections.append(dict(title="Which motor completes the task from the very same lifted state?",
+            note="At the next normal ten-tick plan request after a named target first reached a bilateral held lift of 25 mm, continue with the original encoder and motor or exchange both. The receiving motor sees its own encoding of the actual 12-frame history, the exact controls and the measured state. Only this diagnostic examines simulator contact. All three fit seeds and every familiar instruction at layout 31 were registered. The table restricts to fingerprint-verified common histories.",
+            head=["Policy that reached the lift","Registered prefixes","Matched live forks","Temporal continuation solved","Spatial continuation solved","Temporal alone","Spatial alone","Temporal minus spatial, task interval"],rows=rows))
+        z=f["groups"]["all"]["strict"]
+        parts.append(dict(name="Causal follow-up · exchange the policy after a verified lift",color="mixed",
+            text=f"From {z['n']} matched lifted histories the temporal-camera and ACT continuation finished {z['ordered']} tasks and the spatial-camera and ACT continuation finished {z['static']}. Each encoder was exchanged together with the motor trained on its features. {f['untouched_no_trigger']} of the {f['registered_prefixes']} original attempts had no eligible post-lift plan request.",
+            href="../encoder_ablation/lift_fork/scores.json"))
