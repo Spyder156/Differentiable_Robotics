@@ -37,3 +37,13 @@ The actor and clock learn at separate stages. The decoder adapter learns ordered
 `intent_protocol.py`, `controls.py` and `option_chance.py register` create the prospective registries. `train_intention.py` consumes the compact source teaching archive through standard input. The `option_workflow.py` coordinator verifies weights, executes a separate calibration roster, fits the gates, and deploys the frozen clocks. `option_rollout.run_one` also accepts a task-independent `grid` and optional `forced_tick` for separate stopping studies. `supervise.py` deploys source-matched ordinary and corrected ACTs and a stale-plan phase restart.
 
 `intent_report.py` produces an offline paper figure, camera filmstrips and all per-start outcomes. `geometry_view.py` produces an interactive view of the 192-dimensional ACT timing trajectories in one source-fitted PCA basis, synchronized to actual exterior and wrist frames. `contact_timing.py`, `reacquisition.py`, `motor_drift.py` and `teacher_forcing.py` distinguish target contact, actual reacquisition, closed-loop drift and teacher-forced action prediction.
+
+## How the mixer gets credit
+
+For one physical start, let (R_e), (R_l) and (R_c) be the measured terminal successes from invoking early, invoking late or carrying on. The source training probability of invoking at stage (j) is (p_j=\operatorname{sigmoid}(3s_j)), where (s_j) is the gate's bounded utility. Training maximizes
+
+\[
+p_e R_e + (1-p_e)\big[p_lR_l+(1-p_l)R_c\big].
+\]
+
+If an early switch succeeds and waiting usually fails, the gradient raises the early score. If all three real futures finish identically, that start gives no terminal-outcome preference. The signed model changes the observed embedding path that produces its score. The direct model changes a readout of the latest enriched vector. At native deployment each uses the same hard cutoff at zero and can switch at most once. This is differentiable credit for the learned temporal representation using measured counterfactual returns. The physical solver is sampled, and the visual encoder and the persistent motor are frozen during gate fitting.
