@@ -338,11 +338,23 @@ def check(study,archive=None):
                     entry_path=dst/'evidence'/entry['portable_path']
                     assert entry_path.is_file() and entry_path.stat().st_size==entry['bytes'] and digest(entry_path)==entry['sha256'],key
                 result['verified_study_receipts']=len(ledger)
-                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage') if k+'/index.html' in links}
-                for name,count,arms in [('handoff',45,6),('coverage',54,4)]:
+                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage','coverage_seed22') if k+'/index.html' in links}
+                for name,count,arms in [('handoff',45,6),('coverage',54,4),('coverage_seed22',54,4)]:
                     if name in result['supplementary']:
                         panel=result['supplementary'][name]
                         assert (panel['cases'],panel['arms'])==(count,arms),(name,panel)
+                if 'coverage-comparison/index.html' in links:
+                    folder=dst/'coverage-comparison';data=read(folder/'results.json')
+                    c.go(endpoint+'coverage-comparison/index.html')
+                    local_links=c.evaluate("""[...document.querySelectorAll('a')].map(e=>e.getAttribute('href'))""")
+                    for link in local_links:assert (folder/link).resolve().is_file(),link
+                    rows=c.evaluate("""[...document.querySelectorAll('table')].map(t=>[...t.rows].slice(1).map(r=>[...r.cells].map(c=>c.textContent)))""")
+                    assert len(rows)==2 and len(rows[1])==6
+                    policies=[p for group in data['policies'].values() for p in group.values()]
+                    expected=sorted([v['goal'] for v in p.values()] for p in policies)
+                    actual=sorted([int(cell.split()[0]) for cell in row[2:]] for row in rows[1])
+                    assert actual==expected
+                    result['replicated_teaching']=dict(seeds=list(data['policies']),verified_policy_schedules=sum(map(len,actual)),camera_viewers=2)
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
                 if 'regrasp/index.html' in links:result['observed_regrasp']=regrasp(c,endpoint+'regrasp/index.html',read(dst/'regrasp/cases.json'))
