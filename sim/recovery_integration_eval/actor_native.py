@@ -130,6 +130,9 @@ def run(root,approved,film):
         assert all(originals[k]['start']==ledger[k]['initial'] for k in ids)
         base_controls[name]=paired([ledger[k]['goal'] for k in ids],
              [originals[k]['arms']['carry']['success'] for k in ids],[ledger[k]['task'] for k in ids])
+    same_weight=None
+    if 'corrected_11_signed' in records and 'corrected_11_direct' in records:
+        same_weight=panel(records['corrected_11_signed'],records['corrected_11_direct'])
     pooled={}
     if seed_results:
         for scope in ('all','withheld','represented'):
@@ -143,7 +146,7 @@ def run(root,approved,film):
                      postfork_controls=sum(r['corrective_controls'] for r in teaching['selected'] if tasks_by_id[r['id']]==k)) for k in sorted(set(tasks_by_id.values()))}
     result=dict(registered=90,coverage=coverage,completed_arms=list(records),gate_lock=approved,teaching=exposure,
                 motor_vs_ordinary=seed_results,paired_across_seeds=pooled,unmodified_act=base_controls,
-                corrected_seed11_fixed_weight_schedules=schedule_results)
+                corrected_seed11_fixed_weight_schedules=schedule_results,corrected_seed11_signed_vs_direct=same_weight)
     save(root/'analysis/live_native.json',result)
     save(root/'analysis/live_cases.json',records)
     return result
