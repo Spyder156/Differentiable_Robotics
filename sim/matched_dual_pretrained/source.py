@@ -19,7 +19,7 @@ def register(root, archive):
     root.mkdir(parents=True, exist_ok=True)
     design = json.loads((archive / "source/design.json").read_text())
     episodes = archive / "source/data/ordered/episodes"
-    roster, features = [], []
+    roster = []
     for split, count in (("train", 4), ("validation", 1)):
         rows = design["splits"][split]
         for task in sorted({r["task"] for r in rows}):
@@ -28,12 +28,6 @@ def register(root, archive):
                 with np.load(episodes / r["file"]) as z:
                     length = len(z["a"])
                     start = 7 + int(order(r["id"] + 2491)[:8], 16) % (length - 28)
-                    ticks = start + np.array(AGES)
-                    history = ticks[:, None] + np.arange(-7, 1)
-                    views = np.stack([z["front"][history], z["wrist"][history]], axis=2)
-                    previous = z["a"][history - 1].copy()
-                    previous[history == 0] = 0
-                    features.append((views, z["q"][history], previous, z["a"][ticks[:, None]+np.arange(10)]))
                     roster.append(dict(id=r["id"], task=task, file=r["file"], split=split, start=start))
     plan = dict(rows=roster, ages=AGES, block=16, baseline=8, horizon=10,
                 fits=["fixed","direct","turn"], updates=500, seed=11,
@@ -41,12 +35,6 @@ def register(root, archive):
                 evaluation="Matched 2 action queries per complete 16 control ticks; native holds up to 10 predictions. First balanced 8 instructions at official init12, then expand with time. Report each completed paired wave and official frozen fixed8 as anchor. No heldout task transfer claim for this released LIBERO-tuned checkpoint.")
     (root / "protocol.json").write_text(json.dumps(plan, indent=2)+"\n")
     task_names = json.loads((archive/"inputs/tasks.json").read_text())
-    with np.load(archive/"inputs/text_clip.npz") as text:
-        goal = (text["tokens"]*text["mask"][...,None]).sum(1)/text["mask"].sum(1)[:,None]
-        lookup = {str(v):i for i,v in enumerate(text["sentences"])}
-        goal = np.stack([goal[lookup[task_names[str(r["task"])]]] for r in roster]).astype("f")
-    v,q,a,f = map(np.stack,zip(*features))
-    np.savez_compressed(root/"conditioning.npz", views=v, q=q, prev=a, actions=f, goal=goal)
     (root/"tasks.json").write_text(json.dumps(task_names))
 
 
