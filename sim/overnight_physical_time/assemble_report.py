@@ -72,6 +72,10 @@ All twelve full physical-time actors passed state, boundary and complete plan du
 
 The continuous learned lag coefficient interpolates eight source-grid parameters over 0–0.7 seconds and clamps outside this interval. The separate motor timing signal still takes actual elapsed seconds. The elapsed-only ablation has the original attention and decoder, with an elapsed-time position lookup substituted for its ordinal table. The full physical-time model also changes duplicate treatment, clock validity and the separate time signal reaching the motor. Attribution to any one change is limited to the corresponding isolated control.
 
+## Boundary credit
+
+Each training example contains twelve ordered seven-axis expert commands. Predict the first action sequence and potential replacements at 2, 4, 6, 8 and 10 controls. Compute the reconstruction error of the complete applied sequence for each possible split. All five splits receive the same auxiliary 0.18-times-mean loss; the leading term is the expected sequence error under the learned split probabilities. The fixed control places its leading mass at six. The geometric formula is fixed, with a learned positive gain and scalar bias mapping the actual 2,304-dimensional bend to a launch probability. Lower action error at a particular split therefore gives gradient credit to the representation through that probability. This experiment learns from demonstrations. Task success is the downstream evaluation.
+
 ## Stopping after real movement
 
 Keep RGB, measured robot pose and the previously applied command constant over the last 2, 3, 4, 6, 8 and 10 physically distinct samples of the same 283 mature histories. In bfloat16, the median full-space bends for the revised actor were {stopline('physical_turn')}; for the emitted actor, {stopline('emitted_turn')}. Values first aggregate within fit and then across three fits. An emitted state can change as old evidence is removed or reweighted even while recent visual and robot observations repeat. The identical-timestamp counterfactual and the genuinely advancing stationary period are therefore separate tests.
