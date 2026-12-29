@@ -15,7 +15,8 @@ os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
 import numpy as np
 import torch
 from model import ActorPolicy
-from native import array_hash
+from native import array_hash, read_actor
+from capable import CapablePolicy
 from native_dual import Sensor, calibration
 from sim_client import Sim
 
@@ -41,7 +42,7 @@ def trace_trial(env, camera, actor, case, tag, weight_hash, obs, lock):
     task = camera.ids[camera.clean(obs["task"])]
     language = camera.language[task].detach().cpu().numpy()
     assert case["init"] < obs["n_init"]
-    controller = ActorPolicy(actor, "cuda")
+    controller = CapablePolicy(*actor) if isinstance(actor, tuple) else ActorPolicy(actor, "cuda")
     previous = np.zeros(7, dtype=np.float32)
     start = (env.fingerprint(), array_hash(obs["img"]), array_hash(obs["wrist"]), array_hash(obs["state"]))
     fields = "a q prev front wrist img wrist_img utility age state launch proposal rgb wrist_rgb frames"
@@ -84,7 +85,7 @@ def trace_trial(env, camera, actor, case, tag, weight_hash, obs, lock):
             assert len(offsets) == 2
         if len(offsets) == 2:
             assert 5 <= offsets[1] <= 15
-            if tag.startswith("fixed_") or tag.endswith("_at10"):
+            if tag in ("mature_fixed_11", "strong_fixed_11") or tag.startswith("fixed_") or tag.endswith("_at10"):
                 assert offsets[1] == 10
     env._send({"cmd": "end_metrics"})
     ground = env._recv()
@@ -124,13 +125,18 @@ def batch(envs, pool, camera, actor, cases, tag, weight_hash, lock):
                 print(name, row["steps"], flush=True, file=sys.stderr)
 
 
+def weight_for(tag):
+    plain = tag.removesuffix("_at10")
+    return plain.removeprefix("strong_")
+
+
 def select(spec, root, done, primary_only=False):
     """Prioritize complete paired wave 1. Reward fits enter only when frozen."""
     order = []
     def add(tags, cases):
         for tag in tags:
             eligible = [case for case in cases if (tag, case["id"]) not in done]
-            weight_tag = tag.removesuffix("_at10")
+            weight_tag = weight_for(tag)
             if eligible and (root/"models"/(weight_tag+".ready")).is_file():
                 order.append((tag, eligible))
     cases = spec["cases"]
@@ -142,10 +148,18 @@ def select(spec, root, done, primary_only=False):
     if primary_only:
         add(primary, first)
         return order[0] if order else (None, [])
-    add(rewards, first[:8])
     add(primary, first)
+    mature = ["mature_"+tag for tag in primary]
+    capable = ["strong_"+tag for tag in primary] if (root/"models/strong_actor.pt").is_file() else []
+    add(mature, first[:8])
+    add(mature, first)
+    add(rewards, first[:8])
+    add(["turn_11_at10", "direct_11_at10"], first[:8])
+    add(capable, first[:8])
     add(rewards, first)
     add(["turn_11_at10", "direct_11_at10"], first)
+    add(capable, first)
+    add(["reward_own_direct_11","reward_own_turn_11"], first[:8])
     add(primary, second)
     for seed in spec["seeds"][1:]:
         tags = [f"{m}_{seed}" for m in spec["modes"]]
@@ -165,6 +179,7 @@ def run(root, port, width, until, primary_only):
     parity = root/"outputs/ordered/sensor_parity.json"
     stream_bytes("sensor_parity.json", parity.read_bytes())
     weights = {}
+    capable_motor = None
     serv = root/"inputs/server.py"
     pool = ThreadPoolExecutor(width)
     def client(i):
@@ -179,19 +194,28 @@ def run(root, port, width, until, primary_only):
                 time.sleep(2)
                 continue
             if tag not in weights:
-                weight_tag = tag.removesuffix("_at10")
+                weight_tag = weight_for(tag)
                 path = root/"models"/(weight_tag+".pt")
                 actual = sha(path)
                 receipt = json.loads((root/"models"/(weight_tag+".ready")).read_text())
                 assert actual == receipt["sha256"]
                 policy = ActorPolicy.load(path, device="cuda")
+                if tag.startswith("strong_"):
+                    strong_weights=root/"models/strong_actor.pt"
+                    if capable_motor is None:
+                        assert sha(strong_weights)=="e701e23483b71a3fb4fd3f22573c975c80079618b35b8d539b2993f09b0e1c80"
+                        capable_motor=read_actor(strong_weights)
+                    actor=(policy.model, capable_motor)
+                else:
+                    actor=policy.model
                 lock = dict(tag=tag, training=receipt, protocol=sha(root/"protocol.json"),
                             sensor_parity=sha(parity), encoder=spec['source_camera'], gpu=torch.cuda.get_device_name(),
                             actor_runtime=sha(root/"code/model.py"), execution=sha(Path(__file__)),
-                            crossover=sha(root/"schedule_crossover.json"))
+                            crossover=sha(root/"schedule_crossover.json"), continuation=sha(root/"continuation.json"),
+                            capable_motor="e701e23483b71a3fb4fd3f22573c975c80079618b35b8d539b2993f09b0e1c80" if tag.startswith("strong_") else None)
                 blob = (json.dumps(lock, sort_keys=True, indent=2)+"\n").encode()
-                stream_bytes(f"locks/{tag}.json", blob)
-                weights[tag] = policy.model, actual, hashlib.sha256(blob).hexdigest()
+                stream_bytes(f"locks_next/{tag}.json", blob)
+                weights[tag] = actor, actual, hashlib.sha256(blob).hexdigest()
             actor, actual, lock = weights[tag]
             cases = remaining[:width]
             batch(envs, pool, camera, actor, cases, tag, actual, lock)

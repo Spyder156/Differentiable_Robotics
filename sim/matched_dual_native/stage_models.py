@@ -12,13 +12,15 @@ def run(args):
            "-p", str(args.port), args.destination]
     deployed = set()
     tags = {f"{m}_{s}" for m in ("fixed", "turn", "direct") for s in (11, 22, 33)}
-    tags.update({"reward_fixed_direct_11", "reward_fixed_turn_11"})
+    tags.update({"reward_fixed_direct_11", "reward_fixed_turn_11", "reward_own_direct_11", "reward_own_turn_11"})
+    if args.mature:
+        tags = {"mature_"+m+"_11" for m in ("fixed","direct","turn")}
     dest = shlex.quote(args.remote)
     scratch = shlex.quote(args.scratch)
     subprocess.run(ssh + [f"mkdir -p {dest}/models {scratch}"], check=True)
     while time.time() < args.until and deployed != tags:
         for tag in sorted(tags - deployed):
-            path = args.source / (tag + ".pt")
+            path = args.source / (tag.removeprefix("mature_") + ".pt")
             marker = path.with_suffix(".json")
             if not path.exists() or not marker.exists():
                 continue
@@ -49,4 +51,5 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, required=True)
     p.add_argument("--destination", required=True)
     p.add_argument("--until", type=float, required=True)
+    p.add_argument("--mature", action="store_true")
     run(p.parse_args())
