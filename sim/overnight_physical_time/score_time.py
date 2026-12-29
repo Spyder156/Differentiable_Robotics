@@ -51,7 +51,7 @@ def read(path):
         held=(gr[:,target]&(rise[:,target]>=.025)) if len(target) else np.zeros((n+1,0),bool)
         sustained=(held[:-2]&held[1:-1]&held[2:]).any()
         d=np.diff(np.r_[cut,n]);second=(cut%12)[(cut%12)!=0]
-        return dict(goal=bool(f['success']),held=bool(sustained),actions=n,calls=len(cut),last_partial=n%12,
+        return dict(goal=bool(f['success']),held=bool(sustained),has_moveable_target=bool(len(target)),actions=n,calls=len(cut),last_partial=n%12,
                     start=f['start'].tolist(),weight=str(f['checkpoint']),mean_horizon=float(d.mean()),splits=collections.Counter(map(int,second)),
                     mixer_windows=mixed,eligible_clock_queries=len(candidates),geometry_guard_suppressed=int((~checks).sum()),mean_bend=float(np.mean(actual_score)) if len(actual_score) else None,
                     mean_hazard=float(np.mean(hazard)) if len(hazard) else None,case=path.stem,task=f"{str(f['suite'])}/{int(f['task']):02d}",init=int(f['init']),suite=str(f['suite']))
@@ -86,7 +86,7 @@ def main(root,complete=False):
             group=[v for k in models for v in store[k].values() if split=='all' or (v['suite']=='10')==(split=='withheld')]
             choices=collections.Counter()
             for g in group:choices.update(g['splits'])
-            rates[tag][split]=dict(n=len(group),success=sum(x['goal'] for x in group),held=sum(x['held'] for x in group),native_controls=sum(x['actions'] for x in group),
+            rates[tag][split]=dict(n=len(group),success=sum(x['goal'] for x in group),held=sum(x['held'] for x in group),held_eligible_n=sum(x['has_moveable_target'] for x in group),native_controls=sum(x['actions'] for x in group),
                                    planner_calls=sum(x['calls'] for x in group),mixer_windows=sum(x['mixer_windows'] for x in group),eligible_clock_queries=sum(x['eligible_clock_queries'] for x in group),geometry_guard_suppressed=sum(x['geometry_guard_suppressed'] for x in group),calls_per_100_controls=100*sum(x['calls'] for x in group)/sum(x['actions'] for x in group),
                                    native_second_launch_phase_counts=dict(choices),nonempty_partial_blocks=sum(x['last_partial']>0 for x in group),
                                    by_seed={str(s):[sum(x['goal'] for x in store[k].values() if split=='all' or (x['suite']=='10')==(split=='withheld')),sum(split=='all' or (x['suite']=='10')==(split=='withheld') for x in store[k].values())] for s,k in zip(seeds,models)})
@@ -103,6 +103,15 @@ def main(root,complete=False):
                         u,v=store[l][uid],store[r][uid]
                         if pop=='all' or (u['suite']=='10')==(pop=='withheld'):rows.append((u['task'],seed,u[outcome],v[outcome]))
                 endpoints[name][pop][outcome]=paired(rows)
+                if outcome=='held':
+                    eligible=[]
+                    for seed,l,r in zip(seeds,left,right):
+                        for uid in ids:
+                            a,b=store[l][uid],store[r][uid]
+                            if pop!='all' and (a['suite']=='10')!=(pop=='withheld'):continue
+                            assert a['has_moveable_target']==b['has_moveable_target']
+                            if a['has_moveable_target']:eligible.append((a['task'],seed,a['held'],b['held']))
+                    endpoints[name][pop]['held_on_target_eligible_starts']=paired(eligible)
                 if outcome=='goal':
                     sensory=[];full=[]
                     for seed,l,r in zip(seeds,left,right):
@@ -133,7 +142,7 @@ def main(root,complete=False):
              reset_hash_order=['native_snapshot','exterior','wrist','measured_q'],component_matches=component_counts.tolist(),reset_disagreements=discrepancies,outcomes=rates,paired=endpoints,fixed_schedule_decomposition=decomposition,old_device_reference=history,calculation='Physical success occurs at native task goal. Held requires native named bilateral grasp + 25mm rise for three successive real ticks in any instructed moveable target. All timings enforce two launches per completed 12-step block; actual calls include terminal partial blocks. Three fit seeds and both scene starts remain together within 40 task-cluster bootstrap units. Withheld = ten LIBERO-10 instruction names absent from imitation fitting.')
     if complete:
         path=root/'native_trials.csv';temp=path.with_suffix('.part')
-        fields=['mode','seed','rule','suite','task','init','goal','held','actions','calls','mixer_windows','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard','fingerprint','exterior_sha256','wrist_sha256','q_sha256','raw_trace']
+        fields=['mode','seed','rule','suite','task','init','goal','held','has_moveable_target','actions','calls','mixer_windows','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard','fingerprint','exterior_sha256','wrist_sha256','q_sha256','raw_trace']
         with temp.open('w',newline='') as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader()
             for mode,rule in configs:
@@ -141,7 +150,7 @@ def main(root,complete=False):
                     label=f'{mode}_{seed}_{rule}'
                     for uid in ids:
                         v=store[label][uid]
-                        writer.writerow(dict(mode=mode,seed=seed,rule=rule,**{k:v[k] for k in ('suite','task','init','goal','held','actions','calls','mixer_windows','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard')},**dict(zip(('fingerprint','exterior_sha256','wrist_sha256','q_sha256'),v['start'])),raw_trace=f'native/{label}/{uid}.npz'))
+                        writer.writerow(dict(mode=mode,seed=seed,rule=rule,**{k:v[k] for k in ('suite','task','init','goal','held','has_moveable_target','actions','calls','mixer_windows','eligible_clock_queries','geometry_guard_suppressed','mean_bend','mean_hazard')},**dict(zip(('fingerprint','exterior_sha256','wrist_sha256','q_sha256'),v['start'])),raw_trace=f'native/{label}/{uid}.npz'))
         temp.replace(path)
     write(root/('native_summary.json' if complete else 'native_interim.json'),out)
     print(len(store),len(counts),sum(counts.values()),flush=True)

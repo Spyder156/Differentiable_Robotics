@@ -36,6 +36,8 @@ def main(root):
     risk=common['modes']['physical_turn']['adaptive_vs_common']['all'];erisk=common['modes']['emitted_turn']['adaptive_vs_common']['all']
     intro+=f"<p>With the exact same per-candidate uniform draws, the revised geometric gate reached <strong>{risk['a']}/{risk['n']}</strong> goals and the same motor on the source-only time hazard reached <strong>{risk['b']}/{risk['n']}</strong>. The difference was {risk['delta_points']:+.1f} points, {interval(risk)}. This is a separately registered mechanism control.</p>"
     decomp=s['fixed_schedule_decomposition']['all/goal']
+    eligible=s['outcomes']['physical_turn/dynamic'];hcore=eligible['all'];hnew=eligible['withheld']
+    intro+=f"<p>On the {hcore['held_eligible_n']} trials with an instructed movable object, the adaptive actor physically grasped and lifted a target on {hcore['held']}. On withheld instructions it achieved that intermediate milestone on {hnew['held']}/{hnew['held_eligible_n']} target-eligible trials and completed the entire native goal on {hnew['success']}/{hnew['n']}.</p>" 
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
     for k,v in sorted(s['outcomes'].items()):
@@ -87,6 +89,8 @@ The frozen raw state had empirical entropy rank {np.median([v['raw']['entropy_ra
 {coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following intervals quantify task composition in the measured population, with three training fits. A stratum with zero discordant outcomes can have a zero-width empirical bootstrap interval. This does not establish equivalence on future instructions.
 
 {table}
+
+The geometric actor made a sustained named-object grasp and lift on {hcore['held']}/{hcore['held_eligible_n']} target-eligible native trials. On withheld instructions this was {hnew['held']}/{hnew['held_eligible_n']} eligible trials, with {hnew['success']}/{hnew['n']} complete task goals. The intermediate requires native named grasp and at least 25 mm rise relative to reset for three consecutive real samples on any instructed movable target. Fixture-only tasks have no eligible object and are excluded from this intermediate denominator.
 
 ## Training the motor versus choosing the live cut
 
