@@ -25,7 +25,7 @@ def digest(p):
 def verify():
     if not (ROOT/"motor.complete").is_file() or not (ROOT/"pixel.complete").is_file():
         return False
-    if not all((ROOT/f).is_file() for f in ("substep/figure.sha256","motion_readout/local.sha256","camera_precision.complete","substep/precision/verified.sha256","substep/canonical_cadence/verified.sha256","substep/render_scale/verified.sha256","substep/local_map/verified.sha256","substep/second_view/verified.sha256","substep/scale_transfer/verified.sha256","lift_fork/verified.sha256","token_recall/verified_producer.sha256","recovery_credit/verified.json","recovery_replication/verified.json","path_area/verified.json","motor_verification/producer.sha256")):
+    if not all((ROOT/f).is_file() for f in ("substep/figure.sha256","motion_readout/local.sha256","camera_precision.complete","substep/precision/verified.sha256","substep/canonical_cadence/verified.sha256","substep/render_scale/verified.sha256","substep/local_map/verified.sha256","substep/second_view/verified.sha256","substep/scale_transfer/verified.sha256","lift_fork/verified.sha256","token_recall/verified_producer.sha256","recovery_credit/verified.json","recovery_replication/verified.json","path_area/verified.json","fixed_cutter/verified.json","motor_verification/producer.sha256")):
         return False
     substeps = json.loads((ROOT/"substep/scores.json").read_text())["audits"]
     assert len(substeps) == 16 and all(v["independent_solver_twins"] for v in substeps.values())

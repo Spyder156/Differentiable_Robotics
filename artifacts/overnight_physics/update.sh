@@ -6,7 +6,9 @@ required=(clock/closure.json joint/closure.json encoder_ablation/closure.json go
           clock_transfer/verified.json camera_chart/static_comparison.json long_geometry/verified.json
           single_cut/verified.json physical_time/fresh_replication/published.json physical_time/direct_fixed/published.json
           dualview/comparison.json encoder_ablation/token_recall/verified_producer.sha256 token_maturity/verified.json
-          joint/joint_chart/verified.json)
+          joint/joint_chart/verified.json encoder_ablation/recovery_credit/verified.json
+          encoder_ablation/recovery_replication/verified.json encoder_ablation/path_area/verified.json
+          encoder_ablation/fixed_cutter/verified.json)
 while true; do
  if [[ -s "$h/camera_chart/verified.json" && -s "$h/encoder_ablation/motor.complete" && ! -s "$h/camera_chart/static_comparison.json" ]]; then
   python sim/overnight_chart/static_comparison.py "$h"
