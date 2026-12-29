@@ -606,6 +606,477 @@
       "reward_fixed_turn_11": 0
     }
   },
+  "same_geometric_motor_adaptive_vs_fixed10": {
+    "10_t00_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t01_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t02_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t03_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t04_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t05_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t06_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t07_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t08_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "10_t09_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "goal_t00_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "goal_t01_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "goal_t02_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "goal_t03_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "goal_t04_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "goal_t05_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "goal_t06_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "goal_t07_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "goal_t08_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "goal_t09_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "object_t00_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 1
+    },
+    "object_t01_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "object_t02_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 0
+    },
+    "object_t03_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "object_t04_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "object_t05_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 0
+    },
+    "object_t06_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "object_t07_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 0
+    },
+    "object_t08_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 1
+    },
+    "object_t09_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t00_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 0
+    },
+    "spatial_t01_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t02_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t03_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t04_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 1
+    },
+    "spatial_t05_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t06_i12": {
+      "turn_11": 1,
+      "turn_11_at10": 0
+    },
+    "spatial_t07_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t08_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    },
+    "spatial_t09_i12": {
+      "turn_11": 0,
+      "turn_11_at10": 0
+    }
+  },
+  "same_direct_motor_adaptive_vs_fixed10": {
+    "10_t00_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "10_t01_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "10_t02_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "10_t04_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "10_t06_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "10_t08_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "goal_t00_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "goal_t01_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 1
+    },
+    "goal_t02_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "goal_t03_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 0
+    },
+    "goal_t04_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 1
+    },
+    "goal_t05_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 0
+    },
+    "goal_t06_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "goal_t08_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 1
+    },
+    "object_t00_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "object_t01_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "object_t02_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 1
+    },
+    "object_t03_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "object_t04_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "object_t05_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 1
+    },
+    "object_t06_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "object_t08_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 1
+    },
+    "spatial_t00_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 1
+    },
+    "spatial_t01_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "spatial_t02_i12": {
+      "direct_11": 1,
+      "direct_11_at10": 1
+    },
+    "spatial_t03_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "spatial_t04_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "spatial_t05_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "spatial_t06_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    },
+    "spatial_t08_i12": {
+      "direct_11": 0,
+      "direct_11_at10": 0
+    }
+  },
+  "strong_motor_timing_transfer": {
+    "10_t00_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "10_t01_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "10_t02_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "10_t04_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "10_t06_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "10_t08_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "goal_t00_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "goal_t01_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "goal_t02_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "goal_t03_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "goal_t04_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "goal_t06_i12": {
+      "strong_fixed_11": 0,
+      "strong_direct_11": 0,
+      "strong_turn_11": 0
+    },
+    "goal_t08_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t00_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t01_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t02_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t03_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t04_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t06_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "object_t08_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t00_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t01_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t02_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t03_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t04_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t06_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    },
+    "spatial_t08_i12": {
+      "strong_fixed_11": 1,
+      "strong_direct_11": 1,
+      "strong_turn_11": 1
+    }
+  },
+  "eight_start_cadence_control": {
+    "10_t00_i12": {
+      "fixed_11": 0,
+      "constant6_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t04_i12": {
+      "fixed_11": 0,
+      "constant6_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t00_i12": {
+      "fixed_11": 0,
+      "constant6_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t04_i12": {
+      "fixed_11": 1,
+      "constant6_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "object_t00_i12": {
+      "fixed_11": 0,
+      "constant6_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t04_i12": {
+      "fixed_11": 0,
+      "constant6_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t00_i12": {
+      "fixed_11": 0,
+      "constant6_11": 1,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "spatial_t04_i12": {
+      "fixed_11": 0,
+      "constant6_11": 1,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    }
+  },
   "pretrained": {
     "10_00_12": {
       "instruction": "put both the alphabet soup and the tomato sauce in the basket",
@@ -890,7 +1361,7 @@
   },
   "pretrained_additional": {
     "crossover": {
-      "n": 34,
+      "n": 40,
       "cases": [
         "spatial_00_12",
         "object_00_12",
@@ -925,19 +1396,25 @@
         "goal_07_12",
         "10_07_12",
         "spatial_08_12",
-        "object_08_12"
+        "object_08_12",
+        "goal_08_12",
+        "10_08_12",
+        "spatial_09_12",
+        "object_09_12",
+        "goal_09_12",
+        "10_09_12"
       ],
       "goals": {
-        "turn_at8": 33,
-        "direct_at8": 34,
-        "stock_turn": 33,
-        "stock_direct": 33
+        "turn_at8": 39,
+        "direct_at8": 39,
+        "stock_turn": 38,
+        "stock_direct": 39
       },
       "nominal": {
-        "stock": 34,
-        "fixed": 34,
-        "direct": 31,
-        "turn": 33
+        "stock": 40,
+        "fixed": 40,
+        "direct": 37,
+        "turn": 39
       },
       "comparisons": {
         "turn_at8_vs_nominal_direct": {
@@ -958,35 +1435,35 @@
         },
         "direct_at8_vs_nominal_direct": {
           "gained": 3,
-          "lost": 0
+          "lost": 1
         },
         "direct_at8_vs_nominal_fixed": {
           "gained": 0,
-          "lost": 0
+          "lost": 1
         },
         "direct_at8_vs_nominal_stock": {
           "gained": 0,
-          "lost": 0
+          "lost": 1
         },
         "direct_at8_vs_nominal_turn": {
           "gained": 1,
-          "lost": 0
+          "lost": 1
         },
         "stock_turn_vs_nominal_direct": {
           "gained": 3,
-          "lost": 1
+          "lost": 2
         },
         "stock_turn_vs_nominal_fixed": {
           "gained": 0,
-          "lost": 1
+          "lost": 2
         },
         "stock_turn_vs_nominal_stock": {
           "gained": 0,
-          "lost": 1
+          "lost": 2
         },
         "stock_turn_vs_nominal_turn": {
           "gained": 0,
-          "lost": 0
+          "lost": 1
         },
         "stock_direct_vs_nominal_direct": {
           "gained": 3,
@@ -1005,8 +1482,8 @@
           "lost": 1
         }
       },
-      "files": 136,
-      "controls": 20466,
+      "files": 160,
+      "controls": 25136,
       "same_stock_motor": {
         "cases": [
           {
@@ -1246,11 +1723,53 @@
             "common_ticks": 22,
             "geometric": 1,
             "direct": 1
+          },
+          {
+            "case": "goal_08_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_08_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 0,
+            "direct": 1
+          },
+          {
+            "case": "spatial_09_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_09_12",
+            "identical_until_cut": true,
+            "common_ticks": 118,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_09_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_09_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
           }
         ],
-        "exact_prefixes": 34,
+        "exact_prefixes": 40,
         "geometry_only": 1,
-        "direct_only": 1
+        "direct_only": 2
       }
     },
     "friction": {
