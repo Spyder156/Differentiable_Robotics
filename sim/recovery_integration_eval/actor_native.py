@@ -73,6 +73,12 @@ def run(root,approved,film):
     cases={r['id']:r for r in reg['rows'] if r['split']=='test'}
     expected=set(read(root/'native/controls_protocol.json')['planned_native'])
     assert set(cases)==expected and len(expected)==90
+    for seed in SEEDS:
+        files=[root/'model/models'/f'{family}_{seed}.json' for family in ('ordinary','corrected')]
+        if all(f.is_file() for f in files):
+            left,right=map(read,files)
+            for k in ('seed','steps','anchor','source_manifest','source_trajectories','source_cases','source_frames','ordinary_training_episodes','common_schedule','trainable_parameters'):
+                assert left[k]==right[k],(seed,k)
     teaching=read(root/'model/source_manifest.json')
     tasks_by_id={r['id']:r['task_name'] for r in teaching['source']}
     taught={tasks_by_id[r['id']] for r in teaching['selected']}
