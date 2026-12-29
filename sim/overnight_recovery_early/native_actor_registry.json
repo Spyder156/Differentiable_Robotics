@@ -1,0 +1,26 @@
+{
+  "applied": "46492b30654ca95c20341e6721fbbea5be870bb1197d2ac4418cd82ff52e17ae",
+  "canonical": "f7f7e499b2a92f33020697a1552a982030d92fd1a78799d10fdd7d318959b701",
+  "carry": "Source reference command tape.",
+  "inputs": {
+    "code/collect.py": "2b054ad404ca6643312a5ed573ed870ba16b2912a98a6c17aecd1b18d1cbcc6a",
+    "code/recovery_native.py": "f7f7e499b2a92f33020697a1552a982030d92fd1a78799d10fdd7d318959b701",
+    "protocol.json": "a2a210b6cccbe81b873dd1158834d56a1d8963549088554b055a02e7be933c95",
+    "recovery/protocol.json": "03a6e971331bb895e78eb5a4999caeb0ff5812204126a42160edec2126ca66bb",
+    "recovery/reference_matcher.py": "d8e3b058057b77696e1f4fc58896547fd640a59b393c81c41328274c74c3a766",
+    "recovery/refs/10_2.npz": "323520f472661a83cb0b591e4d43a75f69f437d562e17322f4b7364747e4cee5",
+    "recovery/refs/10_3.npz": "b7727f0f9c4207f82d7919011859d93c83674f62c90b3e2d5e17deece079d14b",
+    "recovery/refs/10_5.npz": "c64c1362dfc78231cc364f87922a687fa854c590fff7836f9236028223776d05",
+    "recovery/refs/10_9.npz": "0c87e6e9476af6b693abc3dbdc7f58d674898fa8b512d6a153e9422f3c8a77ec",
+    "recovery/refs/goal_2.npz": "af4d2792e4d3870db631c064188bac7fd11bc34d4608849f52002960e17b5450",
+    "recovery/refs/object_6.npz": "d997d8fed5aeffea613d7b8d9d790d006440dbfbbdb538f996ffc4a1d0f7d380",
+    "recovery/refs/object_7.npz": "697d57a8efde28eb71ceaed589e13f0312d639acd88be7438abddc53f40bffb7",
+    "recovery/refs/spatial_7.npz": "08ae6952529fd1e7ede9fa917feb5fd3ed94b27d945b58773f7cedea3e1fab54",
+    "recovery/refs/spatial_8.npz": "51a807b75e99651dbfad752657e56747ddb8d571d9761d4185047ab1e51afaed"
+  },
+  "only_changed_expression": [
+    "begin=max(0,c[\"grasp\"]-36)",
+    "begin=max(0,min(c[\"grasp\"]-36,c[\"decision\"]-19))"
+  ],
+  "retry": "Exact existing reference-based retraction, image template matching, servo and replay. Branch invokes it at nominal source close minus six."
+}

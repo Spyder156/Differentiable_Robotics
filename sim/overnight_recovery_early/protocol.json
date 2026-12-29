@@ -1,0 +1,46 @@
+{
+  "actor_registry": "4c359e6f9e416d90c1b7113311e20eb8cb66956344defdca197868e85a7b8478",
+  "cal": 36,
+  "calibration_layouts": [
+    35,
+    36
+  ],
+  "cases": "3a7058b593be724374c86d7e282ab6a42e2563f93ea58d1779ae6ef1224fbd45",
+  "collector": "0ab1f593d58bbc8e8772855ffd13e7bdbf3d300b57c8cfc86e5b1e564c125849",
+  "fresh_layouts": [
+    34,
+    17
+  ],
+  "layout_rule": "first two SHA256 prospective-preclosure-images-v1/two-digit official integer 0..49 after excluding all previous recovery calibration, test, replication, third and source-reference layouts",
+  "modes": [
+    "nominal",
+    "offset_near",
+    "offset_far"
+  ],
+  "prior_and_reference_layouts": [
+    14,
+    18,
+    23,
+    24,
+    35,
+    36,
+    38,
+    39,
+    40,
+    42,
+    47
+  ],
+  "qualification": "Same source-assisted phase, approached target, actuation tape, physical perturbation seed and nominal control sequence across three observed position conditions. Offsets perturb true object placements. Measured q, jaw and images can differ. Both native futures independently replay the physical history. Held-out action returns embargoed until 54 sets of gate predictions are fixed. Frozen upstream models have their prior robot exposure; no claim of novel task identities in all nine.",
+  "sensor_history": 20,
+  "six_source_tasks": [
+    "spatial_7",
+    "spatial_8",
+    "object_7",
+    "object_6",
+    "10_2",
+    "10_3"
+  ],
+  "source_close_offset": -6,
+  "test": 54,
+  "utc": "2026-12-29T02:54:32Z"
+}

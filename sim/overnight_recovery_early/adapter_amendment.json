@@ -1,0 +1,7 @@
+{
+  "prior": "0ab1f593d58bbc8e8772855ffd13e7bdbf3d300b57c8cfc86e5b1e564c125849",
+  "corrected": "4434025bde472eb3dfac1328ca043c201169cff6b502d6b1be284887a14cc37a",
+  "records_before_fix": 0,
+  "utc": "2026-12-29T02:55:30Z",
+  "change": "Original recorder itself writes source_close; omit the duplicate logging-only key from the row passed into it. No intervention, cases, source taps, thresholds or outcomes changed. First attempted output raised TypeError before emitting a record."
+}
