@@ -40,13 +40,14 @@ def report(root):
     assert all(x.exists()for x in locks[:2])
     proto=json.loads((root/"protocol.json").read_text());spec=json.loads((root/"intent/protocol.json").read_text())
     target={r['id']:r for r in proto['rows']if r['split']=='test'};rows=[];primary=set(spec['target'])
+    positives={r["id"].split("_i")[0] for r in json.loads((root/"intent/models/option11.json").read_text())["dataset"]}
     out=root/"intent/presentation";out.mkdir(exist_ok=True);media=out/"frames";media.mkdir(exist_ok=True)
     names=["carry","early_refresh","late_refresh","early_retry","late_retry","early_active","late_active","signed","direct"]
     def path(rid,n):
         return root/"test/sealed"/f"{rid}_{n}.npz" if n in names[:5] else root/"intent/test"/n/(rid+".npz")
     for rid in spec['target']:
         c=target[rid];f={n:facts(path(rid,n))for n in names};base=f["carry"]
-        case=dict(id=rid,task=c['task_name'],mode=c['mode'],layout=c['init'],exposed_task=not c['meta']['heldout'],suite=c['meta']['suite'],outcomes={})
+        case=dict(id=rid,task=c['task_name'],mode=c['mode'],layout=c['init'],exposed_task=not c['meta']['heldout'],positive_instruction=c["task_name"]in positives,suite=c['meta']['suite'],outcomes={})
         for name,v in f.items():
             cutoff=v['fork'] if v['fork']>=0 else min(v['steps'],base['steps'])
             dif={k:int(np.sum(v[k][:cutoff+1]!=base[k][:cutoff+1]))for k in ("front","physics","q","wrist")}
@@ -55,7 +56,7 @@ def report(root):
         rows.append(case)
     summary={}
     for name in names:
-        for group,sub in (("all",rows),("six_source_instructions",[r for r in rows if r['exposed_task']]),("three_additional_instructions",[r for r in rows if not r['exposed_task']]),("short_suite",[r for r in rows if r['suite']!="10"]),("long_suite",[r for r in rows if r['suite']=="10"])):
+        for group,sub in (("all",rows),("six_source_instructions",[r for r in rows if r['exposed_task']]),("four_actually_taught",[r for r in rows if r["positive_instruction"]]),("two_enrolled_without_positive",[r for r in rows if r["exposed_task"]and not r["positive_instruction"]]),("three_additional_instructions",[r for r in rows if not r['exposed_task']]),("short_suite",[r for r in rows if r['suite']!="10"]),("long_suite",[r for r in rows if r['suite']=="10"])):
             summary.setdefault(name,{})[group]={k:sum(r['outcomes'][name][k]for r in sub)for k in ('success','touch','grasp','lift25','calls','steps')}
             summary[name][group]['n']=len(sub)
     pairs={}
