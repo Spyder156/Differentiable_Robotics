@@ -29,6 +29,10 @@ def render(root):
         val=json.loads((d/'example.json').read_text());assert val['episode']==eid
         payload['models'][name]=val
         if (d/'audit/summary.json').exists():payload['summary'][name]=json.loads((d/'audit/summary.json').read_text())
+    if (study/'native_training_gain.json').is_file():
+        payload['native']=json.loads((study/'native_training_gain.json').read_text())['outcomes']
+    if (study/'terminal/native_results.json').is_file():
+        payload['fork']=json.loads((study/'terminal/native_results.json').read_text())
     page=Path(__file__).with_name('reader.html').read_text()
     (study/'replay.html').write_text(page.replace('__PAYLOAD__',json.dumps(payload,separators=(',',':')).replace('</','<\\/')))
 
