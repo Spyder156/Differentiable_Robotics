@@ -83,7 +83,12 @@ def compute(root,model,code,out,split="test",panel_features=None,live_option=Fal
     template=Path(__file__).with_name("geometry_view.html").read_text()
     labels=dict(act_query="Fresh ACT proposal",reference_retry="Reference-assisted recovery",learned_option="Learned persistent recovery intention")
     options="".join(f'<option value="{fam}">{labels[fam]}</option>' for fam in ck['models'])
-    (out/"index.html").write_text(template.replace("PANEL_SPLIT",split).replace("FAMILY_OPTIONS",options).replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
+    links=""
+    if live_option and (out.parent/"scores.json").exists():
+        from turn_figure import render
+        render(payload,out)
+        links='<p><a href="two_real_turns.png">Two measured camera and trajectory examples (PNG)</a> · <a href="two_real_turns.pdf">Paper figure (PDF)</a></p>'
+    (out/"index.html").write_text(template.replace("FLAT_FIGURE_LINKS",links).replace("PANEL_SPLIT",split).replace("FAMILY_OPTIONS",options).replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
     (out/"receipt.json").write_text(json.dumps(dict(weights=payload['model_sha'],source_fit_cases=len(source['ids']),panel=split,panel_cases=len(data),unique_photos=len(images),
         live_reached_decisions=len(live_errors),live_decision_disagreements=live_disagreements,max_live_utility_error=max(live_errors,default=None),
         source_pca_variance_pct=payload["variance"],html_sha256=hashlib.sha256((out/"index.html").read_bytes()).hexdigest()),indent=2)+"\n")
