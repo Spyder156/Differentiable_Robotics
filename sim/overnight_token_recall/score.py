@@ -73,7 +73,7 @@ def audit_trial(z, mode, case, seed, protocol_digest, donors, masks):
     donor_mask = np.zeros_like(selected); np.put_along_axis(donor_mask,donor_slots,True,axis=1)
     if mode == 'donor':
         assert np.array_equal(selected,donor_mask)
-    # Argmax ties may have multiple valid top-three subsets in the native runtime.
+    # The native decoder ranks ties by the order of the archived historical slots.
     cutoff = np.sort(att,axis=1)[:,-3]
     if mode == 'attention':
         expected=np.zeros_like(selected); np.put_along_axis(expected,top3(att),True,axis=1)
@@ -139,6 +139,19 @@ def score(root):
     donors={int(row['id']):row for row in read(root/'donors/manifest.json')}
     assert len(donors)==30 and len({row['task'] for row in donors.values()})==30
     assert sha(root/'donors/manifest.json')==protocol['donors']
+    design_path=next(p for p in (root.parent/'inputs/design.json',root/'inputs/design.json',
+                                 root.parent.parent/'actor/inputs/design.json') if p.is_file())
+    design=read(design_path)['splits']
+    first={}
+    for row in sorted(design['train'],key=lambda row:row['id']):
+        first.setdefault(row['task'],row)
+    assert {r['id'] for r in first.values()}==set(donors)
+    assert set(donors).isdisjoint(r['id'] for part in ('validation','unseen') for r in design[part])
+    for tag,rows0 in masks_by_seed(read(root/'donor_masks.json'),donors):
+        assert all(v['ticks']==list(range(0,10*len(v['ticks']),10)) and
+                   len(v['slots'])==len(v['ticks']) and
+                   all(len(set(slot))==3 and all(i in range(11) for i in slot) for slot in v['slots'])
+                   for v in rows0.values()),tag
     for s in SEEDS:
         assert sha(root/'models'/f'bidi_{s}.pt')==protocol['weights'][f'bidi_{s}']
     masks=read(root/'donor_masks.json')
@@ -181,7 +194,15 @@ def score(root):
         prefix_pairs=len(pairs),notes='Pairs include the six mode comparisons. The same native state may contribute to several comparisons. Three motor fits per physical start remain grouped by task in the interval. Top-revision overlap uses stable slot order to break ties.'))
     save(root/'verified.json',dict(protocol=digest,native_files=192,episode_digests=sha(root/'episode_digests.json'),
          scores=sha(root/'scores.json'),scorer=sha(Path(__file__)),camera_parity=sha(root/'parity.json'),
-         donor_manifest=sha(root/'donors/manifest.json'),donor_masks=sha(root/'donor_masks.json')))
+         donor_manifest=sha(root/'donors/manifest.json'),donor_masks=sha(root/'donor_masks.json'),
+         donor_candidates=30,all_donors_source_only=True,independent_demo_design=sha(design_path)))
+
+
+def masks_by_seed(bank,donors):
+    assert set(bank)=={str(s) for s in SEEDS}
+    for tag,rows in bank.items():
+        assert {int(k) for k in rows}==set(donors)
+        yield tag,rows
 
 
 if __name__=='__main__':
