@@ -40,7 +40,16 @@ def compute():
                  expected=sum(c["expected"]for c in cells),actual_calls=sum(c["actual_calls"]for c in cells),
                  expected_calls=sum(c["expected_calls"]for c in cells),n=len(cells),tasks=len(tasks),
                  success_rate_delta=float(ds.mean()),paired_task_ci95=np.quantile(ds[draws].mean(1),[.025,.975]).tolist())
-    json_file(FIT/"allocation.json",dict(protocol=digest(p),scores=digest(FIT/"scores.json"),statistics=out))
+    # Secondary descriptive audit added after opening the sealed panel.
+    by_task={}
+    for task in sorted({r["task"]for r in cases}):
+        cells=[r for r in cases if r["task"]==task]
+        branches=list(cells[0]["payoffs"])
+        by_task[task]=dict(shared_time_oracle=max(sum(c["payoffs"][b]for c in cells)for b in branches),
+          independent_time_oracle=sum(max(c["payoffs"].values())for c in cells),
+          changed_by_condition={m:len({c["selected"][m]["choice"]for c in cells})>1 for m in ("signed","direct")})
+    json_file(FIT/"allocation.json",dict(protocol=digest(p),scores=digest(FIT/"scores.json"),statistics=out,
+                      posthoc_shared_time_headroom=by_task))
 
 
 if __name__=="__main__":
