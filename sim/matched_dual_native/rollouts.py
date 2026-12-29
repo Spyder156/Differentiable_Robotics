@@ -185,41 +185,76 @@ def run(root, port, width, until, primary_only):
     def client(i):
         return Sim(port=port+i, server=str(serv), log=str(root/"logs"/f"{port+i}.log"))
     envs = list(pool.map(client, range(width)))
+    def model_for(tag):
+        nonlocal capable_motor
+        if tag not in weights:
+            weight_tag = weight_for(tag)
+            path = root/"models"/(weight_tag+".pt")
+            actual = sha(path)
+            receipt = json.loads((root/"models"/(weight_tag+".ready")).read_text())
+            assert actual == receipt["sha256"]
+            policy = ActorPolicy.load(path, device="cuda")
+            if tag.startswith("strong_"):
+                strong_weights=root/"models/strong_actor.pt"
+                if capable_motor is None:
+                    assert sha(strong_weights)=="e701e23483b71a3fb4fd3f22573c975c80079618b35b8d539b2993f09b0e1c80"
+                    capable_motor=read_actor(strong_weights)
+                actor=(policy.model, capable_motor)
+            else:
+                actor=policy.model
+            lock = dict(tag=tag, training=receipt, protocol=sha(root/"protocol.json"),
+                        sensor_parity=sha(parity), encoder=spec['source_camera'], gpu=torch.cuda.get_device_name(),
+                        actor_runtime=sha(root/"code/model.py"), execution=sha(Path(__file__)),
+                        crossover=sha(root/"schedule_crossover.json"), continuation=sha(root/"continuation.json"),
+                        capable_motor="e701e23483b71a3fb4fd3f22573c975c80079618b35b8d539b2993f09b0e1c80" if tag.startswith("strong_") else None)
+            blob = (json.dumps(lock, sort_keys=True, indent=2)+"\n").encode()
+            stream_bytes(f"locks_next/{tag}.json", blob)
+            weights[tag] = actor, actual, hashlib.sha256(blob).hexdigest()
+        return weights[tag]
+
+    sessions, frames, running = {}, {}, {}
     try:
-        while time.time() < until:
-            tag, remaining = select(spec, root, done, primary_only)
-            if primary_only and all((f"{m}_11", c["id"]) in done for m in spec["modes"] for c in spec["cases"][:40]):
-                break
-            if not tag:
+        while sessions or time.time() < until:
+            free = [i for i in range(width) if i not in sessions]
+            new = []
+            if time.time() < until:
+                busy = set(running.values())
+                for lane in free:
+                    tag, pending = select(spec, root, done | busy, primary_only)
+                    if not tag:
+                        break
+                    case = pending[0]
+                    new.append((lane, tag, case))
+                    busy.add((tag, case["id"]))
+            def reset(job):
+                lane, _, case = job
+                return envs[lane].fresh_reset(case["suite"], case["task"], case["init"])
+            for (lane, tag, case), obs in zip(new, pool.map(reset, new)):
+                actor, actual, lock = model_for(tag)
+                session = trace_trial(envs[lane], camera, actor, case, tag, actual, obs, lock)
+                sessions[lane], running[lane], frames[lane] = session, (tag, case["id"]), next(session)
+            if not sessions:
+                if primary_only and all((f"{m}_11", c["id"]) in done for m in spec["modes"] for c in spec["cases"][:40]):
+                    break
                 time.sleep(2)
                 continue
-            if tag not in weights:
-                weight_tag = weight_for(tag)
-                path = root/"models"/(weight_tag+".pt")
-                actual = sha(path)
-                receipt = json.loads((root/"models"/(weight_tag+".ready")).read_text())
-                assert actual == receipt["sha256"]
-                policy = ActorPolicy.load(path, device="cuda")
-                if tag.startswith("strong_"):
-                    strong_weights=root/"models/strong_actor.pt"
-                    if capable_motor is None:
-                        assert sha(strong_weights)=="e701e23483b71a3fb4fd3f22573c975c80079618b35b8d539b2993f09b0e1c80"
-                        capable_motor=read_actor(strong_weights)
-                    actor=(policy.model, capable_motor)
-                else:
-                    actor=policy.model
-                lock = dict(tag=tag, training=receipt, protocol=sha(root/"protocol.json"),
-                            sensor_parity=sha(parity), encoder=spec['source_camera'], gpu=torch.cuda.get_device_name(),
-                            actor_runtime=sha(root/"code/model.py"), execution=sha(Path(__file__)),
-                            crossover=sha(root/"schedule_crossover.json"), continuation=sha(root/"continuation.json"),
-                            capable_motor="e701e23483b71a3fb4fd3f22573c975c80079618b35b8d539b2993f09b0e1c80" if tag.startswith("strong_") else None)
-                blob = (json.dumps(lock, sort_keys=True, indent=2)+"\n").encode()
-                stream_bytes(f"locks_next/{tag}.json", blob)
-                weights[tag] = actor, actual, hashlib.sha256(blob).hexdigest()
-            actor, actual, lock = weights[tag]
-            cases = remaining[:width]
-            batch(envs, pool, camera, actor, cases, tag, actual, lock)
-            done.update((tag, case["id"]) for case in cases)
+            lanes = sorted(sessions)
+            front, wrist = camera.encode_pair([frames[i][0] for i in lanes], [frames[i][1] for i in lanes])
+            actions = [sessions[i].send((f,w)) for i,f,w in zip(lanes,front,wrist)]
+            observations = pool.map(lambda pair: envs[pair[0]].step(pair[1]), zip(lanes,actions))
+            for lane, obs in zip(lanes,observations):
+                try:
+                    frames[lane] = sessions[lane].send(obs)
+                except StopIteration as result:
+                    row=result.value
+                    tag, identifier = running.pop(lane)
+                    packet=io.BytesIO()
+                    np.savez_compressed(packet, **row)
+                    name=f"trials/{tag}/{identifier}.npz"
+                    stream_bytes(name, packet.getvalue())
+                    print(name, row["steps"], flush=True, file=sys.stderr)
+                    done.add((tag,identifier))
+                    del sessions[lane],frames[lane]
     finally:
         list(pool.map(lambda env: env.close(), envs))
         pool.shutdown()
