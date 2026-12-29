@@ -17,6 +17,7 @@ HERE=LOCAL/"same_actuator"
 REMOTE_ROOT=WORK+"/same_actuator"
 NATIVE_CODE=CODE.parent/"recovery_integration_native"
 SIM="/tmp/aktok_recovery_integration"
+SNAPSHOT=REMOTE_ROOT+"/native_base"
 
 
 def stage(camera):
@@ -33,6 +34,19 @@ def stage(camera):
                  ("actuator_collect.py","actuator_fit.py","gate.py","collect_features.py","stream_clock.py")},
                  native={name:digest(NATIVE_CODE/name)for name in ("driver.py","live.py","environment.py","stream.py")},
                  model=digest(LOCAL/"models/corrected_11.pt"),protocol=digest(HERE/"protocol.json")))
+    freeze_runtime()
+
+
+def freeze_runtime():
+    runtime=json.loads((HERE/"runtime.json").read_text())
+    remote(f"mkdir -p {SNAPSHOT}/study && ln -sfn {SIM}/actor {SNAPSHOT}/actor && ln -sfn {SIM}/inputs {SNAPSHOT}/inputs && ln -sfn {SIM}/reference {SNAPSHOT}/reference")
+    native=dict(runtime["native"],**{"design.py":digest(NATIVE_CODE/"design.py")})
+    for name,expected in native.items():
+        assert expected==digest(NATIVE_CODE/name)
+        put(NATIVE_CODE/name,"same_actuator/native_base/study/"+name)
+        actual=remote(f"sha256sum {SNAPSHOT}/study/{name}",capture_output=True,text=True).stdout.split()[0]
+        assert actual==expected
+    json_file(HERE/"native_snapshot.json",native)
 
 
 def collect(split,width):
@@ -40,8 +54,9 @@ def collect(split,width):
     done=HERE/"completed_names.txt"
     names=sorted(str(p.relative_to(HERE))for p in (HERE/split/"sealed").glob("*.npz"))
     done.write_text("\n".join(names)+"\n");put(done,"same_actuator/completed_names.txt")
-    env=dict(RECOVERY_INTEGRATION=SIM,INERTIA_V1C=r["camera"],OMP_NUM_THREADS="1",MKL_NUM_THREADS="1",
-             OPENBLAS_NUM_THREADS="1",PYTHONPATH=f"{WORK}/code:{SIM}/study")
+    assert (HERE/"native_snapshot.json").exists()
+    env=dict(RECOVERY_INTEGRATION=SNAPSHOT,INERTIA_V1C=r["camera"],OMP_NUM_THREADS="1",MKL_NUM_THREADS="1",
+             OPENBLAS_NUM_THREADS="1",PYTHONPATH=f"{WORK}/code:{SNAPSHOT}/study")
     cmd=" ".join(f"{key}={shlex.quote(value)}"for key,value in env.items())
     run=f"cd {SIM} && flock {REMOTE_ROOT}/study.mutex env {cmd} python -Bu {REMOTE_ROOT}/actuator_collect.py {REMOTE_ROOT} {split} {width}"
     subprocess.run([sys.executable,str(NATIVE_CODE/"relay.py"),str(HERE),*REMOTE,run],check=True)
@@ -141,10 +156,11 @@ def score():
 
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","calibration","test","fit","lock","score"))
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("stage","freeze","calibration","test","fit","lock","score"))
     p.add_argument("--width",type=int);p.add_argument("--camera")
     a=p.parse_args()
     if a.action=="stage":stage(a.camera)
+    elif a.action=="freeze":freeze_runtime()
     elif a.action in ("calibration","test"):
         assert a.width and 1<=a.width<=7
         collect(a.action,a.width)
