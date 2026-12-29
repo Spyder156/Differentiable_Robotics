@@ -42,6 +42,8 @@ def score(root):
         for method in ("signed","direct"):
             with np.load(root/"intent/test"/method/(rid+".npz")) as data:
                 row[method]=int(data["success"])
+                when=int(data["fork"])
+                row[method+"_choice"]="carry" if when<0 else ("early_active" if when==int(data["early"]) else "late_active")
         rows.append(row)
     summary={}
     for group,part in (("all",rows),("source_instructions",[r for r in rows if r["source_instruction"]]),
@@ -49,6 +51,12 @@ def score(root):
         summary[group]=dict(n=len(part),calls=sum(r["elected"] for r in part),
                             lookup=sum(r["success"] for r in part),signed=sum(r["signed"] for r in part),
                             direct=sum(r["direct"] for r in part))
+        for method in ("signed","direct"):
+            dif=np.array([r[method]-r["success"] for r in part]);tasks=np.array([r["instruction"] for r in part])
+            group_means=[dif[tasks==t].mean() for t in sorted(set(tasks))]
+            draws=np.random.default_rng(397).choice(group_means,(10000,len(group_means)),replace=True).mean(1)
+            summary[group][method+"_vs_lookup"]=dict(same_schedule=sum(r[method+"_choice"]==r["choice"] for r in part),
+                gained=int((dif>0).sum()),lost=int((dif<0).sum()),delta=float(dif.mean()),task_cluster_95=np.quantile(draws,[.025,.975]).tolist())
     result=dict(summary=summary,rows=rows,source_plan_lock=hashlib.sha256(lock_path.read_bytes()).hexdigest(),
                 execution="Lookup outcomes are reconstructed from actual matched carry and forced-option physics. Signed and direct were independently deployed live.")
     (root/"intent/instruction_lookup.json").write_text(json.dumps(result,indent=2)+"\n")
