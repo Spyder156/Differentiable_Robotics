@@ -6,9 +6,10 @@ import sys
 from pathlib import Path
 import numpy as np
 import torch
-from driver import ROOT,HORIZON,Camera,Controller,fields,h,photo,read_actor,save
+from driver import ROOT,HORIZON,Camera,Controller,fields,h,photo,read_actor
 from live import model_sha,vector,exact_clock_call
 from intention import load
+from stream import save,finish
 
 def causal_features(base,lang,trace,early,late):
     from stream_clock import emitted,held_suffix
@@ -127,4 +128,6 @@ def main(a):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("phase",choices=["calibration","test"]);p.add_argument("--adapter",type=Path,required=True)
     p.add_argument("--gates",type=Path);p.add_argument("--common",type=Path);p.add_argument("--modes",nargs="+",required=True)
-    p.add_argument("--neutral-subset",action="store_true");p.add_argument("--width",type=int,default=7);p.add_argument("--limit",type=int);main(p.parse_args())
+    p.add_argument("--neutral-subset",action="store_true");p.add_argument("--width",type=int,default=7);p.add_argument("--limit",type=int)
+    try:main(p.parse_args())
+    finally:finish()

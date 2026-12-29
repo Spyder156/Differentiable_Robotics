@@ -5,9 +5,10 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
-from driver import ROOT,Engine,HORIZON,Camera,Controller,emit,fields,h,photo,read_actor,save
+from driver import ROOT,Engine,HORIZON,Camera,Controller,emit,fields,h,photo,read_actor
 import os
 import sys
+from stream import save,finish
 
 def model_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -123,4 +124,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--weights",type=Path,required=True);p.add_argument("--tag",required=True)
     p.add_argument("--policies",nargs="+",choices=["fixed","signed","direct","always_early","always_late"],required=True)
     p.add_argument("--source-parity",action="store_true");p.add_argument("--gates",type=Path);p.add_argument("--width",type=int,default=7);p.add_argument("--count",type=int);p.add_argument("--resume",type=Path)
-    main(p.parse_args())
+    try:main(p.parse_args())
+    finally:finish()

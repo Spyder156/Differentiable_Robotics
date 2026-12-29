@@ -70,7 +70,7 @@ class Runner:
         self.track(["python","-u","study/stale.py","run","stale_bank.npz","--width",str(self.a.width)])
     def all(self):
         wait_for(lambda:len(list((self.a.root/"test/sealed").glob("*.npz")))==450,self.a.end,"750 registered source+target native futures")
-        for f in ("live.py","stale.py"):self.upload(HERE/f,self.remote+"/study/"+f)
+        for f in ("live.py","stale.py","stream.py"):self.upload(HERE/f,self.remote+"/study/"+f)
         self.run("ordinary_11",["fixed"])
         for policy in ("fixed","signed","direct","always_early","always_late"):self.run("corrected_11",[policy])
         self.stale()

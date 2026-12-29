@@ -85,7 +85,7 @@ class OptionWorkflow(Runner):
         (work/"weights_lock.json").write_text(json.dumps(lock,indent=2)+"\n")
     def all(self):
         out=self.a.root/"intent"
-        for f in ("intention.py","train_intention.py","option_rollout.py","fit_option_gate.py","live.py","design.py"):
+        for f in ("intention.py","train_intention.py","option_rollout.py","fit_option_gate.py","live.py","design.py","stream.py"):
             self.upload(HERE/f,self.remote+"/study/"+f)
         self.execute("mkdir -p "+shlex.quote(self.remote+"/gates"))
         for f in ("gate.py","stream_clock.py"):self.upload(self.a.gate_code/f,self.remote+"/gates/"+f)

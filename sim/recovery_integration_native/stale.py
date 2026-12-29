@@ -16,7 +16,8 @@ def bank(root,output):
     np.savez_compressed(output,**values)
 
 def run_trial(row,actor,cam,stage,stored,sha):
-    from driver import HORIZON,Controller,emit,fields,h,photo,save
+    from driver import HORIZON,Controller,emit,fields,h,photo
+    from stream import save
     obs=yield ("reset",dict(cmd="reset",row=row))
     lang=obs["instruction"];idx=cam.ids[cam.clean(lang)];ctrl=Controller(actor,cam.language[idx])
     original=obs["initial"];names=obs["names"];target=obs["target"]
@@ -75,4 +76,9 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();s=p.add_subparsers(dest="cmd",required=True)
     b=s.add_parser("bank");b.add_argument("root",type=Path);b.add_argument("output",type=Path)
     r=s.add_parser("run");r.add_argument("bank",type=Path);r.add_argument("--width",type=int,default=7)
-    a=p.parse_args();bank(a.root,a.output) if a.cmd=="bank" else run(a)
+    a=p.parse_args()
+    if a.cmd=="bank":bank(a.root,a.output)
+    else:
+        from stream import finish
+        try:run(a)
+        finally:finish()
