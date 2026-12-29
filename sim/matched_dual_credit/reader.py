@@ -101,6 +101,9 @@ def build(root):
             r['instruction'] = instr
             r['jaw'] = z['plan'][:,6].astype(int).tolist() if r['fork'] >= 0 else []
     audits = read(root, 'target_audit.json') or {}
+    late=read(root,'late_controls.json') or {}
+    if 'matched_cadence/wave8' in late.get('matched',{}):
+        audits.setdefault('matched',{})['matched_cadence/wave8']=late['matched']['matched_cadence/wave8']
     data = dict(rows=compact, source=source_table(rows), photos=photo_assets(root,out,rows),
                 strict=summary['strict_eligible'], target=audits.get('matched',{}), fits={},
                 deployment=read(root,'reader/deployment/manifest.json'), blind=read(root,'blind_forks/scores.json'), extension=read(root,'blind_extension/scores.json'), protocol=summary['protocol'])
