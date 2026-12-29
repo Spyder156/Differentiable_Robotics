@@ -18,5 +18,7 @@ Three seeds use the same source windows, initialization and gradient-update budg
 - [The terminal credit experiment](/media/raghav/HardDrive1/ActionTokenisation/matched_dual_actor/terminal/native_results.json) uses measured full-task goals from two simulator futures of one frozen ACT motor. Its source-trained clock copies either update the final clock readout or update the complete clock-only visual/temporal observer. The action-generating motor remains byte-identical. Source validation selected zero updates for both complete observers. The separate eight-case physical test had zero outcome-changing pairs.
 - [The physical fork follow-up](/media/raghav/HardDrive1/ActionTokenisation/matched_dual_actor/terminal_extension/native_results.json) applies the same eight frozen rules and original thresholds to additional predeclared instructions. The original eight cases retain their own report.
 
+A [secondary efficiency check](/media/raghav/HardDrive1/ActionTokenisation/matched_dual_actor/native_efficiency.json) on all 30 shared successful mature tasks measured mean native completion times of 5.795 seconds fixed, 5.703 direct and 5.825 signed turn.
+
 The native model loader is `ActorPolicy.load()` in [model.py](model.py). [terminal_runtime.py](terminal_runtime.py) keeps an outcome-trained clock and the original action motor separate. [archive.py](archive.py) rereads every source representation and compares all model and result hashes.
 
