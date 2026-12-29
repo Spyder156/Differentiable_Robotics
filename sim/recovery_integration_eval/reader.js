@@ -45,3 +45,6 @@ function fdraw(){const tick=+$('ftime').value;$('fclock').textContent='Control '
     note.textContent='Camera tick '+r.samples[i]+(tick>=r.steps?' · endpoint':' · most recent plan at '+r.calls.filter(c=>c<=tick).at(-1));}}
 $('foundationCase').onchange=fsetup;$('foundationSeed').onchange=fsetup;$('ftime').oninput=fdraw;$('fend').onclick=()=>{fhalt();$('ftime').value=$('ftime').max;fdraw()};
 $('fplay').onclick=()=>{if(ftimer){fhalt();return}if(+$('ftime').value>=+$('ftime').max)$('ftime').value=0;$('fplay').textContent='Pause';ftimer=setInterval(()=>{let t=Math.min(+$('ftime').max,+$('ftime').value+4);$('ftime').value=t;fdraw();if(t===+$('ftime').max)fhalt()},100)};fsetup();
+
+const extraLabels={mechanism:'Why a retry helps · image registration and phase restart',self_tracking:'Within-chunk feedback · ACT tracks its own path',foundation:'Released π0.5 and ACT with the same recovery maneuver'};
+if(window.RECOVERY.more.length){const section=el('section'),heading=el('h2','Controlled motor comparisons'),list=el('ul');section.append(heading,list);for(const id of window.RECOVERY.more){const anchor=el('a',extraLabels[id]),li=el('li');anchor.href=id+'/index.html';li.append(anchor);list.append(li)}document.querySelector('#read').before(section)}
