@@ -119,6 +119,22 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def same_motor(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let images=0;
+      for(const opt of cases.options){cases.value=opt.value;change();
+        for(const tick of [0,Math.floor(+slider.max/2),+slider.max]){slider.value=tick;show();
+          const frames=[...get('cards').querySelectorAll('img')];if(!frames.length)throw Error('Missing same-actuator camera');
+          await Promise.all(frames.map(x=>x.decode()));for(const im of frames){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+            c.getContext('2d').drawImage(im,0,0);photo(c);images++;}
+        }
+      }
+      const links=[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'));
+      return {shown_cases:cases.options.length,real_camera_checks:images,local_evidence_links:links};
+    })()""")
+
+
 def persistent(c,url):
     c.go(url)
     return c.evaluate("""(async()=>{"""+PIXELS+"""
@@ -266,6 +282,9 @@ def check(study,archive=None):
                 if 'curvature/index.html' in links:result['full_vector_readouts']=all_directions(c,endpoint+'curvature/index.html')
                 if 'visibility/index.html' in links:result['grasp_visibility']=visibility(c,endpoint+'visibility/index.html')
                 if 'persistent-option/index.html' in links:result['persistent_option']=persistent(c,endpoint+'persistent-option/index.html')
+                if 'same-actuator/index.html' in links:
+                    result['same_actuator']=same_motor(c,endpoint+'same-actuator/index.html')
+                    for target in result['same_actuator']['local_evidence_links']:assert (dst/'same-actuator'/target).is_file(),target
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
