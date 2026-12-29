@@ -65,3 +65,40 @@ Here the robot could activate a learned recovery intention at ticks 15, 35, 55, 
 | Best measured future per start, in hindsight | 10/18 | — |
 
 The full online runs reproduced all 36 sealed choices and terminal outcomes. Both trained clocks picked the same time for the ordinary and displaced version of each of the nine instructions. A learned intention created four attainable gains over ordinary ACT. Neither clock realized a net gain under this twelve-start training regime. [Replay the five candidate times and both live policies](http://127.0.0.1:8852/phase-grid/index.html)
+
+## Does ordinary π0.5 beat our miniature policy?
+
+Yes on this panel. We ran the released π0.5-LIBERO checkpoint on the same 90 initializations, instructions, disturbances and simulator horizons. All 90 initial simulator states, robot readings, exterior views and wrist views matched exactly across the two hosts. π0.5 uses both cameras and far greater pretraining. Each base policy retained its normal observation inputs. The fixed-ten comparison matches the planning cadence.
+
+| Acting policy | Ordinary, ten controls per plan | Force the same early retry | Force the same late retry | Let a source-trained finger/wrist gate choose |
+|---|---:|---:|---:|---:|
+| Compact ACT | 24/90 | 48/90 | 32/90 | 48/90 |
+| Released π0.5-LIBERO | **70/90** | 56/90 | 43/90 | **70/90** |
+
+At five controls per plan π0.5 completed 68/90. At ten it completed 17/18 ordinary and 53/72 disturbed starts. At matched cadence its ordinary policy solved 47 starts the compact ACT missed, and missed one ACT solved. Always forcing the early common retry rescued five π0.5 failures and spoiled 19 ordinary successes. When calibrated on π0.5's own 60 source starts, the finger/wrist gate elected zero retries on the 90 target starts. Its hindsight ceiling with the supplied retry was 77. Both policies can use the same recovery maneuver. The stronger ordinary policy has a different set of failures and a higher cost for interrupting a sound plan. [Watch the released model act](http://127.0.0.1:8852/foundation-recovery/index.html)
+
+## Does a timing rule transfer between ACT and π0.5?
+
+The same frozen INERTIA encoder and 192-dimensional mixer observed both policies' actual camera histories, robot readings, actions and instructions. We restricted each clock to the ten physically committed commands so that ACT's longer forecasts gave it no extra inputs. Separate three-seed clocks trained on 60 starts from each acting policy. A frozen clock then selected one of three physically measured futures for each new start.
+
+| Train timing on | Act with | Ordinary | Global signed turn | Direct gate |
+|---|---|---:|---:|---:|
+| ACT | ACT | 24/90 | 51/90 | 50/90 |
+| ACT | π0.5 | 70/90 | 58/90 | 63/90 |
+| π0.5 | ACT | 24/90 | 24/90 | 33/90 |
+| π0.5 | π0.5 | 70/90 | 70/90 | 67/90 |
+
+In the original ACT study its clock could observe the uncommitted second half of a 20-action forecast. Limiting both models to the physically committed ten changes ACT's signed result from 50 to 51. Transferring the clock in either direction failed to improve the recipient's ordinary success with geometric timing. This is direct evidence that the payoff for the same recovery action depends on the base policy. [Inspect each decision and its physical result](http://127.0.0.1:8852/transfer/index.html)
+
+## Did testing bends in every direction change the result?
+
+The original signed gate can use all 192 coordinates, but its last operation projects the turn onto one common source direction. We also tested the original fixed-cut hypothesis explicitly. In one model every bend contributes through its full Euclidean norm. In a second the instruction and committed plan weight the signed and squared change on every coordinate. Only the latter learns a boundary readout. Its direct control has exactly the same 172,864 trainable parameters and reads the current state. All heads received measured outcome gradients through the mixer.
+
+| Source → acting policy | Fixed full-space curvature | Contextual turn | Matched contextual direct |
+|---|---:|---:|---:|
+| ACT → ACT | 50/90 | 42/90 | 50/90 |
+| ACT → π0.5 | 56/90 | 56/90 | 64/90 |
+| π0.5 → ACT | 29/90 | 28/90 | 43/90 |
+| π0.5 → π0.5 | 70/90 | 69/90 | 63/90 |
+
+The fixed all-directions cutter equaled ordinary π0.5 on its own distribution, with 18 recovery requests. Fitting the same cutter on ACT and transferring it to π0.5 triggered 89 requests and lost 14 completions against ordinary π0.5. The additional designs were registered after the first ACT/reference comparison was known. The π0.5 decisions were sealed before opening that policy's target outcomes. [Compare all directional readouts](http://127.0.0.1:8852/curvature/index.html)
