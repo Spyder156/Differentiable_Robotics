@@ -447,3 +447,16 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Training attribution · three motors executing the same fixed schedule",color="mixed",
             text=f"On {a['n']} fresh executions with the clock held fixed, the geometry-trained motor solved {c['goals']}, the direct-gate-trained motor {b['goals']} and the fixed-trained motor {a['goals']}. This comparison holds the native test cadence constant across all three independent fits.",
             href="../physical_time/direct_fixed/published.json"))
+
+    common=root/"physical_time/common_hazards/published.json"
+    if common.is_file():
+        d=json.loads(common.read_text());rows=[]
+        for k,title in (("physical_turn","Turn inside the current history"),("emitted_turn","Turn across successive live outputs")):
+            v=d["modes"][k];q=v["adaptive_vs_common"]["all"];ci=q["task_cluster_ci95_points"]
+            rows.append([title,q["n"],q["a"],q["b"],v["schedule_divergence_in_common_lifetime"],f"{q['delta_points']:+.2f} [{ci[0]:+.2f}, {ci[1]:+.2f}]"])
+        sections.append(dict(title="Does looking at the current scene choose better cuts than a blind clock?",
+            note="Both clocks draw exactly the same uniform random number at a candidate boundary. One condition uses the current enriched history to decide whether to replan. The other uses the empirical boundary probability at that plan age, estimated on source data. The motor and every applied command up to the first differing decision are held fixed.",
+            head=["Geometric readout","Matched starts","Online geometry solved","Blind phase schedule solved","Different schedules","Difference in pp, 95% task interval"],rows=rows))
+        parts.append(dict(name="Adaptive cuts · same random draws, same motor",color="negative",
+            text="The within-window geometric clock changed 229 of 240 schedules relative to a blind source-matched clock. It solved 111 whole goals, compared with 114 for that clock. The emitted-state clock solved 108 versus 109 across the same 240 starts.",
+            href="../physical_time/common_hazards/published.json"))
