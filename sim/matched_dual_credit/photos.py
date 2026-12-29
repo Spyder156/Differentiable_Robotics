@@ -21,7 +21,11 @@ def capture(root):
     write(output/'selection.json',dict(rule='One smallest SHA256 per attainable actual paired outcome class. Unreached opportunities and unmatched pairs excluded only from the illustrative sample.',cases=[r['id'] for r in chosen]),True)
     ssh=['ssh','-o','BatchMode=yes','-o','ServerAliveInterval=15','-i',str(Path.home()/'.runpod/ssh/runpodctl-ssh-key'),'-p','28201']
     peer='root@213.173.110.156';remote='/tmp/aktok_matched_dual_credit';native='/tmp/aktok_matched_dual_native'
-    subprocess.run(['rsync','-rt','-e',shlex.join(ssh),str(Path(__file__).with_name('replay.py')),peer+':'+remote+'/'],check=True)
+    subprocess.run(['rsync','-rt','-e',shlex.join(ssh),str(Path(__file__).with_name('replay.py')),str(Path(__file__).with_name('release_engines.py')),peer+':'+remote+'/'],check=True)
+    if (root/'blind_extension/acquisition.complete').exists():
+        release=subprocess.run([*ssh,peer,'python '+remote+'/release_engines.py'],stdout=subprocess.PIPE,check=True)
+        write(output/'engines_released.json',json.loads(release.stdout))
+
     for r in chosen:
         for k,arm in enumerate(('now','wait')):
             file=output/(r['id']+'_'+arm+'.npz')
