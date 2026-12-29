@@ -8,6 +8,8 @@ export INERTIA_V1C=/workspace/aktok/encoder_v1c/encoder_v1c_step6000.pt BASE_SIM
 cd "$root"
 case "${1:?stage}" in
  fit) python -u code/transfer_fit.py "$root";;
+ parity)
+  python -u code/smoke_transfer.py "$root" && python -u code/source_replay.py "$root";;
  native)
   until [[ -s fit.complete && -s "$base/plan_context/native.complete.json" ]];do sleep 15;done
   python -u code/transfer_native.py "$root" && python -u code/transfer_score.py "$root";;
