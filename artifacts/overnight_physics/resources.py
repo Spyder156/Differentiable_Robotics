@@ -12,6 +12,7 @@ def load_receipts(root,now,complete=False):
            "Camera dynamics":root/"camera/worker","Acquisition and recovery":root/"evidence/worker",
            "Motor attention and long instructions":root/"actor/worker","Regional camera and goal binding":root/"actor/contrast/worker"}
     if (general/"chart/native_worker.json").is_file():paths["Invertible camera chart"]=general/"chart"
+    if (general/"dualview/native_worker.json").is_file():paths["Dual-view action policies"]=general/"dualview"
     rows=[]
     for role,folder in paths.items():
         create=json.loads((folder/"native_worker.json").read_text());p=create["pod"]

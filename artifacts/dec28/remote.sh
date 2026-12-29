@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 role=$1;shift
-case "$role" in vision|recovery|policy|clock|chart) ;; *) exit 2;; esac
+case "$role" in vision|recovery|policy|clock|chart|dualview) ;; *) exit 2;; esac
 study=${AKTOK_WORKER_STUDY:-dec28}
 case "$study" in dec28|dec29|continuity|continuity_encoder|overnight_physics) ;; *) exit 2;; esac
 base=/media/raghav/HardDrive1/ActionTokenisation/${study}_workers/$role

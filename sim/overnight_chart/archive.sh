@@ -12,6 +12,7 @@ until [[ -s "$rec/worker_retired.json" ]];do
   if (cd "$localdir" && sha256sum --quiet -c producer.sha256);then
    PYTHONPATH="$localdir/code:$localdir/motor:$localdir/actor_runtime" python sim/overnight_chart/verify.py "$localdir"
    until [[ -s "$h/overnight_physics/single_cut/verified.json" ]];do sleep 30;done
+   until [[ -s "$h/overnight_physics/dualview/static/verified.json" ]];do sleep 30;done
    python artifacts/dec28/workers.py retire chart
    test -s "$rec/worker_retired.json"
    break
