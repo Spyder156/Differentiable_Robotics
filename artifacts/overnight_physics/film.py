@@ -36,6 +36,10 @@ def decode(path,kind):
                         result=int(f['success']),ends=len(q),goal=str(f['request_name']).replace('_',' '),step_rate=20.,
                         decision=f['candidate'],score=f['p'][:,0],alt=f['p'][:,1],turn=f['bend'][:,0],
                         reason=('requested destination' if f['success'] else ('other destination' if f['wrong'] else 'time limit')))
+        if kind=='single_cut':
+            ticks=f['frames'];states=f['z'];block=int(f['block'])
+            return dict(rgb=f['rgb'],wrist=None,ticks=ticks,z=states[np.minimum(ticks,len(states)-1)],q=f['q'],u=f['a'],cuts=f['launch'],
+                        result=int(f['success']),ends=int(f['steps']),goal=str(f['task_name']),step_rate=20.,block=block)
         ticks=f['frames'];z=f['z'][np.minimum(ticks,len(f['z'])-1)]
         return dict(rgb=f['rgb'],wrist=None,ticks=ticks,z=z,q=f['q'],u=f['a'],cuts=f['launch'],result=int(f['success']),
                     ends=int(f['steps']),goal=str(f['task_name']),step_rate=20.,decision=f['boundary_ticks'],score=f['boundary_hazard'],
@@ -43,7 +47,7 @@ def decode(path,kind):
 
 def record(out,a,b,names,label,kind):
     paths=(a,b);rows=[decode(p,kind) for p in paths];export=[]
-    common=kind=='reference' or kind=='joint'
+    common=kind in ('reference','joint','single_cut')
     if common:proj,fraction=pca([x['z'] for x in rows])
     for i,(p,r) in enumerate(zip(paths,rows)):
         stem=hashlib.sha256((str(p)+'native-rgb-v1').encode()).hexdigest()[:14]
@@ -62,7 +66,7 @@ def record(out,a,b,names,label,kind):
             revision=np.asarray(r.get('rev',[])).round(5).tolist(),coords=coords,trajectory_ticks=list(map(int,ticks))))
     return dict(label=label,goal='  /  '.join(r['goal'] for r in rows) if kind=='destination' else rows[0]['goal'],kind=kind,names=names,paths=export,
                 projection=('shared native visual features' if common else 'independent enriched coordinates per trained model'),
-                variance=fraction if common else None)
+                variance=fraction if common else None,block=rows[0].get('block'))
 def examples(root,out):
     out.mkdir(parents=True,exist_ok=True);(out/'media').mkdir(exist_ok=True)
     clips=[];clock=root/'clock';joint=root/'joint'
@@ -87,6 +91,14 @@ def examples(root,out):
         twins=[goalbase/f'{pair}_{origin}_9_{choice}.npz' for choice in (0,1)]
         if all(f.exists() for f in twins):
             clips.append(record(out,*twins,names,'Same world, two destinations · '+pair,'destination'))
+    cut=root/'single_cut'
+    if (cut/'verified.json').is_file():
+        rows=json.loads((cut/'matched_pairs.json').read_text())
+        for outcome,title in [((1,0),'Earlier replan rescues the task'),((0,1),'Earlier replan spoils the task')]:
+            candidates=sorted(r['id'] for r in rows if (r['early'],r['late'])==outcome)
+            if candidates:
+                name=candidates[0]
+                clips.append(record(out,cut/'native/early'/name,cut/'native/late'/name,['Earlier replan','Stock timing'],title+' · '+name.removesuffix('.npz'),'single_cut'))
     (out/'clips.json').write_text(json.dumps(clips,separators=(',',':')))
     return clips
 if __name__=='__main__':
