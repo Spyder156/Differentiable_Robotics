@@ -43,6 +43,7 @@ def train(source,checkpoint,mode,device,center=True):
     def logits():return model.logit(h,anchor,age,plan).squeeze(1)
     with torch.no_grad():
         if center:model.offset.sub_(logits()[fit].median())
+        initial_offset=float(model.offset)
         initial=logits().detach()
     goals=arrays['goals'].float();reward=goals[:,0]-goals[:,1]
     optimizer=torch.optim.AdamW(active,lr=.0005,weight_decay=0)
@@ -86,6 +87,7 @@ def train(source,checkpoint,mode,device,center=True):
     ck=checkpoint_bytes.getvalue()
     return ck,last_bytes.getvalue(),dict(mode=mode,sha256=bytes_sha(ck),last_update_sha256=bytes_sha(last_bytes.getvalue()),
         selected=-best[1],fit_count=int(fit.sum()),validation_count=int(val.sum()),analytic_reward_gradient_max_error=gradient_error,
+        initial_offset=initial_offset,
         trainable=sum(p.numel() for p in active),frozen_motor_sha256=final_motor,identical_motor=True,
         gradient_first_step=first_grad,candidates=candidates,fit=records(goals,final_logits,fit),validation=records(goals,final_logits,val),
         choice_changed_from_initial=int(((final_logits>0)!=(initial>0)).sum()),row_ids=source['id'].tolist())
