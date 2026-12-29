@@ -60,7 +60,7 @@ def check(root, path, logged):
         ids=row["terminals"].astype(int)
         grasp=row["grasp"][:,ids]
         held=grasp & (row["rise"][:,ids]>.025)
-        locks=[root/d/(tag+".json") for d in ("locks","locks_next")]
+        locks=[root/d/(tag+".json") for d in ("locks","locks_next","locks_strong")]
         lock=next(path for path in locks if path.exists() and sha(path)==str(row["lock"]))
         assert sha(lock)==str(row["lock"])
         assert json.loads(lock.read_text())["training"]["sha256"]==str(row["weight_sha256"])

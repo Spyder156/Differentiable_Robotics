@@ -54,7 +54,7 @@ def main(root,final):
     native=set(str(p.relative_to(root)) for p in (root/"trials").glob("*/*.npz"))
     assert native==set(files)
     dependencies={}
-    for folder in ("locks","locks_next","producer"):
+    for folder in ("locks","locks_next","locks_strong","producer"):
         for p in sorted((root/folder).rglob("*")):
             if p.is_file():
                 dependencies[str(p.relative_to(root))]=sha(p)
@@ -69,6 +69,11 @@ def main(root,final):
                 exact_base=sha(root/"strong_reference_parity.json"),event_alignment=sha(root/"event_alignment.json"),
                 exact_turn=sha(root/"geometry/turn_11/fp32_replay.json"),viewer=sha(root/"viewer/index.html"),
                 concerns="All comparisons use frozen original camera weights, registered source-only policies and shared layouts. Unequal terminal observation lengths affect total call counts. Conditional reach/grasp labels are post hoc. The source demonstration clock is 10 Hz; the ordinary native loop is 20 Hz. Temporal encoder pretraining used existing robot images. Dataset has simulation dynamics and one start per task in the primary panel.")
+    shift = root / "displacement" / "complete.json"
+    if shift.is_file():
+        record["displacement_native_rollouts"] = json.loads(shift.read_text())["verified"]
+        record["displacement_receipt_sha256"] = sha(shift)
+        record["total_native_including_displacement"] = len(rows) + record["displacement_native_rollouts"]
     write(root/"native_verified.json",record)
 
 
