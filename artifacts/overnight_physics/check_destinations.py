@@ -95,6 +95,27 @@ def check(root):
                 checks=response["result"]["value"]
                 assert len(checks)==32 and all(v["exterior"]>0 and v["wrist"]>0 and v["metrics"]==4 and "mm" in v["coordinate"] for v in checks)
                 (reader/"two_camera_playback.json").write_text(json.dumps(checks,indent=2))
+            long_replay=reader/"long-instructions.html"
+            if long_replay.is_file():
+                call("Page.navigate",url=long_replay.resolve().as_uri())
+                for _ in range(150):
+                    if js("document.body?.dataset.ready==='true' && typeof samples!=='undefined'"):break
+                    time.sleep(.1)
+                response=call("Runtime.evaluate",expression="""(async()=>{
+                  let output=[];
+                  for(const scene of Object.keys(samples)){
+                    for(const [j,method] of Object.keys(names).entries()){
+                      el('scene').value=scene;el('arm0').value=method;el('time').value=j*10;
+                      await draw();let frame=el('rgb0').getContext('2d').getImageData(0,0,128,128).data;
+                      output.push({scene,method,photo:frame.some((v,k)=>k%4===0&&v>65),measurement:el('stats0').textContent,outcome:el('end0').textContent});
+                    }
+                  }
+                  return output
+                })()""",awaitPromise=True,returnByValue=True)
+                assert "exceptionDetails" not in response,response
+                checks=response["result"]["value"]
+                assert len(checks)==60 and all(v["photo"] and "jaw" in v["measurement"] for v in checks)
+                (reader/"long_playback.json").write_text(json.dumps(checks,indent=2))
             ws.close()
         finally:
             chrome.terminate()

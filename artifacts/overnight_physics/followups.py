@@ -428,6 +428,10 @@ def integrate(root, sections, parts):
             text=f"From {z['n']} matched lifted histories the temporal-camera and ACT continuation finished {z['ordered']} tasks and the spatial-camera and ACT continuation finished {z['static']}. Each encoder was exchanged together with the motor trained on its features. {f['untouched_no_trigger']} of the {f['registered_prefixes']} original attempts had no eligible post-lift plan request.",
             href="../encoder_ablation/lift_fork/scores.json"))
 
+    if (root/"reader/long-instructions.html").is_file():
+        parts.append(dict(name="Long instructions · watch experience change the rollout",color="positive",
+            text="Choose any of ten long instructions. Scrub identical layouts with geometric policies trained with or without that task. Compare the direct gate, fixed timing, random durations and stock ACT. Every film shows measured jaw aperture, applied gripper command, planner calls, named held lifts and goal predicates.",
+            href="long-instructions.html"))
     direct_fixed=root/"physical_time/direct_fixed/published.json"
     if direct_fixed.is_file():
         data=json.loads(direct_fixed.read_text());rows=[]
