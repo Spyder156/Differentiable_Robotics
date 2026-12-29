@@ -221,6 +221,46 @@ def nested(c,server,root,starting):
         doc['resolved_links']=len(resolved);stats[name]=doc
     return stats
 
+
+def cold_transfer(c,url,qa):
+    c.go(url)
+    result=c.evaluate("""(async()=>{"""+PIXELS+"""
+      await Promise.all(pictures.map(im=>im.decode()));const early=photo(panes[1][0]);
+      document.getElementById('jump').click();const tick=+document.getElementById('tick').value;
+      const m=data.pair[1],n=data.pair[0],first=m.held.findIndex(objects=>objects.includes('milk_1'));
+      if(tick!==first||tick<1||m.held.slice(0,tick).some(objects=>objects.includes('milk_1'))||!m.held[tick].includes('milk_1')||m.target.includes('milk_1'))throw Error('Milk is not the first wrong held lift');
+      if(!/tomato sauce/i.test(data.trial)||!m.target.some(o=>o.includes('tomato_sauce'))||n.success!==true||m.success!==false)throw Error('Unexpected instruction transfer demonstration');
+      if(JSON.stringify(n.start)!==JSON.stringify(m.start)||!panes[1][1].textContent.includes('milk')||!panes[1][1].classList.contains('bad'))throw Error('Held-out wrong object not shown');
+      if(!document.querySelectorAll('#pair h3')[1].textContent.includes('withheld'))throw Error('The held-out film is not the labeled film');
+      const frame=m.ticks.filter(v=>v<=tick).at(-1);if(!panes[1][2].textContent.includes('Image t='+frame+' '))throw Error('Displayed camera tick disagrees');
+      const now=photo(panes[1][0]);photo(panes[0][0]);if(now===early)throw Error('Camera did not move after jump');
+      for(const o of Array.from(document.getElementById('arm').options)){document.getElementById('arm').value=o.value;document.getElementById('arm').dispatchEvent(new Event('change'));if(document.querySelectorAll('#table tr').length<6)throw Error('Missing transfer table');}
+      return {native_wrong_object:'milk_1',instructed_target:m.target,policy:'withheld',jump_tick:tick,native_camera_tick:frame,training_seeds:data.seeds,files:data.pair.map(p=>({archive:p.archive,sha256:p.sha256})),headings:[...document.querySelectorAll('#pair h3')].map(x=>x.textContent),documented_control_budget:[n.launches.length,m.launches.length]};
+    })()""")
+    c.screenshot(qa/'cold-wrong-object.png');return result
+
+def freshness(archive,root,transfer):
+    source=archive.parent/'reader'
+    if not source.is_dir():return {'available':False}
+    names=['instruction-transfer.html','same-motion.html']+[stem+ext for stem in FIGURES for ext in ('.png','.pdf')]
+    matches={}
+    for name in names:
+        original=source/name;packaged=root/name
+        matches[name]=sha(packaged)
+        assert matches[name]==sha(original),('Stale standalone asset',name)
+    native=archive.parent/'short_holdout'
+    if native.is_dir():
+        import numpy as np
+        for i,item in enumerate(transfer['files']):
+            paths=[p for p in native.rglob(item['archive']) if sha(p)==item['sha256']]
+            assert paths,('Documented native source missing',item['archive'])
+            if i==1:
+                with np.load(paths[0]) as row:
+                    obj=list(row['objects']).index('milk_1')
+                    hits=np.flatnonzero(row['grasp'][:,obj] & (row['rise'][:,obj]>=.025))
+                    assert len(hits) and int(hits[0])==transfer['jump_tick']
+    return dict(available=True,asset_sha256=matches,native_heldout_milk_trace_verified=native.is_dir())
+
 def run(archive,qa):
     archive=archive.resolve();qa.mkdir(exist_ok=True,parents=True)
     source_sha=sha(archive);start=time.time()
@@ -235,14 +275,16 @@ def run(archive,qa):
                 c.go((root/'index.html').as_uri())
                 assert c.evaluate("typeof DATA==='object'&&document.querySelectorAll('#parts a').length>0"),'Central file:// direct-open failed'
                 sb=siblings(c,(root/'same-motion.html').as_uri(),qa)
+                transfer=cold_transfer(c,(root/'instruction-transfer.html').as_uri(),qa);current=freshness(archive,root,transfer)
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
+                assert 'instruction-transfer.html' in children,'Cold instruction-transfer reader is unreachable'
                 orphans=sorted(set(st['html_files'])-set(children));extra=nested(c,endpoint,root,orphans) if orphans else {}
                 off=[u for u in c.requests if u.startswith(('http:','https:')) and not u.startswith(endpoint)]
                 assert not c.errors,c.errors[:8];assert not off,off[:8];assert not c.http_failures,c.http_failures[:8]
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,nested_browser_pages=children,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':
