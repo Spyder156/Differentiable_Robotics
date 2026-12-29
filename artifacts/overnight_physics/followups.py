@@ -346,7 +346,7 @@ def integrate(root, sections, parts):
                 rates=[v[f"{arm}/{r}/{kind}"]["inverse_mm"] for kind in ("front","wrist","both","balanced")]
                 rows.append([title,f"{1000*float(r):g} mm",*[f"{q:.3f}" for q in rates]])
         sections.append(dict(title="Does a second physical view recover local object motion?",
-            note="The actual wrist and external cameras observe the identical 3D pose. All 424 exterior renders match the prior calibration exactly. Both camera streams pass independently through the same frozen encoder. Raw concatenation keeps the learned units, and the balanced setting scales each view by its measured axial sensitivity before concatenation. Entries are mean scene-level RMS errors in mm on previously unmeasured diagonal offsets.",
+            note="The actual wrist and external cameras observe the identical 3D pose. All 424 physical configurations match across views. The score file records pixel agreement with the prior exterior capture. Both camera streams pass independently through the same frozen encoder. Raw concatenation keeps the learned units, and the balanced setting scales each view by its measured axial sensitivity before concatenation. Entries are mean scene-level RMS errors in mm on previously unmeasured diagonal offsets.",
             head=["Camera encoder","Physical offset","External only","Wrist only","Both cameras","Both, sensitivity balanced"],rows=rows))
         t=d["contrasts"]["ordered/0.0005/both-front"]
         parts.append(dict(name="Perception · one camera or two for 3D object motion?",color="mixed",

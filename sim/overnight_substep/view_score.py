@@ -41,10 +41,9 @@ def run(root):
         for name in spec["cases"]:
             dest=out/f"results_{arm}_{name}.json"
             if not dest.exists():
-                with np.load(root/"local_map"/f"object_{name}.npz") as f:front=f["fine"][ii]
                 with np.load(out/(name+".npz")) as f:
-                    wrist=f["wrist"];axis=f["front_ray"];offset=f["offsets"]
-                    assert f["identical_front"]==len(front)==len(wrist)==53
+                    front=f["front"];wrist=f["wrist"];axis=f["front_ray"];offset=f["offsets"]
+                    assert len(f["state_sha"])==len(front)==len(wrist)==53
                 views=[]
                 for images in (front,wrist):
                     parts=[]
@@ -78,7 +77,13 @@ def run(root):
                 delta=np.array([r[rr][other]["inverse_mm"]-r[rr]["front"]["inverse_mm"] for r in cases.values()])
                 boot=np.random.default_rng(607).choice(delta,(10000,len(delta))).mean(1)
                 contrasts[f"{arm}/{rr}/{other}-front"]=dict(mean_mm=float(delta.mean()),interval_mm=np.quantile(boot,[.025,.975]).tolist(),task_deltas=delta.tolist())
-    dump(out/"scores.json",dict(summary=summary,contrasts=contrasts,per_task=records,identical_exterior_renders=53*8,paired_views=53*8))
+    comparison={}
+    for name in spec["cases"]:
+        with np.load(out/(name+".npz")) as f:
+            rows=f["front_differences"]
+            comparison[name]=dict(identical=int(f["identical_front"]),poses=len(rows),max_rgb_difference=float(rows[:,1].max()),affected_pixels=int(rows[:,0].sum()))
+    dump(out/"scores.json",dict(summary=summary,contrasts=contrasts,per_task=records,exterior_comparison=comparison,
+         identical_exterior_renders=sum(row["identical"] for row in comparison.values()),paired_views=53*8,exact_physical_pairs=53*8))
     print({k:v["inverse_mm"] for k,v in summary.items() if "0.0005" in k},flush=True)
 
 
