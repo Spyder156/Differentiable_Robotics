@@ -116,7 +116,7 @@ def main(a):
     if {"signed","direct"}&set(a.modes):
         from stream_clock import LiveClock
         for mode in set(a.modes)&{"signed","direct"}:
-            gates[mode]=LiveClock.from_file(a.gates,base,cam.language[0],family="learned_option",name=mode)
+            gates[mode]=exact_clock_call(lambda:LiveClock.from_file(a.gates,base,cam.language[0],family="learned_option",name=mode))
         gate_sha=model_sha(a.gates)
     weight=model_sha(a.adapter);bank=np.load(a.common) if a.common else None
     def case(row):

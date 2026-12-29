@@ -28,7 +28,7 @@ def live_episode(row,actor,reference_actor,cam,policy,model_tag,weight_sha,gatef
     lang=cam.language[idx];ctrl=Controller(actor,lang);clock=None
     if policy in ("signed","direct"):
         from stream_clock import LiveClock
-        clock=LiveClock.from_file(gatefile,reference_actor,lang,family="act_query",name=policy)
+        clock=exact_clock_call(lambda:LiveClock.from_file(gatefile,reference_actor,lang,family="act_query",name=policy))
     first=obs["initial"];names=obs["names"];target=obs["target"];phase=row["phases"]
     deadline=max(15,5+10*int(np.floor((phase["close"]-11)/10+.5)))
     lag=max(10,10*int(np.floor((phase["decision"]-(phase["close"]-6))/10+.5)))
