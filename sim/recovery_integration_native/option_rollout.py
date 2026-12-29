@@ -123,11 +123,23 @@ def main(a):
         tasks=sorted({r["task_name"]for r in rows});layouts=original["layouts"]["test"];modes=["nominal","offset_near","offset_far","slick","slip"]
         rows=[r for r in rows if r["mode"]==modes[(tasks.index(r["task_name"])+2*layouts.index(r["init"]))%5]]
     if a.limit:rows=rows[:a.limit]
+    partial=ROOT/"option/calibration_partial.json"
+    if a.phase=="calibration" and not a.partial and partial.exists():
+        receipt=json.loads(partial.read_text())
+        assert receipt["weight"]==weight and receipt["registry"]==model_sha(ROOT/"intent_protocol.json")
+        rows=[r for r in rows if r["id"]not in receipt["cases"]]
     vector(rows,a.width,case)
+    return [r["id"]for r in rows]
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("phase",choices=["calibration","test"]);p.add_argument("--adapter",type=Path,required=True)
     p.add_argument("--gates",type=Path);p.add_argument("--common",type=Path);p.add_argument("--modes",nargs="+",required=True)
-    p.add_argument("--neutral-subset",action="store_true");p.add_argument("--width",type=int,default=7);p.add_argument("--limit",type=int)
-    try:main(p.parse_args())
+    p.add_argument("--partial",action="store_true");p.add_argument("--neutral-subset",action="store_true");p.add_argument("--width",type=int,default=7);p.add_argument("--limit",type=int)
+    args=p.parse_args()
+    try:completed=main(args)
     finally:finish()
+    if args.partial:
+        assert args.phase=="calibration" and args.modes==["carry","early_active","late_active"]
+        tmp=ROOT/"option/calibration_partial.part"
+        tmp.write_text(json.dumps(dict(weight=model_sha(args.adapter),registry=model_sha(ROOT/"intent_protocol.json"),cases=completed)))
+        tmp.replace(ROOT/"option/calibration_partial.json")
