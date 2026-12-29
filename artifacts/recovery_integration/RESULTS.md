@@ -4,6 +4,14 @@ We study a goal-conditioned robot policy whose mixed observation trajectory can 
 
 [Open the local interactive study](http://127.0.0.1:8852/) · [Download the offline viewer](/media/raghav/HardDrive1/ActionTokenisation/recovery_integration/recovery-study.zip)
 
+## The matched comparison in one minute
+
+- **Recovery is learnable.** The compact policy with an outcome-trained geometric clock and learned recovery action finished 31/90 starts. The same ACT without the explicit recovery option finished 24. The learned option could physically reacquire the target after a missed grasp.
+- **The released policy won the ordinary head-to-head.** With the same initial states and ten controls per plan, π0.5 finished 70/90. Giving both actors the same forced early reference-assisted retry increased ACT to 48 and reduced π0.5 to 56.
+- **Geometry has a demanding comparator.** The original direct gate finished 27/90 with the learned motor. A richer direct head selected 31 successful futures. A source-only fixed schedule per instruction selected 32. All four choices use the same recovery behavior. The current data support the recovery capability and motivate a stricter test of state-specific timing.
+
+[See a beneficial turn and a harmful turn](http://127.0.0.1:8852/persistent-option/geometry/two_real_turns.pdf) · [Download a synchronized Rerun recording of three native cases](http://127.0.0.1:8852/rollouts/integrated-policy.rrd)
+
 ## Where the older retry acquired its advantage
 
 All five controllers started from the same scene, issued the same commands before the decision, and experienced the same imposed disturbance. The recovery motor had access to the original successful task demonstration and its annotated grasp phase. An extra source object mask was supplied for the visual registration test. The 90 fresh starts cover nine instructions, two initial layouts and five conditions.
@@ -138,3 +146,24 @@ We froze readouts on 120 source starts and used simulator grasp truth only as a 
 Ordinary and corrected motors trained on the same history inputs and optimization budget. Where recovery called for a different action, the corrected motor imitated it more closely. For the first matched training seed, ordinary and corrected fixed-cadence policies both completed 25/90, exchanging five gains and five losses. The original model completed 24/90.
 
 A separate study measured the corrected motor's ordinary, early-requery and late-requery returns on its own 60 source and 45 fresh target starts. Ordinary completed 11/45, always early 13, always late 13, geometric timing 13 and a direct gate trained on those returns 15. The direct gate captured all four attainable gains. It chose the same time for all five conditions of eight out of nine instructions. A source-only fixed schedule per instruction achieved either 13 or 15 depending on how source ties were broken. This isolates an effect of action generation on timing credit while leaving the benefit of scene-specific geometry unestablished. [Inspect the executed futures](http://127.0.0.1:8852/same-actuator/index.html)
+
+## How we tested whether missing corrective demonstrations explain the losses
+
+The first learned motor received 55 successful corrective suffixes containing 8,405 applied actions. Two further motors each received the original 55 plus 36 more trajectories. Both kept the same 450,712 trainable parameters, seed, 2,600 updates, minibatch and losses on the full ordered action sequence. One added nine episodes per instruction on the original four. The broader set shares 22 of those 36 and replaces 14 with 12 demonstrations of the pot-and-stove task and two of a previously unsupported spatial task. The resulting training sets contain 13,830 and 13,201 applied actions respectively.
+
+We verified all 50 unique added demonstrations against their native archive. All 10,537 applied commands reproduced their measured trajectories and terminal goals. Both camera views matched on every one of the 1,394 sampled frames. Re-rendering at the acting policy's 256-pixel resolution reproduced every simulator state from the 128-pixel archival reconstruction. The prospective test uses 54 starts on two further layouts, three conditions and all nine instructions. All three learned motors get the same late opportunity and ordinary ACT provides the fourth control.
+
+## Should the learned recovery return control to the ordinary actor?
+
+We gave the same learned recovery three futures after late entry. It could keep acting, hand control back to ordinary ACT after 15 steps, or hand it back after 55. ACT received the live scene and observation history at handoff. We measured all three on 60 source starts and sealed both selectors' decisions on a separate 45 before producing either handoff future. Both camera prefixes matched on every target start.
+
+| Execution after late entry | Full goals on 45 fresh starts | Held lifts |
+|---|---:|---:|
+| Keep the learned recovery active | 9 | 18 |
+| Return to ordinary ACT after 15 steps | 4 | 15 |
+| Return after 55 steps | 5 | 18 |
+| Let the signed geometric selector choose | 9 | 18 |
+| Let the direct selector choose | 9 | 18 |
+| Ordinary ACT from the start | 12 | 13 |
+
+Neither forced handoff rescued a start where persistent recovery failed. Even selecting the best of the three post-entry alternatives with hindsight yields only nine goals. Persistent recovery and ordinary ACT solved different cases, with six recovery-only wins and nine ordinary-only wins. This panel puts a concrete limit on what changing the exit timing could achieve with the available motor. [Watch the handoffs on all 45 starts](http://127.0.0.1:8852/handoff/index.html)
