@@ -41,6 +41,23 @@ def digest(path):
         for block in iter(lambda:f.read(2**20),b""):h.update(block)
     return h.hexdigest()
 
+def neutral_parity(root):
+    keys=("a","q","prev","z","ticks","launch","proposal","physics","q_hash","front_hash","wrist_hash",
+          "frames","rgb","wrist","truth_grasp","truth_touch","truth_rise","truth_clauses","initial","success")
+    rows=[]
+    for stage in ("early","late"):
+        for fn in sorted((root/"intent/test"/(stage+"_neutral")).glob("*.npz")):
+            baseline=root/"test/sealed"/(fn.stem+"_"+stage+"_refresh.npz")
+            with np.load(fn)as a,np.load(baseline)as b:
+                differences=[k for k in keys if not np.array_equal(a[k],b[k])]
+                rows.append(dict(id=fn.stem,stage=stage,steps=int(a["steps"]),different_fields=differences,
+                                 neutral_sha=digest(fn),fresh_sha=digest(baseline)))
+    report=dict(rows=rows,total=len(rows),exact_whole_trajectory=sum(not r["different_fields"] for r in rows),
+                fields=keys,native_controls=sum(r["steps"] for r in rows))
+    if len(rows)==36:
+        (root/"intent/neutral_parity.json").write_text(json.dumps(report,indent=2)+"\n")
+    return report
+
 def run(root,partial):
     p=json.loads((root/"protocol.json").read_text());ctl=json.loads((root/"controls_protocol.json").read_text())
     cases=[r['id']for r in p['rows']if r['split']=='test'];stats={};records={}
@@ -111,6 +128,10 @@ def run(root,partial):
     out=dict(groups=stats,hashes=records,completed=sum(x['completed']for x in stats.values()),
              expected=sum(x['expected']for x in stats.values()),native_actions=sum(x['steps']for x in stats.values()),
              original_protocol=digest(root/"protocol.json"),persistent_protocol=digest(root/"intent/protocol.json"),partial=partial)
+    if not partial:
+        parity=neutral_parity(root);assert parity["total"]==36
+        out["neutral_control"]=dict(exact_whole_trajectory=parity["exact_whole_trajectory"],trials=parity["total"],
+                                    receipt_sha=digest(root/"intent/neutral_parity.json"))
     name="deployments_partial.json"if partial else"deployments_verified.json"
     tmp=root/(name+".part");tmp.write_text(json.dumps(out,indent=2)+"\n");tmp.replace(root/name)
     print(out["completed"],out["expected"],out["native_actions"])
