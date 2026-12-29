@@ -35,6 +35,7 @@ def draw(root):
         seed,identifier=min(pool,key=key);row=logs[f'ordinary_{seed}_fixed'][identifier]
         header_y=.852-i*.419
         fig.text(.035,header_y,f'{title}   ·   seed {seed}, layout {row["init"]}, {row["mode"].replace("_"," ")}',fontsize=12,weight='bold',color='#183c38')
+        fig.text(.45,header_y,row['instruction'].capitalize(),fontsize=10,color='#425e57')
         record={'example':title,'seed':seed,'id':identifier,'eligible':len(pool),'frames':[]}
         for j,(family,when,caption) in enumerate((('ordinary',0,'Shared start'),('ordinary',-1,'Ordinary ACT'),('corrected',-1,'Recovery-trained ACT'))):
             path=root/'native/test/live'/f'{family}_{seed}_fixed'/(identifier+'.npz')
@@ -50,7 +51,7 @@ def draw(root):
         manifest.append(record)
         if i==0:
             source=fig.add_subplot(grid[i,3]);source.set_axis_off()
-            lines=[('Independent paired starts','90'),('Adaptation seeds','3'),('Corrected-only goals',str(len(wins))),('Ordinary-only goals',str(len(losses)))]
+            lines=[('Unique paired starts','90'),('Adaptation seeds','3'),('Corrected-only goals',str(len(wins))),('Ordinary-only goals',str(len(losses)))]
             source.text(0,.98,'Across all 270 pairs',size=14,weight='bold',va='top',color='#183c38')
             for j,(label,value) in enumerate(lines):
                 y=.77-.15*j;source.text(0,y,label,fontsize=11);source.text(1,y,value,ha='right',fontsize=12,weight='bold')

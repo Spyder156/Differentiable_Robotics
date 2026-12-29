@@ -17,7 +17,7 @@ def run(out):
     for name in ('public_foundation_release','phase_grid','acquisition_test','source_support','plan_audit_protocol','plan_sensitivity_protocol','grasp_diagnostic_historical','source_rules','native_source','native_test','grasp_diagnostic_source','grasp_diagnostic_test','plan_returns_test','live_native','stale_control'):
         src=out/'analysis'/(name+'.json')
         if src.is_file():shutil.copyfile(src,evidence/src.name)
-    locks=['native/protocol.json','native/controls_protocol.json','native/primary_receipt.json',
+    locks=['native/protocol.json','native/controls_protocol.json','native/primary_receipt.json','native/final_receipt.json',
            'model/protocol.json','model/source_manifest.json','model/gates/weights_lock.json','model/gates/decision_lock.json',
            'native/intent/protocol.json','native/intent/gates/weights_lock.json',
            'analysis/proprio/protocol.json','analysis/visibility/protocol.json','analysis/visibility/weights_lock.json',
