@@ -141,7 +141,7 @@ def run(base):
         cohort=[x for x in items if x['meta']['actor']==actor]
         stage_stats[actor]=dict(cases=len(cohort),hand_mm_q10_median_q90=quant([v['meta']['hand_mm'] for v in cohort]),jaw_mm_q10_median_q90=quant([v['meta']['jaw_mm'] for v in cohort]),time_difference_ticks_q10_median_q90=quant([v['meta']['event'][-1]['tick']-v['meta']['control'][-1]['tick'] for v in cohort]),availability=dict((k.split('/')[1],n) for k,n in status.items() if k.startswith(actor+'/')))
         for fold in FOLDS:
-            label=actor+'/'+fold;cache={};original_rows=[];sync_rows=[];physical_residual=[];sync_reasons=Counter()
+            label=actor+'/'+fold;cache={};original_rows=[];sync_rows=[];original_supported=[];physical_residual=[];sync_reasons=Counter()
             for pair in cohort:
                 m=pair['meta'];seed,task,start=m['seed'],m['task'],m['start'];key=(seed,task,tuple(m['goals']) if fold==FOLDS[1] else ())
                 if key not in cache:
@@ -161,7 +161,7 @@ def run(base):
                 t=m['event'][-1]['tick'];choices=np.flatnonzero(second['calls']==t)
                 if not len(choices):sync_reasons['other_tape_already_ended']+=1;continue
                 if second['held'][:t+1].any():sync_reasons['other_tape_already_lifted']+=1;continue
-                alt=query_features(second,int(choices[0]));sync=margins(direction,pair['event'],alt)
+                alt=query_features(second,int(choices[0]));sync=margins(direction,pair['event'],alt);original_supported.append((task,result))
                 residual=(pair['event']['kinematics']-alt['kinematics']).reshape(2,4)
                 xy=float(50*np.linalg.norm(residual[:,:3]));jaw=float(20*np.linalg.norm(residual[:,3]))
                 m['folds'][fold]['same_tick']=dict(start=second['start'],scores=sync,hand_mm=xy,jaw_mm=jaw);sync_rows.append((task,sync));physical_residual.append((xy,jaw));sync_reasons['supported']+=1
@@ -175,7 +175,7 @@ def run(base):
             for method,g in original_stat['rates'].items():
                 claimed=official['groups'][label]['rates'][method];assert abs(claimed['task_macro']-g['rate'])<1e-12
                 assert np.max(np.abs(np.asarray(claimed['task_interval'])-g['ci']))<1e-10
-            groups[label]=dict(registered=original_stat,same_query_tick=sync_stat)
+            groups[label]=dict(registered=original_stat,same_query_tick=sync_stat,registered_on_same_supported_positives=macro(original_supported))
     metadata=[x['meta'] for x in items]
     audit=dict(source_sha256_checks=len(tapes),eligible_tapes=len(items),recomputed_feature_margins=checks,max_abs_margin_difference=max_diff,max_matching_metric_difference=max(differences),distinct_instruction_texts=len(texts),support=stage_stats,groups=groups,
                same_time_design='Unregistered no-refit sensitivity specified after reading the original results. Reuse the same held-out source direction. The other archived start of the same instruction, same actor, same training seed and same query time must still run and must never have held its target at a rise of 25 mm by this query. All supported pairs retained. This comparison changes the layout and may retain a difference in hand/jaw motion; no age cue is available. Original folds and all denominators are preserved.')
