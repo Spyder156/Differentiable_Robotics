@@ -14,7 +14,7 @@ def main(root):
         for s in (11,22,33):
             group={x.stem:read(x) for x in (root/base/stem.format(s)).glob('*.npz')};assert len(group)==80
             rows[key][s]=group
-        rates[key]={'goals':sum(v['goal'] for g in rows[key].values() for v in g.values()),'n':240}
+        rates[key]={'goals':sum(v['goal'] for g in rows[key].values() for v in g.values()),'n':240,'applied_commands':sum(v['actions'] for g in rows[key].values() for v in g.values()),'planner_calls':sum(v['calls'] for g in rows[key].values() for v in g.values())}
     checks={}
     for need,left,right in [('surgery_vs_original','surgery','original'),('surgery_vs_own_duration','surgery','surgery_duration'),
                             ('original_vs_own_duration','original','original_duration'),('draws_at_same_motor','surgery_duration','original_duration')]:
