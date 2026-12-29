@@ -76,10 +76,14 @@ def report(root):
     for label,pattern in keys:
         eligible=sorted([r for r in rows if pattern(r['outcomes'])and r['id']not in used],key=lambda r:hashlib.sha256(r['id'].encode()).hexdigest())
         if not eligible:continue
-        r=eligible[0];rid=r['id'];used.add(rid);titles=['carry','early_refresh','early_retry','early_active','late_active','signed','direct']
-        with np.load(path(rid,'carry'))as f:anchor=int(f['early'])
-        for name in titles:strip(path(rid,name),media/(rid+'_'+name+'.webp'),anchor,r['outcomes'][name]['steps'])
-        examples.append(dict(label=label,id=rid,modes=titles))
+        r=eligible[0];rid=r['id'];used.add(rid);examples.append(dict(label=label,id=rid,modes=names))
+    # Store actual images for every registered start, including ties and failures.
+    for r in rows:
+        rid=r["id"]
+        with np.load(path(rid,"carry"))as f:anchor=max(0,int(f["early"]))
+        for name in names:
+            output=media/(rid+"_"+name+".webp")
+            if not output.exists():strip(path(rid,name),output,anchor,r["outcomes"][name]["steps"])
     extras={}
     for name in ("chance_results","motor_drift","teacher_forced","reflex_results"):
         doc=root/"intent"/(name+".json")
