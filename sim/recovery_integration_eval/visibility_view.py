@@ -34,6 +34,9 @@ def build(root):
             rows.append(dict(**row,late=t,images=imgs,grasp=bool(y[i,0]),held_lift=bool(y[i,1]),scores={
                 label:{p:s[i] for p,s in choices.items()} for label,choices in pred['scores'].items()}))
         panels[split]=dict(stats=stats,rows=rows)
+        save(dest/(split+'-scores.json'),stats)
+    save(dest/'protocol.json',read(out/'protocol.json'))
+    save(dest/'source-models.json',read(out/'weights.json'))
     dest.joinpath('data.js').write_text('window.VISIBILITY='+json.dumps(panels,separators=(',',':'))+';')
     dest.joinpath('index.html').write_text(Path(__file__).with_name('visibility.html').read_text())
     save(dest/'receipt.json',{k:dict(n=len(x['rows']),prediction_sha=x['stats']['prospective_predictions'],excluded=x['stats']['excluded']) for k,x in panels.items()})
