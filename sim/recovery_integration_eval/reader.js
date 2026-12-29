@@ -52,3 +52,9 @@ if(window.RECOVERY.more.length){const section=el('section'),heading=el('h2','Con
 if(window.RECOVERY.rrd){const a=el('a','Open the recorded ACT tracking scene in Rerun');a.href='self-tracking/self-tracking.rrd';a.download='self-tracking.rrd';$('downloads').append(a)}
 
 for(const [title,path] of Object.entries(window.RECOVERY.downloads||{})){const a=el('a',title);a.href='evidence/'+path;$('downloads').append(document.createTextNode('  ·  '),a)}
+
+if(fresh&&window.RECOVERY.public){
+  const v=fresh.summary.groups.all,pi=window.RECOVERY.public.ordinary;
+  const text=el('p','On the same '+fresh.summary.cases+' physical starts, a reference-assisted early retry changed compact ACT from '+v['carry vs carry'].a+' to '+v['early_retry vs carry'].a+' goals. On the released π0.5 motor it changed '+pi.carry+' to '+pi.early_retry+'. With ACT’s original recovery setup, the primary signed-turn and direct clocks each completed '+fresh.summary.gate_contrasts.reference_retry.all.ensemble.goals.signed+' goals.');
+  text.className='finding';$('lead-finding').append(text);
+}
