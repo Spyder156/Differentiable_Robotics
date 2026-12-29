@@ -118,6 +118,8 @@ def check(root):
                 (reader/"long_playback.json").write_text(json.dumps(checks,indent=2))
             from recovery_playback import check as check_recovery
             check_recovery(root,call,js)
+            from maturity_playback import check as check_maturity
+            check_maturity(root,call,js)
             ws.close()
         finally:
             chrome.terminate()
