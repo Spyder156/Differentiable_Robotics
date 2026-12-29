@@ -27,7 +27,7 @@ from zipfile import ZipFile
 from PIL import Image
 import websocket
 
-FIGURES=('architecture','mixer-trace','camera-motion','solver-geometry','optical-sampling','fixed-cutter-original','fixed-cutter-fresh')
+FIGURES=('architecture','mixer-trace','camera-motion','solver-geometry','optical-sampling','observed-attention','fixed-cutter-original','fixed-cutter-fresh')
 
 def sha(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
