@@ -288,18 +288,19 @@ def integrate(root, sections, parts):
 
     fresh=root/"physical_time/fresh_replication/published.json"
     if fresh.is_file():
-        d=json.loads(fresh.read_text());outcomes=d["outcomes"]
+        d=json.loads(fresh.read_text());pop=d["populations"]
         labels={"fixed_trained_fixed":"Trained fixed, deployed fixed","turn_trained_fixed":"Trained geometric, deployed fixed","turn_trained_online":"Same geometric motor, deployed with adaptive timing"}
         rows=[]
-        for k,label in labels.items():
-            v=outcomes[k]
-            rows.append([label,*[f"{v[g]['goal']}/{v[g]['n']}" for g in ("all","familiar","withheld")],f"{100*v['all']['calls']/v['all']['steps']:.1f}"])
+        for subset,scope in (("strictly_fresh_35","35 previously unreferenced starts"),("all_40","All 40 starts including five fallbacks")):
+            for k,label in labels.items():
+                v=pop[subset]["outcomes"][k]
+                rows.append([scope,label,*[f"{v[g]['goal']}/{v[g]['n']}" for g in ("all","familiar","withheld")],f"{100*v['all']['planner_calls']/v['all']['applied_commands']:.1f}"])
         sections.append(dict(title="Do the motor and timing effects repeat on fresh starts?",
-            note="The roster was locked after the original result and before scoring any of these episodes. The pre-outcome exposure audit identified previously unreferenced starts on 35 instructions. Five fallback layouts had a prior record. The table below covers all forty instructions. Three locked training seeds reran each scene, with no weight or threshold changes.",
-            head=["Motor training and deployment","All solves","Familiar solves","Withheld long solves","Plans per 100 controls"],rows=rows))
-        a,b,c=[outcomes[k]["all"]["goal"] for k in labels]
+            note="The roster was locked after the original result and before scoring these episodes. The pre-outcome exposure audit identified previously unreferenced starts on 35 instructions. Five fallback layouts had a prior record. Three locked training seeds reran each scene, with no weight or threshold changes.",
+            head=["Initial scenes","Motor training and deployment","All solves","Familiar solves","Withheld long solves","Plans per 100 controls"],rows=rows))
+        strict=pop["strictly_fresh_35"]["outcomes"];a,b,c=[strict[k]["all"]["goal"] for k in labels]
         parts.append(dict(name="Fresh physical states · separate motor training from live timing",color="mixed",
-            text=f"On 120 paired executions including the five fallback layouts, a fixed-trained motor at fixed cadence solved {a}, a geometry-trained motor at the same cadence solved {b}, and that exact motor with its adaptive clock solved {c}. The earlier 240-run panel scored 89, 107 and 111 in the same order.",
+            text=f"On the 105 strictly fresh paired executions, a fixed-trained motor at fixed cadence solved {a}, a geometry-trained motor at the same cadence solved {b}, and that exact motor with its adaptive clock solved {c}. The earlier 240-run panel scored 89, 107 and 111 in the same order.",
             href="../physical_time/fresh_replication/published.json"))
     if (root/"encoder_ablation/motor_view/index.html").is_file():
         parts.append(dict(name="Watch the controlled cameras run all 240 paired starts",color="positive",
@@ -322,3 +323,32 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Training credit · disagreement between motor plans",color="mixed",
             text=f"Among {a['random']['new']['pairs']} new source decisions per selection rule, choosing by command disagreement yielded {a['active']['new']['early_better']+a['active']['new']['late_better']} different terminal outcomes. Random selection yielded {a['random']['new']['early_better']+a['random']['new']['late_better']}. On the six informative held-out decisions pooled geometry chose correctly {c['all_prefix_turn']['oracle_terminal_choices']:.0f} times, and the pooled direct gate {c['all_prefix_direct']['oracle_terminal_choices']:.0f} times.",
             href="../clock/active_heldout_credit.json"))
+
+    local=solver/"local_map"
+    if (local/"verified.sha256").is_file():
+        d=json.loads((local/"scores.json").read_text());m=d["summary"];rows=[]
+        for subject in ("object","observer"):
+            for arm,title in (("dino","Raw DINO"),("ordered","Temporal INERTIA"),("static","Spatial and semantic camera")):
+                vals=m[subject+"/"+arm]["fine"]["0.0005"]
+                rows.append([subject,title,f"{100*vals['relative_error']:.1f}%",f"{vals['direction_cosine']:.3f}",f"{.5*vals['pose_rms_fraction_radius']:.2f} mm",f"{vals['min_max_singular_ratio']:.3f}"])
+        sections.append(dict(title="Does one local linear map predict motion in new physical directions?",
+            note="Estimate a local Jacobian by moving a free object or the observer along each of three world axes in eight scenes. Withhold twenty diagonal directions, then predict each high-dimensional feature change and recover the original 3D translation. All rows use a 0.5 mm physical offset and dense rendering. The object reference was raised 20 mm for vertical clearance. These controlled pose observations evaluate the representation independently of a policy.",
+            head=["Moved body","Visual features","Forward relative error","Mean direction cosine","Inverse physical error","Weakest / strongest sensitivity"],rows=rows))
+        z=m["object/ordered"]["fine"]["0.0005"];b=m["object/static"]["fine"]["0.0005"];r=m["object/dino"]["fine"]["0.0005"]
+        parts.append(dict(name="Visual geometry · local linear response to an unseen direction",color="mixed",
+            text=f"A three-axis measurement predicted the full visual change when the object moved diagonally with {100*z['relative_error']:.0f}% relative error for temporal INERTIA, {100*r['relative_error']:.0f}% for DINO and {100*b['relative_error']:.0f}% for the equally trained camera without temporal losses. Reconstructing that same 0.5 mm physical displacement from temporal INERTIA had {.5*z['pose_rms_fraction_radius']:.2f} mm mean scene-level RMS error.",
+            href="../encoder_ablation/substep/local_map/scores.json"))
+    two=solver/"second_view"
+    if (two/"verified.sha256").is_file():
+        d=json.loads((two/"scores.json").read_text());v=d["summary"];rows=[]
+        for arm,title in (("dino","Raw DINO"),("ordered","Temporal INERTIA"),("static","Spatial and semantic camera")):
+            for r in ("0.0005","0.002"):
+                rates=[v[f"{arm}/{r}/{kind}"]["inverse_mm"] for kind in ("front","wrist","both","balanced")]
+                rows.append([title,f"{1000*float(r):g} mm",*[f"{q:.3f}" for q in rates]])
+        sections.append(dict(title="Does a second physical view recover local object motion?",
+            note="The actual wrist and external cameras observe the identical 3D pose. All 424 exterior renders match the prior calibration exactly. Both camera streams pass independently through the same frozen encoder. Raw concatenation keeps the learned units, and the balanced setting scales each view by its measured axial sensitivity before concatenation. Entries are mean scene-level RMS errors in mm on previously unmeasured diagonal offsets.",
+            head=["Camera encoder","Physical offset","External only","Wrist only","Both cameras","Both, sensitivity balanced"],rows=rows))
+        t=d["contrasts"]["ordered/0.0005/both-front"]
+        parts.append(dict(name="Perception · one camera or two for 3D object motion?",color="mixed",
+            text=f"On 0.5 mm object movements the temporal camera recovered the physical offset with {v['ordered/0.0005/front']['inverse_mm']:.3f} mm error from the exterior view and {v['ordered/0.0005/both']['inverse_mm']:.3f} mm from both views. Their paired eight-scene interval for the difference was {t['interval_mm'][0]:+.3f} to {t['interval_mm'][1]:+.3f} mm. These pose probes measure observability without retraining the motor.",
+            href="../encoder_ablation/substep/second_view/scores.json"))
