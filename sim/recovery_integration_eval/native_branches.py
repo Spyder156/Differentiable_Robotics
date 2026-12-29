@@ -124,10 +124,18 @@ def gate_scores(rows,decisions):
                 pred=byid[r['id']][family][model];choice=pred['choice']
                 assert choice in ('carry',*(ARMS[1:3] if family=='act_query' else ARMS[3:]))
                 output=r['arms'][choice]
+                av=byid[r['id']]['available']
+                assert av['early']==(r['early']>=0) and av['late']==(r['late']>=0)
+                if 'per_seed' in pred:
+                    e=av['early'] and pred['early_utility']>0
+                    l=(not e) and av['late'] and pred['late_utility']>0
+                    early,late=ARMS[1:3] if family=='act_query' else ARMS[3:]
+                    assert choice==(early if e else late if l else 'carry')
+                    for stage in ('early','late'):
+                        assert abs(np.mean(pred['per_seed'][stage])-pred[stage+'_utility'])<3e-6
                 actions.append(choice);qs.append(output['calls']);solved.append(output['success'])
                 cost.append(output['steps']);reference_steps.append(output['reference_controls']);elective.append(output['candidate_realized'])
-            by_task={}
-            choices_by_task={r['task'] for r in rows}
+                choices_by_task={r['task'] for r in rows}
             blind=0.
             for task in choices_by_task:
                 indices=[i for i,r in enumerate(rows) if r['task']==task];freq=Counter(actions[i] for i in indices)
@@ -137,6 +145,38 @@ def gate_scores(rows,decisions):
                                realized_elective=sum(elective),blind_expected=blind)
         result[family]=models
     return result
+
+
+def learned_contrasts(rows,decisions):
+    index={r['id']:r for r in decisions}
+    report={}
+    for family,arms in [('act_query',ARMS[1:3]),('reference_retry',ARMS[3:])]:
+        report[family]={}
+        for cohort,cases in [('all',rows),('represented',[r for r in rows if not r['heldout']]),('withheld',[r for r in rows if r['heldout']])]:
+            groups={}
+            for seed_ix in (None,0,1,2):
+                if not cases:continue
+                choices={}
+                for name in ['signed','direct','blind_signed','age']:
+                    out=[]
+                    for r in cases:
+                        d=index[r['id']];pred=d[family][name]
+                        if seed_ix is None:a=pred['choice']
+                        else:
+                            early=d['available']['early'] and pred['per_seed']['early'][seed_ix]>0
+                            late=d['available']['late'] and pred['per_seed']['late'][seed_ix]>0
+                            a=arms[0] if early else arms[1] if late else 'carry'
+                        out.append(a)
+                    choices[name]=out
+                choices.update(always_early=[arms[0]]*len(cases),always_late=[arms[1]]*len(cases),carry=['carry']*len(cases))
+                worlds={k:[r['arms'][a]['success'] for r,a in zip(cases,v)] for k,v in choices.items()}
+                tasks=[r['task'] for r in cases]
+                groups['ensemble' if seed_ix is None else str((11,22,33)[seed_ix])]={
+                    'goals':{k:sum(v) for k,v in worlds.items()},
+                    'signed_vs':{k:paired(worlds['signed'],v,tasks) for k,v in worlds.items() if k!='signed'},
+                    'action_disagreements_signed_direct':sum(a!=b for a,b in zip(choices['signed'],choices['direct']))}
+            report[family][cohort]=groups
+    return report
 
 
 def run(root,split,model_dir,approved,media):
@@ -208,6 +248,10 @@ def run(root,split,model_dir,approved,media):
                  physics_sha256=digest(native/'protocol.json'),matched_cases=len(rows),prefix_fairness=exactness,groups=comparisons,plan_changes=metrics)
     if split=='test':
         summary['gate_lock_sha256']=approved;summary['gate_scores']=gate_scores(rows,decisions)
+        summary['gate_contrasts']=learned_contrasts(rows,decisions)
+        for r in rows:
+            pred=next(d for d in decisions if d['id']==r['id'])
+            r['gates']={f:{k:v['choice'] for k,v in pred[f].items()} for f in ('act_query','reference_retry')}
     save(root/'analysis'/f'native_{split}_hashes.json',hashes)
     save(root/'analysis'/f'native_{split}_cases.json',rows)
     save(root/'analysis'/f'native_{split}.json',summary)
