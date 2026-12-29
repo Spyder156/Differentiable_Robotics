@@ -367,6 +367,14 @@ def check(study,archive=None):
                             src=(study/'native/test/sealed'/(row['case']+'_carry.npz') if policy=='carry' else study/'native/intent/test'/policy/(row['case']+'.npz'))
                             assert digest(src)==v['sha']
                     result['integrated_rerun']=dict(sha256=provenance['artifact_sha'],physical_starts=3,verified_source_trajectories=9)
+                widths=[]
+                for width in (390,768):
+                    c.command('Emulation.setDeviceMetricsOverride',dict(width=width,height=844,deviceScaleFactor=1,mobile=True))
+                    c.go(endpoint)
+                    assert c.evaluate('document.documentElement.scrollWidth')==width
+                    assert c.evaluate("""[...document.querySelectorAll('select,input,figure,section')].every(x=>x.getBoundingClientRect().right<=document.documentElement.clientWidth+1)""")
+                    widths.append(width)
+                result['validated_mobile_widths']=widths
                 assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
                 assert not any(u.startswith(('http:','https:')) and not u.startswith(endpoint) for u in c.requests)
         finally:http.shutdown();http.server_close()
