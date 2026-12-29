@@ -52,14 +52,16 @@ def audit(root):
                     target = int(data["truth_target"])
                     held = data["truth_grasp"][:, target]
                     rise = data["truth_rise"][:, target]
-                rows.append(dict(id=case, arm=arm, success=bool(data["success"]),
+                held_runs, gaps = stretches(held, 3), stretches(~held, 5)
+                released = any(end <= loss for _, end in held_runs for loss, _ in gaps)
+                rows.append(dict(id=case, arm=arm, success=bool(data["success"]), held_then_released=released,
                                  event=events(held, rise, data["a"])))
     assert len(rows) == 270
     counts = {}
     for arm in ("pi", "act", "integrated"):
         panel = [r for r in rows if r["arm"] == arm]
         hits = [r for r in panel if r["event"] is not None]
-        counts[arm] = dict(n=len(panel), event=len(hits), event_with_goal=sum(r["success"] for r in hits))
+        counts[arm] = dict(n=len(panel), held_then_released=sum(r["held_then_released"] for r in panel), event=len(hits), event_with_goal=sum(r["success"] for r in hits))
     output = dict(definition="A previous bilateral grasp for at least 3 ticks, loss for 5, a subsequent bilateral grasp for 3 with a target rise above 25 mm, and ordered open and close commands sustained for at least 2 ticks between the grasps and through reacquisition. An observed sequence can also represent normal task progression. This is descriptive, not a count of intentional retries.",
                   counts=counts, rows=rows)
     (root / "foundation/spontaneous_regrasp.json").write_text(json.dumps(output, indent=2) + "\n")
