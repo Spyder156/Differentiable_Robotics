@@ -48,6 +48,9 @@ def build(root):
             "Always acting early solved 35/54 and an oracle could solve 36. The same trained model acts at both observed times, differentiating through three measured final outcomes. At most one recovery is allowed."))
     expanded=root/"encoder_ablation/recovery_surprise/independent_scores.json"
     if expanded.is_file():
+        if not (root/"reader/timing-failures.pdf").is_file():
+            from terminal_failures import build as draw_failures
+            draw_failures(root)
         x=json.loads(expanded.read_text());g=x["groups"]["all"];p=g["primary"];n=x["new_disturbances"]["all"]["primary"]
         a=g["models"]["always_early_retry"]["goals"];b=g["models"]["always_carry"]["goals"]
         rows.append(row("Unified timing including late disturbances",f"Signed geometry {p['a']}/90, direct {p['b']}/90, always retry early {a}/90, always carry {b}/90. On the 36 new disturbance cases: geometry {n['a']}, direct {n['b']}.",
