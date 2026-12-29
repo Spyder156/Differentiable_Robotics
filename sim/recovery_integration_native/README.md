@@ -40,10 +40,20 @@ The actor and clock learn at separate stages. The decoder adapter learns ordered
 
 ## How the mixer gets credit
 
-For one physical start, let (R_e), (R_l) and (R_c) be the measured terminal successes from invoking early, invoking late or carrying on. The source training probability of invoking at stage (j) is (p_j=\operatorname{sigmoid}(3s_j)), where (s_j) is the gate's bounded utility. Training maximizes
+For one physical start, let $R_e$, $R_l$ and $R_c$ be the measured terminal successes from invoking early, invoking late or carrying on. The source training probability of invoking at stage $j$ is $p_j=\operatorname{sigmoid}(3s_j)$, where $s_j$ is the gate's bounded utility. Training maximizes
 
 \[
 p_e R_e + (1-p_e)\big[p_lR_l+(1-p_l)R_c\big].
 \]
 
 If an early switch succeeds and waiting usually fails, the gradient raises the early score. If all three real futures finish identically, that start gives no terminal-outcome preference. The signed model changes the observed embedding path that produces its score. The direct model changes a readout of the latest enriched vector. At native deployment each uses the same hard cutoff at zero and can switch at most once. This is differentiable credit for the learned temporal representation using measured counterfactual returns. The physical solver is sampled, and the visual encoder and the persistent motor are frozen during gate fitting.
+
+## What can the recovery see?
+
+The physical actor reads the latest exterior RGB features, measured hand pose and fingers, previous applied action, instruction, and time since invocation. The second camera and named-object contact flags are retained for audit and playback. The analysis distinguishes an object already held at the late opportunity from a new grasp and lift after both fingers were clear for at least two samples.
+
+The frozen-camera probe replays both measured reference trajectories for each instruction, condition and opportunity at the two official test layouts. On each trajectory it holds the invocation image fixed or supplies the other layout's exterior features at the same elapsed control tick. Other measured inputs stay on the robot's original path. Every comparison stops at the common available duration or 128 controls. This probe measures action dependence on visual feedback along reference-actuated histories. The native policy rollouts separately measure task completion on the motor's own observations.
+
+`motion_reader.py` preserves both native views at each archived eight-control sample and terminal frame. The standalone report synchronizes any two policies by native control tick and names the physical goal predicates using the same official BDDL parser as LIBERO. `audit_deployments.py` reconstructs each control from the action proposal and records any pre-invocation differences in physics, state, cameras or applied command.
+
+For independent training-coverage comparisons, `train_intention.py --source-roster roster.json --output run_dir ROOT` consumes the same stdin teaching archive format. Each roster entry contains `id`, `arm` and the SHA-256 of the exact embedded NPZ bytes in `sha`. Training verifies every registered entry and writes the roster and draw-schedule digests alongside the weights. The original 55-suffix run used the default source layout filter and its original trainer is preserved in the scientific archive.
