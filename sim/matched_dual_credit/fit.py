@@ -57,14 +57,19 @@ def train(source,checkpoint,mode,device):
                 best=criterion;winner={k:x.detach().cpu().clone() for k,x in model.state_dict().items()}
         if step==100:break
         utility=-(reward[fit]*p).mean()
-        # Full Bernoulli KL in logit form is finite for large score magnitudes.
-        kl=(p*(u-initial[fit])+torch.nn.functional.softplus(initial[fit])-torch.nn.functional.softplus(u)).mean()
+        # d KL(Bernoulli(sigmoid(u)) || Bernoulli(sigmoid(u0))) / du = p(1-p)(u-u0).
+        # The exact zero at u==u0 matters: Adam can amplify rounding error on tied-return rows.
+        ref=initial[fit]
+        value=(p*(u-ref)+torch.nn.functional.softplus(ref)-torch.nn.functional.softplus(u)).mean()
+        kl=value.detach()+((u-u.detach())*(p*(1-p)*(u-ref)).detach()).mean()
         optimizer.zero_grad(set_to_none=True);(utility+.03*kl).backward()
         if step==0:
             names=dict(model.named_parameters())
             first_grad={g:float(torch.sqrt(sum(param.grad.detach().square().sum() for n,param in names.items() if n.split('.')[0]==g and param.grad is not None))) for g in ('plan','path','direction','offset')}
         optimizer.step()
     final_motor=tensors_sha({k:v for k,v in winner.items() if k in locked});assert final_motor==start_motor
+    if not torch.count_nonzero(reward[fit]):
+        assert -best[1]==0 and all(v==0 for v in first_grad.values()),'Tied terminal returns must leave the clock untouched'
     model.load_state_dict(winner);final_logits=logits().detach()
     # Streaming independently recomputed source scores must match the cached full-float training path.
     score=model.scores(tuple(arrays[k].float() for k in ('front','wrist','q','prev','language')),plan,age.squeeze(1))
