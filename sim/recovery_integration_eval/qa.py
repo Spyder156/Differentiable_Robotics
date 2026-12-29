@@ -35,10 +35,21 @@ def historic(c):
           views++;
         }
       }
+      let compared=0,fcells=0;
+      if(gallery.length!==36)throw Error('Missing common starts');
+      for(const r of gallery){
+        $('foundationCase').value=r.id;$('foundationCase').dispatchEvent(new Event('change'));
+        for(const seed of ['11','22','33']){$('foundationSeed').value=seed;$('foundationSeed').dispatchEvent(new Event('change'));
+          await Promise.all(fmovies.map(x=>x.im.decode()));
+          for(const tick of [0,Math.floor(+$('ftime').max/2),+$('ftime').max]){$('ftime').value=tick;fdraw();for(const x of fmovies){photo(x.cv);fcells++;}}
+          if(!fmovies.every(x=>x.note.textContent.includes('endpoint')))throw Error('Unexpected foundation terminal frame');
+          compared++;
+        }
+      }
       const foundations=[];
       for(const opt of $('foundationPanel').options){$('foundationPanel').value=opt.value;$('foundationPanel').dispatchEvent(new Event('change'));
         if($('foundationTable').querySelectorAll('tr').length<3)throw Error('Missing baseline evidence');foundations.push(opt.value);}
-      return {cases:ids.size,real_camera_views:views,physical_stage_canvas_checks:cells,foundations};
+      return {cases:ids.size,real_camera_views:views,physical_stage_canvas_checks:cells,foundation_pairs:compared,foundation_canvas_checks:fcells,foundations};
     })()""")
 
 

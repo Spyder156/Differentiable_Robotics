@@ -27,3 +27,21 @@ $('subset').onchange=choose;$('trial').onchange=loadTrial;$('view').onchange=loa
 function initialFresh(){const p=el('p','The frozen ACT issues a 20-command proposal and ordinarily refreshes it every ten controls. At a registered midpoint we compare continuing this proposal, querying the same ACT early, or invoking the annotated reference-assisted recovery. Each can be tried at the early or later opportunity. This separates the value of fresh observations from access to a different recovery controller.');$('freshContent').append(p);if(!fresh){const n=el('p','Prospective schedule registered: 60 source cases followed by 90 fresh test cases across nine instructions, two layouts and five physical conditions. Source labels calibrate the gates. Test outcomes will appear here after independent prediction and native verification.');n.className='notice';$('freshContent').append(n)}}
 initialFresh();
 for(const [name,path] of [['Evaluation protocol','evidence/protocol.json'],['Historical physical checks','evidence/historical.json'],['Foundation motor audit','evidence/foundation.json']]){const a=el('a',name);a.href=path;$('downloads').append(a,document.createTextNode('  ·  '))}
+
+const gallery=window.RECOVERY.foundation_films;
+for(const r of gallery)select('foundationCase',r.id,r.task+' · layout '+r.init);
+let fmovies=[],frow,fgeneration=0,ftimer;
+function fhalt(){clearInterval(ftimer);ftimer=null;$('fplay').textContent='Play'}
+function fsetup(){fhalt();const generation=++fgeneration;
+  frow=gallery.find(r=>r.id===$('foundationCase').value);fmovies=[];$('foundationFilms').replaceChildren();
+  const arms=['pi05',$('foundationSeed').value];$('ftime').max=Math.max(...arms.map(a=>frow.arms[a].steps));$('ftime').value=0;
+  for(const arm of arms){const r=frow.arms[arm],im=new Image,cv=el('canvas'),article=el('article'),note=el('small');cv.width=128;cv.height=128;cv.className='canvas';
+    const result=el('p',(r.goal?'Full goal achieved':'Timed out')+' · '+r.steps+' controls · '+r.calls.length+' planner calls');result.className='stat '+(r.goal?'solved':'missed');
+    article.append(el('h3',arm==='pi05'?'Released π0.5 · fixed ten':'Trained geometric ACT · seed '+arm),cv,result,note);$('foundationFilms').append(article);fmovies.push({im,cv,r,note});
+    im.onload=()=>{if(generation===fgeneration)fdraw()};im.src=r.path;}fdraw()}
+function fdraw(){const tick=+$('ftime').value;$('fclock').textContent='Control '+tick;
+  for(const {im,cv,r,note} of fmovies){let i=0;while(i+1<r.samples.length&&r.samples[i+1]<=tick)i++;
+    if(im.complete&&im.naturalWidth)cv.getContext('2d').drawImage(im,(i%8)*r.w,Math.floor(i/8)*r.h,r.w,r.h,0,0,cv.width,cv.height);
+    note.textContent='Camera tick '+r.samples[i]+(tick>=r.steps?' · endpoint':' · most recent plan at '+r.calls.filter(c=>c<=tick).at(-1));}}
+$('foundationCase').onchange=fsetup;$('foundationSeed').onchange=fsetup;$('ftime').oninput=fdraw;$('fend').onclick=()=>{fhalt();$('ftime').value=$('ftime').max;fdraw()};
+$('fplay').onclick=()=>{if(ftimer){fhalt();return}if(+$('ftime').value>=+$('ftime').max)$('ftime').value=0;$('fplay').textContent='Pause';ftimer=setInterval(()=>{let t=Math.min(+$('ftime').max,+$('ftime').value+4);$('ftime').value=t;fdraw();if(t===+$('ftime').max)fhalt()},100)};fsetup();

@@ -16,7 +16,7 @@ def run(out):
         for a in r['arms'].values():
             a['film'].pop('grip',None)
     prospective=out/'analysis/prospective.json'
-    dataset=dict(cases=reduced,historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
+    dataset=dict(cases=reduced,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
                  fresh=read(prospective) if prospective.exists() else None)
     tmp=dest/'data.partial';tmp.write_text('window.RECOVERY='+json.dumps(dataset,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';\n');tmp.replace(dest/'data.js')
     for src,name in [('reader.html','index.html'),('reader.js','app.js')]:shutil.copyfile(here/src,dest/name)
