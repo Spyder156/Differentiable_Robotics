@@ -271,7 +271,19 @@ def regrasp(c,url,evidence):
         if(im.naturalWidth!==2*size||![64,128].includes(size))throw Error('Unexpected camera montage');
         for(const x of [0,size]){const cv=document.createElement('canvas');cv.width=cv.height=size;
           cv.getContext('2d').drawImage(im,x,0,size,size,0,0,size,size);photo(cv);n++}}
-      return {matched_physical_starts:90,verified_trajectory_events:270,measured_camera_views:n};
+      const videos=[...document.querySelectorAll('video')],durations=[];
+      if(videos.length!==2)throw Error('Missing synchronized policies');
+      for(const video of videos){
+        const ready=(event)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Video timed out: '+video.src)),8000);
+          video.addEventListener(event,()=>{clearTimeout(timer);resolve()},{once:true});
+          video.addEventListener('error',()=>{clearTimeout(timer);reject(Error('Video decode failed: '+video.src))},{once:true})});
+        if(video.readyState<1)await ready('loadedmetadata');
+        if(!(video.duration>0&&video.videoWidth>0))throw Error('Invalid video duration');
+        const seek=ready('seeked');video.currentTime=video.duration/2;await seek;
+        const cv=document.createElement('canvas');cv.width=video.videoWidth;cv.height=video.videoHeight;
+        cv.getContext('2d').drawImage(video,0,0);photo(cv);durations.push(video.duration)
+      }
+      return {matched_physical_starts:90,verified_trajectory_events:270,measured_camera_views:n,synchronized_video_seconds:durations};
     })()""")
 
 
