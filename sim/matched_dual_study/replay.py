@@ -25,6 +25,22 @@ def main(root):
     out=root/"reader/rollouts";out.mkdir(exist_ok=True)
     modes={"stock":("trials","Released expert · fixed 8"),"turn":("trials","Trained expert · geometric timing"),
            "turn_at8":("crossover","Same trained expert · fixed 8"),"stock_turn":("crossover","Released expert · same geometric clock")}
+    repeat=source/"same_process"
+    paired={}
+    if all((repeat/(case+"_"+m+".npz")).exists() for m in modes):
+        modes={m:("same_process",label) for m,(_,label) in modes.items()}
+        for baseline,adaptive in (("stock","stock_turn"),("turn_at8","turn")):
+            with np.load(repeat/(case+"_"+baseline+".npz")) as left,np.load(repeat/(case+"_"+adaptive+".npz")) as right:
+                first=min(set(left["launch"])^set(right["launch"]))
+                first=int(first)
+                same_actions=np.array_equal(left["a"][:first],right["a"][:first])
+                same_state=all(np.array_equal(left[k][:first+1],right[k][:first+1])
+                               for k in ("q","physics","camera_hash","wrist_hash"))
+                paired[baseline]=dict(first_different_launch=first,exact_controls=same_actions,
+                                      exact_previous_states_and_images=same_state,
+                                      fixed_goal=bool(left["success"]),adaptive_goal=bool(right["success"]),
+                                      fixed_ticks=int(left["steps"]),adaptive_ticks=int(right["steps"]))
+                assert same_actions and same_state,(baseline,first)
     def row(view,key):
         return bp.Horizontal(*[view(origin=f"/{m}/{key}",name=label) for m,(_,label) in modes.items()])
     board=bp.Blueprint(bp.Vertical(bp.Tabs(bp.Vertical(row(bp.Spatial2DView,"front"),row(bp.Spatial2DView,"wrist"),name="Actual camera views"),
@@ -60,7 +76,7 @@ def main(root):
     stream.flush();stream.disconnect()
     subprocess.run(["rerun","rrd","verify",str(tmp)],check=True)
     tmp.replace(dst)
-    (out/"sources.json").write_text(json.dumps(dict(case=case,source=sources,recording=sha(dst)),indent=2)+"\n")
+    (out/"sources.json").write_text(json.dumps(dict(case=case,source=sources,paired=paired,recording=sha(dst)),indent=2)+"\n")
 
 
 if __name__=="__main__":
