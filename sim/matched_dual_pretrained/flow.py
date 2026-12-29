@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from types import MethodType
 
+import flax.nnx as nnx
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -49,24 +50,23 @@ def feature(self, obs, x, time):
     return hidden.astype(jnp.float32),self.action_out_proj(hidden).astype(jnp.float32)
 
 
+class ConditionedProjection(nnx.Module):
+    def __init__(self, native, left, right, bias):
+        self.native=native
+        self.factors=(left,right,bias)
+
+    def __call__(self, hidden):
+        left,right,bias=self.factors
+        native=self.native(hidden)
+        latent=jnp.einsum("bth,bhr->btr",hidden.astype(jnp.float32),left)+bias[:,None,:]
+        extra=jnp.einsum("btr,brd->btd",latent,right)
+        # Preserve the released projection's arithmetic dtype through every ODE step.
+        return (native.astype(jnp.float32)+extra).astype(native.dtype)
+
+
 def conditioned(self, obs, noise, left, right, bias):
-    # Factor the released sampler into its unchanged prefix cache and ten native flow steps.
-    obs=model_api.preprocess_observation(None,obs,train=False)
-    p,pm,pa=self.embed_prefix(obs)
-    _,cache=self.PaliGemma.llm([p,None],mask=make_attn_mask(pm,pa),positions=jnp.cumsum(pm,axis=1)-1)
-    def step(carry):
-        x,time=carry
-        s,sm,sa,cond=self.embed_suffix(obs,x,jnp.broadcast_to(time,(x.shape[0],)))
-        pre=jnp.broadcast_to(pm[:,None,:],(s.shape[0],s.shape[1],p.shape[1]))
-        mask=jnp.concatenate([pre,make_attn_mask(sm,sa)],axis=-1)
-        pos=pm.sum(axis=1)[:,None]+jnp.cumsum(sm,axis=1)-1
-        (_,hidden),_=self.PaliGemma.llm([None,s],mask=mask,positions=pos,kv_cache=cache,adarms_cond=[None,cond])
-        hidden=hidden[:,-self.action_horizon:]
-        native=self.action_out_proj(hidden)
-        extra=(hidden.astype(jnp.float32) @ left + bias[:,None,:]) @ right
-        return x - .1*(native+extra),time-.1
-    pred,_=jax.lax.while_loop(lambda state:state[1]>=.05, step,(noise,1.))
-    return pred
+    self.action_out_proj=ConditionedProjection(self.action_out_proj,left,right,bias)
+    return self.sample_actions(jax.random.key(0),obs,noise=noise)
 
 
 def extract(folder):
