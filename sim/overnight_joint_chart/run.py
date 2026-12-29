@@ -38,10 +38,17 @@ def run(root,mode):
     # Bind the constructor only inside this study's new process; the registered
     # training and execution functions on disk are unchanged.
     strong.StrongActor=ChartActor
+    strong.RULES=tuple(spec['rules'])
     if mode=='fit':
-        strong.main(root,spec)
+        strong.register=lambda _:spec
+        strong.main(root)
     elif mode=='native':
-        native_renewal.main(root,8,'strong',port=26340)
+        import sim_client
+        original=sim_client.Sim
+        def isolated_sim(*,port,**kwargs):
+            return original(port=26340+port-25520,**kwargs)
+        sim_client.Sim=isolated_sim
+        native_renewal.main(root,8,'strong')
     elif mode=='audit':
         from audit import diagnostics
         diagnostics(root)
