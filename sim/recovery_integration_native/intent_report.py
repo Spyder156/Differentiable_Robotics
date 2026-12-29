@@ -111,6 +111,10 @@ def report(root):
         extras["camera_use"]=json.loads(camera_use.read_text())["windows"]
         for filename in ("camera_use.json","camera_use_protocol.json","camera_use_rows.json"):
             shutil.copy2(root/"intent"/filename,out/filename)
+    reacquired=root/"test_reacquisition.json"
+    if reacquired.exists():
+        extras["reacquisition"]=json.loads(reacquired.read_text())["summary"]
+        shutil.copy2(reacquired,out/"reacquisition.json")
     data=dict(extras=extras,total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
     (out/'scores.json').write_text(json.dumps(data,indent=2)+"\n")
     figure=Path(__file__).parent/"option_pipeline.dot"
