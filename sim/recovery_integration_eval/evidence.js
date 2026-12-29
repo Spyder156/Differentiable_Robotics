@@ -40,6 +40,10 @@ function showAttribution(data) {
     block('Which fresh ACT failures did the retry actually rescue?', 'The early retry rescued '+wins.n+' starts. In '+wins.alt_lift_and_carry_no_lift+' of them the retry newly produced a measured bilateral grasp and 25 mm lift. At the late fork, continuing the ACT succeeded on '+held.b+' of '+held.n+' already-held starts, compared with '+held.a+' after invoking retry. When the fingers had no named target contact, retry succeeded on '+miss.a+' of '+miss.n+' versus '+miss.b+' when ACT continued.',
       ['Best named target stage in failed ACT run','Early reference rescues','Late reference rescues'], data.acquisition.stage_key.map((v,i)=>[v,a.early_retry.all.outcomes.rescued.carry_best_stage[i]||0,a.late_retry.all.outcomes.rescued.carry_best_stage[i]||0]));
   }
+  if (data.grid) {
+    const g=data.grid,c=g.return_counts;block('What happened without reference-defined timing opportunities?', 'A separate learned recovery option could begin at native controls '+g.grid.join(', ')+', or carry until completion. Its clock saw 12 source starts. In 36 fresh live episodes (nine instructions, nominal and displaced), both clocks reproduced every sealed timing decision and corresponding goal. On every instruction they issued the same timing decision for its two physical conditions.',
+      ['ACT option timing','Goals / 18'],[['Live signed turn',c.signed],['Live direct clock',c.direct],['Carry',c.carry],['Source-best constant',c.source_constant],['Hindsight over six actually measured futures',c.hindsight]]);
+  }
   if (data.proprio) {
     const comparisons = [];
     for (const [family,title] of Object.entries(families)) for (const split of ['all','withheld']) {
