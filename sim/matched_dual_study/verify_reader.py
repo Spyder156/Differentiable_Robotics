@@ -46,7 +46,8 @@ def check(root,reader):
             for relative in ("architecture.png","architecture.pdf","rollouts/matched.rrd"):
                 from urllib.request import urlopen
                 with urlopen(url+relative) as payload:
-                    assert payload.status==200 and int(payload.headers["Content-Length"])>1000
+                    length=int(payload.headers["Content-Length"])
+                    assert payload.status==200 and length>1000 and len(payload.read())==length
             tab.go(url+"displacement.html")
             tab.go(url+"credit/index.html")
             tab.go(url+"scratch/index.html")
