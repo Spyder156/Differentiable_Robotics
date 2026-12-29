@@ -33,7 +33,7 @@ def capture(presentation):
         observed=[]
         for i,key in enumerate(("carry","early_active")):
             archive=root/"test/sealed"/(rid+"_carry.npz") if key=="carry" else root/"intent/test/early_active"/(rid+".npz")
-            name="Queued ACT" if key=="carry" else "Learned intention"
+            name="Queued ACT" if key=="carry" else "Learned option"
             top=164+i*264
             with np.load(archive) as trial:
                 clock=trial["frames"];imgs=trial["rgb"];wrist=trial["wrist"];target=int(trial["truth_target"])
