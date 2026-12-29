@@ -26,7 +26,7 @@ The study asks two questions. Can an image encoder preserve physically meaningfu
 | Optical sampling | Re-render each of 1,200 original physical states at 256, 448 and 896 pixels, preserve fractional RGB, and encode at fixed 224 resolution | Measure numeric state and native-image identity, feature turns, input-pixel turns, random projection and rounding on identical physical instants |
 | Recoverable camera geometry | Fit a smooth invertible visual coordinate transform from within-episode physical observations, then train six ACTs | Compare bounded and wide transforms, the unchanged camera, full-coordinate inversion, effective change rank and complete native goals |
 
-The frozen motor sees both cameras. Its learned clock sees exterior INERTIA features, measured robot state and fingers, the instruction, applied controls, elapsed time and the held proposal. The learned ACT family uses exterior vision. Evaluator-only object state and goal predicates are collected separately.
+The frozen motor sees both cameras. Its learned clock sees exterior INERTIA features, measured robot state and fingers, the instruction, applied controls, elapsed time and the held proposal. The original ACT family uses exterior vision. Matched wrist-camera experiments add a second native camera to those actors. The later recovery tests use the entire exterior and wrist histories, measured fingers, or both modalities depending on the registered arm. Evaluator-only object state and goal predicates are collected separately.
 
 The primary frozen-motor comparison has two calls per completed twelve controls. The joint block experiment chooses its second call among ticks 2, 4, 6, 8 and 10. The free-running policies use an explicit target for average planning cost. The standalone released motor runs its ten-command proposal to completion.
 
@@ -34,7 +34,7 @@ The primary frozen-motor comparison has two calls per completed twelve controls.
 
 The live reader is generated under `/media/raghav/HardDrive1/ActionTokenisation/overnight_physics/reader/index.html`. Its films use actual camera samples and synchronized applied controls. Three-dimensional projections are display-only. The geometric cutter uses the full enriched vector.
 
-Open the [research findings](RESULTS.md) for the whole-task results and their interpretation. The portable reader archive is `robot-timing-study.zip` in the same HDD study directory. Extract it and open `index.html` to use the figures, films and score records offline.
+Open the [research findings](RESULTS.md) for the whole-task results and their interpretation. The shorter internal handoff is available as `reader/morning-brief.html`. The portable reader archive is `robot-timing-study.zip` in the same HDD study directory. Extract it and open `index.html` to use the figures, films and score records offline.
 
 The reader includes two interactive calibrations. In `two-camera-calibration.html` the exterior and wrist cameras view the same object translated along a chosen direction. In `long-instructions.html` the same layout runs with the task either included in or withheld from motor training. Both pages are self-contained and available in the portable archive.
 
@@ -47,7 +47,11 @@ From the repository root, with the study archives on the project HDD:
 ```bash
 H=/media/raghav/HardDrive1/ActionTokenisation/overnight_physics
 OPENBLAS_NUM_THREADS=1 python artifacts/overnight_physics/architecture.py "$H"
+python artifacts/overnight_physics/draw_observed_attention.py "$H"
+python artifacts/overnight_physics/cold_acquisition.py "$H"
 OPENBLAS_NUM_THREADS=1 python artifacts/overnight_physics/build_reader.py "$H"
+python artifacts/overnight_physics/package.py "$H"
+python artifacts/overnight_physics/check_bundle.py "$H/robot-timing-study.zip"
 python -m http.server 8851 --bind 127.0.0.1 --directory "$H"
 ```
 

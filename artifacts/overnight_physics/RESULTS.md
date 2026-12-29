@@ -78,6 +78,33 @@ On fresh conditions the frozen-mixer area readout solved **35/90** with 41 calls
 
 We swapped real sensor streams between each perturbed rollout and its nominal sibling, with the same instruction, layout, timestamps and preceding motor commands. On the 90 fresh conditions the signed gate achieved **36** solves under genuine sensing, **28** with both streams nominal, **29** when only the exterior video differed from nominal, and **36** when only the two measured fingers differed. The finger-only diagnostic still changed seven individual decisions. The corresponding direct-gate counts were **38, 30, 30 and 38**. The policies retained little of their recovery advantage through vision alone in this experiment. These are counterfactual sensor combinations applied to fully measured futures.
 
+### Is grasp failure visually observable if the hand follows the same commands?
+
+The original and second panels contained **28** sibling pairs where continuing succeeded in one scene and retrying succeeded in its sibling. The instruction, times and twenty preceding seven-coordinate commands matched in every pair. The external image sequences differed in all 28. The actual finger motion also differed. **None** of the 28 pairs stayed within 2 mm on both finger joints throughout the twenty observations. The smallest maximum difference was **2.48 mm**, the median **14.72 mm**. This matters when attributing a decision to recognition of object motion in pixels.
+
+We separately fitted goal-conditioned visual, finger and multisensor readouts on the original **60** return differences. The 90-case outcomes were already known when this exploratory comparison was designed. A temporal readout on the exterior camera solved **27/90**, on the wrist **32/90**, on measured fingers **39/90**, and on both cameras plus fingers **35/90**. Across the twelve same-command sibling reversals on this panel, the linear wrist readout ranked the two cases in the correct order **10/12**, but chose the correct action in both cases only **1/12**. In a moka-pot failure, the wrist camera showed the pot falling away. Estimated retry utility rose from **−0.066 to −0.048**, leaving both decisions on the carry side of zero. The example distinguishes detecting a change from estimating whether a regrasp can complete the task.
+
+### An independent dual-camera geometric recovery test
+
+We collected **45 new physical histories** on a previously unused recovery layout across all nine instructions and five interventions. All **315 choices** from seven model variants were sealed before releasing any new terminal outcomes. Each of the **90** branch trajectories was run to native goal or timeout. We verified the same reset, observations, world state and all **4,100** predecision applied controls across paired continuations. The geometric and direct models used the same 60 old source outcomes, paired training batches, parameter count, a frozen image encoder, two 2,304-coordinate views and two measured finger joints.
+
+The signed geometric model uses a goal-conditioned causal mixer to deform the **4,610-coordinate** path. Its cutter projects the change between two unit tangent directions onto one calibration-derived direction held fixed during training. A separate model uses the norm of the whole change. These are two distinct scalar decisions on the full path. The signed mixer was initialized to leave every observation untouched.
+
+| Decision rule | Full goals out of 45 | Retry calls |
+|---|---:|---:|
+| Always carry | 11 | 0 |
+| Always retry | 14 | 45 |
+| Fixed signed cutter, unchanged mixer | 14 | 24 |
+| Fixed signed cutter, mixer trained on true outcomes | **18** | **18** |
+| Fixed signed cutter, exchanged source labels | 18 | 23 |
+| Full turn magnitude, trained mixer | 14 | 14 |
+| Matched direct gate | **17** | **34** |
+| Wrist-only temporal head | 12 | 17 |
+| Finger-only temporal head | **22** | 29 |
+| Oracle with access to both futures | 23 | — |
+
+The primary geometry-versus-direct comparison had **6 gains and 5 losses**, a **+2.2-point** difference with a nine-instruction interval of **−11.1 to +15.6 points**. On three instructions withheld from calibration, geometry solved **6/15** and made **zero retries**. At exactly two retries per instruction, the signed mixer solved **12/45**, direct **17/45**, and fingers **19/45**. Uniform assignment within each instruction has **12.2** expected goals and the constrained oracle reaches **21**. Planning budget and instruction exposure materially change how the initial 18-versus-17 comparison should be read.
+
 ## Which policy finishes from the same grasp?
 
 Across the 180 familiar original-versus-DINO comparisons, original INERTIA alone solved 34 and DINO alone solved 8. On 20 of those 34 gains only the INERTIA policy achieved the named held lift. The matched camera-objective experiment gave a different pattern. Among the 124 pairs where both the temporal and spatial policies lifted, temporal alone completed 2 tasks and spatial alone completed 10. Each independently acting policy had reached its own grasp pose.
