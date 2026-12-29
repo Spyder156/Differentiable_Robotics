@@ -40,7 +40,20 @@
  }
  select.onchange=display;display();
 });</script><h2>Where the policy changed an outcome</h2><div class="table" id="pairs"></div><p class="muted">Each difference pairs the same physical start. Intervals resample task identities. Six instructions were enrolled for motor training. Only four yielded successful correction demonstrations. Two enrolled instructions yielded no successful corrective action examples. Three further instructions were held out from the correction adapter and its clock. The original ACT had already trained on the three short LIBERO suites, including familiar short instructions in this panel. Its original training excluded the long suite. The assisted teacher has a distinct demonstration for each of the nine instructions. The four tasks with positive corrective examples also differ in their physical goals. The exposure breakdown is descriptive, so it cannot isolate the effect of adding one demonstration.</p>
-<div id="chance"></div><div id="predict"></div><section id="visual-dependence" hidden>
+<section id="decide-contact" hidden><h2>What was in the gripper when the clock invoked recovery?</h2><p>The timing model observes the measured hand and the camera. We use the simulator afterward to determine whether both fingers actually held the named target. The late rows include only runs whose clock passed the early opportunity.</p>
+<div class="table"><table><thead><tr><th>Clock and reached opportunity</th><th>Called while target held</th><th>Called without target held</th><th>Gained / lost among calls</th></tr></thead><tbody id="contact-choice-rows"></tbody></table></div><p>Gains and losses compare the executed choice at that opportunity with completing the same start under ordinary ACT. <a href="gate_contact.json">Per-decision observations, calls and terminal outcomes</a></p></section>
+<script>document.addEventListener('DOMContentLoaded',()=>{
+ const table=D.extras.gate_contact;if(!table)return;document.querySelector('#decide-contact').hidden=false;
+ for(const policy of ['signed','direct'])for(const stage of ['early','late']){
+  const row=document.querySelector('#contact-choice-rows').insertRow();row.insertCell().textContent=policy+' · '+stage;
+  let improved=0,worsened=0;
+  for(const status of ['held','empty']){
+   const q=table[[policy,stage,status].join('/')];row.insertCell().textContent=q?q.elected+' / '+q.reached:'0 / 0';
+   if(q){improved+=q.improved;worsened+=q.worsened;}
+  }
+  row.insertCell().textContent=improved+' / '+worsened;
+ }
+});</script><div id="chance"></div><div id="predict"></div><section id="visual-dependence" hidden>
 <h2>Which corrective actions depend on the current view?</h2>
 <p>We replayed 180 held-out physical teacher trajectories through the frozen correction decoder. At every query, the instruction, elapsed time, recorded hand state and preceding command stayed identical. We changed only the exterior image features after invocation. Both alternatives preserve the actual image and memory at the switch.</p>
 <div class="table"><table><thead><tr><th>What the decoder sees</th><th>Arm error, controls 32–63</th><th>Gripper errors, controls 32–63</th><th>Arm error, controls 64–127</th></tr></thead><tbody id="visual-condition-rows"></tbody></table></div>
