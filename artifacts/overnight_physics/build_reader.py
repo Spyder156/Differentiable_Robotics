@@ -150,6 +150,10 @@ def build(root):
     d['summary']=summary
     if (out/'mixer-trace.rrd').is_file():
         parts.append(dict(name='Rerun · inside a bowl placement',color='mixed',text='Scrub the actual exterior camera, all four 2,304-coordinate streams, three retrospectively enriched states, ordered plans, applied actions and measured held lift. The playback reproduces every recorded bend at a real cutter decision.',href='mixer-trace.rrd'))
+    for name, result in (("rescue","enabled a wine-bottle placement"),("reversal","spoiled a drawer placement")):
+        path=f"mature-memory-{name}.rrd"
+        if (out/path).is_file():
+            parts.append(dict(name=f"Rerun · revising earlier tokens {result}",color="mixed",text="The two robot executions share twenty applied commands. Inspect both full camera recordings, measured robot state, entire 12-by-192 memory, ordered twenty-command plans and task predicates at the actual intervention.",href=path))
     template=Path(__file__).with_name('reader.html').read_text()
     figure=''
     if (out/'mixer-trace.png').exists():

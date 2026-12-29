@@ -17,6 +17,9 @@ while true; do
  if [[ -s "$h/dualview/ordered/verified.json" && -s "$h/dualview/static/verified.json" && ! -s "$h/dualview/comparison.json" ]]; then
   python sim/overnight_dualview/cross_score.py "$h"
  fi
+ if [[ -s "$h/token_maturity/verified.json" && ! -s "$h/reader/observed-attention.pdf" ]]; then
+  python artifacts/overnight_physics/draw_observed_attention.py "$h"
+ fi
  python artifacts/overnight_physics/build_reader.py "$h"
  missing=0
  for result in "${required[@]}"; do
