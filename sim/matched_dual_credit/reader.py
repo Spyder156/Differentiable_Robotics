@@ -21,6 +21,47 @@ def source_table(rows):
     return summary
 
 
+def camera_atlas(path, rgb, wrist):
+    n, h, w, _ = rgb.shape
+    assert wrist.shape == rgb.shape
+    cols = 10
+    if not path.is_file():
+        atlas = Image.new('RGB', (cols*w*2, ((n+cols-1)//cols)*h))
+        for i in range(n):
+            x,y=(i%cols)*2*w,(i//cols)*h
+            atlas.paste(Image.fromarray(rgb[i]), (x,y))
+            atlas.paste(Image.fromarray(wrist[i]), (x+w,y))
+        atlas.save(path,format='WEBP',lossless=True,method=2)
+    return dict(width=w,height=h,cols=cols)
+
+
+def transfer_assets(root, out):
+    directory=root/'blind_extension'
+    scores=read(root,'blind_extension/scores.json')
+    if not scores:return [],{}
+    decisions=json.loads((directory/'readout_choices.json').read_text())
+    original_ids={k:i for i,k in enumerate(decisions['ids'])}
+    dest=out/'transfer';dest.mkdir(exist_ok=True);rows=[];photos={}
+    for target in scores['rows']:
+        index=target['id'];dims={};steps=[];calls=[];pair=[target['goals']['now'],target['goals']['wait']]
+        for arm in ('now','wait'):
+            file=directory/'branches'/(index+'_'+arm+'.npz')
+            with np.load(file) as z:
+                ticks=z['film_ticks'].astype(int).tolist();name=index+'_'+arm+'.webp'
+                d=camera_atlas(dest/name,z['film_front'],z['film_wrist'])
+                assert ticks[0]==0 and ticks[-1]==int(z['steps']) and int(z['goal'])==target['goals'][arm]
+                dims[arm]=dict(atlas='transfer/'+name,ticks=ticks,**d)
+                steps.append(int(z['steps']));calls.append(len(z['launch']))
+                if arm=='now':
+                    row=dict(id=index,suite=target['suite'],init=target['init'],task=target['task'],instruction=str(z['instruction']),fork=target['fork'],
+                             cause=str(z['cause']),goals=pair,jaw=z['plan'][:,6].astype(int).tolist() if target['eligible'] else [],scope='transfer')
+        if index in original_ids:
+            i=original_ids[index];row['clock']={k:dict(selected=decisions['predictions'][k+'_selected']['score'][i],
+                                                    initial=decisions['predictions'][k+'_initial']['score'][i]) for k in ('turn','direct')}
+        rows.append(dict(**row,steps=steps,calls=calls));photos[index]=dims
+    return rows,photos
+
+
 def photo_assets(root, out, rows):
     index = {}
     for r in rows:
@@ -31,18 +72,11 @@ def photo_assets(root, out, rows):
                 continue
             with np.load(source) as z:
                 rgb, wrist, ticks = z['rgb'], z['wrist'], z['ticks'].tolist()
-                n, h, w, _ = rgb.shape
-                assert wrist.shape == rgb.shape and len(ticks) == n
-                cols = 10
-                atlas = Image.new('RGB', (cols*w*2, ((n+cols-1)//cols)*h))
-                for i in range(n):
-                    x, y = (i%cols)*2*w, (i//cols)*h
-                    atlas.paste(Image.fromarray(rgb[i]), (x, y))
-                    atlas.paste(Image.fromarray(wrist[i]), (x+w, y))
                 name = str(source.stem)+'.webp'
-                atlas.save(out/name, format='WEBP', lossless=True, method=2)
-                pair[arm] = dict(atlas=name, ticks=ticks, width=w, height=h, cols=cols,
-                                 replay_errors=json.loads(str(z['errors'])), capture_sha256=sha(source))
+                d = camera_atlas(out/name,rgb,wrist)
+                assert len(ticks)==len(rgb)
+                pair[arm]=dict(atlas=name,ticks=ticks,**d,
+                               replay_errors=json.loads(str(z['errors'])),capture_sha256=sha(source))
         if len(pair) == 2:
             index[r['id']] = pair
     return index
@@ -82,6 +116,7 @@ def build(root):
                 for r, after, before in zip(records, logits, initial):
                     r.setdefault('clock', {})[mode] = dict(selected=after, initial=before)
 
+    data['transferRows'],data['transferPhotos']=transfer_assets(root,out)
     write(out/'evidence.json',data)
     code = Path(__file__).with_name('reader.html').read_text()
     (out/'index.html').write_text(code.replace('/*__ACTUAL_EVIDENCE__*/null',json.dumps(data,separators=(',',':')).replace('</','<\\/')))
