@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const stamp = document.querySelector('#native-stamp'), cases = document.querySelector('#which');
   let streams = [], activeCase, interval, generation = 0;
   controls.forEach(control => Object.entries(names).forEach(([key, label]) => control.add(new Option(label, key))));
-  controls[0].value = 'carry'; controls[1].value = 'late_active';
+  controls[0].value = 'carry'; controls[1].value = names.late_active ? 'late_active' : Object.keys(names)[1];
   function stop() { clearInterval(interval); interval = undefined; button.textContent = 'Play'; }
   function draw() {
     const t = Number(scrub.value);
