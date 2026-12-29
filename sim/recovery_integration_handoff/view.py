@@ -4,6 +4,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+import numpy as np
 from workflow import original,read
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location("grid_atlas",HERE.parent/"recovery_integration_free_clock/view.py")
@@ -22,7 +23,10 @@ def main(root):
             elif arm=="carry":p=original(root,"test",rid)
             else:p=root/"handoff/test"/arm/(rid+".npz")
             f=atlas.save_film(p,dest,"release" if arm.startswith("exit_") else "fork")
-            films[arm]=dict(frames=f["times"],success=f["goal"],image=f["src"],decision=f["switch"] if arm.startswith("exit_") else -1,terminal=f["steps"])
+            with np.load(p) as recording:
+                entry=int(recording["entry"]) if arm.startswith("exit_") else int(recording["fork"])
+            films[arm]=dict(frames=f["times"],success=f["goal"],image=f["src"],decision=-1,entry=entry,
+                            release=f["switch"] if arm.startswith("exit_") else -1,terminal=f["steps"])
             if arm=="carry":instruction=f["instruction"]
         for kind in ("signed","direct"):films[kind]=films[row["choices"][kind]]
         cases.append(dict(id=rid,task=case["task_name"],layout=case["init"],mode=case["mode"],instruction=instruction,arms=films))

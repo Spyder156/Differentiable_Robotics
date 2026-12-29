@@ -44,6 +44,8 @@ function paint(){
    if(im.complete&&im.naturalWidth){canvas.getContext('2d').drawImage(im,i%8*64,Math.floor(i/8)*128,64,128,0,0,64,128)}
    let text='Recorded tick '+r.frames[i];
    if(r.decision>=0)text+=' · intervention at '+r.decision;
+   if(r.entry>=0)text+=' · recovery starts at '+r.entry;
+   if(r.release>=0)text+=' · ordinary ACT resumes at '+r.release;
    if(r.launch)text+=' · '+r.launch.filter(v=>v<=t).length+' plans issued';
    if(r.err&&t<r.err.length)text+=' · path error '+r.err[t].toFixed(1)+' mm';
    if(r.correction&&t<r.correction.length)text+=' · command correction '+r.correction[t].toFixed(2);
