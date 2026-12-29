@@ -1,0 +1,5 @@
+{
+ "decision":"Before either source/target payoff training result was released to this evaluator, reserve 8 original prospectively matched target starts (index12, indices0/4 in each of four suites) for both final 100-update gates if source validation chooses untrained update zero for either common-motor gate.",
+ "outputs":["reward_final100_turn_11","reward_final100_direct_11"],
+ "motor":"Exact same 1800-update fixed11 motor, matched initial native queue; replace only its source-calibrated head. Preserve registered validation-selected reward_fixed_turn and reward_fixed_direct as separate policies."
+}

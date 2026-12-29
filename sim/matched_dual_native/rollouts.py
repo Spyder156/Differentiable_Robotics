@@ -154,6 +154,7 @@ def select(spec, root, done, primary_only=False):
     add(mature, first[:8])
     add(mature, first)
     add(rewards, first[:8])
+    add(["reward_final100_turn_11","reward_final100_direct_11"], first[:8])
     add(["turn_11_at10", "direct_11_at10"], first[:8])
     add(capable, first[:8])
     add(rewards, first)

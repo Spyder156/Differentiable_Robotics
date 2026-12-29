@@ -129,6 +129,7 @@ def summarize(root):
     contrasts.extend([(f"{m}_11",f"{m}_11_at10") for m in ("turn","direct")])
     contrasts.extend([(f"{a}_11",f"{b}_11") for a,b in
                 [(REWARD_MODES[0],REWARD_MODES[1]),(REWARD_MODES[0],"fixed"),(REWARD_MODES[1],"fixed"),
+                 ("reward_final100_turn","reward_final100_direct"),("reward_own_turn","turn"),("reward_own_direct","direct"),
                  ("strong_turn","strong_direct"),("strong_turn","strong_fixed"),("strong_direct","strong_fixed")]])
     results={a+"_minus_"+b:{label:val for label,idx in (("first",[12]),("second",[42]),("pooled",[12,42]))
                              if (val:=compare(records,a,b,idx))} for a,b in contrasts if a in tags and b in tags}
