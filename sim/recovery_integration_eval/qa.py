@@ -289,7 +289,11 @@ def check(study,archive=None):
                 links=c.evaluate("[...document.querySelectorAll('a[href]')].map(x=>x.getAttribute('href'))")
                 for name in links:
                     if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
-                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery') if k+'/index.html' in links}
+                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage') if k+'/index.html' in links}
+                for name,count,arms in [('handoff',45,6),('coverage',54,4)]:
+                    if name in result['supplementary']:
+                        panel=result['supplementary'][name]
+                        assert (panel['cases'],panel['arms'])==(count,arms),(name,panel)
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
                 if 'transfer/index.html' in links:result['cross_motor']=transfer(c,endpoint+'transfer/index.html')
