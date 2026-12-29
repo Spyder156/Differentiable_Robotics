@@ -38,13 +38,19 @@ def check_budget(launch,plans,a):
         if n-start>=16:assert len(at)==2
 
 
-def run_case(env,case,arm,parent,device,weights,protocol):
+def run_case(env,case,arm,parent,device,weights,protocol,camera_stride=0):
     obs=yield ('reset',case)
     instruction=obs['task'];horizon=int(obs['max_steps']);lang=device.language[device.ids[device.clean(obs['task'])]].detach().cpu().numpy()
     actor=ActorPolicy(parent,'cuda');prev=np.zeros(7,'f');hist=deque(maxlen=12)
     trace={k:[] for k in ('a','launch','proposal','physics','front_hash','wrist_hash','q_hash')}
     fork=None;block=None;stage=None;cause='';snapshot={}
+    if camera_stride:
+        trace.update(film_ticks=[],film_front=[],film_wrist=[])
     for t in range(horizon+1):
+        if camera_stride and (t%camera_stride==0 or t==fork or obs.get('done') or t==horizon):
+            trace['film_ticks'].append(t)
+            trace['film_front'].append(obs['img'][::4,::4].copy())
+            trace['film_wrist'].append(obs['wrist'][::4,::4].copy())
         for key,val in [('front_hash',obs['img']),('wrist_hash',obs['wrist']),('q_hash',obs['state'])]:trace[key].append(hashed(val))
         trace['physics'].append((yield ('fingerprint',None)))
         if obs.get('done') or t==horizon:break
@@ -74,8 +80,8 @@ def run_case(env,case,arm,parent,device,weights,protocol):
                 id=case['id'],arm=arm,instruction=instruction,cause=cause,split=case['split'],wave=case['wave'])
 
 
-def batch(envs,jobs,model,sensor,weights,proto,pool):
-    tasks={i:run_case(envs[i],case,arm,model,sensor,weights,proto) for i,(case,arm) in enumerate(jobs)}
+def batch(envs,jobs,model,sensor,weights,proto,pool,camera_stride=0):
+    tasks={i:run_case(envs[i],case,arm,model,sensor,weights,proto,camera_stride) for i,(case,arm) in enumerate(jobs)}
     pending={i:next(g) for i,g in tasks.items()}
     while pending:
         i=next(iter(pending));kind=pending[i][0];ids=[i for i,v in pending.items() if v[0]==kind]
@@ -109,9 +115,9 @@ def main(a):
         model=ActorPolicy.load(a.weights,'cuda').model
         weights=sha(a.weights)
         for i in range(0,len(jobs),a.width):
-            batch(envs,jobs[i:i+a.width],model,sensor,weights,proto,pool)
+            batch(envs,jobs[i:i+a.width],model,sensor,weights,proto,pool,a.camera_stride)
     finally:
         list(pool.map(lambda e:e.close(),envs));pool.shutdown()
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--native',type=Path,default=Path('/tmp/aktok_matched_dual_native'));p.add_argument('--protocol',type=Path,required=True);p.add_argument('--weights',type=Path,required=True);p.add_argument('--skip',type=Path);p.add_argument('--port',type=int,default=27740);p.add_argument('--width',type=int,default=4);main(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--native',type=Path,default=Path('/tmp/aktok_matched_dual_native'));p.add_argument('--protocol',type=Path,required=True);p.add_argument('--weights',type=Path,required=True);p.add_argument('--skip',type=Path);p.add_argument('--camera-stride',type=int,default=0);p.add_argument('--port',type=int,default=27740);p.add_argument('--width',type=int,default=4);main(p.parse_args())

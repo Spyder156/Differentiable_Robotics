@@ -3,10 +3,11 @@ set -euo pipefail
 h=/media/raghav/HardDrive1/ActionTokenisation/matched_dual/credit
 mode=${1:-fixed}
 weight="$mode"
+camera_stride=0
 case "$mode" in
     fixed) dest=/tmp/aktok_matched_dual_credit ;;
     turn|direct) while ! test -s "$h/blind_forks/acquisition.complete"; do sleep 2; done; h="$h/own/$mode"; dest="/tmp/aktok_matched_dual_credit_$mode" ;;
-    extension) weight=fixed; h="$h/blind_extension"; dest=/tmp/aktok_matched_dual_credit_extension ;;
+    extension) camera_stride=16; weight=fixed; h="$h/blind_extension"; dest=/tmp/aktok_matched_dual_credit_extension ;;
     blind) weight=fixed; h="$h/blind_forks"; dest=/tmp/aktok_matched_dual_credit_blind ;;
     *) exit 2 ;;
 esac
@@ -28,5 +29,5 @@ for r in registered:
 PY
 rsync -rt -e "$transfer" "$h/resume.json" "$peer:$dest/"
 native=/tmp/aktok_matched_dual_native
-command="cd $dest && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$dest:$native/code:/tmp/aktok_recovery_integration/actor:$native/inputs BASE_SIM_SERVER=$native/inputs/sim_server.py LIBERO_CONFIG_PATH=/workspace/sim/cfg MUJOCO_GL=egl TOKENIZERS_PARALLELISM=false PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u collect.py --port ${CREDIT_SIM_PORT:-27740} --width ${CREDIT_SIM_WIDTH:-4} --skip resume.json --protocol protocol.json --weights $native/models/${weight}_11.pt"
+command="cd $dest && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$dest:$native/code:/tmp/aktok_recovery_integration/actor:$native/inputs BASE_SIM_SERVER=$native/inputs/sim_server.py LIBERO_CONFIG_PATH=/workspace/sim/cfg MUJOCO_GL=egl TOKENIZERS_PARALLELISM=false PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u collect.py --camera-stride $camera_stride --port ${CREDIT_SIM_PORT:-27740} --width ${CREDIT_SIM_WIDTH:-4} --skip resume.json --protocol protocol.json --weights $native/models/${weight}_11.pt"
 python sim/recovery_integration_native/relay.py "$h" "${shell[@]}" "$peer" "$command"
