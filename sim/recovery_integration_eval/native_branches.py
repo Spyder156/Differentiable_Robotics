@@ -135,7 +135,7 @@ def gate_scores(rows,decisions):
                         assert abs(np.mean(pred['per_seed'][stage])-pred[stage+'_utility'])<3e-6
                 actions.append(choice);qs.append(output['calls']);solved.append(output['success'])
                 cost.append(output['steps']);reference_steps.append(output['reference_controls']);elective.append(output['candidate_realized'])
-                choices_by_task={r['task'] for r in rows}
+            choices_by_task={r['task'] for r in rows}
             blind=0.
             for task in choices_by_task:
                 indices=[i for i,r in enumerate(rows) if r['task']==task];freq=Counter(actions[i] for i in indices)
@@ -202,9 +202,13 @@ def run(root,split,model_dir,approved,media):
             key=str(p.relative_to(native));d=digest(p);hashes[key]=d
             if key in received:assert received[key]==d
             matrices[arm]=load(p,media)
-        carry=matrices['carry'];early=int(carry['early']);late=int(carry['late'])
+        carry=matrices['carry']
+        early=int(matrices['early_refresh']['fork']);late=int(matrices['late_refresh']['fork'])
+        assert early==int(matrices['early_retry']['fork']) and late==int(matrices['late_retry']['fork'])
+        for phase,actual in [('early',early),('late',late)]:
+            scheduled=int(carry[phase]);assert actual==(scheduled if 0<=scheduled<len(carry['a']) else -1)
         row=dict(id=c['id'],task=c['task_name'],instruction=c['meta']['instruction'],init=c['init'],mode=c['mode'],
-                 heldout=c['meta']['heldout'],early=early,late=late,start=str(carry['initial']),trigger=str(carry['trigger']),arms={},plan={})
+                 heldout=c['meta']['heldout'],early=early,late=late,scheduled_late=int(carry['late']),start=str(carry['initial']),trigger=str(carry['trigger']),arms={},plan={})
         for arm,z in matrices.items():
             assert str(z['actor_sha256'])==reg['actor_sha256']
             r,stages=inspect(z,arm,c,media_dir);row['arms'][arm]=r
