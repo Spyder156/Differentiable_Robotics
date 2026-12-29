@@ -46,7 +46,8 @@ def decode(path,kind):
                     turn=f['turn'])
 
 def record(out,a,b,names,label,kind):
-    paths=(a,b);rows=[decode(p,kind) for p in paths];export=[]
+    paths=(a,b);types=('joint','clock') if kind=='released' else (kind,kind)
+    rows=[decode(p,t) for p,t in zip(paths,types)];export=[]
     common=kind in ('reference','joint','single_cut')
     if common:proj,fraction=pca([x['z'] for x in rows])
     for i,(p,r) in enumerate(zip(paths,rows)):
@@ -56,7 +57,9 @@ def record(out,a,b,names,label,kind):
         ticks=(r.get('decision',[]) if kind=='clock' else r['ticks'])
         coords=proj[i] if common else []
         # Separate trained mixers may use different coordinates. Do not superpose their PCA axes.
-        if kind=='destination':coords=r['z'].round(5).tolist()
+        if kind=='released':
+            ticks=np.arange(0,len(r['q']),4);coords=r['q'][ticks][:,[0,2,1]].round(5).tolist()
+        elif kind=='destination':coords=r['z'].round(5).tolist()
         elif not common and r['z'] is not None and len(r['z'])>=3:
             single,_=pca([r['z']]);coords=single[0]
         export.append(dict(name=names[i],camera=im,wrist=wrist,ticks=r['ticks'].tolist(),cuts=r['cuts'].tolist(),
@@ -99,6 +102,25 @@ def examples(root,out):
             if candidates:
                 name=candidates[0]
                 clips.append(record(out,cut/'native/early'/name,cut/'native/late'/name,['Earlier replan','Stock timing'],title+' · '+name.removesuffix('.npz'),'single_cut'))
+    # Compare deployment systems on the same measured optics and robot feedback.
+    # Select the first alphabetical case in each observed outcome cell, using a single fixed motor seed.
+    strong=joint/'strong_native/turn_11_turn'
+    recorded={}
+    for folder in ('rollout','replication'):
+        for f in sorted((clock/folder/'full10').glob('*_clean.npz')):
+            key=f.name.replace('_clean.npz','.npz')
+            if (strong/key).is_file():recorded[key]=f
+    first={}
+    for name,baseline in sorted(recorded.items()):
+        with np.load(strong/name) as a,np.load(baseline) as b:
+            assert a['start'][1:].tolist()==b['initial_sensors'].tolist()
+            result=bool(a['success']),bool(b['success'])
+            first.setdefault(result,(strong/name,baseline))
+    for result,(a,b) in first.items():
+        caption={(True,False):'Geometric ACT alone solved',(False,True):'Released policy alone solved',
+                 (True,True):'Both solved',(False,False):'Both missed'}[result]
+        clips.append(record(out,a,b,['Geometric ACT · exterior camera','Released π0.5 · exterior and wrist'],
+                            caption+' · '+a.stem,'released'))
     (out/'clips.json').write_text(json.dumps(clips,separators=(',',':')))
     return clips
 if __name__=='__main__':
