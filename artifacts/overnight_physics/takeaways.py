@@ -23,4 +23,13 @@ def takeaways(root,scores):
         g=read("long_geometry/long_scores.json")["groups"]
         trained,unseen=g["exposed"]["turn"],g["withheld"]["turn"]
         items.append(("Long-task transfer","mixed",f"Each long instruction was evaluated after training with and without its demonstrations. The geometric motor solved {trained['solves']}/{trained['n']} with exposure and {unseen['solves']}/{unseen['n']} with that instruction withheld."))
+    if (root/"single_cut/verified.json").is_file():
+        d=read("single_cut/cut_scores.json")
+        v=d["contrasts"]["turn/outcome_fit vs direct/outcome_fit"]
+        items.append(("Credit for a single cut","positive" if v["paired_interval"][0]>0 else "mixed",
+            f"Shifting one replan rescued {d['early_wins']} and spoiled {d['late_wins']} of 240 physical tasks. A geometry clock trained on actual outcomes achieved {d['rates']['turn/outcome_fit']['expected_native_solves']:.1f} expected solves on held-out instructions. A direct gate trained on the same outcomes achieved {d['rates']['direct/outcome_fit']['expected_native_solves']:.1f}."))
+    if (root/"clock_transfer/verified.json").is_file():
+        d=read("clock_transfer/transfer_scores.json");v=d["contrasts"]["turn/direct"];r=d["rates"]
+        items.append(("Timing on new instructions","positive" if v["task_interval"][0]>0 else "mixed",
+            f"When all clocks used the same frozen motor, geometry solved {r['turn']['solves']}/180 on clock-unseen instructions, the direct gate {r['direct']['solves']}/180 and stock fixed timing {r['fixed']['solves']}/180."))
     return items

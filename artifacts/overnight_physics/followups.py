@@ -240,3 +240,48 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Chart · closed-loop comparison against its static input",color="mixed",
             text=f"The bounded chart’s action policy solved {a['chart_solves']}/{a['n']} familiar trials. The original static camera with the same motor training solved {a['static_solves']}/{a['n']}. Compare this task result with the preserved rank and the exact inversion check.",
             href="../camera_chart/static_comparison.json"))
+
+    cut=root/"single_cut"
+    if (cut/"verified.json").is_file():
+        d=json.loads((cut/"cut_scores.json").read_text());rates=d["rates"]
+        rows=[]
+        for k,label in (("late","Keep stock timing"),("early","Advance the designated cut"),("turn/base","Original geometric clock"),("direct/base","Original direct gate"),("turn/outcome_fit","Geometric clock trained on actual goal differences"),("direct/outcome_fit","Direct gate trained on actual goal differences"),("oracle","Choose after seeing both futures")):
+            v=rates[k]
+            rows.append([label,f"{v['expected_native_solves']:.2f}/240",", ".join(str(int(x)) for x in v["deterministic_solves_per_seed"])])
+        sections.append(dict(title="When one replan changes, can actual task outcomes teach a transferable cut?",
+            note="The two physical episodes differ in just one scheduled motor query. Both then resume the same schedule. Each pair supplies both outcomes, so the success expectation of a stochastic clock is exact on these recorded pairs. Each clock is evaluated on instructions withheld from both its imitation and its reward training. Three clock fits share one frozen motor and one panel of paired outcomes. The oracle provides the maximum available improvement for this intervention.",
+            head=["Single-decision policy","Expected native solves","Deterministic solves by clock fit"],rows=rows))
+        v=d["contrasts"]["turn/outcome_fit vs direct/outcome_fit"]
+        parts.append(dict(name="Direct task credit · move one boundary in the same robot episode",color="positive" if v["paired_interval"][0]>0 else "mixed",
+            text=f"Moving one boundary four ticks earlier rescued {d['early_wins']} of 240 trials and spoiled {d['late_wins']}. The other {d['ties']} tied. Across held-out instructions the goal-trained geometric clock had {rates['turn/outcome_fit']['expected_native_solves']:.1f} expected solves and the goal-trained direct gate {rates['direct/outcome_fit']['expected_native_solves']:.1f}. Their paired task interval for the difference was {100*v['paired_interval'][0]:+.1f} to {100*v['paired_interval'][1]:+.1f} percentage points.",
+            href="../single_cut/cut_scores.json"))
+
+    optical=solver/"render_scale"
+    if (optical/"verified.sha256").is_file():
+        d=json.loads((optical/"scores.json").read_text());m=d["summaries"]
+        rows=[]
+        for arm,label in (("pixels","Input RGB"),("dino","Released DINO, full 13,056"),("dino2304","DINO, fixed random 2,304 projection"),("ordered","Temporal INERTIA, 2,304"),("static","Spatial and semantic camera, 2,304")):
+            rows.append([label,*[f"{m[arm+'/'+k]['1']['angle']:.1f}°" for k in ("native","f256","f448","f896","rounded896")]])
+        sections.append(dict(title="How much of the camera turn comes from sampled pixels?",
+            note="All columns observe the same eight physical trajectories at 2 ms. The first is native 256-pixel rendering and integer preprocessing. The next three progressively increase render density and preserve fractional color during otherwise matched bicubic downsampling to 224. The last rounds just the final high-density image. All encoders run in FP32 and the same straight-hand instants qualify in every column.",
+            head=["Signal","Native 256","256, fractional","448, fractional","896, fractional","896 then integer"],rows=rows))
+        v=d["contrasts"]["dino/f896-f256/1"]
+        parts.append(dict(name="Physics · re-render the very same simulator states",color="mixed",
+            text=f"Changing only the renderer density and retaining fractional RGB moved raw DINO's 2 ms mean turn from {m['dino/f256']['1']['angle']:.1f}° to {m['dino/f896']['1']['angle']:.1f}°. The eight-task interval for the change was {v['interval'][0]:+.1f}° to {v['interval'][1]:+.1f}°. The direct native images and numerical simulation states reproduced the reference exactly. This isolates sensitivity to image formation while leaving learned visual sensitivity and actual occlusions in play.",
+            href="../encoder_ablation/substep/render_scale/scores.json"))
+
+    precision_native=root/"encoder_ablation/camera_precision"
+    if (root/"encoder_ablation/camera_precision.complete").is_file():
+        d=json.loads((precision_native/"scores.json").read_text());rows=[]
+        for a,label in (("ordered","Temporal camera"),("static","Spatial and semantic camera")):
+            for group in ("familiar","unseen"):
+                v=d["groups"][group]["arms"][a];counts=v["rates"]
+                b,f=counts["bf16"],counts["fp32"]
+                rows.append([label,group,f"{b['successes']}/{b['trials']}",f"{f['successes']}/{f['trials']}",v["first_action_dose"]["changed"]])
+        sections.append(dict(title="Does full-precision camera geometry help the very same trained motor?",
+            note="Each matched pair uses the same trained camera weights, actor, physical start and 64-image padding. Only camera arithmetic changes. The two tracks can then issue different commands and enter different world states. Each actor was trained on the deployed BF16 camera features.",
+            head=["Camera weights","Task exposure","BF16 native solves","FP32 native solves","Pairs with changed commands"],rows=rows))
+        v=d["groups"]["familiar"]["arms"];o=v["ordered"]["rates"];s=v["static"]["rates"]
+        parts.append(dict(name="Camera arithmetic · native consequences",color="mixed",
+            text=f"On 180 familiar trials per arm, the temporal camera completed {o['bf16']['successes']} in its source BF16 format and {o['fp32']['successes']} in FP32. The spatial and semantic camera completed {s['bf16']['successes']} and {s['fp32']['successes']}. The control reuses every trained motor and measures actual native goals.",
+            href="../encoder_ablation/camera_precision/scores.json"))
