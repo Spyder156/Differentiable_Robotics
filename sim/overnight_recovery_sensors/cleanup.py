@@ -11,15 +11,15 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def clean(base,section):
     work="/tmp/aktok_recovery_sensors_20261229"
-    allowed={"third":"third","early":"early","readouts":"fits"}
+    allowed={"third":"third","early":"early","timing":"timing","readouts":"fits"}
     local=base/"sensor_readout"/allowed[section]
-    approved={"source.npz","new.npz","reference.pt","third_protocol.json","early_protocol.json","audit.json","decisions.json","dual.npz","predictions.json"}
+    approved={"source.npz","new.npz","reference.pt","third_protocol.json","early_protocol.json","timing_protocol.json","audit.json","decisions.json","dual.npz","predictions.json"}
     manifest={p.name:sha(p) for p in local.iterdir() if p.is_file() and (p.name in approved or p.suffix==".pt")}
     assert manifest
     remote="""import hashlib,json,sys
 from pathlib import Path
 manifest=json.load(sys.stdin); root=Path.cwd()
-assert str(root) in ('/tmp/aktok_recovery_sensors_20261229/third','/tmp/aktok_recovery_sensors_20261229/early','/tmp/aktok_recovery_sensors_20261229/readouts')
+assert str(root) in ('/tmp/aktok_recovery_sensors_20261229/third','/tmp/aktok_recovery_sensors_20261229/early','/tmp/aktok_recovery_sensors_20261229/timing','/tmp/aktok_recovery_sensors_20261229/readouts')
 items=[]
 for p in root.iterdir():
  if p.is_file() and p.name in manifest:

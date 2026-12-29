@@ -17,7 +17,7 @@ import websocket
 from score import read,save,sha
 
 
-def address_browser(report):
+def address_browser(report,trace=False):
     with tempfile.TemporaryDirectory(dir=report.parent) as temp:
         args=["google-chrome","--headless=new","--no-sandbox","--disable-gpu","--disable-background-networking",
               "--no-first-run","--remote-allow-origins=*","--user-data-dir="+temp,"--remote-debugging-port=0",
@@ -38,10 +38,11 @@ def address_browser(report):
                     ans=json.loads(ws.recv())
                     if ans.get("id")==count:return ans["result"]
             for _ in range(100):
-                ready=command("Runtime.evaluate",dict(expression="typeof DATA!=='undefined'&&active.length===12"))
+                ready_test="typeof DATA!=='undefined'&&DATA.ids.length===45" if trace else "typeof DATA!=='undefined'&&active.length===12"
+                ready=command("Runtime.evaluate",dict(expression=ready_test))
                 if ready["result"].get("value"):break
                 time.sleep(.1)
-            response=command("Runtime.evaluate",dict(returnByValue=True,awaitPromise=True,expression="""(async()=>{
+            script="""(async()=>{
               let tested=0;
               for (const group of ['original','replication']){
                 $('cohort').value=group;cohortSelect();
@@ -60,9 +61,26 @@ def address_browser(report):
                 $('group').value=g;$('estimator').value=r;table();if($('cells').children.length!==9)throw Error('Missing rows');
               }$('group').value='all';$('estimator').value='mixer';table();$('which').value=0;pairSelect();await draw();
               return {pair_time_checks:tested,camera_displays:4,cases:DATA.pairs.length,distinct_films:2*Object.keys(DATA.observations).length};
-            })()"""))
+            })()"""
+            if trace:
+                script="""(async()=>{
+                  let checks=0;
+                  for(let i=0;i<DATA.ids.length;i++)for(const surface of ['true','exchanged']){
+                    idx=i;$('case').value=i;$('second').value=surface;$('tick').value=19;draw();await cameras();
+                    if($('values').rows.length!==2||!$('goal').textContent||!$('caption').textContent.includes('73.5%'))throw Error('Missing evidence');
+                    for(const k of ['exterior','wrist','path']){
+                      const canvas=$(k),x=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+                      if(!x.some((v,j)=>j%4<3&&v>80)||!x.some((v,j)=>j%4<3&&v<70))throw Error('Blank '+k)
+                    }
+                    checks++;
+                  }
+                  idx=0;$('case').value=0;$('second').value='true';draw();await cameras();
+                  return {case_surface_checks:checks,native_histories:DATA.ids.length,camera_films:2*DATA.ids.length};
+                })()"""
+            response=command("Runtime.evaluate",dict(returnByValue=True,awaitPromise=True,expression=script))
             assert "exceptionDetails"not in response,response
-            assert response["result"]["value"]["pair_time_checks"]==56
+            if trace:assert response["result"]["value"]["case_surface_checks"]==90
+            else:assert response["result"]["value"]["pair_time_checks"]==56
             snap=command("Page.captureScreenshot",dict(format="png"))
             (report/"preview.png").write_bytes(base64.b64decode(snap["data"]))
             ws.close();return response["result"]["value"]
@@ -122,5 +140,8 @@ def lock_decisions(base):
 
 
 if __name__=="__main__":
-    parser=argparse.ArgumentParser();parser.add_argument("base",type=Path);parser.add_argument("stage",choices=("reader","weights","decisions"))
-    args=parser.parse_args();{"reader":verify_reader,"weights":lock_weights,"decisions":lock_decisions}[args.stage](args.base)
+    parser=argparse.ArgumentParser();parser.add_argument("base",type=Path);parser.add_argument("stage",choices=("reader","weights","decisions","trace"))
+    args=parser.parse_args()
+    if args.stage=="trace":
+        root=args.base/"sensor_readout/third";save(root/"trace_browser.json",address_browser(root/"reader",trace=True))
+    else:{"reader":verify_reader,"weights":lock_weights,"decisions":lock_decisions}[args.stage](args.base)
