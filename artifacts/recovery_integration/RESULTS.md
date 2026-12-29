@@ -35,3 +35,20 @@ Eight of the nine net gains over zero shift came on represented instructions. Th
 ## Does tracking ACT's own forecast improve execution?
 
 The compact ACT emitted 20 ordered commands and replanned every ten ticks. On 36 different starts we let the controller correct its translation inside each chunk toward ACT's learned hand-path forecast. Stock ACT finished 9/36, a controller using actual hand displacement finished 6/36, and a controller using predicted displacement finished 0/36. Actual feedback reduced the mean path error from 11.52 to 8.84 mm while reducing full task success. The target was an estimate of what the actor would usually do. Following it more accurately gave the robot little guidance about what to do after a failed grasp. [Inspect each start and its path corrections](http://127.0.0.1:8852/self-tracking/index.html)
+
+## What changes when the policy can choose to retry?
+
+The compact frozen ACT actually acted in each of these 90 scenes. It received a new observation every tick and normally issued a fresh plan every ten ticks. We measured five real continuations for every start. Each learned timing rule could keep the existing commitments, intervene at the first opportunity, or wait for the second. The source-trained clock predictions were sealed before opening the target outcomes.
+
+| Decision rule | Ask ACT for a fresh chunk | Invoke the supplied regrasp |
+|---|---:|---:|
+| Never intervene | 24/90 | 24/90 |
+| Always intervene early | 22/90 | 48/90 |
+| Always intervene late | 25/90 | 32/90 |
+| Full-dimensional signed turn | 22/90 | **50/90** |
+| Matched direct gate | 22/90 | **50/90** |
+| Finger/wrist history only | 25/90 | 48/90 |
+| Signed turn with planned command values hidden | 22/90 | 45/90 |
+| Best of the three measured futures, chosen with hindsight | 27/90 | 55/90 |
+
+Relative to ordinary execution, geometry plus the supplied regrasp rescued 28 starts and spoiled two. Geometry and the direct gate exchanged one win apiece. A fixed choice per source instruction also achieved 50. When the alternative was another ordinary ACT plan, timing changed only eight of the 90 terminal outcomes across all available choices. With the physically distinct recovery motor, 49 starts were sensitive to the choice. This is the clearest reason to train a recovery action jointly with the timing mechanism. [Inspect the measured camera history and full-dimensional clock](http://127.0.0.1:8852/turns-test/index.html)
