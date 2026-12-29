@@ -19,9 +19,9 @@ def draw(root):
         ('A fresh ACT query helps','carry','late_refresh',lambda r:not solved(r,'carry') and solved(r,'late_refresh'))]
     arms={'carry':'Original queued ACT','late_retry':'Reference retry','early_retry':'Reference retry','late_refresh':'Fresh ACT query'}
     paragraphs=[];fig,axes=plt.subplots(3,6,figsize=(15.4,8.9))
-    fig.set_facecolor('#fcfbf7');fig.subplots_adjust(.036,.066,.973,.89,hspace=.54,wspace=.06)
+    fig.set_facecolor('#fcfbf7');fig.subplots_adjust(.036,.066,.973,.85,hspace=.57,wspace=.06)
     fig.text(.036,.954,'Three different effects of changing the active plan',color='#193e37',size=23,weight='bold')
-    fig.text(.036,.915,'Genuine native observations from three registered test starts. Each pair shares its entire physical history through the fork.',size=12,color='#405f55')
+    fig.text(.036,.915,'Native exterior and wrist cameras from three matched starts. Each caption gives the recorded camera tick nearest the requested control.',size=12,color='#405f55')
     for i,(title,a,b,match) in enumerate(categories):
         eligible=sorted([r for r in rows if match(r)],key=prefer);assert eligible
         r=eligible[0];t=r['arms'][b]['fork'];specs=[]
@@ -36,7 +36,7 @@ def draw(root):
                     ins=ax.inset_axes([.64,.01,.35,.35]);ins.imshow(wr[idx]);ins.set_xticks([]);ins.set_yticks([])
                     for spine in ins.spines.values():spine.set_color('white');spine.set_linewidth(1.)
                     if j==2:caption=('Goal reached' if r['arms'][arm]['success'] else 'Timed out')+' · t'+str(ticks[j])
-                    else:caption=('Fork' if j==0 else 'After 40 controls')+' · t'+str(ticks[j])
+                    else:caption=('Near fork' if j==0 else 'Later')+' · t'+str(ticks[j])
                     ax.set_xlabel(caption,size=9.5,color='#193e37',labelpad=3)
                 specs.append(dict(arm=arm,source=digest(f),true_fork=t,actual_camera_ticks=ticks))
             left=axes[i,3*col].get_position().x0;top=axes[i,0].get_position().y1
