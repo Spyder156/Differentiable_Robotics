@@ -82,10 +82,21 @@ def prospective(c):
     })()""")
 
 
-def learned(c):
-    return c.evaluate("""(async()=>{"""+PIXELS+"""
+def learned(c,study,dest):
+    result=c.evaluate("""(async()=>{"""+PIXELS+"""
       const d=window.RECOVERY.trained;if(!d||!Object.keys(d.summary.motor_vs_ordinary).length)return null;
-      let pairs=0,cells=0;const unique=new Set;let seeds=Object.keys(d.summary.motor_vs_ordinary);
+      let pairs=0,cells=0;const unique=new Set,gray={};let seeds=Object.keys(d.summary.motor_vs_ordinary);
+      async function measured(canvas,r,cam,tick){
+        try{photo(canvas);return}catch(e){
+          const im=new Image();im.src=r.film[cam];await im.decode();
+          const t=Math.max(0,r.film.ticks.filter(k=>k<=tick).length-1),w=r.film.w,h=r.film.h;
+          const expected=document.createElement('canvas');expected.width=w;expected.height=h;
+          expected.getContext('2d').drawImage(im,(t%8)*w,Math.floor(t/8)*h,w,h,0,0,w,h);
+          const x=canvas.getContext('2d').getImageData(0,0,w,h).data,y=expected.getContext('2d').getImageData(0,0,w,h).data;
+          if(x.some((v,i)=>v!==y[i]))throw Error('Displayed grayscale image differs from its native montage');
+          gray[r.film[cam]]={arm:r.actor+'_'+r.policy,id:r.id,view:cam,image:r.film[cam]};
+        }
+      }
       for(const seed of seeds){$('motorSeed').value=seed;$('motorSeed').dispatchEvent(new Event('change'));
         if($('motorTrial').options.length!==90)throw Error('Incomplete corrected/ordinary motor cohort');
         for(const item of $('motorTrial').options){const key=item.value;unique.add(key);pairs++;$('motorTrial').value=key;$('motorTrial').dispatchEvent(new Event('change'));
@@ -93,7 +104,7 @@ def learned(c):
           for(const cam of ['rgb','wrist']){$('motorCamera').value=cam;$('motorCamera').dispatchEvent(new Event('change'));
             await Promise.all([a,b].map(async r=>{const i=new Image;i.src=r.film[cam];await i.decode()}));
             for(const tick of [0,Math.floor(+$('learnedTick').max/2),+$('learnedTick').max]){
-              $('learnedTick').value=tick;$('learnedTick').dispatchEvent(new Event('input'));for(const v of $('learnedFilms').querySelectorAll('canvas')){photo(v);cells++;}}
+              $('learnedTick').value=tick;$('learnedTick').dispatchEvent(new Event('input'));for(const [j,v] of [...$('learnedFilms').querySelectorAll('canvas')].entries()){await measured(v,[b,a][j],cam,tick);cells++;}}
             if(![...$('learnedFilms').querySelectorAll('small')].every(v=>v.textContent.includes('endpoint')))throw Error('Motor terminal not rendered');}
         }
       }
@@ -106,13 +117,23 @@ def learned(c):
             for(const cam of ['rgb','wrist']){$('motorCamera').value=cam;$('motorCamera').dispatchEvent(new Event('change'));
               await Promise.all(worlds.map(async w=>{const img=new Image();img.src=w.film[cam];await img.decode()}));$('learnedEnd').click();
               if(+$('learnedTick').value!==Math.max(...worlds.map(w=>w.steps)))throw Error('Wrong learned clock endpoint');
-              for(const v of $('learnedFilms').querySelectorAll('canvas')){photo(v);timingImages++}
+              for(const [j,v] of [...$('learnedFilms').querySelectorAll('canvas')].entries()){await measured(v,worlds[j],cam,+$('learnedTick').max);timingImages++}
             }
           }
         }
       }
-      return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells,same_weight_pairs:timingPairs,same_weight_terminal_cameras:timingImages};
+      return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells,same_weight_pairs:timingPairs,same_weight_terminal_cameras:timingImages,low_chroma_native_montages:Object.values(gray)};
     })()""")
+    if result and result['low_chroma_native_montages']:
+        import numpy as np
+        from native_branches import sheet
+        with TemporaryDirectory(dir='/dev/shm') as scratch:
+            path=Path(scratch)/'source.webp'
+            for film in result['low_chroma_native_montages']:
+                with np.load(study/'native/test/live'/film['arm']/(film['id']+'.npz')) as source:
+                    sheet(path,source[film['view']])
+                assert digest(path)==digest(dest/film['image']),film
+    return result
 
 def extra(c,url,native=None):
     c.go(url)
@@ -344,7 +365,7 @@ def check(study,archive=None):
                 c.go((dst/'index.html').as_uri());assert c.evaluate('window.RECOVERY.cases.length===90')
                 c.go(endpoint);result=historic(c)
                 assert result['cases']==90 and result['physical_stage_canvas_checks']==1620
-                result['new_native_branches']=prospective(c);result['end_to_end_motors']=learned(c)
+                result['new_native_branches']=prospective(c);result['end_to_end_motors']=learned(c,study,dst)
                 c.evaluate("$('subset').value='late_spoil';choose();$('view').value='wrist';loadTrial();Promise.all(cards.map(x=>x.im.decode())).then(()=>{draw();return true})")
                 c.screenshot(qa/'wrist-retained-vs-retry.png')
                 links=c.evaluate("[...document.querySelectorAll('a[href]')].map(x=>x.getAttribute('href'))")
