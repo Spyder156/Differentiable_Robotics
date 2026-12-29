@@ -15,9 +15,9 @@ function showProspective(data){
   function field(caption,id,entries){const lab=el('label',caption),s=el('select');s.id=id;for(const [value,text] of entries)s.add(new Option(text,value));lab.append(s);form.append(lab);return s}
   const cases=data.rows,sel=field('Registered start','pcase',cases.map(r=>[r.id,r.instruction+' · '+r.init+' · '+r.mode])), arm=field('Alternative to ordinary ACT','parm',Object.entries(titles).filter(([k])=>k!=='carry'));
   const cam=field('View','pview',[['rgb','Exterior'],['wrist','Wrist']]);
-  const grid=el('div');grid.className='pair';root.append(grid);const controls=el('div');controls.className='controls';root.append(controls);
-  const play=el('button','Play'),range=el('input'),txt=el('output'),jump=el('button','Jump to fork'),end=el('button','Endpoint');range.type='range';range.min=0;range.step=1;range.setAttribute('aria-label','Prospective control tick');controls.append(play,range,txt,jump,end);
-  const plans=el('details'),psum=el('summary','Inspect all five queued and freshly proposed commands'),plantext=el('p'),planbody=el('div');planbody.className='pair';plans.append(psum,plantext,planbody);root.append(plans);
+  const grid=el('div');grid.id='prospectiveFilms';grid.className='pair';root.append(grid);const controls=el('div');controls.className='controls';root.append(controls);
+  const play=el('button','Play'),range=el('input'),txt=el('output'),jump=el('button','Jump to fork'),end=el('button','Endpoint');range.id='prospectiveTick';jump.id='prospectiveJump';end.id='prospectiveEnd';range.type='range';range.min=0;range.step=1;range.setAttribute('aria-label','Prospective control tick');controls.append(play,range,txt,jump,end);
+  const plans=el('details'),psum=el('summary','Inspect all five queued and freshly proposed commands'),plantext=el('p'),planbody=el('div');planbody.id='planNumbers';planbody.className='pair';plans.append(psum,plantext,planbody);root.append(plans);
   let row,streams=[],timer,epoch=0;
   function pause(){clearInterval(timer);timer=null;play.textContent='Play'}
   function planMatrix(parent,actions,name){const a=el('article'),h=el('h3',name),tb=el('table');tb.className='mini';a.append(h,tb);

@@ -53,6 +53,53 @@ def historic(c):
     })()""")
 
 
+def prospective(c):
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      if(!window.RECOVERY.fresh)return null;
+      const {rows}=window.RECOVERY.fresh;let canvases=0,matrices=0,comparisons=0,realized=0;
+      for(const row of rows){
+        $('pcase').value=row.id;$('pcase').dispatchEvent(new Event('change'));
+        for(const alternative of ['early_refresh','late_refresh','early_retry','late_retry']){
+          $('parm').value=alternative;$('parm').dispatchEvent(new Event('change'));
+          const selected=row.arms[alternative];comparisons++;
+          for(const camera of ['rgb','wrist']){
+            $('pview').value=camera;$('pview').dispatchEvent(new Event('change'));
+            // Decode the exact assets currently selected by the controls; then redraw using the same tick.
+            await Promise.all([row.arms.carry,selected].map(async a=>{let im=new Image;im.src=a.film[camera];await im.decode()}));
+            $('prospectiveJump').click();if(+$('prospectiveTick').value!==Math.max(0,selected.fork))throw Error('Wrong fork');
+            let pictures=[...$('prospectiveFilms').querySelectorAll('canvas')];if(pictures.length!==2)throw Error('Wrong future count');
+            for(let im of pictures){photo(im);canvases++;}
+            $('prospectiveEnd').click();for(let im of pictures){photo(im);canvases++;}
+            if(![...$('prospectiveFilms').querySelectorAll('small')].every(x=>x.textContent.includes('endpoint')))throw Error('Missing terminal view');
+          }
+          const proposal=row.plan[alternative.split('_')[0]+'_refresh'];
+          if(proposal){realized++;let tb=[...$('planNumbers').querySelectorAll('table')];if(tb.length!==2)throw Error('Missing plan matrix');
+            for(const [bi,mat] of [proposal.retained_five,proposal.fresh_five].entries())for(const [i,line] of mat.entries())for(const [j,v] of line.entries()){
+              let cell=tb[bi].rows[i+1].cells[j+1].textContent;if(cell!==v.toFixed(2))throw Error('Displayed value differs from native proposal');matrices++;}}
+        }
+      }
+      return {cases:rows.length,alternative_pairs:comparisons,colored_canvas_cells:canvases,verified_printed_plan_values:matrices,realized};
+    })()""")
+
+
+def learned(c):
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      const d=window.RECOVERY.trained;if(!d||!Object.keys(d.summary.motor_vs_ordinary).length)return null;
+      let pairs=0,cells=0;const unique=new Set;let seeds=Object.keys(d.summary.motor_vs_ordinary);
+      for(const seed of seeds){$('motorSeed').value=seed;$('motorSeed').dispatchEvent(new Event('change'));
+        if($('motorTrial').options.length!==90)throw Error('Incomplete corrected/ordinary motor cohort');
+        for(const item of $('motorTrial').options){const key=item.value;unique.add(key);pairs++;$('motorTrial').value=key;$('motorTrial').dispatchEvent(new Event('change'));
+          const a=d.rows['corrected_'+seed+'_fixed'][key],b=d.rows['ordinary_'+seed+'_fixed'][key];
+          for(const cam of ['rgb','wrist']){$('motorCamera').value=cam;$('motorCamera').dispatchEvent(new Event('change'));
+            await Promise.all([a,b].map(async r=>{const i=new Image;i.src=r.film[cam];await i.decode()}));
+            for(const tick of [0,Math.floor(+$('learnedTick').max/2),+$('learnedTick').max]){
+              $('learnedTick').value=tick;$('learnedTick').dispatchEvent(new Event('input'));for(const v of $('learnedFilms').querySelectorAll('canvas')){photo(v);cells++;}}
+            if(![...$('learnedFilms').querySelectorAll('small')].every(v=>v.textContent.includes('endpoint')))throw Error('Motor terminal not rendered');}
+        }
+      }
+      return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells};
+    })()""")
+
 def check(study,archive=None):
     dst=study/'reader';qa=study/'qa';qa.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=qa) as extracted,TemporaryDirectory(dir='/dev/shm') as prof:
@@ -70,6 +117,7 @@ def check(study,archive=None):
                 c.go((dst/'index.html').as_uri());assert c.evaluate('window.RECOVERY.cases.length===90')
                 c.go(endpoint);result=historic(c)
                 assert result['cases']==90 and result['physical_stage_canvas_checks']==1620
+                result['new_native_branches']=prospective(c);result['end_to_end_motors']=learned(c)
                 c.evaluate("$('subset').value='late_spoil';choose();$('view').value='wrist';loadTrial();Promise.all(cards.map(x=>x.im.decode())).then(()=>{draw();return true})")
                 c.screenshot(qa/'wrist-retained-vs-retry.png')
                 assert not c.errors and not c.http_failures,(c.errors,c.http_failures)

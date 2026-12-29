@@ -8,7 +8,7 @@ function showLearned(d){
   const form=el('div');form.className='choice';root.append(form);
   function add(text,id,rows){const lab=el('label',text),s=el('select');s.id=id;for(const [k,v] of rows)s.add(new Option(v,k));lab.append(s);form.append(lab);return s}
   const s=add('Adaptation seed','motorSeed',Object.keys(summary.motor_vs_ordinary).map(k=>[k,k])), sc=add('Trial','motorTrial',[]),camera=add('Camera','motorCamera',[['rgb','Exterior'],['wrist','Wrist']]);
-  const grid=el('div');grid.className='pair';root.append(grid);const controls=el('div');controls.className='controls';root.append(controls);const play=el('button','Play'),slider=el('input'),out=el('output'),end=el('button','Endpoint');slider.type='range';slider.min=0;slider.step=1;slider.setAttribute('aria-label','Learned motor control tick');controls.append(play,slider,out,end);
+  const grid=el('div');grid.id='learnedFilms';grid.className='pair';root.append(grid);const controls=el('div');controls.className='controls';root.append(controls);const play=el('button','Play'),slider=el('input'),out=el('output'),end=el('button','Endpoint');slider.id='learnedTick';end.id='learnedEnd';slider.type='range';slider.min=0;slider.step=1;slider.setAttribute('aria-label','Learned motor control tick');controls.append(play,slider,out,end);
   let cards=[],gen=0,timer;
   function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
   function populate(){sc.replaceChildren();const bank=d.rows['corrected_'+s.value+'_fixed'];for(const [id,r] of Object.entries(bank))sc.add(new Option(r.instruction+' · layout '+r.init+' · '+r.mode,id));setup()}
