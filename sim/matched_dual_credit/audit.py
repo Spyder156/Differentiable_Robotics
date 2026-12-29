@@ -73,18 +73,24 @@ def check(credit,native,models):
     methods=[d.name for d in sorted((native/'trials').glob('*')) if d.is_dir()]
     for tag in methods:
         if tag.startswith('strong_'):continue
-        f=native/'locks'/(tag+'.json')
-        if not f.exists():continue
-        ledger=json.loads(f.read_text());lock=sha(f);weight=ledger['training']['sha256'];base=tag.removesuffix('_at10')
-        actual=models/(base+'.pt')
+        receipts = sorted(native.glob('locks*/'+tag+'.json'))
+        accepted = {sha(f):json.loads(f.read_text()) for f in receipts}
+        if not accepted:continue
+        base=tag.removesuffix('_at10');actual=models/(base+'.pt')
         if base.startswith('mature_'):actual=models.parent/'mature/models'/(base.removeprefix('mature_')+'.pt')
+        weights = {v['training']['sha256'] for v in accepted.values()}
+        assert len(weights)==1 and all(v['protocol']==sha(native/'protocol.json') for v in accepted.values())
+        weight=next(iter(weights))
         if actual.is_file():assert sha(actual)==weight
         if tag in ('reward_fixed_direct_11','reward_fixed_turn_11'):assert release['sha256'][tag+'.pt']==weight
-        assert ledger['protocol']==sha(native/'protocol.json')
         records={}
         for p in sorted((native/'trials'/tag).glob('*.npz')):
-            key=str(p);sig=[p.stat().st_size,p.stat().st_mtime_ns,lock]
-            if key not in cache or cache[key][0]!=sig:cache[key]=[sig,trial(p,tag,lock,ids[p.stem],weight)]
+            key=str(p);stat=p.stat();prior=cache.get(key)
+            if prior and prior[0][:2]==[stat.st_size,stat.st_mtime_ns] and prior[0][2] in accepted:
+                records[p.stem]=prior[1];continue
+            with np.load(p) as z:lock=str(z['lock'])
+            assert lock in accepted,(tag,p.stem,lock,'No pre-issued matching runtime receipt')
+            sig=[stat.st_size,stat.st_mtime_ns,lock];cache[key]=[sig,trial(p,tag,lock,ids[p.stem],weight)]
             records[p.stem]=cache[key][1]
         if records:ledgers[tag]=records
     write(from_cache,cache)
