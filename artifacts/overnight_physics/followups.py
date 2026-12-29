@@ -176,3 +176,42 @@ def integrate(root, sections, parts):
         parts.insert(0,dict(name="Explore the same motion every two milliseconds",color="positive",
             text="Scrub a lossless exterior camera recording inside individual controls. Compare the measured hand, raw DINO and the two matched INERTIA cameras. Switch precision, sampling interval and display perspective while inspecting the geometry in the full embedding space.",
             href="solver-microscope.html"))
+    transfer=root/"clock_transfer"
+    if (transfer/"verified.json").is_file():
+        d=json.loads((transfer/"transfer_scores.json").read_text());rows=[]
+        labels={"fixed":"Frozen ACT, fixed ten","turn":"Full-space geometric clock","direct":"Direct gate","turn_draw":"Geometry’s source phase frequencies","direct_draw":"Direct gate’s source phase frequencies"}
+        for key,label in labels.items():
+            rate=d["rates"][key];suites=[d["suites"][s][key] for s in ("spatial","object","goal")]
+            rows.append([label,f"{rate['solves']}/{rate['n']}",*[f"{r['solves']}/{r['n']}" for r in suites],f"{100*rate['calls']/rate['controls']:.1f}"])
+        sections.append(dict(title="Can timing transfer when the motor already knows the task?",
+            note="All five policies in each seed query the very same frozen 18,000-update ACT. It was trained on all 30 familiar instructions. Each clock learned from only 15. Every test task belonged to the opposite half. Two complementary folds cover 60 initial scenes. Every complete 20-control block has two plans. Randomized controls preserve source duration frequencies with the same candidate-by-candidate random draws.",
+            head=["Clock on a common motor","Total solved","Spatial","Object","Goal","Calls per 100 controls"],rows=rows))
+        v=d["contrasts"]["turn/direct"];a=d["rates"]
+        parts.append(dict(name="Clock transfer · competent motor, held-out timing tasks",color="positive" if v["task_interval"][0]>0 else "mixed",
+            text=f"Across 180 paired native outcomes, geometry solved {a['turn']['solves']}, direct timing {a['direct']['solves']}, and fixed timing {a['fixed']['solves']}. The geometry-specific random-duration control solved {a['turn_draw']['solves']}. Geometry gained {v['gains']} and lost {v['losses']} against the direct gate. Its paired task interval was {100*v['task_interval'][0]:+.1f} to {100*v['task_interval'][1]:+.1f} points.",
+            href="../clock_transfer/transfer_scores.json"))
+    chart=root/"camera_chart"
+    if (chart/"geometry_scores.json").is_file():
+        d=json.loads((chart/"geometry_scores.json").read_text());rows=[]
+        for key,label in (("identity","Frozen static camera"),("bounded","Invertible chart, 2× bound"),("wide","Invertible chart, 64× bound")):
+            z=d[key]["1"]["splits"]["unseen"]
+            rows.append([label,f"{z['effective_rank']:.1f}",f"{100*z['top_three_fraction']:.1f}%",f"{z['hand_error_mm']:.2f}",f"{z['fast_aperture_error_mm']:.2f}"])
+        sections.append(dict(title="What if the camera is required to preserve distinctions?",
+            note="Hold the static camera fixed, then learn a smooth coordinate transform on every visual token from observed within-episode translation, rotation and finger motion. The bounded model preserves every pairwise distance within a factor of two before storage and motor projection. The wider model can change distances up to 64-fold. The reported effective rank and linear readout use the same 12,595 natural visual changes from ten held-out instructions.",
+            head=["Camera coordinates","Effective change rank","First three directions","Hand error (mm)","Fast aperture error (mm)"],rows=rows))
+        v=d["bounded"]["inverse_audit"]
+        parts.append(dict(name="Representation · a recoverable motion chart",color="positive",
+            text=f"The bounded map reconstructed the original 2,304-coordinate inputs with relative error {v['inverse_relative_l2']:.2g} on {v['frames']:,} unseen frames. Its held-out change rank was {d['bounded']['1']['splits']['unseen']['effective_rank']:.1f}, compared with {d['wide']['1']['splits']['unseen']['effective_rank']:.1f} for the more flexible map. The separate native controls test the usefulness of preserving those directions.",
+            href="../camera_chart/geometry_scores.json"))
+    if (chart/"static_comparison.json").is_file():
+        d=json.loads((chart/"static_comparison.json").read_text());rows=[]
+        for key in ("bounded","wide"):
+            a=d[key+"/familiar"];b=d[key+"/unseen"]
+            rows.append([key,f"{a['chart_solves']}/{a['n']}",f"{a['static_solves']}/{a['n']}",a['gains'],a['losses'],f"{b['chart_solves']}/{b['n']}",f"{a['exact_initials']}/{a['n']}"])
+        sections.append(dict(title="Do richer invertible coordinates help the robot finish?",
+            note="Three training seeds per camera use matching initial action parameters and all 18,000 training minibatches. The static camera supplied all chart inputs. Solves are complete native task outcomes at fixed ten-control cadence. The last column counts identical native state, both camera frames and measured robot state at reset against the cross-worker static reference.",
+            head=["Chart","Familiar solves","Same static control","Gained","Lost","Long tasks","Exact familiar resets"],rows=rows))
+        a=d["bounded/familiar"]
+        parts.append(dict(name="Chart · closed-loop comparison against its static input",color="mixed",
+            text=f"The bounded chart’s action policy solved {a['chart_solves']}/{a['n']} familiar trials. The original static camera with the same motor training solved {a['static_solves']}/{a['n']}. Compare this task result with the preserved rank and the exact inversion check.",
+            href="../camera_chart/static_comparison.json"))
