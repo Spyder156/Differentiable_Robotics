@@ -1,0 +1,38 @@
+# Do motion-based action boundaries help when the policy learns to use them?
+
+[Open the synchronized local rollouts](http://127.0.0.1:8853/)
+
+The miniature experiment starts the robot policy from random weights. The pretrained experiment updates the native velocity projection of a released π0.5-LIBERO action expert. In both experiments the action readout and temporal mixer train together. During evaluation we compare the official terminal task outcome on exactly matched scenes. A grasp or a small action error measures something different.
+
+## Miniature robot policy
+
+Each frozen, ordered INERTIA camera encoder emits seventeen regional and global cell vectors per frame. The two cameras share the encoder and have separate calibrated projections. The trainable causal mixer receives the two camera groups, robot feedback, previous applied actions and instruction. The chunk head predicts 20 ordered commands. The geometric head uses the difference of two normalized 96-dimensional directions, scored against a learned orientation conditioned on the held plan and earlier states. A corresponding direct head scores the current enriched state. The fixed arm calls once at step 0 and again at 10. The other arms can move the second call between steps 5 and 15. Every complete 20-control block has exactly two paid action-plan generations.
+
+All three methods used the same sequence of sampled demonstrations and starting parameters within a seed. Training used 1,183 familiar demonstration episodes and reserved 131 for validation. Thirty short-suite LIBERO instructions were represented in training; the ten long-suite instructions were withheld. A native benchmark panel uses one official initial state per instruction. The long-suite result mixes instruction novelty and task length. The native nominal benchmark does not isolate either factor alone.
+
+The demonstration-trained adaptive loss considers the error on the actual ordered controls that would be used before and after each eligible new plan, under causal stopping probabilities. This supplies boundary gradients to the camera projections and mixer. A separate experiment uses real paired outcomes for the credit signal. Demonstration files are time-stamped at 10 Hz and the native harness advances at 20 control ticks per simulated second. This implementation measures time in ticks and does not resample the source trajectories.
+
+The initial 1,800-update models solved 11/40 for fixed, 10/40 for direct and 13/40 for geometric timing. Against fixed timing, geometry gained three starts and lost one; against direct timing, it gained five and lost two. All completions came on the 30 familiar tasks. The paired 95% bootstrap interval over the 40 instructions was −5 to +15 percentage points for geometry versus fixed and −5 to +20 for geometry versus direct. Three-seed demonstration-fit comparisons and the held-out camera ablations are available in the source study. The closed-loop results in this paragraph are training seed 11.
+
+## Released π0.5 action expert
+
+We verified the 16 released model files and used OpenPI's LIBERO inputs and native flow sampler. The starting stock policy reproduced the official sampler exactly on the first live input and matched noise. A geometric model, direct model and fixed-timing model each trained 684,194 parameters from matched initialization and batches for 500 updates. Each received 120 demonstration blocks from 30 short-suite instructions with 28 separate validation episodes. The released model already has LIBERO-specific training, so these results do not constitute an unseen-instruction benchmark for π0.5.
+
+The three-frame causal mixer reads the original camera tower summaries separately for each view, the prompt/state representation and robot feedback. Its learned rank-16 update and context bias are merged into the original final velocity projection before each native plan. The rest of the pretrained network stays frozen. During fitting, all ten forecast actions and the expected executed portions contribute to the normalized flow loss. One sampled flow time and temporally coupled noise field are cached per demonstration block. Evaluation calls the complete ten-step native denoiser. This is a parameter-efficient fine-tune; a full action-expert or full-network fine-tune is a separate experiment.
+
+Each complete 16-step block has two calls. Stock and the fixed fine-tune call at 0 and 8. Direct and geometric can use 6, 8 or 10 for the second call. All four use the same official initial state, cameras, simulator horizon and tick-indexed noise. The pretrained geometric clock measures the full-dimensional change in normalized direction with a learned coordinate scale. Its readout differs from the miniature policy's plan-conditioned signed turn.
+
+| Native task completions | Stock at 8 | Fine-tuned fixed | Fine-tuned direct | Fine-tuned geometric |
+|---|---:|---:|---:|---:|
+| All 40 instructions | 40 | 40 | 37 | 39 |
+| Thirty short-suite instructions | 30 | 30 | 28 | 30 |
+| Ten long-suite instructions | 10 | 10 | 9 | 9 |
+
+The stock policy solved all 40 nominal starts. On 28 held-out demonstration probes its full velocity mean squared error on the seven physical action coordinates was 0.00675, compared with 0.01048 fixed, 0.01056 direct and 0.01041 geometric after fine-tuning. The small fine-tune made that prediction metric worse even where the task still succeeded. The miniature wrist control was encouraging on familiar tasks, but adding a wrist path to a small pretrained adapter is not automatically beneficial. Replacing only the adapter’s wrist features with their training mean lowered held-out executed velocity error for all three fine-tunes; the original expert continued to receive the real wrist camera.
+
+## When does task completion supply a boundary gradient?
+
+A frozen miniature fixed-timing actor supplied two authentic closed-loop futures on 90 separate source starts. Only the time of one plan call differed. Both branches received the same physics, observations and controls before that choice. On 60 fitting starts, calling earlier gained one completion and lost three. On 30 independent source-validation starts, it gained one and lost zero. In total the two choices solved 45 and 46 starts; the best measured choice per start solved 48. Three episodes terminated before the contemplated fork. The deployed readouts were selected at 30 geometric updates and 10 direct updates on the validation surrogate. They share the original actor. Those changes establish real learning from task consequences; their value is judged on new deployments.
+
+The miniature simulator and its project-trained vision weights ran on the original prepared pod. An automatic approval review rejected copying a private camera-input bundle to the extra training worker. A separate partial camera staging copy on the pretrained worker was removed, and the public π runs used the released vision tower. Raw records and heavyweight checkpoints are hosted on the project HDD.
+
