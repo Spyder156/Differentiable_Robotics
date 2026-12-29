@@ -2,7 +2,7 @@
 set -euo pipefail
 base=/opt/aktok_openpi_recovery
 code=/workspace/mechanism/pi_code
-work=/workspace/mechanism/foundation
+work="/workspace/mechanism/${1:-foundation}"
 mkdir -p "$work/results"
 until [[ -s "$base/assets_verified" && -e "$base/staged" && -e /workspace/mechanism/sim.ready ]]; do sleep 3; done
 cd "$work"
