@@ -11,10 +11,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'artifacts/overnight_p
 from check_bundle import browser, LocalHandler
 from protocol import write, sha
 
-def check(root):
+def check(root, deployment_only=False):
     reader=root/'reader';data=json.loads((reader/'evidence.json').read_text())
     case_count=len(data['rows']);film_count=len(data['photos'])
-    assert case_count>0 and film_count>0
+    assert case_count>0 and (deployment_only or film_count>0)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(reader)))
     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     try:
@@ -43,14 +43,39 @@ def check(root):
                 return {film_ids:results,camera_checks:seq,source_starts:count,panels:panels.length};
             })()""")
             assert len(values['film_ids'])==film_count and values['source_starts']==case_count
+            values['deployed_camera_checks']=c.evaluate("""(async()=>{
+                const cases=D.deployment.rows;let checked=0;
+                for(const [id,r] of Object.entries(cases)){el('liveCase').value=id;el('liveCase').dispatchEvent(new Event('change'));
+                    for(const t of [0,40,Math.max(...Object.values(r.arms).map(x=>x.steps))]){
+                        el('liveTick').value=t;el('liveTick').dispatchEvent(new Event('input'));
+                        for(const [k,a] of Object.entries(r.arms)){
+                            let cv=el('deploy_'+k),ctx=cv.getContext('2d');
+                            for(let retry=0;retry<60;retry++){
+                                let p=ctx.getImageData(0,0,cv.width,cv.height).data,nonzero=0;
+                                for(let j=0;j<p.length;j+=12)nonzero+=p[j]>5;
+                                if(nonzero>50)break;await new Promise(x=>setTimeout(x,50));
+                            }
+                            let h=cv.height,w=cv.width/2,hashes=[];for(let offset of [0,w]){
+                                let p=ctx.getImageData(offset,0,w,h).data,colors=new Set(),sum=0;
+                                for(let j=0;j<p.length;j+=12){let v=(p[j]<<16)+(p[j+1]<<8)+p[j+2];colors.add(v);sum=(sum+v*(j+1))%2147483647}
+                                if(colors.size<25)throw Error('No real camera '+id+'/'+k);hashes.push(sum);checked++;
+                            }
+                            if(hashes[0]===hashes[1])throw Error('Identical dual camera '+k);
+                            let plans=a.launch.filter(x=>x<=t).length,info=el('deployInfo_'+k).textContent;
+                            if(!info.includes(plans+' plans'))throw Error('Wrong query count '+info);
+                        }
+                    }
+                }return checked;
+            })()""")
+            assert values['deployed_camera_checks']==8*3*3*2
             assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
-            c.evaluate("el('filter').value='photos';fill();el('films').scrollIntoView({block:'center'});true")
+            c.evaluate("el('livePanel').scrollIntoView({block:'center'});true" if deployment_only else "el('filter').value='photos';fill();el('films').scrollIntoView({block:'center'});true")
             c.evaluate("new Promise(resolve=>setTimeout(resolve,400))")
-            c.screenshot(reader/'camera-preview.png')
+            c.screenshot(reader/('deployment-preview.png' if deployment_only else 'camera-preview.png'))
     finally:
         server.shutdown();server.server_close()
-    write(reader/'verified.json',dict(html=sha(reader/'index.html'),evidence=sha(reader/'evidence.json'),**values))
+    write(reader/('deployment_verified.json' if deployment_only else 'verified.json'),dict(html=sha(reader/'index.html'),evidence=sha(reader/'evidence.json'),**values))
     print(values,flush=True)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);check(p.parse_args().root)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--deployment-only',action='store_true');a=p.parse_args();check(a.root,a.deployment_only)
