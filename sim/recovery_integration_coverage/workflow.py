@@ -1,4 +1,5 @@
 """Hold the model and optimization budget fixed while varying coverage of recovery examples."""
+import hashlib
 import io
 import json
 import subprocess
@@ -30,7 +31,7 @@ def fit(root,group):
         def emit(name,payload):
             with np.load(io.BytesIO(payload)) as z:
                 assert bool(z["success"])
-                roster.append(dict(id=str(z["id"]),arm=str(z["arm"]),sha=__import__("hashlib").sha256(payload).hexdigest()))
+                roster.append(dict(id=str(z["id"]),arm=str(z["arm"]),sha=hashlib.sha256(payload).hexdigest()))
             entry=tarfile.TarInfo(name);entry.size=len(payload);out.addfile(entry,io.BytesIO(payload))
         with tarfile.open(archive) as orig:
             for entry in orig:
