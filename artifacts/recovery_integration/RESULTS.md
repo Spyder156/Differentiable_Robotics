@@ -151,7 +151,7 @@ On 54 further starts the same 120-source readouts made predictions before the si
 
 ## Does calibrating timing for the corrected ACT motor help?
 
-Ordinary and corrected motors trained on the same history inputs and optimization budget. Where recovery called for a different action, the corrected motor imitated it more closely. For the first matched training seed, ordinary and corrected fixed-cadence policies both completed 25/90, exchanging five gains and five losses. The original model completed 24/90.
+Ordinary and corrected motors trained on the same history inputs and optimization budget. Where recovery called for a different action, the corrected motor imitated it more closely. For the first matched training seed, ordinary and corrected fixed-cadence policies both completed 25/90, exchanging five gains and five losses. The original model completed 24/90. With two additional independent fits of both fixed-cadence actors, ordinary versus corrected full tasks were 21 versus 29 for seed 22, and 23 versus 28 for seed 33. Across the three fits the totals were 69 versus 82 out of 270 rollouts, all evaluated on the same 90 scene starts. Held lifts were 81 versus 87. The nine-instruction clustered 95% interval for the full-task difference was −1.1 to +14.4 percentage points. Corrective teaching can help an ordinary fixed-cadence competitor as well.
 
 On 45 further matched starts we reissued the exact old 20-command plan and compared it with a fresh ACT call and uninterrupted execution. Early, the three completed 8, 10 and 12 respectively. Late, all three completed the same 12 starts despite differing applied actions. This control isolates how much the original motor gained from observing the changed scene at the tested time.
 
@@ -181,3 +181,5 @@ We gave the same learned recovery three futures after late entry. It could keep 
 | Ordinary ACT from the start | 12 | 13 |
 
 Neither forced handoff rescued a start where persistent recovery failed. Even selecting the best of the three post-entry alternatives with hindsight yields only nine goals. Persistent recovery and ordinary ACT solved different cases, with six recovery-only wins and nine ordinary-only wins. This panel puts a concrete limit on what changing the exit timing could achieve with the available motor. [Watch the handoffs on all 45 starts](http://127.0.0.1:8852/handoff/index.html)
+
+For an independent online check, we deployed both exit selectors directly on all 18 nominal and large-displacement starts across nine instructions. All 36 actual rollouts reproduced the selected branch's initial state, switch decision, entire applied command sequence and terminal outcome. Each selector finished 5/18.
