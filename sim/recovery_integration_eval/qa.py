@@ -119,6 +119,25 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def visibility(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let cells=0,decisions=0,trials=0;
+      for(const panel of Object.keys(V)){$('panel').value=panel;groups();$('group').value='all';display();
+        for(const r of V[panel].rows){$('case').value=r.id;detail();trials++;
+          if(!$('truth').textContent.includes('tick '+r.late+' '))throw Error('Incorrect measured grasp tick');
+          for(const lab of ['grasp','held_lift']){$('label').value=lab;detail();for(const [j,[k,v]] of Object.entries(r.scores[lab]).entries()){
+            const row=$('choices').rows[j];if(row.cells[1].textContent!==fmt(v)||row.cells[2].textContent!==(v>0?'Positive':'Negative'))throw Error('Wrong probe score');decisions++;
+          }}
+          for(const cam of ['0','1']){$('cam').value=cam;detail();const photos=[...$('frames').querySelectorAll('img')];if(photos.length!==3)throw Error('Missing observed times');
+            await Promise.all(photos.map(im=>im.decode()));for(const [j,im] of photos.entries()){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);photo(cv);if(!im.src.endsWith(r.images[j].files[+cam]))throw Error('Wrong camera');cells++;}
+          }
+        }
+      }
+      return {panels:Object.keys(V),eligible_cases:trials,diagnostic_choices:decisions,real_camera_frames:cells};
+    })()""")
+
+
 def all_directions(c,url):
     c.go(url)
     return c.evaluate("""(()=>{let n=0,g=0;for(const dom of Object.keys(d)){$('domain').value=dom;
@@ -226,6 +245,7 @@ def check(study,archive=None):
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
                 if 'transfer/index.html' in links:result['cross_motor']=transfer(c,endpoint+'transfer/index.html')
                 if 'curvature/index.html' in links:result['full_vector_readouts']=all_directions(c,endpoint+'curvature/index.html')
+                if 'visibility/index.html' in links:result['grasp_visibility']=visibility(c,endpoint+'visibility/index.html')
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
