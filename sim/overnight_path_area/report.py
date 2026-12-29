@@ -42,10 +42,10 @@ def render(root):
         r=part['regions']['all']
         out+=f"<h3>{source} · {r['n']} paired branches</h3><p>Always carry {r['carry']}, always recover {r['recovery']}, "
         out+=f"best possible with both outcomes known {r['oracle']}. The actions differ in final success on {r['discordant']} prefixes.</p>"
-        out+='<div class=scroll><table><tr><th>Frozen ACT feature</th><th>Goals</th><th>Calls</th><th>Uniform expectation</th><th>Goals at source median</th><th>Median-rule calls</th></tr>'
+        out+='<div class=scroll><table><tr><th>Frozen ACT feature</th><th>Goals</th><th>Calls</th><th>Random, all cases</th><th>Random, within instruction and perturbation</th><th>Goals at source median</th><th>Median-rule calls</th></tr>'
         for name in ('current','chord','area','chord_area','turn','ordered'):
             a=r['models']['frozen_'+name]['positive'];m=r['models']['frozen_'+name]['source_median']
-            out+=f"<tr><th>{name.replace('_',' + ')}</th><td>{a['goals']}</td><td>{a['calls']}</td><td>{a['uniform_exact_call_expected_goals']:.1f}</td><td>{m['goals']}</td><td>{m['calls']}</td></tr>"
+            out+=f"<tr><th>{name.replace('_',' + ')}</th><td>{a['goals']}</td><td>{a['calls']}</td><td>{a['uniform_exact_call_expected_goals']:.1f}</td><td>{a['within_instruction_perturbation_expected_goals']:.1f}</td><td>{m['goals']}</td><td>{m['calls']}</td></tr>"
         out+='</table></div>'
     q=actual['contrasts']['all']['frozen_area_vs_ordered']['positive']
     page="""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Does the path inside a motion segment predict recovery value?</title>
