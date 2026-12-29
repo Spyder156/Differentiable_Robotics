@@ -24,7 +24,7 @@ def trial(p,tag,lock,case,weight):
         j=np.searchsorted(launch,np.arange(n),side='right')-1;age=np.arange(n)-launch[j]
         assert np.array_equal(z['prev'][1:],actions[:-1]) and np.array_equal(z['prev'][0],np.zeros(7))
         assert np.array_equal(age,z['age']) and np.array_equal(actions,plans[j,age])
-        fixed=tag.startswith('fixed_') or tag.endswith('_at10') or tag.endswith('_fixed10');second=[];eligible=0
+        fixed=tag.removeprefix('mature_').startswith('fixed_') or tag.endswith('_at10') or tag.endswith('_fixed10');second=[];eligible=0
         for t in range(0,n,20):
             loc=launch[(launch>=t)&(launch<t+20)]-t
             assert loc[0]==0 and len(loc)<=2
@@ -72,10 +72,12 @@ def check(credit,native,models):
     ledgers={};from_cache=credit/'target_cache.json';cache=json.loads(from_cache.read_text()) if from_cache.exists() else {}
     methods=[d.name for d in sorted((native/'trials').glob('*')) if d.is_dir()]
     for tag in methods:
+        if tag.startswith('strong_'):continue
         f=native/'locks'/(tag+'.json')
         if not f.exists():continue
         ledger=json.loads(f.read_text());lock=sha(f);weight=ledger['training']['sha256'];base=tag.removesuffix('_at10')
         actual=models/(base+'.pt')
+        if base.startswith('mature_'):actual=models.parent/'mature/models'/(base.removeprefix('mature_')+'.pt')
         if actual.is_file():assert sha(actual)==weight
         if tag in ('reward_fixed_direct_11','reward_fixed_turn_11'):assert release['sha256'][tag+'.pt']==weight
         assert ledger['protocol']==sha(native/'protocol.json')
@@ -87,7 +89,12 @@ def check(credit,native,models):
         if records:ledgers[tag]=records
     write(from_cache,cache)
     groups={}
-    families={'primary':['fixed_11','direct_11','turn_11'],'native_reward':['fixed_11','reward_fixed_direct_11','reward_fixed_turn_11']}
+    families={'primary':['fixed_11','direct_11','turn_11'],'native_reward':['fixed_11','reward_fixed_direct_11','reward_fixed_turn_11'],
+              'longer_training':['mature_fixed_11','mature_direct_11','mature_turn_11']}
+    for mode in ('turn','direct'):
+        families['own_return_'+mode]=[mode+'_11','reward_own_'+mode+'_11']
+        families['training_exposure_'+mode]=[mode+'_11','mature_'+mode+'_11']
+    families['training_exposure_fixed']=['fixed_11','mature_fixed_11']
     additional=[k for k in ledgers if k.endswith('_at10')]
     for k in additional:families['same_motor_'+k]=[k,k.removesuffix('_at10')]
     for name,tags in families.items():
