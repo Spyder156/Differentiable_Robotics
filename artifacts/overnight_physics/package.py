@@ -10,7 +10,7 @@ def package(root):
         if not src.is_file():raise FileNotFoundError(src)
         files[dst]=src
     for name in ('architecture.png','architecture.pdf'):add(reader/name,name)
-    for name in ('mixer-trace.png','mixer-trace.pdf','camera-motion.png','camera-motion.pdf','solver-geometry.png','solver-geometry.pdf','optical-sampling.png','optical-sampling.pdf'):
+    for name in ('mixer-trace.png','mixer-trace.pdf','camera-motion.png','camera-motion.pdf','solver-geometry.png','solver-geometry.pdf','optical-sampling.png','optical-sampling.pdf','fixed-cutter-original.png','fixed-cutter-original.pdf','fixed-cutter-fresh.png','fixed-cutter-fresh.pdf'):
         if (reader/name).is_file():add(reader/name,name)
     for c in data['clips']:
         for p in c['paths']:
@@ -33,7 +33,7 @@ def package(root):
             card["href"]="studies/camera-deployment/index.html"
             continue
         pictured = (
-            ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"), ("encoder_ablation","recovery_credit","reader"),
+            ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"), ("token_maturity","reader"), ("encoder_ablation","recovery_replication","reader"), ("encoder_ablation","recovery_credit","reader"),
             ("encoder_ablation","token_recall","report"), ("dualview","ordered","native_view"),
             ("dualview","static","native_view"),
         )

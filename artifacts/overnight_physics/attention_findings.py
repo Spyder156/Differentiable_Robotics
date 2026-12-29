@@ -3,6 +3,8 @@ import json
 
 
 def integrate_attention(root, sections, parts):
+    from recovery_findings import integrate_recovery
+    integrate_recovery(root,sections,parts)
     def read(path):
         return json.loads((root / path).read_text())
 
@@ -85,6 +87,7 @@ def integrate_attention(root, sections, parts):
             href="../turn_transfer/reader/index.html"))
 
     for path,title,desc in (
+        ("token_maturity/reader/index.html","Watch real history change the next action","Scrub all 96 pairs. Inspect the twelve actual token differences, the identical newest token and the seven motor coordinates in the first differing plan."),
         ("encoder_ablation/recovery_credit/reader/index.html","Watch a physical regrasp and inspect every gate coordinate","Choose one of 180 test conditions and watch both measured physical futures. Compare terminal goals, sensed finger aperture, and all 192 contributions to the recovery utility."),
         ("joint/plan_context/report/index.html","See the planned motion and its observed deviation","Scrub actual robot films, compare the signed geometric policy with its own timing controls, and inspect when their actions and goals diverge."),
         (recall+"/report/index.html","See which older observations received attention","Watch the native runs and inspect the three slots selected by the action decoder and a matched source demonstration."),
