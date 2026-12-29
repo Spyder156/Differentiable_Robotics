@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 from motion_reader import record as motion_record
 from gate_contact import score as score_gate_contact
+from preview import capture as capture_examples
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def quantile_ci(diff,tasks):
@@ -155,6 +156,7 @@ def report(root):
     template=(Path(__file__).parent/"intent_view.html").read_text()
     player=(Path(__file__).parent/"motion_reader.html").read_text()
     (out/'index.html').write_text(template.replace('MOTION_PLAYER_INSERT',player).replace('DATA_INSERT',json.dumps(data).replace('</','<\\/')))
+    capture_examples(out)
     print(out/'index.html')
 
 if __name__=='__main__':
