@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recovery rollouts</title><style>
+:root{color-scheme:light;font:16px/1.48 system-ui,sans-serif;color:#182b31;background:#fbfaf7}body{margin:0}main{max-width:1380px;margin:auto;padding:clamp(18px,3.5vw,52px)}a{color:#17675e}h1{font:500 clamp(34px,4.5vw,64px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:24px 0 12px}h2{font:500 27px Georgia,serif;margin:28px 0 10px}p{max-width:90ch}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}th,td{padding:9px 12px;border-bottom:1px solid #d4ddd7;text-align:right}th:first-child,td:first-child{text-align:left}thead{background:#ecf0eb}label{font-size:14px;font-weight:600}select,button{font:inherit;padding:6px 10px;background:white;border:1px solid #b5c6bf;border-radius:4px;color:inherit}select{max-width:100%}button{cursor:pointer}.play{display:flex;align-items:center;gap:12px;margin:16px 0}input[type=range]{width:min(60vw,680px);accent-color:#17675e}output{min-width:100px;font-variant-numeric:tabular-nums}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin-top:8px}.card{padding:10px;background:#fff;border:1px solid #ccd8d1;border-radius:5px}.card h3{font-size:14px;margin:0 0 6px;min-height:2.8em}.card canvas{display:block;width:100%;height:auto;background:#253535}.tag{font-weight:600;font-size:13px}.ok{color:#126348}.miss{color:#953525}.desc{font-size:13px;margin:6px 0;color:#435750}.ctrl{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.state{font-variant-numeric:tabular-nums;font-size:13px}.two{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#52655b}footer{margin-top:20px}
+</style></head><body><main>
+<a href="../index.html">Research brief</a><h1 id="title"></h1><p id="intro"></p><div class="table"><table id="scores"></table></div>
+<h2>Compare the same start</h2><div class="ctrl"><label>Instruction and layout <select id="case"></select></label></div>
+<p id="instruction"></p><div class="play"><button id="play">Play</button><input id="time" type="range" min="0" value="0" aria-label="Simulation tick"><output id="label"></output></div>
+<div class="two">Exterior camera above · wrist camera below</div><div id="cards" class="cards"></div><footer class="desc">Views use the last recorded image at or before the selected tick. Each native control tick is 50 ms. A completed trajectory holds on its terminal image.</footer>
+</main><script src="data.js"></script><script>
+const $ = id=>document.getElementById(id), study=window.STUDY;
+document.title=$('title').textContent=study.title;$('intro').textContent=study.intro;
+const axes=Object.keys(study.names), select=$('case'), time=$('time');
+const hdr=document.createElement('thead'), hrow=hdr.insertRow();
+['Native goal completions',...axes.map(a=>study.names[a])].forEach(v=>{let c=document.createElement('th');c.textContent=v;hrow.appendChild(c)});
+$('scores').appendChild(hdr);
+const body=$('scores').createTBody();
+for(const [name,p] of Object.entries(study.panels)){
+ if(!p.goals||!axes.every(a=>Object.hasOwn(p.goals,a)))continue;
+ let row=body.insertRow();row.insertCell().textContent=name.replace(/_/g,' ');
+ axes.forEach(a=>row.insertCell().textContent=p.goals[a]+' / '+p.n);
+}
+for(const r of study.cases){let o=new Option(r.task+' · layout '+r.layout+' · '+r.mode.replace(/_/g,' '),r.id);select.add(o)}
+let current, cards=[], timer;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function show(){
+ stop();current=study.cases.find(c=>c.id===select.value);
+ $('instruction').textContent=current.instruction||current.task;
+ $('cards').replaceChildren();cards=[];time.value=0;time.max=Math.max(...axes.map(a=>current.arms[a].terminal));
+ const generation=current.id;
+ axes.forEach(a=>{
+   let r=current.arms[a], art=document.createElement('article');art.className='card';
+   let h=document.createElement('h3');h.textContent=study.names[a];art.appendChild(h);
+   let result=document.createElement('p');result.className='tag '+(r.success?'ok':'miss');result.textContent=r.success?'Terminal goal achieved':'Terminal goal missed';art.appendChild(result);
+   let canvas=document.createElement('canvas');canvas.width=64;canvas.height=128;canvas.setAttribute('aria-label',study.names[a]+' recorded exterior and wrist cameras');art.appendChild(canvas);
+   let line=document.createElement('p');line.className='state';art.appendChild(line);$('cards').appendChild(art);
+   let im=new Image();cards.push({r,im,canvas,line});im.onload=()=>{if(current.id===generation)paint()};im.src=r.image;
+ });paint();
+}
+function paint(){
+ const t=Number(time.value);$('label').value='Tick '+t+' · '+(t*.05).toFixed(1)+' s';
+ for(const {r,im,canvas,line} of cards){
+   let i=r.frames.findIndex(v=>v>t);i=(i<0?r.frames.length:i)-1;i=Math.max(0,i);
+   if(im.complete&&im.naturalWidth){canvas.getContext('2d').drawImage(im,i%8*64,Math.floor(i/8)*128,64,128,0,0,64,128)}
+   let text='Recorded tick '+r.frames[i];
+   if(r.decision>=0)text+=' · intervention at '+r.decision;
+   if(r.launch)text+=' · '+r.launch.filter(v=>v<=t).length+' plans issued';
+   if(r.err&&t<r.err.length)text+=' · path error '+r.err[t].toFixed(1)+' mm';
+   if(r.correction&&t<r.correction.length)text+=' · command correction '+r.correction[t].toFixed(2);
+   line.textContent=text;
+ }
+}
+select.addEventListener('change',show);time.addEventListener('input',paint);
+$('play').onclick=()=>{if(timer){stop();return}if(+time.value>=+time.max)time.value=0;$('play').textContent='Pause';timer=setInterval(()=>{time.value=Math.min(+time.max,+time.value+2);paint();if(+time.value>=+time.max)stop()},100)};
+show();
+</script></body></html>
