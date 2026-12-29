@@ -145,6 +145,28 @@ def fork_disagreement(teacher,bank):
     return dict(source_cases=len(bank.cases),native_forks=len(ids),horizons=rows)
 
 
+@torch.no_grad()
+def measured_fork_fit(model,teacher,bank):
+    starts=torch.tensor([lo for entries in bank.cases for lo,hi in entries],device="cuda")
+    predictions=[]
+    for ix in starts.split(32):
+        with torch.autocast("cuda",dtype=torch.bfloat16):
+            predicted,_,_=model.plan(model.mix(*bank.observations(ix)))
+        predictions.append(model.native(predicted.float()))
+    observed=torch.cat(predictions)
+    reference,valid=bank.targets(starts)
+    scores={}
+    for label,target in (("source_recovery",reference),("original_act",teacher[starts].float())):
+        scores[label]={}
+        for n in (1,5,20):
+            keep=valid[:,:n];delta=observed[:,:n]-target[:,:n]
+            grip=(observed[:,:n,6]>0)==(target[:,:n,6]>0)
+            scores[label][str(n)]=dict(translation_mae=float(delta[...,:3].abs()[keep].mean()),
+                rotation_mae=float(delta[...,3:6].abs()[keep].mean()),gripper_same=int(grip[keep].sum()),
+                commands=int(keep.sum()))
+    return scores
+
+
 def study(root,seeds,steps,variants):
     torch.set_num_threads(2);torch.set_float32_matmul_precision("high")
     torch.cuda.set_per_process_memory_fraction(.45);torch.backends.mha.set_fastpath_enabled(False)
@@ -195,6 +217,7 @@ def study(root,seeds,steps,variants):
                     source_manifest=file_hash(root/"source_manifest.json"),source_trajectories=len(manifest["selected"]),
                     source_cases=len(bank.cases),source_frames=bank.size,ordinary_training_episodes=len(ordinary.design["train"]),
                     common_schedule=shared,updates=history,ordinary_validation_action_l1=val,
+                    calibration_fork_plans=measured_fork_fit(m,teacher,bank),
                     checkpoint_sha256=file_hash(destination),trainable_parameters=sum(x.numel()for x in m.parameters()),
                     seconds=time.monotonic()-start,gpu_max_reserved=torch.cuda.max_memory_reserved()))
             print("checkpoint",destination.name,flush=True)
