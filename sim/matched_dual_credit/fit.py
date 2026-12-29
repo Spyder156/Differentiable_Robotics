@@ -46,7 +46,7 @@ def train(source,checkpoint,mode,device,center=True):
         initial=logits().detach()
     goals=arrays['goals'].float();reward=goals[:,0]-goals[:,1]
     optimizer=torch.optim.AdamW(active,lr=.0005,weight_decay=0)
-    candidates=[];best=(-1.,-1);winner=None;first_grad=None
+    candidates=[];best=(-1.,-1);winner=None;first_grad=None;gradient_error=None
     for step in range(101):
         l=logits();u=l[fit];p=u.sigmoid();p0=initial[fit].sigmoid()
         if step in (0,10,30,60,100):
@@ -57,6 +57,11 @@ def train(source,checkpoint,mode,device,center=True):
                 best=criterion;winner={k:x.detach().cpu().clone() for k,x in model.state_dict().items()}
         if step==100:break
         utility=-(reward[fit]*p).mean()
+        if step==0:
+            actual=torch.autograd.grad(utility,u,retain_graph=True)[0]
+            analytic=-reward[fit]*p*(1-p)/len(u)
+            gradient_error=float((actual-analytic).abs().max().detach())
+            assert gradient_error<2e-7
         # d KL(Bernoulli(sigmoid(u)) || Bernoulli(sigmoid(u0))) / du = p(1-p)(u-u0).
         # The exact zero at u==u0 matters: Adam can amplify rounding error on tied-return rows.
         ref=initial[fit]
@@ -67,7 +72,9 @@ def train(source,checkpoint,mode,device,center=True):
             names=dict(model.named_parameters())
             first_grad={g:float(torch.sqrt(sum(param.grad.detach().square().sum() for n,param in names.items() if n.split('.')[0]==g and param.grad is not None))) for g in ('plan','path','direction','offset')}
         optimizer.step()
+    last_fit={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
     final_motor=tensors_sha({k:v for k,v in winner.items() if k in locked});assert final_motor==start_motor
+    assert tensors_sha({k:v for k,v in last_fit.items() if k in locked})==start_motor
     if not torch.count_nonzero(reward[fit]):
         assert -best[1]==0 and all(v==0 for v in first_grad.values()),'Tied terminal returns must leave the clock untouched'
     model.load_state_dict(winner);final_logits=logits().detach()
@@ -75,8 +82,10 @@ def train(source,checkpoint,mode,device,center=True):
     score=model.scores(tuple(arrays[k].float() for k in ('front','wrist','q','prev','language')),plan,age.squeeze(1))
     assert torch.allclose(score,final_logits,atol=1e-6)
     checkpoint_bytes=io.BytesIO();torch.save(dict(mode=mode,state=winner),checkpoint_bytes)
+    last_bytes=io.BytesIO();torch.save(dict(mode=mode,state=last_fit),last_bytes)
     ck=checkpoint_bytes.getvalue()
-    return ck,dict(mode=mode,sha256=bytes_sha(ck),selected=-best[1],fit_count=int(fit.sum()),validation_count=int(val.sum()),
+    return ck,last_bytes.getvalue(),dict(mode=mode,sha256=bytes_sha(ck),last_update_sha256=bytes_sha(last_bytes.getvalue()),
+        selected=-best[1],fit_count=int(fit.sum()),validation_count=int(val.sum()),analytic_reward_gradient_max_error=gradient_error,
         trainable=sum(p.numel() for p in active),frozen_motor_sha256=final_motor,identical_motor=True,
         gradient_first_step=first_grad,candidates=candidates,fit=records(goals,final_logits,fit),validation=records(goals,final_logits,val),
         choice_changed_from_initial=int(((final_logits>0)!=(initial>0)).sum()),row_ids=source['id'].tolist())
@@ -89,10 +98,10 @@ def main(args):
     assert parent['mode']=='fixed' if args.own is None else parent['mode']==args.own
     with tarfile.open(mode='w|',fileobj=sys.stdout.buffer) as tar:
         for mode in (('direct','turn') if args.own is None else (args.own,)):
-            ck,meta=train(source,parent,mode,args.device,center=args.own is None)
+            ck,last,meta=train(source,parent,mode,args.device,center=args.own is None)
             meta.update(source=bytes_sha(data),parent_sha256=bytes_sha(raw),protocol=args.protocol,source_manifest=args.source_sha,seed=11,
                         implementation=bytes_sha(Path(__file__).read_bytes()),actor_implementation=bytes_sha(Path(sys.modules['model'].__file__).read_bytes()))
-            for ext,val in (('pt',ck),('json',(json.dumps(meta,indent=2)+'\n').encode())):
+            for ext,val in (('pt',ck),('json',(json.dumps(meta,indent=2)+'\n').encode()),('final100.pt',last)):
                 tag=('reward_fixed_' if args.own is None else 'reward_own_')+mode+'_11'
                 i=tarfile.TarInfo(tag+'.'+ext);i.size=len(val);tar.addfile(i,io.BytesIO(val))
 
