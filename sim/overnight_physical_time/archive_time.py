@@ -13,10 +13,14 @@ def put(path,value):
     tmp=path.with_suffix('.part');tmp.write_text(json.dumps(value,indent=2)+'\n');tmp.replace(path)
 
 def seal(root):
+    # The registered direct-fixed follow-up completes after the original three-way report.
+    while not (root/'direct_fixed/published.json').is_file():time.sleep(10)
+    from integrate_direct import integrate
+    integrate(root)
     for f in ('fit.complete','native_0.complete','native_1.complete','clock_only/native.complete','common_hazards/published.json','fresh_replication/published.json','audit.complete','rank.complete','cadence.complete','precision.complete','geometry_reader.complete','films.complete','native_summary.json','clock_only/summary.json','published.json','reader/index.html','reader/geometry.js','reader/replays.js','reader/results.js','fork_verified.sha256','protocol.json','report.md','reader_package.json','physical-time-reader.zip'):
         assert (root/f).is_file(),f
     counts={}
-    for d,pat,n in [('native','*/*.npz',3600),('clock_only/native','*/*.npz',480),('common_hazards/native','*/*.npz',480),('fresh_replication/native','*/*.npz',360),('reader/fresh_replays','*.webp',120),('models','*.pt',18),('ranks','*.json',18),('cadence','*.json',18),('precision','*.json',18),('conditioning','*.json',18),
+    for d,pat,n in [('native','*/*.npz',3600),('clock_only/native','*/*.npz',480),('common_hazards/native','*/*.npz',480),('fresh_replication/native','*/*.npz',360),('reader/fresh_replays','*.webp',120),('direct_fixed/native','*/*/*.npz',360),('reader/direct_replays','*.webp',40),('models','*.pt',18),('ranks','*.json',18),('cadence','*.json',18),('precision','*.json',18),('conditioning','*.json',18),
                     ('reader/geometry','*.webp',80),('reader/replays','*.webp',640),('legacy_tapes/native/fixed_11_fixed','*.npz',80),('reference/models','*.pt',12)]:
         count=len(list((root/d).glob(pat)));assert count==n,(d,count,n);counts[d]=count
     spec=json.loads((root/'protocol.json').read_text())

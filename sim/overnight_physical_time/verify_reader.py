@@ -48,7 +48,13 @@ def run(root,full):
                 ev("el('scene').selectedIndex=0;reset();el('time').value=Math.min(72,+el('time').max);draw();true")
                 ready("arms.every(s=>imageCache.get(el('cam'+s).dataset.stamp.split('#')[0])?.naturalWidth>0)")
                 snapshot('fresh_three_way')
-            receipt=dict(mode=mode,geometry_cases=n,interactive_encoding_checks=checks,main_result_table=full,native_replay_cells=count if full else 0,fresh_native_replay_cells=fresh_count if full else 0)
+                command('Page.navigate',{'url':(root/'reader/direct.html').as_uri()})
+                ready("document.readyState==='complete'&&document.querySelector('#scene')?.options.length===40&&document.querySelector('#camdirect_fixed')?.dataset.stamp")
+                direct_count=ev("(()=>{let n=0;for(let i=0;i<40;i++){el('scene').selectedIndex=i;reset();el('time').value=el('time').max;draw();n+=arms.length;}return n;})()");assert direct_count==120
+                ev("el('scene').selectedIndex=0;reset();el('time').value=Math.min(64,+el('time').max);draw();true")
+                ready("arms.every(s=>imageCache.get(el('cam'+s).dataset.stamp.split('#')[0])?.naturalWidth>0)")
+                snapshot('fixed_cadence_training')
+            receipt=dict(mode=mode,geometry_cases=n,interactive_encoding_checks=checks,main_result_table=full,native_replay_cells=count if full else 0,fresh_native_replay_cells=fresh_count if full else 0,same_cadence_training_replay_cells=direct_count if full else 0)
             (qa/(mode+'_verification.json')).write_text(json.dumps(receipt,indent=2)+'\n');print(receipt,flush=True);ws.close()
         finally:
             proc.terminate();proc.wait(timeout=12)

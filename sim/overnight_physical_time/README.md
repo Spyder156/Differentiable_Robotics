@@ -17,6 +17,7 @@ The verified evidence archive lives on the research HDD under `ActionTokenisatio
 | What if only the original motor's ordinal clock signal is removed? | `clock_only/summary.json` |
 | What survives when state-independent durations use the exact same per-candidate random draws? | `common_hazards/published.json`, `common_hazards/matched_trials.csv` |
 | Does the observed training effect carry to independent layouts? | `fresh_replication/published.json` under `populations.strictly_fresh_35` and `populations.all_40` |
+| Does a direct learned training clock yield the same motor gain at fixed cadence? | `direct_fixed/published.json`, `reader/direct.html` |
 | What evidence distinguishes grasp and release on the same trajectories? | `event_timing/summary.json` |
 
 ## Reproduce the experiment
