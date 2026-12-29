@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-29T03:04:06Z",
+  "cases": [
+    "spatial_7_i34_nominal",
+    "10_5_i34_offset_far"
+  ],
+  "policies": [
+    "angle",
+    "direct"
+  ],
+  "total_live": 4,
+  "rule": "Lowest indexed SHA256 actual-live-two-opportunity-v1/<id> within familiar nominal and previously held-task far-offset strata. Query recent actual sensor bytes at early opportunity; if wait then query recent actual late history. Frozen utility lookup keyed by full sensor hash and time, never reading a later record on a path already taking early retry. Source-assisted opportunities unchanged. Verify actions and complete physical trajectory against the previously archived independently executed selected branch."
+}

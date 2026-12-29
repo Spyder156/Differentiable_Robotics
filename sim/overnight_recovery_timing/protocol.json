@@ -1,0 +1,13 @@
+{
+  "cal": 36,
+  "cases": "b311d5e98cfa07fb32f0800caeb9350a7a33105efaf8c25cc2297b1527b783e4",
+  "design": "Two opportunities on the same untouched native continue path. Early is six controls before annotated source jaw closure. Late is the original source grasp/lift decision. The choices are early retry, with no later call, or wait, then decide late retry versus carry. At most one retry. Only one new terminal future per exact state, for late retry; the unchanged previously executed carry and early retry are reused. Late sensor data are unavailable when choosing early. Native pre-late history is checked against the previous complete carry path. Whole source tasks and official layouts as in the prior protocol. All fresh early and late test outcomes embargoed until both independently sealed policy choices. No tuning on test outcomes.",
+  "early_adapter_amendment": "bab27fcde5d8c85edcd2a9b44e35e1df921a3e5b63b6878a9e044d06b4b7af73",
+  "early_protocol": "d4446219df4ac8a2fe1a20985ee135003b9f91d9a78a655d3a203af222996781",
+  "native_actor": "f7f7e499b2a92f33020697a1552a982030d92fd1a78799d10fdd7d318959b701",
+  "reference_registry": "4c359e6f9e416d90c1b7113311e20eb8cb66956344defdca197868e85a7b8478",
+  "registered_early_case_sha": "3a7058b593be724374c86d7e282ab6a42e2563f93ea58d1779ae6ef1224fbd45",
+  "source_code": "fc9f07fe67dda7d75e89255e59891471df6b786e664aaeb2a49148b733ebc06c",
+  "test": 54,
+  "utc": "2026-12-29T03:02:53Z"
+}
