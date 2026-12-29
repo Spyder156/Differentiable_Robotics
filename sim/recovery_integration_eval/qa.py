@@ -142,7 +142,7 @@ def check(study,archive=None):
                 links=c.evaluate("[...document.querySelectorAll('a[href]')].map(x=>x.getAttribute('href'))")
                 for name in links:
                     if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
-                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','self-tracking','foundation-recovery') if (dst/k/'index.html').exists()}
+                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery') if k+'/index.html' in links}
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
