@@ -2,11 +2,14 @@
 
 The proposal has three independently testable parts. INERTIA should preserve physically meaningful motion in the camera features. Goal-conditioned attention should use subsequent observations to reinterpret earlier frames as evidence arrives. A turn in that enriched trajectory should earn a new ordered motor plan when replanning improves the task outcome.
 
+**Internal proposal decision.** The miniature study justifies developing the goal-conditioned temporal mixer. Revising earlier observations increased task completion after startup was held identical. A second experiment shows that training can bend the representation enough to improve an unchanged recovery rule. Across ordinary task rollouts, adaptive geometric timing has yet to outperform a direct gate or a blind clock consistently on new instructions.
+
 ## What is actually trained
 
 1. **The camera** maps an image to one 256-coordinate global feature and sixteen 128-coordinate spatial features. Together they form a 2,304-coordinate observation. Original INERTIA learns from ordered image triplets, a DINO semantic anchor, spatial-shift robustness and feature-diversity losses.
 2. **The joint action actor** mixes observed frames, the goal, measured robot state and preceding actions. The geometric readout determines how much the enriched trajectory turns. During training, different legal split times assign different plans to each demonstrated control. Lower error on the entire ordered command sequence gives the mixer gradient credit for that timing. Native task success is an evaluation outcome for these demonstration-trained actors.
 3. **The released-motor study** keeps π0.5 fixed and teaches a separate clock from matched simulated continuations. A pair starts from the same state and either refreshes the plan or continues it. The difference in eventual goal outcome supplies a counterfactual target. This tests task-outcome supervision separately from the action-imitation experiments.
+4. **The recovery experiment** starts from action-trained ACT memories. For one physically acquired 20-frame history, three independent 12-frame windows end at the current tick, four ticks earlier, and eight ticks earlier. Their three latest 192-coordinate tokens define two directions and a signed turn. The training target is the terminal goal under retry minus the terminal goal under carrying. Two genuine simulator futures supply that target. Six calibration instructions provide 60 training conditions. The camera, one decision opportunity and the shared reference-assisted recovery motor stay fixed.
 
 ## Evidence from completed runs
 
@@ -22,6 +25,56 @@ The proposal has three independently testable parts. INERTIA should preserve phy
 | Does the goal control the motor and the clock? | Same bowl or bottle, same scene and measured starting state, two valid instructed destinations. The geometric motor reached the requested destination first in **40/72**, the direct motor **34/72**, and fixed **36/72**. None placed the object at the competing destination. Changing only the geometric clock’s instruction changed **16/72** schedules, with **one** change in task outcome. | The trained robot can perform different tasks from an identical world state. The clock responded weakly to swapping the destination on these two pairs. Both goals share a reach and grasp, so common timing can be appropriate there. Timeouts account for the misses. |
 | Can the signed change generalize across different grasps? | Under the larger contact disturbances, geometric signed turns correctly ranked **90/105** paired grasp outcomes on three motor-unseen instructions, versus **68/105** for signed turns from the direct motor. In the gentler replication, the scores were **23/36** and **21/36** across all changed grasp pairs; the latest state of the direct motor scored **29/36**. | Physical outcome information can be read from the enriched trajectory. Unique transfer of signed changes over a strong state readout remains open. The smaller intervention had four informative acquisition-held-out pairs. |
 | Do the familiar-camera gains solve longer instructions? | All three cameras solved **0/60** on the ten longer instructions excluded from motor training. In a separate few-shot panel, the original actor solved **0/60** without added experience, **6/60** with five demonstrations of the matched task, and **12/60** after exposure to other long tasks. | Experience with extended tasks can unlock successes. The main camera result supports a bounded claim on familiar tasks. |
+
+## Does the mixer need to revise earlier observations?
+
+**Yes, in this trained motor.** Both robots execute the identical first 20 native controls. At the next plan request, both receive their own newest token and their entire observed history. One can reinterpret earlier tokens with newer evidence. The other keeps each past token as it was first read. Every rolling window used by this late intervention contains twelve genuine observation times.
+
+| Panel | Always revise | Freeze older tokens from tick 20 | Freeze throughout | Freeze at reset only |
+|---|---:|---:|---:|---:|
+| Original eight instructions | 33/48 | 21/48 | 17/48 | 33/48 |
+| Separate eight instructions | 36/48 | 21/48 | 16/48 | 35/48 |
+| Combined | **69/96** | **42/96** | **33/96** | **68/96** |
+
+The late intervention produced **28 gains and one loss**, a paired difference of **+28.1 points** with a task interval of **+14.6 to +42.7**. It held weights, observation access, newest token on a shared history and ten-control planning cadence fixed. The denominator includes **24 seeded trials on four longer instructions per rule**, all misses. The 96 executions per rule comprise 32 physical starts repeated over three fits.
+
+The reset confound was real. Twelve copies of the same initial sensors produced different first arm commands under the two readout rules in **96/96** resets. In full precision the largest difference was **0.163** with the learned slot positions and **1.3 × 10⁻⁷** with those slot vectors zeroed. Freezing only the reset plan gave 68 solves versus 69. A separately trained causal motor remains competitive. This experiment establishes that the observed-window motor uses revisions. It does not establish that its highest attention weights locate the most important moments.
+
+On a separate 48-execution panel, revising the decoder’s three highest-attention historical slots solved **30/48**. Using three slots selected from an unrelated source demonstration solved **32/48**. Using three slots from a different native run of the very same task and motor at the same control rate solved **33/48**. The final comparison had zero attention-only wins and three donor-only wins.
+
+## Does the geometric cutter transfer when the motor is held fixed?
+
+Train a clock on 15 of the 30 ordinary instructions and test on the complementary 15. Swap the fold and repeat for three motor fits. The underlying motor already knows these tasks. Each rule gets the same two-plan budget over each full twenty-control block. Across **900 full physical executions**, geometry solved **158/180**, the direct gate **160/180**, ordinary fixed timing **157/180**, and the geometric motor with blind source-matched durations **158/180**. Geometry versus direct had three wins and five losses, **−1.1 points** with a task interval **−3.9 to +1.7**. Against its blind clock, it had two wins and two losses.
+
+## Can an unchanged cutter learn through its mixer?
+
+For a given held-out condition, both physical alternatives are known. A positive target means retrying actually completed a task that carrying failed. A negative one means retrying spoiled the task. We tested an unchanged full-space angle rule whose threshold was set using only unlabeled calibration bends. Only the mixer weights received gradients. An additional control exchanges the rewards between the two calibration layouts of each task and physical condition. This changes 28 of 60 targets and preserves task and disturbance base rates.
+
+| Whole-task outcome | Original 180 conditions | Fresh 90 conditions |
+|---|---:|---:|
+| Fixed angle, intact action-trained mixer | 56 | 23 |
+| Same angle, mixer trained on true branch rewards | **68** | **33** |
+| Same angle, mixer trained on exchanged rewards | 61 | 32 |
+| Jointly trained signed turn and readout | 74 | 36 |
+| Jointly trained direct gate | 78 | 38 |
+| Always continue the original plan | 47 | 24 |
+| Always request recovery at this opportunity | 59 | 25 |
+
+On the 90 fresh conditions, the unchanged angle rule improved **23 → 33** after real-reward mixer training, with 12 gains and two losses and an interval of **+3.3 to +21.1 points**. Retry calls were almost equal, **57 → 58**. The actual terminal futures explain the direction of the change. On the 22 states where a retry helped, mean bend rose from **0.550 to 0.591**. On the 21 where it spoiled the task, mean bend fell from **0.567 to 0.472**. The exchanged-label control achieved 32, so attribution to precise per-layout reward credit is much weaker than attribution to mixer adaptation. The fixed-cutter comparison was registered while fresh trajectories were being collected and its predictions were sealed before its designer saw their outcomes.
+
+The primary signed and direct gates were sealed before any fresh branch goals were measured. The signed policy solved **36/90** with 42 retries and the direct gate solved **38/90** with 49. Geometry rescued 17 and spoiled five compared with always carrying. Its advantage over always carrying was **+13.3 points** with a task interval **+3.3 to +24.4**. Geometry versus direct was **−2.2 points** with an interval **−7.8 to +2.2**. On three instructions held out from utility training, geometry solved **9/30**, direct **8/30**, and always carrying **8/30**. Twelve additional live executions reproduced the independently recorded chosen branches exactly over **5,040 applied controls**. Both gates chose the same branches on these six prespecified starts.
+
+The source-referenced recovery skill and decision time were supplied for this test. The data establish a useful choice at that opportunity. A model that discovers where to offer that choice across a continuous task is a further research claim.
+
+## Does the motion inside a chunk carry useful information?
+
+We retained every one of nine successive 192-coordinate emissions. The ordered path, its net displacement, its three-point turn and its **18,336 oriented coordinate-plane areas** each feed a matched kernel-ridge utility estimator with 60 calibration examples. The areas capture the order and orientation of an excursion even when two paths have the same endpoints.
+
+On fresh conditions the frozen-mixer area readout solved **35/90** with 41 calls. The full ordered-state readout solved **36/90** with 54 calls, the latest state **37/90** with 54, and the chord **32/90** with 64. A second analysis assigns exactly one retry in the two fresh layouts of every task and perturbation, 45 total. The adapted area solved **29/90**, the equally adapted ordered path **28/90**, and the chord **26/90**. Blind allocation has **24.5** expected solves and an oracle has **35** at that budget. These counts show useful interior information alongside small, uncertain differences between the best readouts.
+
+## Where did the evidence for a regrasp come from?
+
+We swapped real sensor streams between each perturbed rollout and its nominal sibling, with the same instruction, layout, timestamps and preceding motor commands. On the 90 fresh conditions the signed gate achieved **36** solves under genuine sensing, **28** with both streams nominal, **29** when only the exterior video differed from nominal, and **36** when only the two measured fingers differed. The finger-only diagnostic still changed seven individual decisions. The corresponding direct-gate counts were **38, 30, 30 and 38**. The policies retained little of their recovery advantage through vision alone in this experiment. These are counterfactual sensor combinations applied to fully measured futures.
 
 ## Which policy finishes from the same grasp?
 
@@ -55,7 +108,7 @@ A new smooth, invertible transform trained on within-episode hand and finger mot
 
 At **0.5 mm** in the dense-rendered, object-only test, relative error for predicting the visual displacement was **65.4% for DINO, 27.8% for temporal INERTIA and 19.2% for the spatial and semantic camera**. The task-paired temporal-minus-DINO difference was **−37.6 points** (**−47.4 to −29.0**). Temporal-minus-spatial was **+8.6 points** (**+0.4 to +18.1**). Each diagonal produced a measurable response in all eight scenes. The inverse problem was harder. Reconstructing the physical displacement from the same three-axis fit gave RMS error averaging **0.46, 0.63 and 0.55 mm**, respectively, at a 0.5 mm test radius. A predictable appearance change does not establish accurate three-dimensional position recovery from one exterior camera.
 
-An exterior-plus-wrist repeat held the actual optical and physical state fixed across both views for **424** posed configurations. For temporal INERTIA, 0.5 mm object displacements were reconstructed with **0.631 mm** RMS error using only the exterior camera, **0.302 mm** from the wrist, and **0.218 mm** from their concatenated features. The paired eight-scene interval for adding the wrist was **−0.745 to −0.144 mm**. Balancing the views by their measured axial sensitivity yielded **0.131 mm**. The spatial and semantic camera scored **0.547, 0.183 and 0.077 mm**, respectively, for exterior, wrist and raw concatenation. This is evidence for a second independent view when recovering object translation. It does not yet measure the downstream task-success gain from a two-camera actor. In comparing the newer exterior capture with the earlier one, 423/424 renders were identical; one differed by at most 0.212 out of 255 intensity levels across 24 pixels. Every primary two-view comparison uses images of bitwise-matched physical configurations from the new capture.
+An exterior-plus-wrist repeat held the actual optical and physical state fixed across both views for **424** posed configurations. For temporal INERTIA, 0.5 mm object displacements were reconstructed with **0.631 mm** RMS error using only the exterior camera, **0.302 mm** from the wrist, and **0.218 mm** from their concatenated features. The paired eight-scene interval for adding the wrist was **−0.745 to −0.144 mm**. Balancing the views by their measured axial sensitivity yielded **0.131 mm**. The spatial and semantic camera scored **0.547, 0.183 and 0.077 mm**, respectively, for exterior, wrist and raw concatenation. This is evidence for a second independent view when recovering object translation. In the separate action experiment, twelve motors trained on 1,314 demonstrations with 171,996 synchronized exterior and wrist images. An equal-width control duplicates the exterior stream. Whole familiar goals changed from **160 to 170 of 180** with the real wrist on the temporal camera, and **163 to 162 of 180** on the spatial camera. The difference between those two wrist effects was **+6.1 points** with a task interval **−2.2 to +13.9**. All four configurations scored **0/60** on the withheld long suite. In comparing the newer exterior capture with the earlier one, 423/424 renders were identical; one differed by at most 0.212 out of 255 intensity levels across 24 pixels. Every primary two-view comparison uses images of bitwise-matched physical configurations from the new capture.
 
 At a 0.5 mm offset, the temporal encoder’s least observable direction was almost exactly the exterior camera’s viewing ray (mean absolute cosine **0.993**). Its average depth error alone was **0.625 mm** from that camera and **0.140 mm** from the paired views. The interactive calibration displays all 424 configurations with synchronized photographs, amplified measured RGB changes and the corresponding 3D recovery errors.
 
