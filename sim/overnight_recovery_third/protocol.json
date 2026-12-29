@@ -1,0 +1,32 @@
+{
+  "actors": "747a0fc1680be6cb3a8bfd748979a46cd52a7bbee89e81b16debafe6042b29c0",
+  "case_registry": "731395fe6f7fb98686ef0c648e66e4d44a07126c5aaffa524bd9740734ebd4b6",
+  "choice_rule": "minimum SHA256 of unseen-recovery-physical-third-v1/two-digit official init index among 0..49 after all exclusions",
+  "collector": "5ed1345d129bc10f69876f1955ab117957d1ef5adbafaabdafdd7f55b6e7d988",
+  "conditions": [
+    "nominal",
+    "offset_near",
+    "offset_far",
+    "slick",
+    "slip"
+  ],
+  "decision_information": "Only the last 20 external and wrist images, measured q, applied previous command, ticks and instruction through the preannotated decision are released to fitters. No condition label into gate. No cross-episode alignment. Prefix and first physical state digests retained. Branch labels embargoed until models agent freezes all 45 decisions. No training or checkpoint selection from this panel.",
+  "excluded_layouts": [
+    14,
+    18,
+    23,
+    35,
+    36,
+    38,
+    39,
+    40,
+    42,
+    47
+  ],
+  "futures": 90,
+  "generalization": "One common native layout across nine already studied task identities; three untrained by the original recovery learner. Held-out layouts and perturbation realizations, with legacy controller, source annotation and task-specific reference unchanged.",
+  "layout": 24,
+  "observations": 45,
+  "tasks": 9,
+  "utc": "2026-12-29T02:48:55Z"
+}
