@@ -34,8 +34,8 @@ def build(root):
     rows.append(row("Reward-trained signed recovery",f"Across 90 fresh cases: geometry {retry['turn/adapted/positive']['left_goals']}, direct {retry['direct/adapted/positive']['left_goals']}, always carry {retry['carry']['left_goals']}.",
         "Both physical futures were measured and decisions were sealed before the new outcomes. The decision opportunity and the retry motion were supplied."))
     for slug,title,explain in (
-        ("recovery_third","Independent dual-view geometric test","One new layout per instruction, five physical disturbances. A fixed signed direction reads the trained mixer. The direct gate receives the same observations and calibration."),
-        ("recovery_early","Can vision matter before contact?","Two new layouts per instruction. The policies see twenty observations ending six controls before nominal closure. Both the visual and finger-only heads received the same 36 measured calibration returns.")):
+        ("recovery_third","Independent dual-view geometric test","A finger-only head solved 22/45. At two retries per instruction, signed geometry solved 12/45 and direct 17/45. Each method received the same supplied opportunity and recovery motor."),
+        ("recovery_early","Can vision matter before contact?","Always retrying reached the two-branch oracle of 35/54. At exactly 18 retries, both sensor readouts solved 28/54. These cases isolate visible movement but give little reason to distinguish the two actions.")):
         record=root/"encoder_ablation"/slug/"independent_scores.json"
         if record.is_file():
             study=json.loads(record.read_text());c=study["groups"]["all"]["primary_vs_comparator"]
@@ -45,7 +45,13 @@ def build(root):
     if tree.is_file():
         g=json.loads(tree.read_text())["groups"]["all"];p=g["primary"];v=g["models"]["angle_true"]
         rows.append(row("One policy choosing when to recover",f"Geometry {p['a']}/{p['n']}, direct {p['b']}/{p['n']}. Geometry chose {v['early']} early retries and {v['late']} late retries.",
-            "The same model acts at both observed times. Its training loss differentiates through three measured final outcomes. At most one recovery is allowed. Both candidate times were supplied."))
+            "Always acting early solved 35/54 and an oracle could solve 36. The same trained model acts at both observed times, differentiating through three measured final outcomes. At most one recovery is allowed."))
+    expanded=root/"encoder_ablation/recovery_surprise/independent_scores.json"
+    if expanded.is_file():
+        x=json.loads(expanded.read_text());g=x["groups"]["all"];p=g["primary"];n=x["new_disturbances"]["all"]["primary"]
+        a=g["models"]["always_early_retry"]["goals"];b=g["models"]["always_carry"]["goals"]
+        rows.append(row("Unified timing including late disturbances",f"Signed geometry {p['a']}/90, direct {p['b']}/90, always retry early {a}/90, always carry {b}/90. On the 36 new disturbance cases: geometry {n['a']}, direct {n['b']}.",
+            "The same early camera, fingers, commands, and goal can precede distinct late outcomes. The expanded model sees 60 source trees. A late retry was uniquely successful on only one of them."))
     template=Path(__file__).with_name("morning_brief.html").read_text()
     out=root/"reader"/"morning-brief.html"
     out.write_text(template.replace("<!--rows-->","".join(rows)))
