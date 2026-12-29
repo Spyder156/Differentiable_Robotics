@@ -56,3 +56,10 @@ A frozen miniature fixed-timing actor supplied two authentic closed-loop futures
 
 The miniature simulator and its project-trained vision weights ran on the original prepared pod. An automatic approval review rejected copying a private camera-input bundle to the extra training worker. A separate partial camera staging copy on the pretrained worker was removed, and the public π runs used the released vision tower. Raw records and heavyweight checkpoints are hosted on the project HDD.
 
+
+## What the comparison establishes
+
+- **Can an action generator learn to use different plan lengths?** Yes. Both trained adaptive generators executed complete ordered plans and matched the fixed generator on every familiar start after longer training. Held-out demonstration error was sensitive to using the boundary from the right visual history.
+- **Does INERTIA help relative to DINO?** This comparison holds the visual encoder fixed across the miniature arms. The pretrained study uses π0.5’s own camera representations. Neither estimates the relative contribution of INERTIA versus DINO.
+- **Why preserve a pretrained motor in one test?** The shared-motor comparison isolates when to spend a plan call. Joint matched training gives each timing rule an opportunity to shape the motor that will execute its plans. Both tests are needed because a boundary and its action sequence can compensate for one another.
+- **What would justify scaling?** On fresh layouts, with tasks, cameras, demonstrations and planning budget matched, the geometric clock should gain more completions than it loses against both the direct gate and simple clocks with the same timing distribution. Contact disturbances create a measurable opportunity here. Replication across training seeds and layouts should precede a claim of transfer.
