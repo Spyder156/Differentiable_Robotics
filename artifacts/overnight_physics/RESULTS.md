@@ -46,6 +46,23 @@ On the second panel’s 16 physical starts and three seeds (48 executions per ru
 
 Train a clock on 15 of the 30 ordinary instructions and test on the complementary 15. Swap the fold and repeat for three motor fits. The underlying motor already knows these tasks. Each rule gets the same two-plan budget over each full twenty-control block. Across **900 full physical executions**, geometry solved **158/180**, the direct gate **160/180**, ordinary fixed timing **157/180**, and the geometric motor with blind source-matched durations **158/180**. Geometry versus direct had three wins and five losses, **−1.1 points** with a task interval **−3.9 to +1.7**. Against its blind clock, it had two wins and two losses.
 
+## When the motor also has to generalize to short instructions
+
+We trained **12 motors from scratch** across two complementary sets of fifteen ordinary LIBERO instructions and two fit seeds. Each fold had five spatial, five object, and five goal instructions. Each motor saw **6,000 updates × 20 windows** and used only its fifteen source tasks for scaling, action training and checkpoint selection. The camera was already pretrained. The CLIP sentence vectors covered all instructions. Every actual sentence matched its input lookup. All thirty physical layouts and four-part reset fingerprints matched across the two training exposures. There was one layout per instruction and the same layout was repeated across the two fit seeds.
+
+| Motor and execution rule | Own training instructions | Motor-held-out instructions | Correct named lifts, own / held out |
+|---|---:|---:|---:|
+| Fixed motor, fixed timing | 27/60 | 3/60 | 29/56 · 11/56 |
+| Direct-gate motor, adaptive timing | 37/60 | 2/60 | 35/56 · 11/56 |
+| Geometric motor, adaptive timing | **39/60** | **0/60** | **40/56 · 10/56** |
+| Same geometric motor, fixed-six timing | 34/60 | 0/60 | 40/56 · 8/56 |
+
+On familiar instruction identities, geometry versus fixed gained **20.0 points** (task interval **+6.7 to +35.0**). The fixed-trained actor solved **18** and **9** tasks in the two seeds; geometry solved **18** and **21**. The improvement came from the second seed. Geometry versus direct gained **3.3 points** (**−10.0 to +16.7**). Holding the geometric motor fixed and changing execution cadence gained **8.3 points** (**−3.3 to +20.0**). All 720 paired sensor-prefix checks passed. In all 120 same-weight comparisons, plan launches differed and no motor command differed before the clock did.
+
+Held-out task identity mattered even when the physical goal predicate already appeared in a training instruction. Across eleven such instructions, geometric timing solved **13/22** with the task included and **0/22** withheld; correct named lifts were **17 versus 2**. Several spatial instructions have identical terminal predicates but different starting positions and referring expressions for the target bowl. When the target object was represented under a different goal, the held-out motor lifted the right target **7/10** times yet finished **0/10**. When the object had never been a required training target, it lifted it just **1/24** times. The latter object could still have appeared as a distractor. These are descriptive groups based on native goal clauses, recorded only for evaluation.
+
+One matched scene makes this visible. The instruction asks for tomato sauce in the basket. The source-exposed geometric motor completes it. The withheld motor instead lifts the milk at native tick **66**. The same earlier code, camera, instruction and layout allow inspection of both trajectories. Geometric timing can improve performance after a motor has learned the task and still fail to transfer to a new instruction.
+
 ## Can an unchanged cutter learn through its mixer?
 
 For a given held-out condition, both physical alternatives are known. A positive target means retrying actually completed a task that carrying failed. A negative one means retrying spoiled the task. We tested an unchanged full-space angle rule whose threshold was set using only unlabeled calibration bends. Only the mixer weights received gradients. An additional control exchanges the rewards between the two calibration layouts of each task and physical condition. This changes 28 of 60 targets and preserves task and disturbance base rates.
