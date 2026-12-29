@@ -1,0 +1,77 @@
+"""Show the actual measured frames and full-state gate computations in a shared source-fit projection."""
+import argparse
+import base64
+import hashlib
+import io
+import json
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+import torch
+
+def photo(x):
+    stream=io.BytesIO();Image.fromarray(x).save(stream,"WEBP",quality=79,method=2)
+    return base64.b64encode(stream.getvalue()).decode()
+
+def compute(root,model,code,out):
+    sys.path.insert(0,str(code));from gate import Gate,inputs,turn
+    torch.set_num_threads(2);torch.backends.mha.set_fastpath_enabled(False)
+    source=dict(np.load(model/"source_features.npz"));test=dict(np.load(model/"test_features.npz"))
+    ck=torch.load(model/"gates.pt",weights_only=True,map_location="cpu");norm=ck["norm"]
+    assert set(source["ids"]).isdisjoint(set(test["ids"]))
+    src=(source["emission"][source["available"]]-norm['hm'].numpy())/norm['hs'].numpy()
+    src=src.reshape(-1,192).astype(float);center=src.mean(0);cov=np.cov(src.T);vals,basis=np.linalg.eigh(cov)
+    axes=basis[:,-3:][:,::-1]
+    def projection(x):return np.round((np.asarray(x)-center)@axes,4).tolist()
+    observed,available=inputs(test,"cpu")
+    normalized=(observed[0]-norm["hm"])/norm["hs"];all_surfaces={}
+    with torch.no_grad():
+        initial=turn(normalized)@norm["ref"]
+        for fam,bank in ck["models"].items():
+            all_surfaces[fam]={}
+            for kind in ("signed","direct"):
+                heads=[]
+                for params in bank[kind]:
+                    head=Gate(kind,norm).eval();head.load_state_dict(params);heads.append(head)
+                local=heads[0].surface(*observed)
+                if kind=="signed":
+                    stage_t=torch.linspace(0,1,9)
+                    local=local*(1+.5*heads[0].gain.tanh())+heads[0].bias*stage_t[None,:,None]*heads[0].ref[None,None]
+                values=torch.stack([m(*observed)for m in heads])
+                all_surfaces[fam][kind]=(local.numpy(),values.numpy())
+    raw=normalized.numpy();data={};manifest=json.loads((root/"protocol.json").read_text());lookup={r["id"]:r for r in manifest["rows"]};images={}
+    for i,ident in enumerate(test["ids"].tolist()):
+        case=lookup[ident];lookup_stage={}
+        for j,stage in enumerate(("early","late")):
+            if not test["available"][i,j]:continue
+            with np.load(root/"test/exposed"/f"{ident}_{stage}.npz")as history:
+                t=int(history['decision']);ix=np.maximum(0,np.arange(len(history['ticks'])-9,len(history['ticks'])))
+                frames=[]
+                for k in ix:
+                    imgs=[]
+                    for side in ('rgb','wrist'):
+                        image=history[side][k];key=hashlib.sha256(image.tobytes()).hexdigest()[:24]
+                        if key not in images:images[key]=photo(image)
+                        imgs.append(key)
+                    frames.append(dict(tick=int(history['ticks'][k]),jaw=round(float(np.abs(history['q'][k,6:]).sum()*1000),2),
+                                       prev=round(float(history['prev'][k,6]),3),image=imgs))
+                instr=str(history["instruction"])
+            q=2*i+j;fams={}
+            for family,layouts in all_surfaces.items():
+                fams[family]={}
+                for k,(s,v) in layouts.items():
+                    fams[family][k]=dict(xyz=projection(s[q]),seed11=float(v[0,q]),ensemble=float(v[:,q].mean()))
+            lookup_stage[stage]=dict(frames=frames,original=projection(raw[q]),raw_signed_change=float(initial[q]),families=fams,tick=t)
+        data[ident]=dict(task=case["task_name"],mode=case["mode"],layout=case["init"],instruction=case['meta']['instruction'],stages=lookup_stage)
+    percent=(vals[-3:][::-1]/sum(vals))*100
+    payload=dict(rows=data,images=images,variance=[float(x)for x in percent],model_sha=hashlib.sha256((model/"gates.pt").read_bytes()).hexdigest(),
+                 source_cases=len(source["ids"]),target_cases=len(test["ids"]))
+    out.mkdir(parents=True,exist_ok=True)
+    template=Path(__file__).with_name("geometry_view.html").read_text()
+    (out/"index.html").write_text(template.replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
+    (out/"receipt.json").write_text(json.dumps(dict(weights=payload['model_sha'],source=len(source['ids']),target=len(data),unique_photos=len(images),
+        source_pca_variance_pct=payload["variance"],html_sha256=hashlib.sha256((out/"index.html").read_bytes()).hexdigest()),indent=2)+"\n")
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("model",type=Path);p.add_argument("code",type=Path);p.add_argument("out",type=Path)
+    a=p.parse_args();compute(a.native,a.model,a.code,a.out)
