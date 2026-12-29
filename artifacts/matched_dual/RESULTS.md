@@ -18,6 +18,10 @@ The initial 1,800-update models solved 11/40 for fixed, 10/40 for direct and 13/
 
 With 18,000 updates, the fixed, direct and geometric policies each completed exactly the same 30/40 starts. Every familiar task succeeded, and every withheld long-suite task failed. The initial +2 and +3 geometric margins therefore did not persist on this nominal single-layout panel. All three identical endpoint sets leave no outcome-level evidence favoring a timing mechanism here. A second layout or a physical disturbance can create a different opportunity for an intervention.
 
+### Does geometry help when a target moves unexpectedly?
+
+We physically shifted the target 30 mm left or right three ticks into an existing plan. Each policy had the same physical trajectory as its own nominal run until the shift. There were six movable-object tasks with two directions each. All three mature treatments had succeeded on the six nominal scenes. Under displacement, direct timing solved 9/12, fixed solved 7/12 and geometric solved 6/12. Direct succeeded on all six scenes where geometry succeeded and on three additional scenes. Geometry changed the time of its next replan relative to its own nominal behavior in just 3/12 cases. This is evidence against the claim that the current geometric clock reliably detects changes that call for replanning. The panel has only six distinct instructions.
+
 ## Released π0.5 action expert
 
 We verified the 16 released model files and used OpenPI's LIBERO inputs and native flow sampler. The starting stock policy reproduced the official sampler exactly on the first live input and matched noise. A geometric model, direct model and fixed-timing model each trained 684,194 parameters from matched initialization and batches for 500 updates. Each received 120 demonstration blocks from 30 short-suite instructions with 28 separate validation episodes. The released model already has LIBERO-specific training, so these results do not constitute an unseen-instruction benchmark for π0.5.

@@ -18,10 +18,11 @@ def main(root):
             if p.is_file():assets[p.relative_to(reader).as_posix()]=p
     receipts={
         "pretrained":(root/"pretrained",("protocol.json","fit.json","deployment.json","native_parity.json",
-                      "native_scores.json","training_schedules.json","public_weights_verified.txt","producer_hashes.json","extension.json")),
-        "miniature":(root.parent/"matched_dual_native",("protocol.json","native_results.json","sensor_parity.json","schedule_crossover.json")),
+                      "native_scores.json","training_schedules.json","public_weights_verified.txt","producer_hashes.json","extension.json","paired_clock.json")),
+        "displacement":(root.parent/"matched_dual_native/displacement",("stress_protocol.json","native_scores.json","complete.json")),
+        "miniature":(root.parent/"matched_dual_native",("protocol.json","native_results.json","sensor_parity.json","schedule_crossover.json","mature_complete.json","compact_complete.json","event_alignment.json")),
         "source_credit":(root/"credit",("protocol.json","headline.json","target_audit.json")),
-        "joint_fit":(root.parent/"matched_dual_actor",("fit.complete",))}
+        "joint_fit":(root.parent/"matched_dual_actor",("fit.complete","training_verified.json","findings.json","native_training_gain.json"))}
     for study,(folder,files) in receipts.items():
         for name in files:
             if (folder/name).is_file():assets[f"receipts/{study}/{name}"]=folder/name

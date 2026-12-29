@@ -60,7 +60,9 @@ def main(root):
     credit=json.loads(credit_path.read_text()) if credit_path.exists() else {}
     credit_reader=root/"credit/reader/index.html"
     if credit_reader.exists() and not (out/"credit").exists():(out/"credit").symlink_to(credit_reader.parent,target_is_directory=True)
-    receipt=dict(scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"],
+    displacement=small/"displacement/native_scores.json"
+    stress=json.loads(displacement.read_text())["modes"] if displacement.exists() else {}
+    receipt=dict(displacement=stress,scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"],
                  extra=score["additional"],credit=credit,credit_reader=credit_reader.exists(),
                  rerun=(out/"rollouts/matched.rrd").is_file())
     (out/"study.js").write_text("window.STUDY="+json.dumps(receipt,separators=(",",":"))+";\n")
