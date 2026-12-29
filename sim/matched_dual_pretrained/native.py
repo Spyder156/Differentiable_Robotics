@@ -45,7 +45,7 @@ def mixed_scores(models,motor,clock,observed,age):
     return score,b
 
 
-def main(root, extension=False):
+def main(root, extension=False, paired_clock=False):
     global MODES
     root=Path(root)
     out=root/"trials";out.mkdir(exist_ok=True)
@@ -68,7 +68,11 @@ def main(root, extension=False):
                 "stock_turn":("stock","turn"),"stock_direct":("stock","direct")}
     lookup_arms={kind+"_"+rule:(kind,rule) for kind in ("direct","turn") for rule in ("instruction","global")}
     schedules=json.loads((root/"training_schedules.json").read_text()) if extension else {}
-    if extension:
+    paired_arms={"stock":("stock","fixed"),"stock_turn":("stock","turn"),
+                 "turn_at8":("turn","fixed"),"turn":("turn","turn")}
+    if paired_clock:
+        order=[("same_process",("10",4))]
+    elif extension:
         order=[("crossover",case) for case in registered()[:8]]+[("friction",case) for case in registered()[:8]]
         order += [("lookup",case) for case in registered()[:8]]+[("crossover",case) for case in registered()[8:]]
     else:
@@ -78,7 +82,7 @@ def main(root, extension=False):
               weights={k:digest(np.fromfile(root/(k+".pt"),dtype="u1")) for k in models},
               implementation=digest(np.fromfile(__file__,dtype="u1")),policy="pi05_libero")
     if extension:plan["source_schedules"]=schedules
-    lock=root/("extension.json" if extension else "deployment.json")
+    lock=root/("paired_clock.json" if paired_clock else "extension.json" if extension else "deployment.json")
     if lock.exists():assert json.loads(lock.read_text())==json.loads(json.dumps(plan))
     else:lock.write_text(json.dumps(plan,indent=2)+"\n")
     env=dict(os.environ,MUJOCO_GL="egl",PYOPENGL_PLATFORM="egl",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1")
@@ -94,7 +98,7 @@ def main(root, extension=False):
                 time.sleep(.1)
             conns.append(Client(socket,family="AF_UNIX"))
         for panel,(suite,idx) in order:
-            mapping=cross_arms if panel=="crossover" else lookup_arms if panel=="lookup" else main_arms
+            mapping=paired_arms if panel=="same_process" else cross_arms if panel=="crossover" else lookup_arms if panel=="lookup" else main_arms
             MODES=tuple(mapping)
             out=root/panel;out.mkdir(exist_ok=True)
             case=f"{suite}_{idx:02}_12"
@@ -178,4 +182,4 @@ def main(root, extension=False):
         for log in handles:log.close()
 
 
-if __name__=="__main__":main(sys.argv[1],"--extension" in sys.argv[2:])
+if __name__=="__main__":main(sys.argv[1],"--extension" in sys.argv[2:],"--paired-clock" in sys.argv[2:])
