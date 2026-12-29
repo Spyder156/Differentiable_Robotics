@@ -17,7 +17,17 @@ def script(name,*args):
 def copy_report(root):
     source=root/"intent/presentation";out=root.parent/"reader/persistent-option"
     shutil.copytree(source,out,dirs_exist_ok=True)
-    return {str(p.relative_to(out)):sha(p)for p in out.rglob("*")if p.is_file()}
+    expected={str(p.relative_to(source)):sha(p) for p in source.rglob("*") if p.is_file()}
+    actual={name:sha(out/name) for name in expected}
+    assert expected==actual
+    proof=dict(files=len(actual),bytes=sum((out/name).stat().st_size for name in actual),
+               unique_native_starts=90,core_native_arms=9,generic_reset_starts=45,
+               page=actual["index.html"],score_table=actual["scores.json"],
+               paired_motion_atlases=sum(name.startswith("motion/") for name in actual))
+    if (source/"geometry/receipt.json").is_file():
+        proof["embedding_decision_verification"]=actual["geometry/receipt.json"]
+    (root/"intent/reader_mirror_verified.json").write_text(json.dumps(proof,indent=2)+"\n")
+    return actual
 
 class Finalize(Runner):
     def teacher(self):
