@@ -14,6 +14,10 @@ The demonstration-trained adaptive loss considers the error on the actual ordere
 
 The initial 1,800-update models solved 11/40 for fixed, 10/40 for direct and 13/40 for geometric timing. Against fixed timing, geometry gained three starts and lost one; against direct timing, it gained five and lost two. All completions came on the 30 familiar tasks. The paired 95% bootstrap interval over the 40 instructions was −5 to +15 percentage points for geometry versus fixed and −5 to +20 for geometry versus direct. Three-seed demonstration-fit comparisons and the held-out camera ablations are available in the source study. The closed-loop results in this paragraph are training seed 11.
 
+### What changed after ten times the training?
+
+With 18,000 updates, the fixed, direct and geometric policies each completed exactly the same 30/40 starts. Every familiar task succeeded, and every withheld long-suite task failed. The initial +2 and +3 geometric margins therefore did not persist on this nominal single-layout panel. All three identical endpoint sets leave no outcome-level evidence favoring a timing mechanism here. A second layout or a physical disturbance can create a different opportunity for an intervention.
+
 ## Released π0.5 action expert
 
 We verified the 16 released model files and used OpenPI's LIBERO inputs and native flow sampler. The starting stock policy reproduced the official sampler exactly on the first live input and matched noise. A geometric model, direct model and fixed-timing model each trained 684,194 parameters from matched initialization and batches for 500 updates. Each received 120 demonstration blocks from 30 short-suite instructions with 28 separate validation episodes. The released model already has LIBERO-specific training, so these results do not constitute an unseen-instruction benchmark for π0.5.
