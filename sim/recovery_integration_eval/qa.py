@@ -114,24 +114,40 @@ def learned(c):
       return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells,same_weight_pairs:timingPairs,same_weight_terminal_cameras:timingImages};
     })()""")
 
-def extra(c,url):
+def extra(c,url,native=None):
     c.go(url)
-    return c.evaluate("""(async()=>{"""+PIXELS+"""
-      let n=0;const unique=new Set;
+    result=c.evaluate("""(async()=>{"""+PIXELS+"""
+      let n=0;const unique=new Set,grayscale=[];
       for(const row of study.cases){
         select.value=row.id;select.dispatchEvent(new Event('change'));unique.add(row.id);
         if(cards.length!==axes.length)throw Error('Missing physical alternative');
         await Promise.all(cards.map(v=>v.im.decode()));
         for(const t of [0,Math.floor(+time.max/2),+time.max]){
           time.value=t;paint();
-          for(const {canvas,r,line} of cards){for(const y of [0,64]){const small=document.createElement('canvas');small.width=64;small.height=64;
-            small.getContext('2d').drawImage(canvas,0,y,64,64,0,0,64,64);photo(small);n++;}
+          for(const [i,{canvas,r,line}] of cards.entries()){for(const y of [0,64]){const small=document.createElement('canvas');small.width=64;small.height=64;
+            const ctx=small.getContext('2d');ctx.drawImage(canvas,0,y,64,64,0,0,64,64);
+            try{photo(small)}catch(err){
+              const bytes=ctx.getImageData(0,0,64,64).data;
+              const hash=await crypto.subtle.digest('SHA-256',bytes);
+              const frame=Math.max(0,r.frames.filter(f=>f<=t).length-1);
+              grayscale.push({id:row.id,arm:axes[i],frame,view:y===0?'rgb':'wrist',hash:[...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('')})}
+            n++;}
             let ix=r.frames.findIndex(v=>v>t);let at=r.frames[ix<0?r.frames.length-1:Math.max(ix-1,0)];
             if(!line.textContent.includes('Recorded tick '+at))throw Error('Wrong displayed source frame');}
         }
       }
-      return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
+      return {cases:unique.size,arms:axes.length,physical_camera_cells:n,low_chroma_checks:grayscale};
     })()""")
+    if result['low_chroma_checks']:
+        import hashlib
+        import numpy as np
+        from PIL import Image
+        assert native is not None,(url,result['low_chroma_checks'])
+        for frame in result['low_chroma_checks']:
+            with np.load(native/frame['arm']/(frame['id']+'.npz')) as raw:
+                source=Image.fromarray(raw[frame['view']][frame['frame']]).resize((64,64)).convert('RGBA')
+            assert hashlib.sha256(source.tobytes()).hexdigest()==frame['hash'],frame
+    return result
 
 def same_motor(c,url):
     c.go(url)
@@ -338,7 +354,7 @@ def check(study,archive=None):
                     entry_path=dst/'evidence'/entry['portable_path']
                     assert entry_path.is_file() and entry_path.stat().st_size==entry['bytes'] and digest(entry_path)==entry['sha256'],key
                 result['verified_study_receipts']=len(ledger)
-                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage','coverage_seed22') if k+'/index.html' in links}
+                result['supplementary']={k:extra(c,endpoint+k+'/index.html',study/k/'test' if k in ('coverage','coverage_seed22') else None) for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage','coverage_seed22') if k+'/index.html' in links}
                 for name,count,arms in [('handoff',45,6),('coverage',54,4),('coverage_seed22',54,4)]:
                     if name in result['supplementary']:
                         panel=result['supplementary'][name]
