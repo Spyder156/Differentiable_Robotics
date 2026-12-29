@@ -74,7 +74,7 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
             query=bool(score["request"])if score is not None else (t==forced_tick if grid is not None else mode.startswith(stage+"_"))
             metrics.append(dict(tick=t,stage=stage,trigger=query,utility=score["utility"] if score else None,
                                 per_seed=score["per_seed"] if score else [],prior_launch=launched,cursor=t-launched,prior_plan=h(plan)))
-            if query:fire=t;active=not mode.endswith("_neutral")
+            if query:fire=t;active=not mode.endswith("_neutral") and mode!="late_reflex"
         if t%10==0 or query:
             with torch.inference_mode(),torch.autocast("cuda",dtype=torch.bfloat16):
                 m=base.mix(*ctrl.batch())
@@ -90,6 +90,8 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
             if common is not None and fire<0 and t in common["plans"]:plan=common["plans"][t]
             trace["launch"].append(t);trace["proposal"].append(plan.copy())
         command=plan[t-launched].copy()
+        if mode=="late_reflex" and fire>=0 and 0<=t-fire<8:
+            command=np.array([0,0,.85,0,0,0,-1],dtype=np.float32)
         if common is not None and fire<0 and t<len(common["a"]):
             prefix_error["a"]+=int(not np.array_equal(command,common["a"][t]));command=common["a"][t]
         for k,v in (("ticks",t),("z",z),("q",q),("prev",previous),("a",command),("option_active",active)):trace[k].append(v)
@@ -127,6 +129,10 @@ def main(a):
         for mode in a.modes:
             dataset=yield from run_one(row,mode,base,adapter,cam,common,weight,gates[mode],gate_sha)
             if mode=="carry":common=dataset
+    if a.reflex_subset:
+        assert a.phase=="test" and a.modes==["late_reflex"]
+        included=json.loads((ROOT/"option/reflex_protocol.json").read_text())["ids"]
+        rows=[r for r in rows if r["id"]in included]
     if a.neutral_subset:
         tasks=sorted({r["task_name"]for r in rows});layouts=original["layouts"]["test"];modes=["nominal","offset_near","offset_far","slick","slip"]
         rows=[r for r in rows if r["mode"]==modes[(tasks.index(r["task_name"])+2*layouts.index(r["init"]))%5]]
@@ -142,7 +148,7 @@ def main(a):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("phase",choices=["calibration","test"]);p.add_argument("--adapter",type=Path,required=True)
     p.add_argument("--gates",type=Path);p.add_argument("--common",type=Path);p.add_argument("--modes",nargs="+",required=True)
-    p.add_argument("--partial",action="store_true");p.add_argument("--neutral-subset",action="store_true");p.add_argument("--width",type=int,default=7);p.add_argument("--limit",type=int)
+    p.add_argument("--reflex-subset",action="store_true");p.add_argument("--partial",action="store_true");p.add_argument("--neutral-subset",action="store_true");p.add_argument("--width",type=int,default=7);p.add_argument("--limit",type=int)
     args=p.parse_args()
     try:completed=main(args)
     finally:finish()

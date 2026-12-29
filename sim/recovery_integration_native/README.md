@@ -20,3 +20,20 @@ Each branch starts from an independently reconstructed state and replays the *ac
 4. Run `verify.py HDD_STUDY_ROOT source` and `verify.py HDD_STUDY_ROOT test` for command/prefix and artifact integrity checks. Neither verifier reads terminal rewards.
 
 The registry and data distinguish the short motor's physical execution from supplied reference assistance. A useful recovery button does not by itself establish that a new proposal from the original ACT can recover.
+
+## A learned action intention in the same motor
+
+`Intention` conditions the original ACT action queries and latent token on the observed onset memory, current memory, measured hand states, preceding applied command and time since the policy invoked the option. The four original decoder blocks remain shared. A learned residual adjusts their action readout. The neutral token returns the original ACT plan exactly. The active token persists through the native terminal goal or horizon, refreshing from the actual camera every ten controls. At invocation it emits a new proposal for the five remaining controls in the current chunk.
+
+The actor and clock learn at separate stages. The decoder adapter learns ordered commands from successful source recovery suffixes, with auxiliary measured hand displacement and gripper supervision. The timing mixer learns from the *learned actuator's own physical terminal outcomes* on two independent layouts. It reads the actual goal, current observation history and previously committed plan before deciding whether to switch. Geometry and direct readouts have the same action option. The pre-scheduled opportunities and the clock's action choice are distinct.
+
+| Component | Source exposure | Frozen physical test |
+|---|---|---|
+| Correction action content | Successful replayed recovery prefixes from layouts 31 and 28. Four enrolled tasks produced positive commands, two produced none. | Same 90 held-out native starts at 30 and 16 |
+| When to invoke the learned action | 60 independently generated action-value triplets at new layouts 22 and 46, across the six enrolled tasks | Same high-dimensional token trajectory and head submitted to a live native robot |
+| Same-budget controls | Source-selected fixed schedule, source-rate random timing, task-matched timing permutations, forced early/late and frozen neutral token | Each learned native choice has physically executed alternatives |
+| Generic reset motion | Eight fixed open/lift commands shared by every source recovery | One balanced 45-start late-opportunity panel with the same ACT calls |
+
+`intent_protocol.py`, `controls.py` and `option_chance.py register` create the prospective registries. `train_intention.py` consumes the compact source teaching archive through standard input. The `option_workflow.py` coordinator verifies weights, executes a separate calibration roster, fits the gates, and deploys the frozen clocks. `option_rollout.run_one` also accepts a task-independent `grid` and optional `forced_tick` for separate stopping studies. `supervise.py` deploys source-matched ordinary and corrected ACTs and a stale-plan phase restart.
+
+`intent_report.py` produces an offline paper figure, camera filmstrips and all per-start outcomes. `geometry_view.py` produces an interactive view of the 192-dimensional ACT timing trajectories in one source-fitted PCA basis, synchronized to actual exterior and wrist frames. `contact_timing.py`, `reacquisition.py`, `motor_drift.py` and `teacher_forcing.py` distinguish target contact, actual reacquisition, closed-loop drift and teacher-forced action prediction.
