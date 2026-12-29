@@ -22,6 +22,9 @@ def run(out):
     for r in reduced:
         for a in r['arms'].values():
             a['film'].pop('grip',None)
+    for name in ('option_summary','reference_summary'):
+        src=out/'curvature'/(name+'.json')
+        if src.exists():shutil.copyfile(src,evidence/('curvature-'+name+'.json'))
     def optional(path):
         return read(path) if path.is_file() else None
     prospective=out/'analysis/native_test.json' 
@@ -29,7 +32,7 @@ def run(out):
     trained_data=dict(summary=read(trained),rows=read(out/'analysis/live_cases.json')) if trained.exists() else None
     files={p.name for p in evidence.iterdir() if p.is_file()}
     downloads={name:path for name,path in [('Findings','findings.md'),('Paired fresh outcomes','native_test.json'),('Finger feedback','proprio-scores.json'),('Plan substitutions','plan-sensitivity.json'),('Physical acquisition by case','acquisition_test.json'),('Closed-loop learned ACTs','live_native.json'),('Reissued old-plan control','stale_control.json'),('Persistent option verification','persistent-verification.json')] if path in files}
-    dataset=dict(public=optional(out/'analysis/public_foundation_release.json'),grid=optional(out/'analysis/phase_grid.json'),downloads=downloads,acquisition=optional(out/'analysis/acquisition_test.json'),alignment=optional(out/'alignment/summary.json'),support=optional(out/'analysis/source_support.json'),proprio=optional(out/'analysis/proprio/scores.json'),grasp=optional(out/'analysis/grasp_diagnostic_test.json'),stale=optional(out/'analysis/stale_control.json'),sensitivity=optional(out/'analysis/sensitivity/test_scores.json'),cases=reduced,more=more,rrd=(dest/'self-tracking/self-tracking.rrd').is_file(),trained=trained_data,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
+    dataset=dict(option=optional(out/'curvature/option_summary.json'),option_allocation=optional(out/'native/intent/chance_results.json'),public=optional(out/'analysis/public_foundation_release.json'),grid=optional(out/'analysis/phase_grid.json'),downloads=downloads,acquisition=optional(out/'analysis/acquisition_test.json'),alignment=optional(out/'alignment/summary.json'),support=optional(out/'analysis/source_support.json'),proprio=optional(out/'analysis/proprio/scores.json'),grasp=optional(out/'analysis/grasp_diagnostic_test.json'),stale=optional(out/'analysis/stale_control.json'),sensitivity=optional(out/'analysis/sensitivity/test_scores.json'),cases=reduced,more=more,rrd=(dest/'self-tracking/self-tracking.rrd').is_file(),trained=trained_data,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
                  fresh=dict(summary=read(prospective),rows=read(out/'analysis/native_test_cases.json')) if prospective.exists() else None)
     tmp=dest/'data.partial';tmp.write_text('window.RECOVERY='+json.dumps(dataset,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';\n');tmp.replace(dest/'data.js')
     for src,name in [('reader.html','index.html'),('reader.js','app.js'),('fresh.js','fresh.js'),('learned.js','learned.js'),('evidence.js','evidence.js')]:shutil.copyfile(here/src,dest/name)
