@@ -9,8 +9,9 @@ from source import read,sha
 
 METHODS=("carry","late_original","late_supported","late_expanded")
 
-def score(root):
-    folder=root/"coverage";spec=read(folder/"protocol.json");weights=read(folder/"weights_lock.json")
+def score(root, folder=None):
+    folder = root / "coverage" if folder is None else folder
+    spec=read(folder/"protocol.json");weights=read(folder/"weights_lock.json")
     records=[];prefix_differences={k:0 for k in ("q","a","front","wrist","physics")}
     for r in spec["target"]:
         rid=r["id"];arms={};common=None

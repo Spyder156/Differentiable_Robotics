@@ -74,14 +74,14 @@ def schedule(traces,batch,updates,seed):
 def run(args):
     root=args.root;sys.path.insert(0,str(root/"actor"));from native import read_actor
     torch.set_num_threads(2);torch.cuda.set_per_process_memory_fraction(.16)
-    torch.manual_seed(11);torch.cuda.manual_seed_all(11)
+    torch.manual_seed(args.seed);torch.cuda.manual_seed_all(args.seed)
     base=read_actor(root/"bidi_11.pt").eval().requires_grad_(False)
     with np.load(root/"inputs/text_clip.npz")as f:lang=torch.tensor((f["tokens"]*f["mask"][...,None]).sum(1)/f["mask"].sum(1)[:,None],device="cuda",dtype=torch.float32)
     if args.source_roster is not None and (args.output is None or args.output.resolve()==(root/"option").resolve()):
         raise ValueError("A registered comparison requires a distinct output directory")
     expected=roster_entries(args.source_roster) if args.source_roster is not None else None
     traces,(mem,actions,qs,prev,ticks)=read(sys.stdin.buffer,base,lang,expected)
-    assert traces;draw=schedule(traces,48,2600,12855)
+    assert traces;draw=schedule(traces,48,2600,12844 + args.seed)
     model=Intention().cuda();opt=torch.optim.AdamW(model.parameters(),lr=.00065,weight_decay=.0004)
     horizon=torch.arange(20,device="cuda")
     trace=[];start=time.monotonic()
@@ -104,19 +104,21 @@ def run(args):
             print(trace[-1],file=sys.stderr,flush=True)
     out=args.output if args.output is not None else root/"option";out.mkdir(parents=True,exist_ok=True)
     ck=dict(width=192,state={k:v.detach().cpu()for k,v in model.state_dict().items()})
-    tmp=out/"option11.part";torch.save(ck,tmp);tmp.replace(out/"option11.pt")
-    values=dict(steps=2600,batch=48,seed=11,success_suffixes=len(traces),distinct_starts=len({r["id"]for r in traces}),
+    stem=f"option{args.seed}"
+    tmp=out/(stem+".part");torch.save(ck,tmp);tmp.replace(out/(stem+".pt"))
+    values=dict(steps=2600,batch=48,seed=args.seed,success_suffixes=len(traces),distinct_starts=len({r["id"]for r in traces}),
         dataset=[{k:v for k,v in d.items()if k!="change"}for d in traces],applied_transitions=len(actions),
         params=sum(p.numel()for p in model.parameters()),seconds=time.monotonic()-start,trace=trace,
-        schedule_sha256=hashlib.sha256(draw.tobytes()).hexdigest(),weights=hashlib.sha256((out/"option11.pt").read_bytes()).hexdigest(),
+        schedule_sha256=hashlib.sha256(draw.tobytes()).hexdigest(),weights=hashlib.sha256((out/(stem+".pt")).read_bytes()).hexdigest(),
         max_reserved=torch.cuda.max_memory_reserved())
     if args.source_roster is not None:
         values["source_roster_sha256"]=hashlib.sha256(args.source_roster.read_bytes()).hexdigest()
-    (out/"option11.json").write_text(json.dumps(values,indent=2)+"\n")
+    (out/(stem+".json")).write_text(json.dumps(values,indent=2)+"\n")
     print("option frozen",values["weights"],file=sys.stderr,flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("root",type=Path)
     p.add_argument("--source-roster",type=Path,help="JSON list of exact {id,arm,sha} source NPZ bytes")
-    p.add_argument("--output",type=Path,help="Directory for option11.pt and option11.json")
+    p.add_argument("--output",type=Path,help="Directory for trained weights and fit record")
+    p.add_argument("--seed",type=int,default=11,help="Initialization and sampling seed")
     run(p.parse_args())
