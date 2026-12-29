@@ -17,7 +17,7 @@ if [[ "$role" = fit ]];then
     tmp=$(mktemp -p "$out" --suffix=.tar)
     tar -C "$src" -cf - source.npz -C "$h/matched_dual_actor/models" fixed_11.pt | "${ssh[@]}" "cd $r; export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2; python terminal.py fit --device cpu" > "$tmp"
     tar --no-same-owner -C "$out" -xf "$tmp"
-    python - "$out" <<'PY'
+    /usr/bin/python3 - "$out" <<'PY'
 from pathlib import Path
 import hashlib,json,sys
 p=Path(sys.argv[1]);d=json.loads((p/'weights_lock.json').read_text())
