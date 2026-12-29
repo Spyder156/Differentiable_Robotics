@@ -200,7 +200,7 @@ def run(root,split,model_dir,approved,media):
         matrices={}
         for arm,p in zip(ARMS,paths):
             key=str(p.relative_to(native));d=digest(p);hashes[key]=d
-            if key in received:assert received[key]==d
+            assert received.get(key)==d,('Missing or incorrect producer digest',key)
             matrices[arm]=load(p,media)
         carry=matrices['carry']
         early=int(matrices['early_refresh']['fork']);late=int(matrices['late_refresh']['fork'])
