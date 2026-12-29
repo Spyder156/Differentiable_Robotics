@@ -101,6 +101,15 @@ def main(root):
     page += "<h2>Full tasks completed when retry is optional</h2><p>All three selectors were fitted using the original recovery motor. Each chooses between continuing ordinary ACT and retrying at a single late opportunity. Each result uses the selected physical rollout from the matched pair. Gains and losses count cases against ordinary ACT.</p>"
     page += table(["Training seed", "Teaching", "Signed geometric turn", "Direct gate", "By instruction"], policy_rows)
     page += f"<p>The complete causal gate inputs agreed across training seeds on {audited['equal_features']}/54 ordinary rollouts. Independently evaluating the original selectors on the second rollout histories reproduced all three choices together on {audited['equal_choices']}/54. These are repeated training runs over the same starts. Generalization across new tasks remains a separate question.</p>"
+    teacher = root / "coverage_teacher/summary.json"
+    if teacher.exists():
+        diagnostic = read(teacher)["panels"]
+        labels = {"all":"All instructions","familiar":"Four originally taught",
+                  "newly_taught":"Two newly taught","withheld":"Three withheld"}
+        panel = [[labels[k], p["n"], p["ordinary"], p["early"], p["late"]] for k, p in diagnostic.items()]
+        page += "<h2>Which failures could the reference controller recover?</h2><p>After opening the first seed, we gave the controller the successful reference trajectory and its grasp phase. It was evaluated on the same scenes and ordinary-policy prefixes.</p>"
+        page += table(["Test group", "Starts", "Ordinary ACT", "Reference early", "Reference late"], panel)
+        page += '<p><a href="../coverage-teacher/index.html">Watch both reference controllers and their learned student</a></p>'
     page += '<p><a href="results.json">Download the paired scores, decisions and equality checks</a></p></html>'
     (out / "index.html").write_text(page + "\n")
 
