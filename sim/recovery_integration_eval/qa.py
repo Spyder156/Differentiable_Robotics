@@ -164,7 +164,20 @@ def persistent(c,url):
           if(+time.max!==Math.max(r.outcomes[a].steps,r.outcomes[b].steps))throw Error('Wrong terminal time');n++;
         }
       }
-      return {cases:D.rows.length,distinct_native_trajectories:D.rows.length*ids.length,synchronized_pairs:n,real_montage_cells:pictures};
+      let reflexCases=0,reflexFilms=0;
+      if(D.extras.reflex_detail){
+        const select=document.querySelector('#reflex-start');
+        if(select.options.length!==45)throw Error('Incomplete physical reset cohort');
+        for(const opt of select.options){
+          select.value=opt.value;change(select);reflexCases++;
+          const films=[...document.querySelectorAll('#reflex-sequences img')];
+          if(films.length!==2)throw Error('Missing generic or learned reset');
+          for(const im of films){await im.decode();const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+            cv.getContext('2d').drawImage(im,0,0);photo(cv);reflexFilms++}
+        }
+      }
+      return {cases:D.rows.length,distinct_native_trajectories:D.rows.length*ids.length,synchronized_pairs:n,real_montage_cells:pictures,
+              generic_reset_cases:reflexCases,generic_reset_comparison_films:reflexFilms};
     })()""")
 
 
