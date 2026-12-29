@@ -48,6 +48,9 @@ def main(root):
     intro+=f"<p><strong>Strictly fresh layout replication.</strong> The fixed-trained motor reached {strict['fixed_trained_fixed']['all']['goal']}/105 at fixed timing. The geometric-trained motor reached {strict['turn_trained_fixed']['all']['goal']}/105 at the same cadence and {strict['turn_trained_online']['all']['goal']}/105 with its live gate. The forty-start gallery labels the 35 strictly fresh task–state pairs and the five earlier exposures. <a href='fresh.html'>Inspect the three-way camera replays</a>.</p>"
     rr.extend([pretty('35 strictly fresh starts · geometric / fixed training, identical clock',cleanrow),pretty('35 strictly fresh starts · geometric clock / same motor fixed',cleanclock),pretty('35 strictly fresh starts · geometric online / independent fixed',cleanglobal)])
     rr.extend([pretty('All 40 replication starts · train geometrically / fixed with same fixed clock',freshrow),pretty('All 40 replication starts · live geometric / same motor fixed',fclock),pretty('All 40 replication starts · geometric online / independent fixed',fglobal)])
+    natural=[v['all'] for key,v in s['outcomes'].items() if key.startswith(('physical_','emitted_'))]
+    stopped=sum(v['geometry_guard_suppressed'] for v in natural);queried=sum(v['eligible_clock_queries'] for v in natural)
+    orig_cost=s['outcomes']['physical_turn/dynamic']['all'];emit_cost=s['outcomes']['emitted_turn/dynamic']['all']
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
     for k,v in sorted(s['outcomes'].items()):
@@ -98,7 +101,7 @@ The frozen raw state had empirical entropy rank {np.median([v['raw']['entropy_ra
 
 ## Native physical goal success
 
-{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following intervals quantify task composition in the measured population, with three training fits. A stratum with zero discordant outcomes can have a zero-width empirical bootstrap interval. It does not establish equivalence on future instructions. Intervals are nominal for each contrast; the exploratory controls are not corrected as a family.
+{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. The main cohort contains {sum(v['all']['native_controls'] for v in s['outcomes'].values()):,} actually applied native commands and {sum(v['all']['planner_calls'] for v in s['outcomes'].values()):,} decoded action-sequence launches. Across all geometric physical-time variants and interventions, the insufficient/zero-tangent safeguard suppressed {stopped:,} of {queried:,} eligible native candidate checks. The reset always launches. The representation invariant is real, but any task gain here arose through another route than suppressing those live candidates. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following intervals quantify task composition in the measured population, with three training fits. A stratum with zero discordant outcomes can have a zero-width empirical bootstrap interval. It does not establish equivalence on future instructions. Intervals are nominal for each contrast; the exploratory controls are not corrected as a family.
 
 {table}
 
@@ -140,7 +143,7 @@ On a common fixed-policy recording, score candidate times for a native named-tar
 
 ## Limits and controls
 
-- Each native control observes one new external camera frame. Action-sequence calls are matched in complete blocks, while attention cost can differ. An emitted readout processes three real historical windows per query. The native CSV includes applied controls, decoder calls, eligible clock scores and every attention window processed, including readout-swap conditions.
+- Each native control observes one new external camera frame. Action-sequence calls are matched in complete blocks, while attention cost can differ. An emitted readout processes three real historical windows per query. The emitted adaptive actor processed {emit_cost['mixer_windows']/emit_cost['native_controls']:.3f} attention windows per applied command versus {orig_cost['mixer_windows']/orig_cost['native_controls']:.3f} for the revised adaptive actor. The native CSV includes applied controls, decoder calls, eligible clock scores and every attention window processed, including readout-swap conditions.
 - Exact applied command equality was checked against the archived plan and launch time on every episode. Native initial-state hash order is full simulator snapshot, external RGB, wrist RGB, and measured robot state. Against a common reference there were {s['paired_reset_checks']} comparisons. Per-component matches were {s['component_matches']}. The complete JSON retains every discrepancy and conditional sensitivity subset.
 - The source camera is frozen. A zero bend on a stationary input verifies an invariance. It cannot by itself establish that moving boundaries improve control or that all physical trajectories are differentiable.
 - The original-motor surgery recalculates the clock without ordinal slot vectors. On 842 validation windows per seed all three original ten-action plans were bitwise preserved. The independent source-calibrated duration control is kept separate.
