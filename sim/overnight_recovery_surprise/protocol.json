@@ -1,0 +1,23 @@
+{
+  "cal": 24,
+  "cases": "325e9a12df29ae236d3d0a4cae4091155af7fc247bb4598d77f7a777c99fd3ca",
+  "collector": "febd8e9c98b4e6ff0a328bf9a163914a4feaafafcd976e58822a83b45f3c9a34",
+  "design": "At every predeclared task and layout add unannounced native slick and slip. Same seed, object pose, source commands, task and phase as static nominal sibling. Physical.force receives the unchanged canonical condition including original late source decision even on early-retry routes. Slick friction changes just before source close through late decision + 3. Slip friction changes after the annotated grasp and an actual force briefly pushes target. Compare all nominal early sensor vectors and commands empirically. No perturbation flag enters gates. Three real terminal futures provide one-retry optimal stopping, excluding any new test labels from fitting.",
+  "early": "close - 6",
+  "late": "original source decision",
+  "new_futures": 180,
+  "new_native": "429e7f83db86d0eae6ea2702da436406661c538dff67f0a0b6689d019982dcd9",
+  "old_native": "f7f7e499b2a92f33020697a1552a982030d92fd1a78799d10fdd7d318959b701",
+  "parents": {
+    "early": "d4446219df4ac8a2fe1a20985ee135003b9f91d9a78a655d3a203af222996781",
+    "timing": "fc48410211a15254a4d67f06aede77acdffb6d42ba779dc6764323029c1f75d1"
+  },
+  "patch": {
+    "begin=max(0,c[\"grasp\"]-36)": "begin=max(0,min(c[\"grasp\"]-36,c[\"close\"]-6-19))",
+    "go=target_time(c,arm) if arm in (\"early\",\"decision\",\"late\") else None": "go=c[\"close\"]-6 if arm==\"early_retry\" else c[\"decision\"] if arm==\"late_retry\" else target_time(c,arm) if arm in (\"early\",\"decision\",\"late\") else None",
+    "if t in [target_time(c,a) for a in (\"early\",\"decision\",\"late\")]:": "if t in [c[\"close\"]-6]+[target_time(c,a) for a in (\"early\",\"decision\",\"late\")]:"
+  },
+  "test": 36,
+  "untouched_force": "2b054ad404ca6643312a5ed573ed870ba16b2912a98a6c17aecd1b18d1cbcc6a",
+  "utc": "2026-12-29T03:09:03Z"
+}
