@@ -48,7 +48,7 @@ def build(root,cohort):
     fig=plt.figure(figsize=(13,8.25),facecolor="#fcfcf8")
     fig.text(.045,.956,"Can task outcomes teach the mixer where to turn?",fontsize=23,fontweight="bold",color="#1c3031")
     fig.text(.046,.921,"One fixed threshold per motor fit. Only the mixer receives reward gradients. Each panel holds the observed physical history fixed.",fontsize=11,color="#425456")
-    gs=GridSpec(2,6,figure=fig,wspace=.24,hspace=.59,left=.045,right=.965,bottom=.20,top=.80,width_ratios=[1,1,1,1.65,1,1])
+    gs=GridSpec(2,6,figure=fig,wspace=.38,hspace=.59,left=.045,right=.965,bottom=.20,top=.80,width_ratios=[1,1,1,1.65,1,1])
     for row,item in enumerate(selected):
         with np.load(item["pre"])as f:
             t=int(f["decision"]);camera=f["rgb"];ticks=f["ticks"];instruction=str(f["instruction"])
@@ -67,7 +67,7 @@ def build(root,cohort):
             with np.load(p) as f:im=f["rgb"][-1]
             ax=fig.add_subplot(gs[row,j+4]);ax.imshow(im);ax.axis("off");ok=item["goals"][j];ax.set_title(desc+" · "+("solved" if ok else "missed"),fontsize=9,color="#0a694e" if ok else "#993f35")
     at=data["outcomes"]["angle/true"];base=data["outcomes"]["angle/intact"];sh=data["outcomes"]["angle/exchanged"];direct=data["outcomes"]["reference/direct/adapted"]
-    fig.text(.046,.13,f"All {at['n']} conditions   |   Initial mixer {base['a']} solves     Reward-trained mixer {at['a']}     Exchanged calibration rewards {sh['a']}     Direct learned gate {direct['a']}",fontsize=12,fontweight="bold")
+    fig.text(.046,.13,f"Goals across {at['n']} conditions   ·   Initial {base['a']}     Reward-trained {at['a']}     Exchanged rewards {sh['a']}     Direct gate {direct['a']}",fontsize=12,fontweight="bold")
     fig.text(.046,.082,"Each dot uses both 192-dimensional unit tangents. The decision averages the three fits’ calibrated utilities. Images at right are actual terminal states.",fontsize=9)
     fig.text(.046,.054,"Examples use the first alphabetical condition in each causal outcome group where training corrected the decision, falling back to the first group member.",fontsize=9)
     out=root/"reader";stem="fixed-cutter-"+cohort
