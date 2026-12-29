@@ -26,6 +26,8 @@ All 18 training runs (three seeds, three methods, two update budgets) completed.
 
 The initial 1,800-update models solved 11/40 for fixed, 10/40 for direct and 13/40 for geometric timing. Against fixed timing, geometry gained three starts and lost one; against direct timing, it gained five and lost two. All completions came on the 30 familiar tasks. The paired 95% bootstrap interval over the 40 instructions was −5 to +15 percentage points for geometry versus fixed and −5 to +20 for geometry versus direct. Three-seed demonstration-fit comparisons and the held-out camera ablations are available in the source study. The closed-loop results in this paragraph are training seed 11.
 
+Holding the imitation-trained geometric motor itself fixed, it solved 13/40 with its own timing and 10/40 when forced to replan at tick 10. Five starts improved and two worsened. This isolates a difference made by scheduling even with the same decoder weights.
+
 ### What changed after ten times the training?
 
 With 18,000 updates, the fixed, direct and geometric policies each completed exactly the same 30/40 starts. Every familiar task succeeded, and every withheld long-suite task failed. The initial +2 and +3 geometric margins therefore did not persist on this nominal single-layout panel. All three identical endpoint sets leave no outcome-level evidence favoring a timing mechanism here. A second layout or a physical disturbance can create a different opportunity for an intervention.
