@@ -63,53 +63,58 @@ def tally(rows, actor_choices, primary, direct):
         if not mask.any():continue
         goals={m:dict(goals=int(v[mask].sum()),n=int(mask.sum()),retry_calls=int(choices[m][mask].sum()),
                       vs_carry=contrast(v[mask],chosen["carry"][mask],tasks[mask])) for m,v in chosen.items()}
-        groups[tag]=dict(models=goals,geometry_vs_direct=contrast(chosen[primary][mask],chosen[direct][mask],tasks[mask]),
+        groups[tag]=dict(models=goals,primary_vs_comparator=contrast(chosen[primary][mask],chosen[direct][mask],tasks[mask]),
                          decisive=int(np.sum(mask & (starts[:,0]!=starts[:,1]))),
                          oracle=int(starts[mask].any(axis=1).sum()))
     return groups
 
 
-def equal_budget(rows, utilities):
-    tasks=sorted({r["task_name"] for r in rows})
+def equal_budget(rows, utilities, primary, comparator, precontact=False):
+    key_for=lambda r:(r["task_name"],r["init"]) if precontact else r["task_name"]
+    tasks=sorted({key_for(r) for r in rows})
+    per_group, budget = (3,1) if precontact else (5,2)
     models=sorted(utilities[rows[0]["id"]])
     chosen={m:{} for m in models}
     oracle=0
     expected=0.
     for task in tasks:
-        group=[r for r in rows if r["task_name"]==task]
-        assert len(group)==len({r["mode"] for r in group})==5
+        group=[r for r in rows if key_for(r)==task]
+        assert len(group)==len({r["mode"] for r in group})==per_group
         gains=[int(r["retry"])-int(r["carry"]) for r in group]
         base=sum(r["carry"] for r in group)
-        oracle+=base+sum(sorted(gains,reverse=True)[:2])
-        expected+=base+.4*sum(gains)
+        oracle+=base+sum(sorted(gains,reverse=True)[:budget])
+        expected+=base+budget/per_group*sum(gains)
         for model in models:
             ordered=sorted(group,key=lambda r:(-utilities[r["id"]][model],hashlib.sha256(r["id"].encode()).hexdigest()))
-            selected={r["id"] for r in ordered[:2]}
+            selected={r["id"] for r in ordered[:budget]}
             for r in group:
                 chosen[model][r["id"]]=r["retry"] if r["id"] in selected else r["carry"]
     task_ids=np.array([r["task_name"] for r in rows])
     scores={m:np.array([chosen[m][r["id"]] for r in rows]) for m in models}
-    return dict(expected_uniform=float(expected),oracle=int(oracle),calls=2*len(tasks),
+    return dict(expected_uniform=float(expected),oracle=int(oracle),calls=budget*len(tasks),
                 goals={m:int(a.sum()) for m,a in scores.items()},
-                geometry_vs_direct=contrast(scores["angle_true"],scores["direct_true"],task_ids))
+                primary_vs_comparator=contrast(scores[primary],scores[comparator],task_ids))
 
 
-def inspect_native(root, cases, choices, utilities, primary, direct, lock_file):
+def inspect_native(root, cases, choices, utilities, primary, direct, lock_file, *, precontact=False, source=None):
     # Caller must authenticate the decision file recorded by the independent model owner first.
     assert lock_file.is_file() and set(choices)=={c["id"] for c in cases}
+    source=root if source is None else source
     viewer=root/"reader"
     media=viewer/"frames"
     media.mkdir(exist_ok=True,parents=True)
     rows=[];digests={}
     for c in cases:
         key=c["id"]
-        paths=[root/"prefix"/(key+".npz"),root/"branches"/(key+"_carry.npz"),root/"branches"/(key+"_decision.npz")]
+        paths=[source/"prefix"/(key+".npz"),source/"branches"/(key+"_carry.npz"),source/"branches"/(key+"_decision.npz")]
         for p in paths:digests[str(p.relative_to(root))]=sha(p)
         with np.load(paths[0]) as pre,np.load(paths[1]) as carry,np.load(paths[2]) as retry:
             t=int(pre["decision"])
             assert str(pre["id"])==str(carry["id"])==str(retry["id"])==key
             assert str(pre["initial"])==str(carry["initial"])==str(retry["initial"])
-            prefix=json.loads(str(pre["prefix_hash"]))[str(t)]
+            receipt=read(source/"receipts"/(key+"_prefix.json"))
+            assert receipt["sensor_sha"]==sha(paths[0]) and receipt["initial"]==str(pre["initial"])
+            prefix=receipt["prefix_hash"][str(t)]
             assert all(json.loads(str(v["prefix_hash"]))[str(t)]==prefix for v in (carry,retry))
             assert min(len(carry["actions"]),len(retry["actions"]))>=t
             for field,n in (("actions",t),("q",t+1),("truth_positions",t+1),("truth_touch",t+1),("truth_grasp",t+1),("truth_clauses",t+1)):
@@ -122,8 +127,8 @@ def inspect_native(root, cases, choices, utilities, primary, direct, lock_file):
                          "retry":bool(retry["goal"]),"movies":movies,"choices":choices[key]})
     result=dict(cases=len(cases),branch_episodes=2*len(cases),matched_applied_prefix_controls=sum(r["decision"] for r in rows),
         native_applied_controls=sum(m["steps"] for r in rows for m in r["movies"]),
-        predictions_lock=sha(lock_file),primary=primary,direct=direct,groups=tally(rows,choices,primary,direct),
-        equal_budget=equal_budget(rows,utilities))
+        study="precontact" if precontact else "postlift",predictions_lock=sha(lock_file),primary=primary,direct=direct,groups=tally(rows,choices,primary,direct),
+        equal_budget=equal_budget(rows,utilities,primary,direct,precontact))
     save(root/"verified_native_digests.json",digests)
     save(root/"independent_scores.json",result)
     data=dict(rows=rows,result=result)
@@ -140,6 +145,9 @@ def main(study):
     choices_file=model/"decisions.json"
     lock=read(lock_file)
     assert lock["decisions_sha256"]==sha(choices_file)
+    assert lock["weight_lock_sha256"]==sha(model/"weight_lock.json") and not lock["new_native_goals_received"]
+    assert lock["roster"]==sha(root/"cases.jsonl") and lock["primary"]==["angle_true","direct_true"]
+    assert lock["n"]==45 and lock["fit_support"]==60
     outputs=read(choices_file)["rows"]
     cases=[json.loads(line) for line in (root/"cases.jsonl").read_text().splitlines()]
     assert len(outputs)==len(cases)==45
@@ -154,10 +162,10 @@ def main(study):
         key=case["id"]
         assert required<=set(choices[key]) and set(choices[key])==set(utilities[key])
         for name,bit in choices[key].items():
-            assert isinstance(bit,bool) and np.isfinite(utilities[key][name])
+            assert type(bit) in (bool,int) and bit in (0,1) and np.isfinite(utilities[key][name])
             assert bit==(utilities[key][name]>0),(key,name)
     result=inspect_native(root,cases,choices,utilities,"angle_true","direct_true",lock_file)
-    print(json.dumps(result["groups"]["all"]["geometry_vs_direct"],indent=2))
+    print(json.dumps(result["groups"]["all"]["primary_vs_comparator"],indent=2))
 
 
 if __name__=="__main__":

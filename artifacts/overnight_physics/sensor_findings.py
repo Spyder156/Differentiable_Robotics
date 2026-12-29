@@ -24,7 +24,7 @@ def sensor_findings(root, sections, parts):
     native=exp/"recovery_third"
     if (native/"reader/index.html").is_file() and (native/"independent_scores.json").is_file():
         d=json.loads((native/"independent_scores.json").read_text())
-        comp=d["groups"]["all"]["geometry_vs_direct"]
+        comp=d["groups"]["all"]["primary_vs_comparator"]
         rows=[]
         for model,v in d["groups"]["all"]["models"].items():
             rows.append([model.replace("_"," "),f"{v['goals']}/{v['n']}",v["retry_calls"],v["vs_carry"]["wins"],v["vs_carry"]["losses"]])
@@ -34,4 +34,23 @@ def sensor_findings(root, sections, parts):
         lo,hi=comp["task_interval_pp"]
         parts.append(dict(name="Prospective recovery · two camera views, measured fingers and a fixed signed turn",color="mixed",
             text=f"The trained mixer followed by fixed geometry solved {comp['a']}/{comp['n']} new native cases. The matched direct gate solved {comp['b']}. Paired geometric gains and losses were {comp['wins']} and {comp['losses']}, with a task interval of {lo:+.1f} to {hi:+.1f} percentage points. Watch both physical futures for every decision.",href="../encoder_ablation/recovery_third/reader/index.html"))
+
+
+    early=exp/"recovery_early"
+    if (early/"reader/index.html").is_file() and (early/"independent_scores.json").is_file():
+        d=json.loads((early/"independent_scores.json").read_text())
+        comp=d["groups"]["all"]["primary_vs_comparator"]
+        batch=d["equal_budget"]
+        parts.append(dict(name="Precontact recovery · can images help while the fingers are still open?",color="mixed",
+            text=f"At a decision six controls before nominal closure, both cameras solved {comp['a']}/{comp['n']} and finger readings solved {comp['b']}. Both primary readouts were identically fit on 36 genuine terminal differences. Giving each method exactly one retry per instruction and layout yielded {batch['goals'][d['primary']]} and {batch['goals'][d['direct']]} goals. Inspect both new native futures and all prespecified comparators.",
+            href="../encoder_ablation/recovery_early/reader/index.html"))
+        rows=[]
+        for scope,group in d["groups"].items():
+            for name in (d["primary"],d["direct"],"goal","carry","retry"):
+                if name not in group["models"]:continue
+                v=group["models"][name]
+                rows.append([scope,name.replace("_"," "),f"{v['goals']}/{v['n']}",v["retry_calls"],v["vs_carry"]["wins"],v["vs_carry"]["losses"]])
+        sections.append(dict(title="Which observations support a useful regrasp before the fingers have closed?",
+            head=["Task exposure","Source-trained rule","Native goals","Retries","Gains vs carry","Losses vs carry"],rows=rows,
+            note="Actual nominal, near-shifted, and far-shifted object positions on two new layouts per instruction. Both the calibration and evaluation decisions occur six ticks before the nominal reference first commands gripper closure. Linear readouts keep the complete ordered camera or finger histories. Every terminal outcome was independently reconstructed after the 54 predictions were sealed."))
 
