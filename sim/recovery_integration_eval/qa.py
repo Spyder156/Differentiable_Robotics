@@ -144,7 +144,8 @@ def extra(c,url,native=None):
         from PIL import Image
         assert native is not None,(url,result['low_chroma_checks'])
         for frame in result['low_chroma_checks']:
-            with np.load(native/frame['arm']/(frame['id']+'.npz')) as raw:
+            folder=native[frame['arm']] if isinstance(native,dict) else native/frame['arm']
+            with np.load(folder/(frame['id']+'.npz')) as raw:
                 source=Image.fromarray(raw[frame['view']][frame['frame']]).resize((64,64)).convert('RGBA')
             assert hashlib.sha256(source.tobytes()).hexdigest()==frame['hash'],frame
     return result
@@ -355,7 +356,11 @@ def check(study,archive=None):
                     assert entry_path.is_file() and entry_path.stat().st_size==entry['bytes'] and digest(entry_path)==entry['sha256'],key
                 result['verified_study_receipts']=len(ledger)
                 result['supplementary']={k:extra(c,endpoint+k+'/index.html',study/k/'test' if k in ('coverage','coverage_seed22') else None) for k in ('mechanism','alignment','self-tracking','foundation-recovery','handoff','coverage','coverage_seed22') if k+'/index.html' in links}
-                for name,count,arms in [('handoff',45,6),('coverage',54,4),('coverage_seed22',54,4)]:
+                if 'coverage-teacher/index.html' in links:
+                    folders={k:study/'coverage_teacher'/k for k in ('early','late')}
+                    folders.update(ordinary=study/'coverage/test/carry',learned=study/'coverage/test/late_expanded')
+                    result['supplementary']['coverage-teacher']=extra(c,endpoint+'coverage-teacher/index.html',folders)
+                for name,count,arms in [('handoff',45,6),('coverage',54,4),('coverage_seed22',54,4),('coverage-teacher',54,4)]:
                     if name in result['supplementary']:
                         panel=result['supplementary'][name]
                         assert (panel['cases'],panel['arms'])==(count,arms),(name,panel)

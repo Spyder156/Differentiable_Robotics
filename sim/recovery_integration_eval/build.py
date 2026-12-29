@@ -23,7 +23,8 @@ def run(out):
            'analysis/proprio/protocol.json','analysis/visibility/protocol.json','analysis/visibility/weights_lock.json',
            'analysis/visibility/old90_seal.json','analysis/visibility/fresh54_seal.json',
            'curvature/decision_lock.json','curvature/option/decision_lock.json','transfer/decision_lock.json',
-           'handoff/decision_lock.json','coverage/protocol.json']
+           'handoff/decision_lock.json','handoff/live_protocol.json','handoff/live_summary.json','coverage/protocol.json',
+           'coverage_seed22/registration.json','coverage_seed22/weights_lock.json','coverage_teacher/protocol.json']
     locks.extend('model/models/'+family+'_'+str(seed)+'.json' for family in ('ordinary','corrected') for seed in (11,22,33))
     ledger={}
     for filename in locks:
@@ -39,7 +40,7 @@ def run(out):
         for name in ('viewer.html','results.json','protocol.json','posthoc_task_clock.json','viewer_receipt.json'):
             src=addon/name
             if src.exists():shutil.copyfile(src,sub/('index.html' if name=='viewer.html' else name))
-    more=[family for family in ('mechanism','alignment','regrasp','phase-grid','same-actuator','transfer','visibility','curvature','handoff','coverage-comparison','coverage','coverage_seed22','self-tracking','foundation-recovery','persistent-option','turns-source','turns-test') if (dest/family/'index.html').is_file() and (family!='foundation-recovery' or (out/'analysis/public_foundation_release.json').exists())]
+    more=[family for family in ('mechanism','alignment','regrasp','phase-grid','same-actuator','transfer','visibility','curvature','handoff','coverage-comparison','coverage','coverage_seed22','coverage-teacher','self-tracking','foundation-recovery','persistent-option','turns-source','turns-test') if (dest/family/'index.html').is_file() and (family!='foundation-recovery' or (out/'analysis/public_foundation_release.json').exists())]
     reduced=read(out/'analysis/historical_cases.json')
     for r in reduced:
         for a in r['arms'].values():
