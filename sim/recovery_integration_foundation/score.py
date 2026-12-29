@@ -18,6 +18,8 @@ def main(base):
     p=base/"foundation"
     spec=json.loads((p/"protocol.json").read_text())
     assert (base/"analysis/native_test.json").exists(),"Wait for blinded ACT choices and released native evaluation."
+    if (base/"transfer/protocol.json").exists():
+        assert (base/"transfer/decision_lock.json").exists(),"Cross-motor test choices must be sealed before scoring the released motor."
     rows=[]
     for r in spec["cases"]:
         case=r["id"];folder=base/"native/test/sealed"
