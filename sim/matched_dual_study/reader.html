@@ -31,6 +31,15 @@ if(E.friction.n)for(const [i,m] of M.entries())crossRows.push(["Reduced friction
 if(E.lookup.n)for(const [m,v] of Object.entries(E.lookup.goals))crossRows.push(["Source timing lookup",m.replace("_"," · "),E.lookup.n,v,E.lookup.nominal[m.split("_")[0]]]);
 if(crossRows.length)document.querySelector("#cross").append(table(["Panel","Policy","Starts","Goals","Same motor, nominal learned or stock timing"],crossRows));else document.querySelector("#controls").hidden=true;
 if(C.source){const v=C.source.all;document.querySelector("#support").textContent="We physically replayed both futures from "+v.starts+" matched source starts. Querying earlier rescued "+v.now_only+" goals and lost "+v.wait_only+"; the remaining paired endpoints agreed. A direct and a signed-turn readout learned from these outcomes with the original action generator frozen.";if(D.credit_reader){const link=document.createElement("a");link.href="credit/index.html";link.textContent="Inspect the paired source decisions and independent deployments";document.querySelector("#return-table").append(link)}}else document.querySelector("#downstream").hidden=true;
+const nativeReward=Object.entries(C.same_motor_native||{}).filter(([name,v])=>name.startsWith("native_reward/")&&v.all);
+nativeReward.sort((a,b)=>Object.values(b[1].all.arms)[0].n-Object.values(a[1].all.arms)[0].n);
+if(nativeReward.length){
+ const panel=nativeReward[0][1].all.arms;
+ const names=["fixed_11","reward_fixed_direct_11","reward_fixed_turn_11"];
+ const timingNames=["Fixed timing","Outcome-trained direct gate","Outcome-trained geometric turn"];
+ const rows=names.map((name,i)=>[timingNames[i],panel[name].n,panel[name].solved,panel[name].median_second]);
+ document.querySelector("#return-table").append(table(["Same 1,800-update motor","New starts","Completed","Median second call (tick)"],rows));
+}
 const sel=document.querySelector("#case"),slider=document.querySelector("#tick"),play=document.querySelector("#play"),time=document.querySelector("#time"),grid=document.querySelector("#films");let clock=null,images=[],cards=[],data;
 function options(){const mode=document.querySelector("#filter").value;sel.innerHTML="";let firstDiff=null;for(const [i,r] of D.visual.entries()){const diff=new Set(M.map(m=>r.modes[m].goal)).size>1,win=r.modes.turn.goal&&!r.modes.fixed.goal,loss=!r.modes.turn.goal&&r.modes.fixed.goal;
 if((mode==="different"&&!diff)||(mode==="win"&&!win)||(mode==="loss"&&!loss))continue;const o=document.createElement("option");o.value=i;o.textContent=r.instruction+" · "+r.id;sel.append(o);if(diff&&firstDiff===null)firstDiff=i}
