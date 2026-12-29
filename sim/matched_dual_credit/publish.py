@@ -13,6 +13,8 @@ from prepare import summarize
 
 def publish(a):
     root=a.root;selected=root/a.stage
+    spec=json.loads((root/'protocol.json').read_text())
+    assert spec.get('base_mode')==a.own, 'Select the physically registered parent mode before fitting or staging weights'
     targets=selected/'models';targets.mkdir(exist_ok=True,parents=True)
     if (targets/'decision_lock.json').is_file():
         if a.release:release(targets,a.publish)
