@@ -15,10 +15,14 @@ def register(root):
         (study/name).mkdir(exist_ok=True)
     cases=[dict(suite=u,task=i,init=n,exposure="unseen" if u=="10" else "familiar") for u in ("spatial","object","goal","10") for i in (2,8) for n in (20,38)]
     p=study/"protocol.json"
-    if not p.exists():assert not list((root/"native").glob("*.npz")) and not list((study/"native").glob("*.npz"))
-    design=dict(cases=cases,seeds=[11,22,33],parent_program=sha(root/"code/recall.py"),program=sha(Path(__file__)),
+    if p.exists():
+        initial=read(p)["primary_files_present_at_registration"]
+    else:
+        assert not list((study/"native").glob("*.npz"))
+        initial=sorted(f.name for f in (root/"native").glob("*.npz"))
+    design=dict(cases=cases,seeds=[11,22,33],primary_files_present_at_registration=initial,parent_program=sha(root/"code/recall.py"),program=sha(Path(__file__)),
         donor="Use the three most attended historical slots from the ordinary policy on the other registered initialization of this very instruction and training seed. Match the observed native control tick; after the donor terminates keep its last available mask. This same-task and same-device control has the same observation rate, horizon and three revised tokens. The imported variable is only a set of three slot indices. It receives no donor images, actions or goal outcomes.",
-        endpoint="Pair native goals with the three-slot attention policy on the same physical initialization. Independently verify every selected slot against the donor's recorded ordinary decoder attention. Record whether masks differed while sensor histories remained common. This supplementary protocol is fixed before collecting either recipient or donor native episodes.")
+        endpoint="Pair native goals with the three-slot attention policy on the same physical initialization. Independently verify every selected slot against the donor's recorded ordinary decoder attention. Record whether masks differed while sensor histories remained common. This supplementary protocol is fixed before any yoked recipient runs. The manifest records ordinary primary files already present at registration. No primary goal scores determine this rule.")
     sealed(p,design);return design
 
 
