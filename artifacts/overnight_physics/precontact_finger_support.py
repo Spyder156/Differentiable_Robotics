@@ -1,6 +1,6 @@
 """Audit mechanically matched siblings before and after the independent gate lock."""
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 import json
 from pathlib import Path
@@ -150,6 +150,8 @@ def score(root, modelroot, expected_lock_sha):
         lock_sha256=expected_lock_sha, decisions_sha256=digest(predictions), goals_sha256=digest(root/'native_goals.json'),
         blind_audit_sha256=digest(root/'blind_finger_support.json'),
         all_siblings=scope(pairs), opposite_siblings=scope(reversed_pairs),
+        native_gain_pairs=[dict(nominal_gain=a, offset_gain=b, pairs=n)
+                           for (a,b),n in sorted(Counter((r['nominal_gain'],r['offset_gain']) for r in pairs).items())],
         opposite_thresholds_mm={str(t):scope([r for r in reversed_pairs if r['max_mm']<=t]) for t in TOLERANCES},
         primary_support=support, primary_threshold_mm=1., minimum=dict(pairs=12,layouts=6,tasks=4),
         eligible=eligible, scores=ranked_scores(matched,outputs) if eligible else None,
