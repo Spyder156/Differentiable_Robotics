@@ -14,12 +14,12 @@ def photo(x):
     stream=io.BytesIO();Image.fromarray(x).save(stream,"WEBP",quality=79,method=2)
     return base64.b64encode(stream.getvalue()).decode()
 
-def compute(root,model,code,out):
+def compute(root,model,code,out,split="test"):
     sys.path.insert(0,str(code));from gate import Gate,inputs,turn
     torch.set_num_threads(2);torch.backends.mha.set_fastpath_enabled(False)
-    source=dict(np.load(model/"source_features.npz"));test=dict(np.load(model/"test_features.npz"))
+    source=dict(np.load(model/"source_features.npz"));test=dict(np.load(model/(split+"_features.npz")))
     ck=torch.load(model/"gates.pt",weights_only=True,map_location="cpu");norm=ck["norm"]
-    assert set(source["ids"]).isdisjoint(set(test["ids"]))
+    if split=="test":assert set(source["ids"]).isdisjoint(set(test["ids"]))
     src=(source["emission"][source["available"]]-norm['hm'].numpy())/norm['hs'].numpy()
     src=src.reshape(-1,192).astype(float);center=src.mean(0);cov=np.cov(src.T);vals,basis=np.linalg.eigh(cov)
     axes=basis[:,-3:][:,::-1]
@@ -45,7 +45,7 @@ def compute(root,model,code,out):
         case=lookup[ident];lookup_stage={}
         for j,stage in enumerate(("early","late")):
             if not test["available"][i,j]:continue
-            with np.load(root/"test/exposed"/f"{ident}_{stage}.npz")as history:
+            with np.load(root/split/"exposed"/f"{ident}_{stage}.npz")as history:
                 t=int(history['decision']);ix=np.maximum(0,np.arange(len(history['ticks'])-9,len(history['ticks'])))
                 frames=[]
                 for k in ix:
@@ -66,12 +66,12 @@ def compute(root,model,code,out):
         data[ident]=dict(task=case["task_name"],mode=case["mode"],layout=case["init"],instruction=case['meta']['instruction'],stages=lookup_stage)
     percent=(vals[-3:][::-1]/sum(vals))*100
     payload=dict(rows=data,images=images,variance=[float(x)for x in percent],model_sha=hashlib.sha256((model/"gates.pt").read_bytes()).hexdigest(),
-                 source_cases=len(source["ids"]),target_cases=len(test["ids"]))
+                 source_cases=len(source["ids"]),target_cases=len(test["ids"]),split=split)
     out.mkdir(parents=True,exist_ok=True)
     template=Path(__file__).with_name("geometry_view.html").read_text()
-    (out/"index.html").write_text(template.replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
-    (out/"receipt.json").write_text(json.dumps(dict(weights=payload['model_sha'],source=len(source['ids']),target=len(data),unique_photos=len(images),
+    (out/"index.html").write_text(template.replace("PANEL_SPLIT",split).replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
+    (out/"receipt.json").write_text(json.dumps(dict(weights=payload['model_sha'],source_fit_cases=len(source['ids']),panel=split,panel_cases=len(data),unique_photos=len(images),
         source_pca_variance_pct=payload["variance"],html_sha256=hashlib.sha256((out/"index.html").read_bytes()).hexdigest()),indent=2)+"\n")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("model",type=Path);p.add_argument("code",type=Path);p.add_argument("out",type=Path)
-    a=p.parse_args();compute(a.native,a.model,a.code,a.out)
+    p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("model",type=Path);p.add_argument("code",type=Path);p.add_argument("out",type=Path);p.add_argument("--split",choices=["source","test"],default="test")
+    a=p.parse_args();compute(a.native,a.model,a.code,a.out,a.split)
