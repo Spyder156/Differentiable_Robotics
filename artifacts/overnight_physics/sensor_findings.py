@@ -86,3 +86,15 @@ def sensor_findings(root, sections, parts):
             text=f"Using one shared signed-turn rule at both times solved {p['a']}/{p['n']}; direct timing solved {p['b']}. On just the 36 new late disturbances they solved {n['a']} and {n['b']}. All early measurements were identical to their nominal siblings in {x['exact']}/{x['pairs']} comparisons. Scrub the three real futures and compare every alternative timing.",
             href="../encoder_ablation/recovery_surprise/reader/index.html"))
 
+
+    credit=exp/"recovery_timing/credit_contrast.json"
+    if credit.is_file():
+        t=json.loads(credit.read_text())["groups"];a=t["angle_true/all"]["joint_vs_independent"];b=t["direct_true/all"]["joint_vs_independent"]
+        parts.append(dict(name="Return credit · joint timing versus separate early and late losses",color="mixed",
+            text=f"With identical calibration windows, source thresholds, model sizes and training samples, full-tree and separate decision rewards yielded {a['a']} versus {a['b']} geometric solves and {b['a']} versus {b['b']} direct solves on the original 54 test trees. Both rules were executed with a maximum of one retry.",
+            href="../encoder_ablation/recovery_timing/credit_contrast.json"))
+    support=exp/"recovery_early/matched_support.json"
+    if support.is_file():
+        parts.append(dict(name="Physical control · same finger histories and different images before closure",color="mixed",
+            text="All 36 prospective siblings stayed within one millimetre in both finger readings for twenty ticks. Both camera sequences changed. Zero qualifying pairs strictly reversed which branch completed the task. The preregistered visual-versus-finger accuracy on those pairs is undefined.",href="../encoder_ablation/recovery_early/matched_support.json"))
+

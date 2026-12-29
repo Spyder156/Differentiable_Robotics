@@ -122,6 +122,24 @@ The signed geometric model uses a goal-conditioned causal mixer to deform the **
 
 The primary geometry-versus-direct comparison had **6 gains and 5 losses**, a **+2.2-point** difference with a nine-instruction interval of **−11.1 to +15.6 points**. On three instructions withheld from calibration, geometry solved **6/15** and made **zero retries**. At exactly two retries per instruction, the signed mixer solved **12/45**, direct **17/45**, and fingers **19/45**. Uniform assignment within each instruction has **12.2** expected goals and the constrained oracle reaches **21**. Planning budget and instruction exposure materially change how the initial 18-versus-17 comparison should be read.
 
+### Can visual evidence matter while finger motion is identical?
+
+To remove the post-lift finger cue, we moved the candidate decision to six native controls before nominal gripper closure. We physically shifted the object to a near or far position, keeping the nominal instruction and arm commands. Both cameras differed at each of the twenty measured times in all **36** fresh nominal-versus-offset pairs. Both finger joints stayed within **1 mm** throughout every pair. **28/36** finger histories matched exactly at stored precision. Six of 54 fresh trials had some earlier target contact, and none had a measured bilateral grasp before the decision. The first collection attempt stopped before writing a trial because two diagnostics used the same field name. The correction removed the duplicate field and retained the registered actions, opportunities and conditions.
+
+After training on **36** new early calibration histories and sealing all **54** fresh predictions, the full-history two-camera linear readout solved **35/54**, compared with **34/54** for the identically trained finger readout. At exactly **18** retries, both solved **28/54**. The instruction-only head and always retrying both solved **35/54**, which was the two-branch oracle. Always carrying solved **23/54**. None of the 36 matched siblings strictly reversed the relative terminal preference between carry and retry. The intervention succeeded at separating the visual and mechanical signals. The reward structure supplied no evidence that the model needed the image to choose the better action at this opportunity.
+
+### Give the same mixer credit for choosing *when* to act
+
+We built one shared goal-conditioned model with two opportunities and a maximum of one recovery. It can recover before closure, continue to a later observation and recover there, or keep carrying. For each source history we physically executed all three choices to the native terminal goal. The three measured returns give the following expected final success.
+
+$$
+J=p_E R_E+(1-p_E)\big[p_L R_L+(1-p_L)R_C\big].
+$$
+
+The gradient of the early score includes the value of waiting for the same policy’s late decision. A learned turn can therefore earn task credit even when it is useful specifically because of what the later observation will reveal. At deployment the positive-score decision uses only the currently observed window. A positive early decision prevents the later one from ever executing. Both times and the recovery primitive were provided by the experiment.
+
+On the first **36 calibration trees**, an early retry was uniquely successful five times and a late retry zero times. On **54** fresh static-placement test trees the trained geometric rule solved **33** (47 early, 5 late retries), direct **32** (29 early, 2 late), unchanged signed geometry **24**, always early **35**, always late **17**, and always carrying **23**. An oracle choosing among all three native futures could solve **36**. Geometry versus direct had **3 gains and 2 losses**, **+1.9 points** with a task interval of **−9.3 to +13.0**. The scored gradient reached the temporal mixer from both observations, and the hand-derived logit derivatives agreed with autodiff to **1.9 × 10⁻⁹**. Independently assigning each time its retry-versus-carry reward, with the same training examples and execution constraint, gave **33** geometric and **32** direct solves as well. Four additional live executions selected actions by matching actual arrived sensor hashes to sealed model scores. Every applied control, film and terminal outcome reproduced its selected branch; these four checks used cached scores.
+
 ## Which policy finishes from the same grasp?
 
 Across the 180 familiar original-versus-DINO comparisons, original INERTIA alone solved 34 and DINO alone solved 8. On 20 of those 34 gains only the INERTIA policy achieved the named held lift. The matched camera-objective experiment gave a different pattern. Among the 124 pairs where both the temporal and spatial policies lifted, temporal alone completed 2 tasks and spatial alone completed 10. Each independently acting policy had reached its own grasp pose.
