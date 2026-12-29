@@ -58,6 +58,7 @@ def panel(a,b):
     result.update(exact_both_cameras=len(exact),calls_a=sum(a[k]['calls'] for k in keys),calls_b=sum(b[k]['calls'] for k in keys),
                   steps_a=sum(a[k]['steps'] for k in keys),steps_b=sum(b[k]['steps'] for k in keys),elective_a=sum(a[k]['fork']>=0 for k in keys),elective_b=sum(b[k]['fork']>=0 for k in keys),
                   lift_a=sum(a[k]['max_stage']==3 for k in keys),lift_b=sum(b[k]['max_stage']==3 for k in keys))
+    result['exact_camera_sensitivity']=paired([a[k]['goal'] for k in exact],[b[k]['goal'] for k in exact],[a[k]['task'] for k in exact])
     return result
 
 
