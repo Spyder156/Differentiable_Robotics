@@ -29,7 +29,7 @@ def run(r):
     try:font=ImageFont.truetype('DejaVuSans.ttf',19)
     except OSError:font=ImageFont.load_default()
     for view in ('rgb','wrist'):
-        out=Image.new('RGB',(765,608),'#f4f6f1');g=ImageDraw.Draw(out)
+        out=Image.new('RGB',(765,643),'#f4f6f1');g=ImageDraw.Draw(out)
         g.text((14,12),f"{group}   ·   {'Exterior camera' if view=='rgb' else 'Wrist camera'}",font=font,fill='#172c27')
         for i,(stage,base) in enumerate([('early','recovery_early'),('late','recovery_timing')]):
             for j,mode in enumerate(('nominal','slick','slip')):
@@ -39,6 +39,6 @@ def run(r):
                     y=89+i*252;x=22+j*249;im=Image.fromarray(z[view][-1]).resize((224,224),Image.Resampling.NEAREST);out.paste(im,(x,y))
                     if i==0:g.text((x,50),mode,font=font,fill='#172c27')
                     g.text((x,y+225),f"{stage}  ·  actual tick {int(z['ticks'][-1])}",font=font,fill='#43554f')
-        g.text((15,574),'Same task, initial layout, source command sequence and planned closure.',font=font,fill='#43554f')
+        g.text((15,609),'Same task, initial layout, source command sequence and planned closure.',font=font,fill='#43554f')
         out.save(folder/(view+'.png'))
 if __name__=='__main__':run(Path(sys.argv[1]))
