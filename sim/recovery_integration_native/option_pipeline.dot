@@ -1,0 +1,21 @@
+digraph Policy {
+graph [rankdir=TB, bgcolor="white", compound=true, nodesep=0.28, ranksep=0.52, fontname="DejaVu Sans", pad=0.19]
+node [shape=box, style="rounded,filled", fillcolor="#eef3f1", color="#526960", fontname="DejaVu Sans", fontsize=11, penwidth=1.1, margin="0.15,0.10"]
+edge [color="#48636c", arrowsize=.65, fontname="DejaVu Sans", fontsize=9]
+sensor [label="Exterior RGB\n20 Hz"]
+camera [label="Frozen INERTIA\n2,304 coordinates"]
+state [label="Hand pose, finger joints,\nprevious action, time, instruction"]
+mixer [label="ACT observation mixer\n12 observed frames", fillcolor="#d8e9e4"]
+stream [label="9 causal ACT emissions\n192 coordinates each"]
+queue [label="Previously committed\nordered action plan"]
+clock [label="Goal + plan conditioned mixer\nsigned turn or direct utility", fillcolor="#e1ecf0"]
+switch [label="Choose whether to\ninvoke a correction", shape=diamond, fillcolor="#f7efe0", fontsize=10]
+ordinary [label="Default intention\nretain ordinary cadence"]
+option [label="Learned correction intention\nremember onset + elapsed time", fillcolor="#f7e6d8"]
+decoder [label="Shared ACT decoder + option residual\n20 ordered commands", fillcolor="#d8e9e4"]
+robot [label="Execute on robot\nreobserve and replan", fillcolor="#e1ecf0"]
+sensor->camera->mixer;state->mixer;mixer->stream->clock;queue->clock;clock->switch
+switch->ordinary [label="wait"];switch->option [label="invoke"]
+mixer->decoder [label="current history", constraint=false]
+ordinary->decoder;option->decoder;decoder->robot
+}

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import io
 import json
+import subprocess
 from collections import Counter
 from pathlib import Path
 import numpy as np
@@ -81,6 +82,9 @@ def report(root):
         examples.append(dict(label=label,id=rid,modes=titles))
     data=dict(total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
     (out/'scores.json').write_text(json.dumps(data,indent=2)+"\n")
+    figure=Path(__file__).parent/"option_pipeline.dot"
+    for fmt in ("png","pdf"):
+        subprocess.run(["dot","-T"+fmt,"-Gdpi=125",str(figure),"-o",str(out/("option_pipeline."+fmt))],check=True)
     template=(Path(__file__).parent/"intent_view.html").read_text()
     (out/'index.html').write_text(template.replace('DATA_INSERT',json.dumps(data).replace('</','<\\/')))
     print(out/'index.html')
