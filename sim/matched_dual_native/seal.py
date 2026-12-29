@@ -61,7 +61,8 @@ def main(root,final):
     record=dict(physical_trajectories=len(rows),unique_layout_tasks=len({r["id"]for r in rows}),
                 physically_applied_controls=sum(r["steps"]for r in rows),actual_decoder_calls=sum(r["queries"]for r in rows),
                 condition_counts={t:len([r for r in rows if r["tag"]==t]) for t in sorted({r["tag"] for r in rows})},
-                full_cohorts={p.name:sha(p) for p in sorted(root.glob("*_complete.json"))},
+                full_cohorts={p.name:sha(p) for name in ("compact", "mature", "capable", "return_heads")
+                              if (p:=root/(name+"_complete.json")).exists()},
                 registration={f:sha(root/f) for f in ("protocol.json","schedule_crossover.json","continuation.json","reward_complete.json")},
                 execution_source=dependencies,results=sha(root/"native_results.json"),traces=files,
                 lineage=sha(root/"lineage_audit.json"),source_width_parity=sha(root/"source_width_parity.json"),

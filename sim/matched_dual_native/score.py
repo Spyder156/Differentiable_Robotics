@@ -50,7 +50,7 @@ def check(root, path, logged):
             if len(launches)==2:
                 phase = int(launches[1])
                 assert 5<=phase<=15
-                if tag.startswith("fixed_") or tag.endswith("_at10") or tag == "strong_fixed_11":
+                if tag.startswith("fixed_") or tag.endswith("_at10") or tag in ("strong_fixed_11","mature_fixed_11"):
                     assert phase==10
                 phases.append(phase)
         complete = n//20
