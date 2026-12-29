@@ -13,6 +13,7 @@ def render(payload,out):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
+    from matplotlib.ticker import MaxNLocator
 
     scientific=json.loads((out.parent/"scores.json").read_text())
     labels=("option_rescues","option_harms")
@@ -25,6 +26,7 @@ def render(payload,out):
              fontsize=21,weight="bold",color="#153139")
     fig.text(.05,.91,"Nine consecutive 192-dimensional robot observations, projected onto three source-fitted principal components.",
              fontsize=12,color="#40585b")
+    fig.text(.05,.875,"Each path shows the first fitted seed. Each native decision uses the mean score from three fitted seeds.",fontsize=10,color="#40585b")
     details=[]
     for i,(rid,label) in enumerate(zip(picks,labels)):
         source=payload["rows"][rid];view=source["stages"]["early"];fam=view["families"]["learned_option"]
@@ -48,8 +50,9 @@ def render(payload,out):
             func(center[dimension]-radius,center[dimension]+radius)
         ax.set_box_aspect((1,1,1));ax.set_xlabel("PC1",labelpad=1);ax.set_ylabel("PC2",labelpad=1);ax.set_zlabel("PC3",labelpad=1)
         ax.tick_params(labelsize=7,pad=-1)
+        for axis in (ax.xaxis,ax.yaxis,ax.zaxis):axis.set_major_locator(MaxNLocator(nbins=3))
         info=fig.add_subplot(grid[i,2]);info.axis("off")
-        sample="Rescued start" if label=="option_rescues" else "Lost start"
+        sample="Forced recovery helps" if label=="option_rescues" else "Forced recovery harms"
         info.text(0,.97,sample,fontsize=14,va="top",weight="bold",color="#193a3e")
         info.text(0,.83,textwrap.fill(source["instruction"],45),fontsize=11,va="top",color="#243a3c")
         info.text(0,.61,f"Layout {source['layout']}   ·   {source['mode'].replace('_',' ')}",fontsize=10,color="#506368")
