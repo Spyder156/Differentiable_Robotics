@@ -58,6 +58,8 @@ Across the 40 nominal starts geometric timing chose tick 6 on 310 of 411 second 
 
 [Download the synchronized four-way Rerun recording](http://127.0.0.1:8853/rollouts/matched.rrd)
 
+Across all 40 starts in the clock-swap panel, the **unchanged** released action expert solved 38/40 under the geometric clock and 39/40 under the direct clock. Comparing those two clocks within the same process, all 40 pairs had identical physical prefixes until the first different query. One scene favored geometry and two favored direct. With the two fine-tuned motors both forced to replan at tick 8, each solved 39/40. These comparisons distinguish an adaptive clock coupled to its own motor from the ability to transfer that clock onto the stock motor.
+
 On the balanced eight-scene control panel, a constant source-trained time and an instruction-specific time both solved 8/8 using the geometric motor. The adaptive geometric clock solved 7/8 on those same nominal scenes. With sliding friction reduced to one quarter, stock, direct and geometric solved 8/8 and fine-tuned fixed solved 7/8. Some previously hard scenes became solvable after this change in contact physics, so this small panel cannot rank general recovery ability.
 
 ## When does task completion supply a boundary gradient?
@@ -77,5 +79,7 @@ The miniature simulator and its project-trained vision weights ran on the origin
 ## What happens if only the clock learns from real task outcomes?
 
 We deployed the exact same 1,800-update action generator with three clocks on all 40 fresh layout-12 starts. Geometry solved 13/40, direct solved 8/40, and fixed solved 11/40. For every pair the physics, exterior and wrist images, measured robot state and commands matched up to the first different replan. Geometry gained six starts and lost one against direct (+12.5 percentage points; paired task-bootstrap 95% interval 0 to +25). It gained five and lost three against fixed (+5 points; interval −7.6 to +20). No method solved any of the ten withheld long tasks. No human boundary annotations were used.
+
+We also tested a single timing decision in isolation on a different layout with sealed predictions for 24 independent instructions. Twenty-three reached the decision. The two futures had a different final outcome just once. Geometry selected the successful alternative for 5/24 total completions, direct for 4/24. Both untrained clocks already selected the better alternative on that lone informative start. This sparse single-decision test gives no evidence that return training taught a transferable representation.
 
 The median second-plan times were 6 ticks for geometry, 15 for direct and 10 for fixed. This leaves open whether a scene-dependent change in direction is useful beyond a preference for an earlier or later plan. Across the 30 familiar starts solved by every mature policy, the average times to goal were 5.80 seconds for fixed, 5.70 for direct and 5.83 for geometric timing.
