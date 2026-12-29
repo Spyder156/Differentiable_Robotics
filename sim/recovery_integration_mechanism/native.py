@@ -44,7 +44,7 @@ def atomic_npz(path, **data):
     tmp.replace(path)
 
 
-def simulate(row, task, timing, ref, arm, output):
+def simulate(row, task, timing, ref, arm, output, recovery_factory=None):
     decision = timing["close"] - 6
     env, _, text = get_env(task["suite"], task["task"], row["init"])
     try:
@@ -53,7 +53,9 @@ def simulate(row, task, timing, ref, arm, output):
         rgb, wrist, pose = pack(obs)
         initial = digest(env.get_sim_state(), physics.d.qacc_warmstart, physics.d.ctrl, rgb, wrist, pose)
         prefix = hashlib.sha256()
-        if arm.startswith("forward"):
+        if recovery_factory is not None:
+            motor = recovery_factory(ref)
+        elif arm.startswith("forward"):
             motor = ForwardTracker(ref, decision, arm == "forward_image_pose")
         else:
             motor = Recovery(ref)
