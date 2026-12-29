@@ -10,6 +10,8 @@ We study a goal-conditioned robot policy whose mixed observation trajectory can 
 - **The released policy won the ordinary head-to-head.** With the same initial states and ten controls per plan, π0.5 finished 70/90. Giving both actors the same forced early reference-assisted retry increased ACT to 48 and reduced π0.5 to 56.
 - **Geometry has a demanding comparator.** The original direct gate finished 27/90 with the learned motor. A richer direct head selected 31 successful futures. A source-only fixed schedule per instruction selected 32. All four choices use the same recovery behavior. The current data support the recovery capability and motivate a stricter test of state-specific timing.
 
+- **The original advantage did not carry through a fresh single-opportunity test.** On 54 new starts the ordinary actor finished 12. With the broader recovery motor and the frozen signed gate, the two independent training runs finished 11 and 12. A schedule per instruction also finished 11 and 12. A reference-assisted early recovery could finish 24 of these starts. The learned motor and its chance to intervene both matter. [Compare the two training runs](http://127.0.0.1:8852/coverage-comparison/index.html)
+
 [See a beneficial turn and a harmful turn](http://127.0.0.1:8852/persistent-option/geometry/two_real_turns.pdf) · [Download a synchronized Rerun recording of three native cases](http://127.0.0.1:8852/rollouts/integrated-policy.rrd)
 
 ## Where the older retry acquired its advantage
@@ -166,6 +168,22 @@ We verified all 50 unique added demonstrations against their native archive. All
 On seed 11, ordinary ACT finished 12/54. Forced late entry finished 7/54 with the original motor, 5/54 with the extra examples on four instructions and 7/54 with the broader six-instruction set. All seven successes for the broader set came from the original four instructions. It finished 0/12 on the two newly taught instructions and 0/18 on the three withheld instructions. Its 19 held lifts exceeded the 16 for ordinary ACT. The matched command, robot state, physics and two-camera prefixes were identical on every branch.
 
 We also froze the original selectors for this single late opportunity before inspecting target outcomes. With the original motor the signed turn selected 11/54 goals, the direct gate 10 and a schedule per instruction 13. With the broader motor those counts were 11, 10 and 11. The signed clock chose 30 retries, the direct gate 42, and the schedule 36. These are the outcomes of the selected physical branches. The earlier 90-start panel allowed both early and late entry. [Watch the training-coverage comparison](http://127.0.0.1:8852/coverage/index.html)
+
+### Did that result survive independent training?
+
+We retrained all three recovery motors with another initialization and new minibatch draws, replaying all four branches on all 54 scenes. The 54 ordinary trajectories reproduced their entire command sequences, measured states, simulator physics, both cameras and scores. Across the three second-seed intervention branches, every acting input and applied pre-branch control matched; one wrist-only pre-branch frame differed. The compact actor uses the exterior camera.
+
+| Full tasks finished on the same 54 starts | Seed 11 | Seed 22 |
+|---|---:|---:|
+| Ordinary ACT | 12 | 12 |
+| Always enter late, original 55 examples | 7 | 8 |
+| Always enter late, 91 examples on four instructions | 5 | 8 |
+| Always enter late, 91 examples on six instructions | 7 | 9 |
+| Broader motor, frozen signed-turn selector | 11 | 12 |
+| Broader motor, frozen direct selector | 10 | 11 |
+| Broader motor, fixed schedule per instruction | 11 | 12 |
+
+On the 12 newly taught starts the broader motor finished zero in seed 11 and one in seed 22. The original motor had exactly the same totals there. Neither broader fit finished any of the 18 withheld starts when made to enter late. The ordinary actor finished three. All gate inputs and all three selectors' decisions matched across the two independent ordinary rollouts on every start. The 54 starts are shared across seeds and the interval choices are restricted to the single late opportunity in this study. [Inspect every deployed recovery, selector and reference control](http://127.0.0.1:8852/coverage-comparison/index.html)
 
 ### Could the reference controller itself recover those scenes?
 
