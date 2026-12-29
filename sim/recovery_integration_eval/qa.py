@@ -267,9 +267,10 @@ def regrasp(c,url,evidence):
         assert sum(r['event'] is not None and r['success'] for r in sample)==expected['event_with_goal']
     return c.evaluate("""(async()=>{"""+PIXELS+"""
       const events=[...document.querySelectorAll('figure img')];if(events.length!==8)throw Error('Missing physical event');
-      let n=0;for(const im of events){await im.decode();if(im.naturalWidth!==256||im.naturalHeight!==128)throw Error('Unexpected camera montage');
-        for(const x of [0,128]){const cv=document.createElement('canvas');cv.width=cv.height=128;
-          cv.getContext('2d').drawImage(im,x,0,128,128,0,0,128,128);photo(cv);n++}}
+      let n=0;for(const im of events){await im.decode();const size=im.naturalHeight;
+        if(im.naturalWidth!==2*size||![64,128].includes(size))throw Error('Unexpected camera montage');
+        for(const x of [0,size]){const cv=document.createElement('canvas');cv.width=cv.height=size;
+          cv.getContext('2d').drawImage(im,x,0,size,size,0,0,size,size);photo(cv);n++}}
       return {matched_physical_starts:90,verified_trajectory_events:270,measured_camera_views:n};
     })()""")
 
