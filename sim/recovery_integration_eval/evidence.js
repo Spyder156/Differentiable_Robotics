@@ -1,0 +1,45 @@
+// Each row represents a complete physically executed future from the same case.
+function showAttribution(data) {
+  if (!data.fresh) return;
+  const target = document.getElementById('attribution');
+  const summary = data.fresh.summary;
+  const families = {act_query: 'Another ACT query', reference_retry: 'Reference-assisted retry'};
+  function block(title, text, heads, rows) {
+    const section = el('details'), body = el('div');
+    body.className = 'wide';
+    section.append(el('summary', title), el('p', text), body);
+    table(body, heads, rows);
+    target.append(section);
+  }
+  const rows = [];
+  for (const [family, title] of Object.entries(families)) {
+    const source = summary.source_constant_controls[family];
+    const x = summary.gate_contrasts[family].all.ensemble;
+    const gain = x.signed_vs.direct;
+    const options = family === 'act_query' ? ['carry','early_refresh','late_refresh'] : ['carry','early_retry','late_retry'];
+    const possible = data.fresh.rows.map(r => options.map(a => r.arms[a].success ? 1 : 0));
+    const ceiling = possible.reduce((a,v) => a + Math.max(...v), 0);
+    const variable = possible.filter(v => Math.max(...v) !== Math.min(...v)).length;
+    rows.push([title, x.goals.signed, x.goals.direct, gain.rescued+' / '+gain.spoiled,
+      percent(gain.points)+' '+interval(gain.cluster_ci_points), x.action_disagreements_signed_direct,
+      source.global_rule.paired.a, source.by_task.paired.a, variable, ceiling]);
+  }
+  block('How much could any timing rule have changed?', 'The two clocks share a motor within each row. Two simpler controls use source outcomes to choose a constant action, globally or per known instruction. The final column grants hindsight over the three recorded alternatives. Each column covers all 90 fresh starts.',
+    ['Actuator','Signed turn','Direct','Turn rescues / spoils vs direct','Δ and 95% task interval, pp','Choices differed','Source constant','Source task rule','Starts sensitive to choice','Hindsight ceiling'], rows);
+  if (data.grasp) block('Would perfect knowledge of a held lift suffice?', 'This diagnostic waits for the late opportunity. It intervenes only when the simulator reports that the named target is not currently held at least 25 mm above its starting height. The tested policy has no access to this measurement.',
+    ['Actuator','Late interventions','Already held','Result / 90','Always late','Always early','Wins / losses vs carry'],
+    Object.entries(data.grasp.result).map(([k,v])=>{const x=v.all;return [families[k],x.calls,x.late_held,x.vs_carry.a,x.vs_always_late.b,x.vs_always_early.b,x.vs_carry.rescued+' / '+x.vs_carry.spoiled];}));
+  if (data.stale) block('Did a new camera observation improve the refreshed action?', 'On 45 prespecified starts, a separate native branch issued the same paid extra ACT call on the previous observation history, replaying the first five commands of its old plan. This controls for restarting the action sequence at step one.',
+    ['Opportunity','Fresh history','Old history','Carry','Fresh rescues / spoils vs old','Fresh minus old, pp','Actual calls fresh / old'],
+    Object.entries(data.stale.panels).map(([k,v])=>{const x=v.groups.all['fresh vs stale'];return [k,x.a,x.b,v.groups.all['fresh vs carry'].b,x.rescued+' / '+x.spoiled,percent(x.points)+' '+interval(x.cluster_ci_points),v.actual_queries.fresh+' / '+v.actual_queries.stale];}));
+  if (data.sensitivity) {
+    const changes=[];
+    for (const [family,title] of Object.entries(families)) for(const method of ['signed','direct','blind_signed','age']) for(const move of ['zero_values','reverse_committed']) {
+      const v=data.sensitivity.comparison[family][method][move];
+      changes.push([title,method,move==='zero_values'?'Zero all command values':'Reverse committed suffix',v.mean_abs_utility.toFixed(4),v.changed_choices,v.actual_vs_intact.a+' / '+v.actual_vs_intact.b]);
+    }
+    block('Did the clocks use the current plan?', 'These input substitutions kept the same weights, camera, robot, instruction and timing. Reversing permutes only the ordered commands still due before the next regular query. The altered clock selects among previously executed physical futures; the altered command values themselves were never sent to the robot.',
+      ['Actuator','Clock','Substitution','Mean |utility change|','Changed decisions / 90','Selected goals altered / intact'],changes);
+  }
+}
+showAttribution(window.RECOVERY);

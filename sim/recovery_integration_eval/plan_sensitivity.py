@@ -3,7 +3,7 @@ import argparse
 from collections import Counter
 import hashlib
 from pathlib import Path
-import sys
+import importlib.util
 import numpy as np
 import torch
 from common import read, save, digest, paired
@@ -25,10 +25,13 @@ def edit_plan(queue,how):
 
 
 def inference(root,checkpoints=None,approved=None):
-    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'recovery_integration_model'))
-    import gate
     ck=checkpoints or root/'model/gates';dest=root/'analysis/sensitivity';dest.mkdir(parents=True,exist_ok=True)
     assert approved and digest(ck/'decision_lock.json')==approved
+    manifest=read(ck/'weights_lock.json')
+    assert digest(ck/'gate.py')==manifest['code']['gate.py']
+    assert digest(ck/'source_features.npz')==manifest['source_features']
+    loader=importlib.util.spec_from_file_location('frozen_recovery_gate',ck/'gate.py')
+    gate=importlib.util.module_from_spec(loader);loader.loader.exec_module(gate)
     frozen=read(ck/'test_decisions.json');target_ids={r['id']:r for r in frozen['rows']}
     assert digest(ck/'gates.pt')==frozen['source_weights'] and digest(ck/'test_features.npz')==frozen['test_features']
     pack=torch.load(ck/'gates.pt',map_location='cpu',weights_only=True)

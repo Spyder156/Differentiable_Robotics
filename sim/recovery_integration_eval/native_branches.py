@@ -253,6 +253,8 @@ def run(root,split,model_dir,approved,media):
     if split=='test':
         summary['gate_lock_sha256']=approved;summary['gate_scores']=gate_scores(rows,decisions)
         summary['gate_contrasts']=learned_contrasts(rows,decisions)
+        from source_rules import score
+        summary['source_constant_controls']=score(read(root/'analysis/source_rules.json'),rows)
         for r in rows:
             pred=next(d for d in decisions if d['id']==r['id'])
             r['gates']={f:{k:v['choice'] for k,v in pred[f].items()} for f in ('act_query','reference_retry')}
