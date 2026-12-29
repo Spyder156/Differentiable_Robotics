@@ -402,11 +402,17 @@ def check(study,archive=None):
                     local_links=c.evaluate("""[...document.querySelectorAll('a')].map(e=>e.getAttribute('href'))""")
                     for link in local_links:assert (folder/link).resolve().is_file(),link
                     rows=c.evaluate("""[...document.querySelectorAll('table')].map(t=>[...t.rows].slice(1).map(r=>[...r.cells].map(c=>c.textContent)))""")
-                    assert len(rows)==2 and len(rows[1])==6
+                    with_teacher='../coverage-teacher/index.html' in local_links
+                    assert len(rows)==(3 if with_teacher else 2) and len(rows[1])==6
                     policies=[p for group in data['policies'].values() for p in group.values()]
                     expected=sorted([v['goal'] for v in p.values()] for p in policies)
                     actual=sorted([int(cell.split()[0]) for cell in row[2:]] for row in rows[1])
                     assert actual==expected
+                    if with_teacher:
+                        teacher=read(study/'coverage_teacher/summary.json')['panels']
+                        shown=sorted([int(cell) for cell in row[1:]] for row in rows[2])
+                        wanted=sorted([p[k] for k in ('n','ordinary','early','late')] for p in teacher.values())
+                        assert shown==wanted
                     result['replicated_teaching']=dict(seeds=list(data['policies']),verified_policy_schedules=sum(map(len,actual)),camera_viewers=2)
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
