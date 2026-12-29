@@ -73,6 +73,9 @@ def run(root,approved,film):
     cases={r['id']:r for r in reg['rows'] if r['split']=='test'}
     expected=set(read(root/'native/controls_protocol.json')['planned_native'])
     assert set(cases)==expected and len(expected)==90
+    teaching=read(root/'model/source_manifest.json')
+    tasks_by_id={r['id']:r['task_name'] for r in teaching['source']}
+    taught={tasks_by_id[r['id']] for r in teaching['selected']}
     records={};coverage=stages(root,expected);seed_results={};schedule_results={}
     med=root/'reader/learned-motor' if film else None
     if med:med.mkdir(exist_ok=True)
@@ -103,6 +106,8 @@ def run(root,approved,film):
         a=records.get(f'corrected_{seed}_fixed');b=records.get(f'ordinary_{seed}_fixed')
         if not (a and b):continue
         scopes={'all':set(a),'represented':{k for k in a if not a[k]['heldout']},'withheld':{k for k in a if a[k]['heldout']}}
+        scopes.update(taught={k for k in a if a[k]['task'] in taught},
+                      enrolled_without_positive={k for k in a if not a[k]['heldout'] and a[k]['task'] not in taught})
         for f in ('task','mode'):
             scopes.update({v:{k for k in a if a[k][f]==v} for v in sorted({r[f] for r in a.values()})})
         seed_results[str(seed)]={name:panel({k:a[k] for k in keys},{k:b[k] for k in keys}) for name,keys in scopes.items()}
@@ -119,7 +124,9 @@ def run(root,approved,film):
                 for key in a:
                     if scope=='all' or a[key]['heldout']==(scope=='withheld'):v.append((a[key],b[key]))
             pooled[scope]=paired([a['goal'] for a,_ in v],[b['goal'] for _,b in v],[a['task'] for a,_ in v])
-    result=dict(registered=90,coverage=coverage,completed_arms=list(records),gate_lock=approved,
+    exposure={k:dict(sequences=sum(tasks_by_id[r['id']]==k for r in teaching['selected']),
+                     postfork_controls=sum(r['corrective_controls'] for r in teaching['selected'] if tasks_by_id[r['id']]==k)) for k in sorted(set(tasks_by_id.values()))}
+    result=dict(registered=90,coverage=coverage,completed_arms=list(records),gate_lock=approved,teaching=exposure,
                 motor_vs_ordinary=seed_results,paired_across_seeds=pooled,corrected_seed11_fixed_weight_schedules=schedule_results)
     save(root/'analysis/live_native.json',result)
     save(root/'analysis/live_cases.json',records)

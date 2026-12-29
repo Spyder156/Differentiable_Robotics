@@ -9,6 +9,9 @@ from common import read
 def run(out):
     here=Path(__file__).resolve().parent
     dest=out/'reader';evidence=dest/'evidence';evidence.mkdir(exist_ok=True,parents=True)
+    for filename,alias in [('proprio/protocol.json','proprio-protocol'),('proprio/scores.json','proprio-scores'),('sensitivity/test_scores.json','plan-sensitivity'),('intent_check.json','persistent-verification')]:
+        src=out/'analysis'/filename
+        if src.is_file():shutil.copyfile(src,evidence/(alias+'.json'))
     for name in ('historical','foundation','protocol'):
         shutil.copyfile(out/'analysis'/(name+'.json'),evidence/(name+'.json'))
     for name in ('plan_audit_protocol','plan_sensitivity_protocol','grasp_diagnostic_historical','source_rules','native_source','native_test','grasp_diagnostic_source','grasp_diagnostic_test','plan_returns_test','live_native','stale_control'):
@@ -24,7 +27,7 @@ def run(out):
     prospective=out/'analysis/native_test.json' 
     trained=out/'analysis/live_native.json'
     trained_data=dict(summary=read(trained),rows=read(out/'analysis/live_cases.json')) if trained.exists() else None
-    dataset=dict(grasp=optional(out/'analysis/grasp_diagnostic_test.json'),stale=optional(out/'analysis/stale_control.json'),sensitivity=optional(out/'analysis/sensitivity/test_scores.json'),cases=reduced,more=more,rrd=(dest/'self-tracking/self-tracking.rrd').is_file(),trained=trained_data,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
+    dataset=dict(proprio=optional(out/'analysis/proprio/scores.json'),grasp=optional(out/'analysis/grasp_diagnostic_test.json'),stale=optional(out/'analysis/stale_control.json'),sensitivity=optional(out/'analysis/sensitivity/test_scores.json'),cases=reduced,more=more,rrd=(dest/'self-tracking/self-tracking.rrd').is_file(),trained=trained_data,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
                  fresh=dict(summary=read(prospective),rows=read(out/'analysis/native_test_cases.json')) if prospective.exists() else None)
     tmp=dest/'data.partial';tmp.write_text('window.RECOVERY='+json.dumps(dataset,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';\n');tmp.replace(dest/'data.js')
     for src,name in [('reader.html','index.html'),('reader.js','app.js'),('fresh.js','fresh.js'),('learned.js','learned.js'),('evidence.js','evidence.js')]:shutil.copyfile(here/src,dest/name)

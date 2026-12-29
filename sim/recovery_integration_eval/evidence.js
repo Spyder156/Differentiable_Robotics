@@ -26,6 +26,16 @@ function showAttribution(data) {
   }
   block('How much could any timing rule have changed?', 'The two clocks share a motor within each row. Two simpler controls use source outcomes to choose a constant action, globally or per known instruction. The final column grants hindsight over the three recorded alternatives. Each column covers all 90 fresh starts.',
     ['Actuator','Signed turn','Direct','Turn rescues / spoils vs direct','Δ and 95% task interval, pp','Choices differed','Source constant','Source task rule','Starts sensitive to choice','Hindsight ceiling'], rows);
+  if (data.proprio) {
+    const comparisons = [];
+    for (const [family,title] of Object.entries(families)) for (const split of ['all','withheld']) {
+      const r=data.proprio.result[family][split],v=r.paired.signed;
+      comparisons.push([title,split==='all'?'All 90':'30 recovery-unseen',v.a,v.b,r.paired.direct.b,r.elective,
+        v.rescued+' / '+v.spoiled,percent(v.points)+' '+interval(v.cluster_ci_points)]);
+    }
+    block('Could finger feedback alone choose the intervention?', 'This source-trained controller uses measured aperture, finger asymmetry, wrist height change and past applied gripper commands. Two tiny regressions choose whether to intervene at the early or late opportunity. Their regularization was selected by leaving out an entire source layout in each validation fold. The 90 test choices were sealed before inspecting their rewards.',
+      ['Actuator','Cohort','Finger feedback','Signed turn','Direct','Elective acts','Finger wins / losses vs turn','Finger minus turn (95% task interval), pp'], comparisons);
+  }
   if (data.grasp) block('Would perfect knowledge of a held lift suffice?', 'This diagnostic waits for the late opportunity. It intervenes only when the simulator reports that the named target is not currently held at least 25 mm above its starting height. The tested policy has no access to this measurement.',
     ['Actuator','Late interventions','Already held','Result / 90','Always late','Always early','Wins / losses vs carry'],
     Object.entries(data.grasp.result).map(([k,v])=>{const x=v.all;return [families[k],x.calls,x.late_held,x.vs_carry.a,x.vs_always_late.b,x.vs_always_early.b,x.vs_carry.rescued+' / '+x.vs_carry.spoiled];}));
