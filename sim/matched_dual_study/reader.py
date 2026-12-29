@@ -67,6 +67,10 @@ def main(root):
                  rerun=(out/"rollouts/matched.rrd").is_file())
     (out/"study.js").write_text("window.STUDY="+json.dumps(receipt,separators=(",",":"))+";\n")
     shutil.copyfile(HERE/"reader.html",out/"index.html")
+    report=HERE.parent.parent/"artifacts/matched_dual"
+    for name in ("RESULTS.md","OUTCOMES.json"):
+        if (report/name).is_file():
+            shutil.copyfile(report/name,out/name)
 
 
 if __name__=="__main__":

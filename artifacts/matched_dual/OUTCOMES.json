@@ -1,0 +1,1920 @@
+{
+  "measure": "Native LIBERO terminal success, one selected initial state (12) per task.",
+  "miniature_1800": {
+    "10_t00_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t01_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t02_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t03_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t04_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t05_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t06_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t07_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t08_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "10_t09_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "goal_t00_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "goal_t01_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 1
+    },
+    "goal_t02_i12": {
+      "fixed_11": 1,
+      "direct_11": 0,
+      "turn_11": 1
+    },
+    "goal_t03_i12": {
+      "fixed_11": 1,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "goal_t04_i12": {
+      "fixed_11": 1,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "goal_t05_i12": {
+      "fixed_11": 0,
+      "direct_11": 1,
+      "turn_11": 0
+    },
+    "goal_t06_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "goal_t07_i12": {
+      "fixed_11": 1,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "goal_t08_i12": {
+      "fixed_11": 1,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "goal_t09_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "object_t00_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "object_t01_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "object_t02_i12": {
+      "fixed_11": 0,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "object_t03_i12": {
+      "fixed_11": 1,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "object_t04_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "object_t05_i12": {
+      "fixed_11": 1,
+      "direct_11": 0,
+      "turn_11": 1
+    },
+    "object_t06_i12": {
+      "fixed_11": 1,
+      "direct_11": 0,
+      "turn_11": 1
+    },
+    "object_t07_i12": {
+      "fixed_11": 1,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "object_t08_i12": {
+      "fixed_11": 1,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "object_t09_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t00_i12": {
+      "fixed_11": 0,
+      "direct_11": 1,
+      "turn_11": 1
+    },
+    "spatial_t01_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t02_i12": {
+      "fixed_11": 0,
+      "direct_11": 1,
+      "turn_11": 0
+    },
+    "spatial_t03_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t04_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t05_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t06_i12": {
+      "fixed_11": 1,
+      "direct_11": 0,
+      "turn_11": 1
+    },
+    "spatial_t07_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t08_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    },
+    "spatial_t09_i12": {
+      "fixed_11": 0,
+      "direct_11": 0,
+      "turn_11": 0
+    }
+  },
+  "miniature_18000": {
+    "10_t00_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t01_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t02_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t03_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t04_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t05_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t06_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t07_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t08_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "10_t09_i12": {
+      "mature_fixed_11": 0,
+      "mature_direct_11": 0,
+      "mature_turn_11": 0
+    },
+    "goal_t00_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t01_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t02_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t03_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t04_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t05_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t06_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t07_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t08_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "goal_t09_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t00_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t01_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t02_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t03_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t04_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t05_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t06_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t07_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t08_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "object_t09_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t00_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t01_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t02_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t03_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t04_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t05_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t06_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t07_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t08_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    },
+    "spatial_t09_i12": {
+      "mature_fixed_11": 1,
+      "mature_direct_11": 1,
+      "mature_turn_11": 1
+    }
+  },
+  "same_1800_motor_outcome_trained_timing": {
+    "10_t00_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t01_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t02_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t03_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t04_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t05_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t06_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t07_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t08_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "10_t09_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t00_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t01_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t02_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "goal_t03_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "goal_t04_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t05_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t06_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "goal_t07_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "goal_t08_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "goal_t09_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "object_t00_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t01_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "object_t02_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t03_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t04_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "object_t05_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t06_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t07_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "object_t08_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 1
+    },
+    "object_t09_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "spatial_t00_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "spatial_t01_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t02_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t03_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t04_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 1,
+      "reward_fixed_turn_11": 1
+    },
+    "spatial_t05_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t06_i12": {
+      "fixed_11": 1,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t07_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t08_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    },
+    "spatial_t09_i12": {
+      "fixed_11": 0,
+      "reward_fixed_direct_11": 0,
+      "reward_fixed_turn_11": 0
+    }
+  },
+  "pretrained": {
+    "10_00_12": {
+      "instruction": "put both the alphabet soup and the tomato sauce in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_01_12": {
+      "instruction": "put both the cream cheese box and the butter in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_02_12": {
+      "instruction": "turn on the stove and put the moka pot on it",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_03_12": {
+      "instruction": "put the black bowl in the bottom drawer of the cabinet and close it",
+      "direct": 0,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_04_12": {
+      "instruction": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 0
+    },
+    "10_05_12": {
+      "instruction": "pick up the book and place it in the back compartment of the caddy",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_06_12": {
+      "instruction": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_07_12": {
+      "instruction": "put both the alphabet soup and the cream cheese box in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_08_12": {
+      "instruction": "put both moka pots on the stove",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "10_09_12": {
+      "instruction": "put the yellow and white mug in the microwave and close it",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_00_12": {
+      "instruction": "open the middle drawer of the cabinet",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_01_12": {
+      "instruction": "put the bowl on the stove",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_02_12": {
+      "instruction": "put the wine bottle on top of the cabinet",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_03_12": {
+      "instruction": "open the top drawer and put the bowl inside",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_04_12": {
+      "instruction": "put the bowl on top of the cabinet",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_05_12": {
+      "instruction": "push the plate to the front of the stove",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_06_12": {
+      "instruction": "put the cream cheese in the bowl",
+      "direct": 0,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_07_12": {
+      "instruction": "turn on the stove",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_08_12": {
+      "instruction": "put the bowl on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "goal_09_12": {
+      "instruction": "put the wine bottle on the rack",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_00_12": {
+      "instruction": "pick up the alphabet soup and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_01_12": {
+      "instruction": "pick up the cream cheese and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_02_12": {
+      "instruction": "pick up the salad dressing and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_03_12": {
+      "instruction": "pick up the bbq sauce and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_04_12": {
+      "instruction": "pick up the ketchup and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_05_12": {
+      "instruction": "pick up the tomato sauce and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_06_12": {
+      "instruction": "pick up the butter and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_07_12": {
+      "instruction": "pick up the milk and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_08_12": {
+      "instruction": "pick up the chocolate pudding and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "object_09_12": {
+      "instruction": "pick up the orange juice and place it in the basket",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_00_12": {
+      "instruction": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_01_12": {
+      "instruction": "pick up the black bowl next to the ramekin and place it on the plate",
+      "direct": 0,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_02_12": {
+      "instruction": "pick up the black bowl from table center and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_03_12": {
+      "instruction": "pick up the black bowl on the cookie box and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_04_12": {
+      "instruction": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_05_12": {
+      "instruction": "pick up the black bowl on the ramekin and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_06_12": {
+      "instruction": "pick up the black bowl next to the cookie box and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_07_12": {
+      "instruction": "pick up the black bowl on the stove and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_08_12": {
+      "instruction": "pick up the black bowl next to the plate and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    },
+    "spatial_09_12": {
+      "instruction": "pick up the black bowl on the wooden cabinet and place it on the plate",
+      "direct": 1,
+      "fixed": 1,
+      "stock": 1,
+      "turn": 1
+    }
+  },
+  "pretrained_additional": {
+    "crossover": {
+      "n": 34,
+      "cases": [
+        "spatial_00_12",
+        "object_00_12",
+        "goal_00_12",
+        "10_00_12",
+        "spatial_04_12",
+        "object_04_12",
+        "goal_04_12",
+        "10_04_12",
+        "spatial_01_12",
+        "object_01_12",
+        "goal_01_12",
+        "10_01_12",
+        "spatial_02_12",
+        "object_02_12",
+        "goal_02_12",
+        "10_02_12",
+        "spatial_03_12",
+        "object_03_12",
+        "goal_03_12",
+        "10_03_12",
+        "spatial_05_12",
+        "object_05_12",
+        "goal_05_12",
+        "10_05_12",
+        "spatial_06_12",
+        "object_06_12",
+        "goal_06_12",
+        "10_06_12",
+        "spatial_07_12",
+        "object_07_12",
+        "goal_07_12",
+        "10_07_12",
+        "spatial_08_12",
+        "object_08_12"
+      ],
+      "goals": {
+        "turn_at8": 33,
+        "direct_at8": 34,
+        "stock_turn": 33,
+        "stock_direct": 33
+      },
+      "nominal": {
+        "stock": 34,
+        "fixed": 34,
+        "direct": 31,
+        "turn": 33
+      },
+      "comparisons": {
+        "turn_at8_vs_nominal_direct": {
+          "gained": 2,
+          "lost": 0
+        },
+        "turn_at8_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "turn_at8_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "turn_at8_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 1
+        },
+        "direct_at8_vs_nominal_direct": {
+          "gained": 3,
+          "lost": 0
+        },
+        "direct_at8_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_at8_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_at8_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        },
+        "stock_turn_vs_nominal_direct": {
+          "gained": 3,
+          "lost": 1
+        },
+        "stock_turn_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "stock_turn_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "stock_turn_vs_nominal_turn": {
+          "gained": 0,
+          "lost": 0
+        },
+        "stock_direct_vs_nominal_direct": {
+          "gained": 3,
+          "lost": 1
+        },
+        "stock_direct_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "stock_direct_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "stock_direct_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 1
+        }
+      },
+      "files": 136,
+      "controls": 20466,
+      "same_stock_motor": {
+        "cases": [
+          {
+            "case": "spatial_00_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_00_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_00_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_00_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 0
+          },
+          {
+            "case": "spatial_04_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_04_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_04_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_04_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 0,
+            "direct": 1
+          },
+          {
+            "case": "spatial_01_12",
+            "identical_until_cut": true,
+            "common_ticks": 38,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_01_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_01_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_01_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "spatial_02_12",
+            "identical_until_cut": true,
+            "common_ticks": 24,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_02_12",
+            "identical_until_cut": true,
+            "common_ticks": 38,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_02_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_02_12",
+            "identical_until_cut": true,
+            "common_ticks": 38,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "spatial_03_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_03_12",
+            "identical_until_cut": true,
+            "common_ticks": 38,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_03_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_03_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "spatial_05_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_05_12",
+            "identical_until_cut": true,
+            "common_ticks": 38,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_05_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_05_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "spatial_06_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_06_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_06_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_06_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "spatial_07_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_07_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "goal_07_12",
+            "identical_until_cut": true,
+            "common_ticks": 6,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "10_07_12",
+            "identical_until_cut": true,
+            "common_ticks": 24,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "spatial_08_12",
+            "identical_until_cut": true,
+            "common_ticks": 8,
+            "geometric": 1,
+            "direct": 1
+          },
+          {
+            "case": "object_08_12",
+            "identical_until_cut": true,
+            "common_ticks": 22,
+            "geometric": 1,
+            "direct": 1
+          }
+        ],
+        "exact_prefixes": 34,
+        "geometry_only": 1,
+        "direct_only": 1
+      }
+    },
+    "friction": {
+      "n": 8,
+      "cases": [
+        "spatial_00_12",
+        "object_00_12",
+        "goal_00_12",
+        "10_00_12",
+        "spatial_04_12",
+        "object_04_12",
+        "goal_04_12",
+        "10_04_12"
+      ],
+      "goals": {
+        "stock": 8,
+        "fixed": 7,
+        "direct": 8,
+        "turn": 8
+      },
+      "nominal": {
+        "stock": 8,
+        "fixed": 8,
+        "direct": 8,
+        "turn": 7
+      },
+      "comparisons": {
+        "stock_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "stock_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "stock_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "stock_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        },
+        "fixed_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 1
+        },
+        "fixed_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "fixed_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "fixed_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 1
+        },
+        "direct_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        },
+        "turn_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        }
+      },
+      "files": 32,
+      "controls": 5135
+    },
+    "lookup": {
+      "n": 8,
+      "cases": [
+        "spatial_00_12",
+        "object_00_12",
+        "goal_00_12",
+        "10_00_12",
+        "spatial_04_12",
+        "object_04_12",
+        "goal_04_12",
+        "10_04_12"
+      ],
+      "goals": {
+        "turn_instruction": 8,
+        "direct_instruction": 8,
+        "turn_global": 8,
+        "direct_global": 8
+      },
+      "nominal": {
+        "stock": 8,
+        "fixed": 8,
+        "direct": 8,
+        "turn": 7
+      },
+      "comparisons": {
+        "turn_instruction_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_instruction_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_instruction_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_instruction_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        },
+        "direct_instruction_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_instruction_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_instruction_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_instruction_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        },
+        "turn_global_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_global_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_global_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_global_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        },
+        "direct_global_vs_nominal_direct": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_global_vs_nominal_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_global_vs_nominal_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_global_vs_nominal_turn": {
+          "gained": 1,
+          "lost": 0
+        }
+      },
+      "files": 32,
+      "controls": 5164
+    }
+  },
+  "pretrained_task_panels": {
+    "all": {
+      "n": 40,
+      "outcomes": {
+        "stock": {
+          "n": 40,
+          "goals": 40,
+          "calls": 785,
+          "steps": 6143,
+          "ages": {
+            "6": 0,
+            "8": 384,
+            "10": 0
+          }
+        },
+        "fixed": {
+          "n": 40,
+          "goals": 40,
+          "calls": 773,
+          "steps": 6045,
+          "ages": {
+            "6": 0,
+            "8": 378,
+            "10": 0
+          }
+        },
+        "direct": {
+          "n": 40,
+          "goals": 37,
+          "calls": 855,
+          "steps": 6737,
+          "ages": {
+            "6": 134,
+            "8": 42,
+            "10": 243
+          }
+        },
+        "turn": {
+          "n": 40,
+          "goals": 39,
+          "calls": 835,
+          "steps": 6522,
+          "ages": {
+            "6": 310,
+            "8": 60,
+            "10": 41
+          }
+        }
+      },
+      "paired": {
+        "turn_vs_direct": {
+          "gained": 3,
+          "lost": 1
+        },
+        "turn_vs_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "turn_vs_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "direct_vs_fixed": {
+          "gained": 0,
+          "lost": 3
+        },
+        "fixed_vs_stock": {
+          "gained": 0,
+          "lost": 0
+        }
+      }
+    },
+    "first_eight": {
+      "n": 8,
+      "outcomes": {
+        "stock": {
+          "n": 8,
+          "goals": 8,
+          "calls": 165,
+          "steps": 1294,
+          "ages": {
+            "6": 0,
+            "8": 81,
+            "10": 0
+          }
+        },
+        "fixed": {
+          "n": 8,
+          "goals": 8,
+          "calls": 159,
+          "steps": 1249,
+          "ages": {
+            "6": 0,
+            "8": 78,
+            "10": 0
+          }
+        },
+        "direct": {
+          "n": 8,
+          "goals": 8,
+          "calls": 160,
+          "steps": 1259,
+          "ages": {
+            "6": 17,
+            "8": 8,
+            "10": 53
+          }
+        },
+        "turn": {
+          "n": 8,
+          "goals": 7,
+          "calls": 192,
+          "steps": 1495,
+          "ages": {
+            "6": 79,
+            "8": 8,
+            "10": 7
+          }
+        }
+      },
+      "paired": {
+        "turn_vs_direct": {
+          "gained": 0,
+          "lost": 1
+        },
+        "turn_vs_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "turn_vs_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "direct_vs_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "fixed_vs_stock": {
+          "gained": 0,
+          "lost": 0
+        }
+      }
+    },
+    "short": {
+      "n": 30,
+      "outcomes": {
+        "stock": {
+          "n": 30,
+          "goals": 30,
+          "calls": 459,
+          "steps": 3569,
+          "ages": {
+            "6": 0,
+            "8": 223,
+            "10": 0
+          }
+        },
+        "fixed": {
+          "n": 30,
+          "goals": 30,
+          "calls": 445,
+          "steps": 3462,
+          "ages": {
+            "6": 0,
+            "8": 216,
+            "10": 0
+          }
+        },
+        "direct": {
+          "n": 30,
+          "goals": 28,
+          "calls": 488,
+          "steps": 3826,
+          "ages": {
+            "6": 95,
+            "8": 24,
+            "10": 119
+          }
+        },
+        "turn": {
+          "n": 30,
+          "goals": 30,
+          "calls": 452,
+          "steps": 3503,
+          "ages": {
+            "6": 154,
+            "8": 39,
+            "10": 27
+          }
+        }
+      },
+      "paired": {
+        "turn_vs_direct": {
+          "gained": 2,
+          "lost": 0
+        },
+        "turn_vs_fixed": {
+          "gained": 0,
+          "lost": 0
+        },
+        "turn_vs_stock": {
+          "gained": 0,
+          "lost": 0
+        },
+        "direct_vs_fixed": {
+          "gained": 0,
+          "lost": 2
+        },
+        "fixed_vs_stock": {
+          "gained": 0,
+          "lost": 0
+        }
+      }
+    },
+    "long": {
+      "n": 10,
+      "outcomes": {
+        "stock": {
+          "n": 10,
+          "goals": 10,
+          "calls": 326,
+          "steps": 2574,
+          "ages": {
+            "6": 0,
+            "8": 161,
+            "10": 0
+          }
+        },
+        "fixed": {
+          "n": 10,
+          "goals": 10,
+          "calls": 328,
+          "steps": 2583,
+          "ages": {
+            "6": 0,
+            "8": 162,
+            "10": 0
+          }
+        },
+        "direct": {
+          "n": 10,
+          "goals": 9,
+          "calls": 367,
+          "steps": 2911,
+          "ages": {
+            "6": 39,
+            "8": 18,
+            "10": 124
+          }
+        },
+        "turn": {
+          "n": 10,
+          "goals": 9,
+          "calls": 383,
+          "steps": 3019,
+          "ages": {
+            "6": 156,
+            "8": 21,
+            "10": 14
+          }
+        }
+      },
+      "paired": {
+        "turn_vs_direct": {
+          "gained": 1,
+          "lost": 1
+        },
+        "turn_vs_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "turn_vs_stock": {
+          "gained": 0,
+          "lost": 1
+        },
+        "direct_vs_fixed": {
+          "gained": 0,
+          "lost": 1
+        },
+        "fixed_vs_stock": {
+          "gained": 0,
+          "lost": 0
+        }
+      }
+    }
+  },
+  "pretrained_exact_repeat": {
+    "case": "10_04_12",
+    "source": {
+      "stock": "b53021131a4a050173b5518b3443871e7f85963e600ac20f62568140f5741554",
+      "turn": "29efac45287f7cfb1101e5b8d937f0c8379f6296ef85956cc7b09d3c5e3dbc27",
+      "turn_at8": "64252707eb457b30fdb2e24e3779fd79d61475eb346cbda3a20fe98a73624149",
+      "stock_turn": "0d4348be082649664268679f3ad9a6ba8aa1076ceb0619aacdd73a5d6c3e0e84"
+    },
+    "paired": {
+      "stock": {
+        "first_different_launch": 6,
+        "exact_controls": true,
+        "exact_previous_states_and_images": true,
+        "fixed_goal": false,
+        "adaptive_goal": false,
+        "fixed_ticks": 520,
+        "adaptive_ticks": 520
+      },
+      "turn_at8": {
+        "first_different_launch": 6,
+        "exact_controls": true,
+        "exact_previous_states_and_images": true,
+        "fixed_goal": true,
+        "adaptive_goal": false,
+        "fixed_ticks": 237,
+        "adaptive_ticks": 520
+      }
+    },
+    "recording": "5ed1f2bfc5d3deae462bf03f671329c468b3696561ce10986eee48f572a4ea83"
+  },
+  "trained_checkpoint_sha256": {
+    "fixed.pt": "34bbd3d91a56c8b39c41aded5f7b3d282aac78031e875d536bf18689fd74c482",
+    "direct.pt": "01cf091d160901616f545054fd831764d4253ee075ba7891a74f9556e167a254",
+    "turn.pt": "c9502058812f1f3ae7f23c4b3a97e4110ec1016348e348fed6975eb73d6a5545"
+  },
+  "displacement": {
+    "mature_fixed_11": {
+      "n": 12,
+      "goals": 7,
+      "steps": 2090,
+      "calls": 212,
+      "complete_20_blocks": 101,
+      "calls_in_partial": 10,
+      "target_cases": 12,
+      "grasps": 7,
+      "lifts": 7,
+      "second_phase_hist": {
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 105,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0
+      },
+      "nominal_goals": 12,
+      "strict_prefixes": 12,
+      "earlier": 0,
+      "same": 12,
+      "later": 0,
+      "shift_response_ticks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "positive": [
+        5,
+        6
+      ],
+      "negative": [
+        2,
+        6
+      ]
+    },
+    "mature_direct_11": {
+      "n": 12,
+      "goals": 9,
+      "steps": 1860,
+      "calls": 193,
+      "complete_20_blocks": 89,
+      "calls_in_partial": 15,
+      "target_cases": 12,
+      "grasps": 7,
+      "lifts": 7,
+      "second_phase_hist": {
+        "5": 4,
+        "6": 2,
+        "7": 4,
+        "8": 10,
+        "9": 9,
+        "10": 9,
+        "11": 9,
+        "12": 7,
+        "13": 8,
+        "14": 2,
+        "15": 31
+      },
+      "nominal_goals": 12,
+      "strict_prefixes": 12,
+      "earlier": 1,
+      "same": 9,
+      "later": 2,
+      "shift_response_ticks": [
+        1,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "positive": [
+        6,
+        6
+      ],
+      "negative": [
+        3,
+        6
+      ]
+    },
+    "mature_turn_11": {
+      "n": 12,
+      "goals": 6,
+      "steps": 2316,
+      "calls": 233,
+      "complete_20_blocks": 112,
+      "calls_in_partial": 9,
+      "target_cases": 12,
+      "grasps": 8,
+      "lifts": 6,
+      "second_phase_hist": {
+        "5": 14,
+        "6": 10,
+        "7": 14,
+        "8": 8,
+        "9": 20,
+        "10": 19,
+        "11": 11,
+        "12": 9,
+        "13": 5,
+        "14": 3,
+        "15": 3
+      },
+      "nominal_goals": 12,
+      "strict_prefixes": 12,
+      "earlier": 3,
+      "same": 9,
+      "later": 0,
+      "shift_response_ticks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        -1,
+        0,
+        -9,
+        0,
+        0
+      ],
+      "positive": [
+        5,
+        6
+      ],
+      "negative": [
+        1,
+        6
+      ]
+    }
+  },
+  "training_manifest_sha256": "05a0b7a3579886a4adb6527e0f6b12661bd09998c917ea3713c3ac7eeae17d91"
+}
