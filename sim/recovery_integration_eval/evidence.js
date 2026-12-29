@@ -32,6 +32,12 @@ function showAttribution(data) {
   }
   block('How much could any timing rule have changed?', 'The two clocks share a motor within each row. Two simpler controls use source outcomes to choose a constant action, globally or per known instruction. The final column grants hindsight over the three recorded alternatives. Each column covers all 90 fresh starts.',
     ['Actuator','Signed turn','Direct','Turn rescues / spoils vs direct','Δ and 95% task interval, pp','Choices differed','Source constant','Source task rule','Starts sensitive to choice','Hindsight ceiling'], rows);
+  if (data.acquisition) {
+    const a=data.acquisition.contrasts,held=a.late_retry.common_stage_3.paired,miss=a.late_retry.common_stage_0.paired;
+    const wins=a.early_retry.all.outcomes.rescued;
+    block('Which fresh ACT failures did the retry actually rescue?', 'The early retry rescued '+wins.n+' starts. In '+wins.alt_lift_and_carry_no_lift+' of them the retry newly produced a measured bilateral grasp and 25 mm lift. At the late fork, continuing the ACT succeeded on '+held.b+' of '+held.n+' already-held starts, compared with '+held.a+' after invoking retry. When the fingers had no named target contact, retry succeeded on '+miss.a+' of '+miss.n+' versus '+miss.b+' when ACT continued.',
+      ['Best named target stage in failed ACT run','Early reference rescues','Late reference rescues'], data.acquisition.stage_key.map((v,i)=>[v,a.early_retry.all.outcomes.rescued.carry_best_stage[i]||0,a.late_retry.all.outcomes.rescued.carry_best_stage[i]||0]));
+  }
   if (data.proprio) {
     const comparisons = [];
     for (const [family,title] of Object.entries(families)) for (const split of ['all','withheld']) {

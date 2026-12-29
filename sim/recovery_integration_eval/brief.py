@@ -40,6 +40,9 @@ def build(root):
             'The stale branch queries the original ACT on its previous history and starts its previous plan over. Both alternatives make the same extra query at the same opportunity.','']
         for phase,p in d['panels'].items():
             lines.append('- **'+phase.title()+'**. Fresh history vs stale history reached '+describe(p['groups']['all']['fresh vs stale']).replace(';',',')+'.')
+    if (a/'acquisition_test.json').exists():
+        physical=read(a/'acquisition_test.json')['contrasts'];w=physical['early_retry']['all']['outcomes']['rescued'];h=physical['late_retry']['common_stage_3']['paired'];m=physical['late_retry']['common_stage_0']['paired']
+        lines+=['','## What did the retry physically repair?','',f"Early reference recovery newly gave {w['alt_lift_and_carry_no_lift']} of its {w['n']} rescued starts a measured named-target grasp and 25 mm lift. At the late fork, on {h['n']} already-held starts, carry completed {h['b']} and retry {h['a']}. On {m['n']} starts without target contact, carry completed {m['b']} and retry {m['a']}. These use privileged measurements for diagnosis."]
     lines+=['','## Physical interpretation and scope','',
         '- In the earlier 90-case demonstration-tape benchmark, early reference retries rescued 23 tasks and spoiled none. On 21 of those 23 rescues the tape never achieved a 25 mm held lift. Late retries sometimes broke an already secure grasp.',
         '- Four of six recovery-calibration instructions supplied successful corrective motor commands. Two contributed zero successful examples. Three additional instructions were absent from recovery calibration. Training seeds repeat these same physical starts and share one pretrained actor.',
