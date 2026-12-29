@@ -42,7 +42,13 @@ def run(root,full):
                 ready("['cama','camb'].every(k=>imgs.get(el(k).dataset.sprite.split('#')[0])?.naturalWidth>0)")
                 snapshot('native_comparison');assert ev("el('endpoints').rows.length")>=13;assert ev("Object.keys(nativeReplays).length")==80
                 count=ev("Object.values(nativeReplays).reduce((a,v)=>a+Object.keys(v).length,0)");assert count==640
-            receipt=dict(mode=mode,geometry_cases=n,interactive_encoding_checks=checks,main_result_table=full,native_replay_cells=count if full else 0)
+                command('Page.navigate',{'url':(root/'reader/fresh.html').as_uri()})
+                ready("document.readyState==='complete'&&document.querySelector('#scene')?.options.length===40&&document.querySelector('#clock').textContent.length>0")
+                fresh_count=ev("(()=>{let n=0;for(let i=0;i<40;i++){el('scene').selectedIndex=i;reset();el('time').value=el('time').max;draw();n+=arms.length;}return n;})()");assert fresh_count==120
+                ev("el('scene').selectedIndex=0;reset();el('time').value=Math.min(72,+el('time').max);draw();true")
+                ready("arms.every(s=>imageCache.get(el('cam'+s).dataset.stamp.split('#')[0])?.naturalWidth>0)")
+                snapshot('fresh_three_way')
+            receipt=dict(mode=mode,geometry_cases=n,interactive_encoding_checks=checks,main_result_table=full,native_replay_cells=count if full else 0,fresh_native_replay_cells=fresh_count if full else 0)
             (qa/(mode+'_verification.json')).write_text(json.dumps(receipt,indent=2)+'\n');print(receipt,flush=True);ws.close()
         finally:
             proc.terminate();proc.wait(timeout=12)
