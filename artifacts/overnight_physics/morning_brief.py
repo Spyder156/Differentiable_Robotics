@@ -41,6 +41,11 @@ def build(root):
             study=json.loads(record.read_text());c=study["groups"]["all"]["primary_vs_comparator"]
             names=("Geometric rule","direct gate") if slug=="recovery_third" else ("Both cameras","measured fingers")
             rows.append(row(title,f"{names[0]} {c['a']}/{c['n']}, {names[1]} {c['b']}/{c['n']}. Paired gains and losses {c['wins']} and {c['losses']}.",explain))
+    tree=root/"encoder_ablation/recovery_timing/independent_scores.json"
+    if tree.is_file():
+        g=json.loads(tree.read_text())["groups"]["all"];p=g["primary"];v=g["models"]["angle_true"]
+        rows.append(row("One policy choosing when to recover",f"Geometry {p['a']}/{p['n']}, direct {p['b']}/{p['n']}. Geometry chose {v['early']} early retries and {v['late']} late retries.",
+            "The same model acts at both observed times. Its training loss differentiates through three measured final outcomes. At most one recovery is allowed. Both candidate times were supplied."))
     template=Path(__file__).with_name("morning_brief.html").read_text()
     out=root/"reader"/"morning-brief.html"
     out.write_text(template.replace("<!--rows-->","".join(rows)))

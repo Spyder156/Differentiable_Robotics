@@ -111,9 +111,14 @@ def inspect_native(root, cases, choices, utilities, primary, direct, lock_file, 
         with np.load(paths[0]) as pre,np.load(paths[1]) as carry,np.load(paths[2]) as retry:
             t=int(pre["decision"])
             assert str(pre["id"])==str(carry["id"])==str(retry["id"])==key
-            assert str(pre["initial"])==str(carry["initial"])==str(retry["initial"])
             receipt=read(source/"receipts"/(key+"_prefix.json"))
-            assert receipt["sensor_sha"]==sha(paths[0]) and receipt["initial"]==str(pre["initial"])
+            assert receipt["sensor_sha"]==sha(paths[0])
+            assert receipt["initial"]==str(carry["initial"])==str(retry["initial"])
+            if "initial" in pre.files:assert receipt["initial"]==str(pre["initial"])
+            ticks=pre["ticks"].astype(int)
+            assert np.array_equal(pre["q"],carry["q"][ticks])
+            for i,control in enumerate(ticks):
+                if control>0:assert np.array_equal(pre["prev"][i],carry["actions"][control-1])
             prefix=receipt["prefix_hash"][str(t)]
             assert all(json.loads(str(v["prefix_hash"]))[str(t)]==prefix for v in (carry,retry))
             assert min(len(carry["actions"]),len(retry["actions"]))>=t

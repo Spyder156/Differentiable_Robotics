@@ -27,7 +27,7 @@ from zipfile import ZipFile
 from PIL import Image
 import websocket
 
-FIGURES=('architecture','mixer-trace','camera-motion','solver-geometry','optical-sampling','fixed-cutter-original','fixed-cutter-fresh')
+FIGURES=('architecture','mixer-trace','camera-motion','solver-geometry','optical-sampling','observed-attention','fixed-cutter-original','fixed-cutter-fresh')
 
 def sha(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -239,6 +239,36 @@ def cold_transfer(c,url,qa):
     })()""")
     c.screenshot(qa/'cold-wrong-object.png');return result
 
+def prospective_recovery(c,url,n):
+    """Check the selected camera, decision, chosen branch and terminal result on every case."""
+    c.go(url)
+    result=c.evaluate("""(async()=>{"""+PIXELS+"""
+        let cells=0,choices=0,views=0;const ids=new Set;
+        for(let i=0;i<d.rows.length;i++){
+          const row=d.rows[i];ids.add(row.id);q('case').value=i;q('case').dispatchEvent(new Event('change'));
+          let signatures=[];
+          for(const camera of ['rgb','wrist']){
+            q('camera').value=camera;q('camera').dispatchEvent(new Event('change'));
+            await Promise.all(clips.map(x=>x.im.decode()));q('jump').click();
+            if(+q('time').value!==row.decision)throw Error('wrong decision tick');
+            draw();const sig=clips.map(x=>photo(x.cv));cells+=2;
+            q('time').value=q('time').max;q('time').dispatchEvent(new Event('input'));
+            for(const x of clips){sig.push(photo(x.cv));cells++;
+              if(!x.sub.textContent.includes(x.m.goal?'Full goal achieved':'Timed out'))throw Error('wrong displayed terminal result');}
+            signatures.push(sig.join());views++;
+          }
+          if(signatures[0]===signatures[1])throw Error('duplicate views');
+          for(const name of [d.result.primary,d.result.direct]){
+            q('model').value=name;q('model').dispatchEvent(new Event('change'));
+            if(!clips[Number(row.choices[name])].a.classList.contains('chosen')||document.querySelectorAll('#movies .chosen').length!==1)throw Error('wrong chosen branch');
+            choices++;
+          }
+        }
+        return {unique_cases:ids.size,camera_views:views,colored_canvas_cells:cells,model_selections:choices};
+     })()""")
+    assert (result['unique_cases'],result['camera_views'],result['colored_canvas_cells'],result['model_selections'])==(n,2*n,8*n,2*n)
+    return result
+
 def freshness(archive,root,transfer):
     source=archive.parent/'reader'
     if not source.is_dir():return {'available':False}
@@ -278,13 +308,19 @@ def run(archive,qa):
                 transfer=cold_transfer(c,(root/'instruction-transfer.html').as_uri(),qa);current=freshness(archive,root,transfer)
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
                 assert 'instruction-transfer.html' in children,'Cold instruction-transfer reader is unreachable'
+                prospective={}
+                for tag,count in (('third',45),('early',54)):
+                    name='studies/encoder_ablation/recovery_'+tag+'/reader/index.html'
+                    if (root/name).is_file():
+                        assert name in children,('Unreachable prospective reader',name)
+                        prospective[tag]=prospective_recovery(c,endpoint+name,count)
                 orphans=sorted(set(st['html_files'])-set(children));extra=nested(c,endpoint,root,orphans) if orphans else {}
                 off=[u for u in c.requests if u.startswith(('http:','https:')) and not u.startswith(endpoint)]
                 assert not c.errors,c.errors[:8];assert not off,off[:8];assert not c.http_failures,c.http_failures[:8]
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':

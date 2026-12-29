@@ -46,6 +46,23 @@ On the second panel’s 16 physical starts and three seeds (48 executions per ru
 
 Train a clock on 15 of the 30 ordinary instructions and test on the complementary 15. Swap the fold and repeat for three motor fits. The underlying motor already knows these tasks. Each rule gets the same two-plan budget over each full twenty-control block. Across **900 full physical executions**, geometry solved **158/180**, the direct gate **160/180**, ordinary fixed timing **157/180**, and the geometric motor with blind source-matched durations **158/180**. Geometry versus direct had three wins and five losses, **−1.1 points** with a task interval **−3.9 to +1.7**. Against its blind clock, it had two wins and two losses.
 
+## When the motor also has to generalize to short instructions
+
+We trained **12 motors from scratch** across two complementary sets of fifteen ordinary LIBERO instructions and two fit seeds. Each fold had five spatial, five object, and five goal instructions. Each motor saw **6,000 updates × 20 windows** and used only its fifteen source tasks for scaling, action training and checkpoint selection. The camera was already pretrained. The CLIP sentence vectors covered all instructions. Every actual sentence matched its input lookup. All thirty physical layouts and four-part reset fingerprints matched across the two training exposures. There was one layout per instruction and the same layout was repeated across the two fit seeds.
+
+| Motor and execution rule | Own training instructions | Motor-held-out instructions | Correct named lifts, own / held out |
+|---|---:|---:|---:|
+| Fixed motor, fixed timing | 27/60 | 3/60 | 29/56 · 11/56 |
+| Direct-gate motor, adaptive timing | 37/60 | 2/60 | 35/56 · 11/56 |
+| Geometric motor, adaptive timing | **39/60** | **0/60** | **40/56 · 10/56** |
+| Same geometric motor, fixed-six timing | 34/60 | 0/60 | 40/56 · 8/56 |
+
+On familiar instruction identities, geometry versus fixed gained **20.0 points** (task interval **+6.7 to +35.0**). The fixed-trained actor solved **18** and **9** tasks in the two seeds; geometry solved **18** and **21**. The improvement came from the second seed. Geometry versus direct gained **3.3 points** (**−10.0 to +16.7**). Holding the geometric motor fixed and changing execution cadence gained **8.3 points** (**−3.3 to +20.0**). All 720 paired sensor-prefix checks passed. In all 120 same-weight comparisons, plan launches differed and no motor command differed before the clock did.
+
+Held-out task identity mattered even when the physical goal predicate already appeared in a training instruction. Across eleven such instructions, geometric timing solved **13/22** with the task included and **0/22** withheld; correct named lifts were **17 versus 2**. Several spatial instructions have identical terminal predicates but different starting positions and referring expressions for the target bowl. When the target object was represented under a different goal, the held-out motor lifted the right target **7/10** times yet finished **0/10**. When the object had never been a required training target, it lifted it just **1/24** times. The latter object could still have appeared as a distractor. These are descriptive groups based on native goal clauses, recorded only for evaluation.
+
+One matched scene makes this visible. The instruction asks for tomato sauce in the basket. The source-exposed geometric motor completes it. The withheld motor instead lifts the milk at native tick **66**. The same earlier code, camera, instruction and layout allow inspection of both trajectories. Geometric timing can improve performance after a motor has learned the task and still fail to transfer to a new instruction.
+
 ## Can an unchanged cutter learn through its mixer?
 
 For a given held-out condition, both physical alternatives are known. A positive target means retrying actually completed a task that carrying failed. A negative one means retrying spoiled the task. We tested an unchanged full-space angle rule whose threshold was set using only unlabeled calibration bends. Only the mixer weights received gradients. An additional control exchanges the rewards between the two calibration layouts of each task and physical condition. This changes 28 of 60 targets and preserves task and disturbance base rates.
@@ -104,6 +121,24 @@ The signed geometric model uses a goal-conditioned causal mixer to deform the **
 | Oracle with access to both futures | 23 | — |
 
 The primary geometry-versus-direct comparison had **6 gains and 5 losses**, a **+2.2-point** difference with a nine-instruction interval of **−11.1 to +15.6 points**. On three instructions withheld from calibration, geometry solved **6/15** and made **zero retries**. At exactly two retries per instruction, the signed mixer solved **12/45**, direct **17/45**, and fingers **19/45**. Uniform assignment within each instruction has **12.2** expected goals and the constrained oracle reaches **21**. Planning budget and instruction exposure materially change how the initial 18-versus-17 comparison should be read.
+
+### Can visual evidence matter while finger motion is identical?
+
+To remove the post-lift finger cue, we moved the candidate decision to six native controls before nominal gripper closure. We physically shifted the object to a near or far position, keeping the nominal instruction and arm commands. Both cameras differed at each of the twenty measured times in all **36** fresh nominal-versus-offset pairs. Both finger joints stayed within **1 mm** throughout every pair. **28/36** finger histories matched exactly at stored precision. Six of 54 fresh trials had some earlier target contact, and none had a measured bilateral grasp before the decision. The first collection attempt stopped before writing a trial because two diagnostics used the same field name. The correction removed the duplicate field and retained the registered actions, opportunities and conditions.
+
+After training on **36** new early calibration histories and sealing all **54** fresh predictions, the full-history two-camera linear readout solved **35/54**, compared with **34/54** for the identically trained finger readout. At exactly **18** retries, both solved **28/54**. The instruction-only head and always retrying both solved **35/54**, which was the two-branch oracle. Always carrying solved **23/54**. None of the 36 matched siblings strictly reversed the relative terminal preference between carry and retry. The intervention succeeded at separating the visual and mechanical signals. The reward structure supplied no evidence that the model needed the image to choose the better action at this opportunity.
+
+### Give the same mixer credit for choosing *when* to act
+
+We built one shared goal-conditioned model with two opportunities and a maximum of one recovery. It can recover before closure, continue to a later observation and recover there, or keep carrying. For each source history we physically executed all three choices to the native terminal goal. The three measured returns give the following expected final success.
+
+$$
+J=p_E R_E+(1-p_E)\big[p_L R_L+(1-p_L)R_C\big].
+$$
+
+The gradient of the early score includes the value of waiting for the same policy’s late decision. A learned turn can therefore earn task credit even when it is useful specifically because of what the later observation will reveal. At deployment the positive-score decision uses only the currently observed window. A positive early decision prevents the later one from ever executing. Both times and the recovery primitive were provided by the experiment.
+
+On the first **36 calibration trees**, an early retry was uniquely successful five times and a late retry zero times. On **54** fresh static-placement test trees the trained geometric rule solved **33** (47 early, 5 late retries), direct **32** (29 early, 2 late), unchanged signed geometry **24**, always early **35**, always late **17**, and always carrying **23**. An oracle choosing among all three native futures could solve **36**. Geometry versus direct had **3 gains and 2 losses**, **+1.9 points** with a task interval of **−9.3 to +13.0**. The scored gradient reached the temporal mixer from both observations, and the hand-derived logit derivatives agreed with autodiff to **1.9 × 10⁻⁹**. Independently assigning each time its retry-versus-carry reward, with the same training examples and execution constraint, gave **33** geometric and **32** direct solves as well. Four additional live executions selected actions by matching actual arrived sensor hashes to sealed model scores. Every applied control, film and terminal outcome reproduced its selected branch; these four checks used cached scores.
 
 ## Which policy finishes from the same grasp?
 

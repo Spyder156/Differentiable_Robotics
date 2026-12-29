@@ -54,3 +54,47 @@ def sensor_findings(root, sections, parts):
             head=["Task exposure","Source-trained rule","Native goals","Retries","Gains vs carry","Losses vs carry"],rows=rows,
             note="Actual nominal, near-shifted, and far-shifted object positions on two new layouts per instruction. Both the calibration and evaluation decisions occur six ticks before the nominal reference first commands gripper closure. Linear readouts keep the complete ordered camera or finger histories. Every terminal outcome was independently reconstructed after the 54 predictions were sealed."))
 
+
+    timing=exp/"recovery_timing"
+    if (timing/"reader/index.html").is_file():
+        d=json.loads((timing/"independent_scores.json").read_text())
+        g=d["groups"]["all"];p=g["primary"];rows=[]
+        for name,v in g["models"].items():
+            rows.append([name.replace("_"," "),f"{v['goals']}/{v['n']}",v["early"],v["late"],v["never"],f"{v['blind_matched_by_instruction']:.1f}"])
+        sections.append(dict(title="Can a single shared mixer choose between early recovery, later recovery and carrying?",rows=rows,
+            head=["Policy","Complete goals","Early retry","Wait, then retry","Continue both times","Blind expected goals at matched per-task frequencies"],
+            note="One shared policy receives final-goal credit through both time points using the three genuine terminal futures. Each of 36 calibration trees supplies the early, late and carry returns. During evaluation a positive early score ends the decision process. A late observation can affect behavior only when the policy continues early. Both opportunity times and the recovery motor are provided."))
+        parts.insert(0,dict(name="Whole-trajectory credit · watch one mixer choose early, late or continue",color="mixed",
+            text=f"Geometry completed {p['a']}/{p['n']} test trees and direct timing {p['b']}/{p['n']}. An oracle choosing among the three actual futures could solve {g['oracle']}. Inspect every native branch, both scores from the shared mixer and the exact differentiation of final goal success.",
+            href="../encoder_ablation/recovery_timing/reader/index.html"))
+
+
+    surprise=exp/"recovery_surprise"
+    if (surprise/"reader/index.html").is_file():
+        d=json.loads((surprise/"independent_scores.json").read_text())
+        g=d["groups"]["all"];p=g["primary"];n=d["new_disturbances"]["all"]["primary"]
+        cells=[]
+        for label,scores in (("54 reused static perturbations",d["reused_conditions"]),("36 new late disturbances",d["new_disturbances"]),("All 90 test trees",d["groups"])):
+            for k in ("angle_true","direct_true","angle_intact","magnitude_true","always_early_retry","always_late_retry","always_carry"):
+                v=scores["all"]["models"][k]
+                cells.append([label,k.replace("_"," "),f"{v['goals']}/{v['n']}",v["early"],v["late"],v["never"]])
+        sections.append(dict(title="Can shared timing adapt when the disturbance starts after the early observation?",
+            head=["Test population","Timing policy","Whole goals","Early retry","Late retry","No retry"],rows=cells,
+            note="The union model trains on 60 complete three-branch native trees, including unannounced changes in friction or a physical slip. The model receives the same sensors and goal at either opportunity. We report the 36 new late-disturbance test cases separately from the 54 reused static-placement cases."))
+        x=d["early_sensor_equality"]
+        parts.insert(0,dict(name="Unified timing · see a disturbance arrive after identical early pictures",color="mixed",
+            text=f"Using one shared signed-turn rule at both times solved {p['a']}/{p['n']}; direct timing solved {p['b']}. On just the 36 new late disturbances they solved {n['a']} and {n['b']}. All early measurements were identical to their nominal siblings in {x['exact']}/{x['pairs']} comparisons. Scrub the three real futures and compare every alternative timing.",
+            href="../encoder_ablation/recovery_surprise/reader/index.html"))
+
+
+    credit=exp/"recovery_timing/credit_contrast.json"
+    if credit.is_file():
+        t=json.loads(credit.read_text())["groups"];a=t["angle_true/all"]["joint_vs_independent"];b=t["direct_true/all"]["joint_vs_independent"]
+        parts.append(dict(name="Return credit · joint timing versus separate early and late losses",color="mixed",
+            text=f"With identical calibration windows, source thresholds, model sizes and training samples, full-tree and separate decision rewards yielded {a['a']} versus {a['b']} geometric solves and {b['a']} versus {b['b']} direct solves on the original 54 test trees. Both rules were executed with a maximum of one retry.",
+            href="../encoder_ablation/recovery_timing/credit_contrast.json"))
+    support=exp/"recovery_early/matched_support.json"
+    if support.is_file():
+        parts.append(dict(name="Physical control · same finger histories and different images before closure",color="mixed",
+            text="All 36 prospective siblings stayed within one millimetre in both finger readings for twenty ticks. Both camera sequences changed. Zero qualifying pairs strictly reversed which branch completed the task. The preregistered visual-versus-finger accuracy on those pairs is undefined.",href="../encoder_ablation/recovery_early/matched_support.json"))
+
