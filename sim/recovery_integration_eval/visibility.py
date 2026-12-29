@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import datetime,timezone
 from collections import Counter
-import argparse
+from argparse import ArgumentParser
 import numpy as np
 from scipy.stats import rankdata
 from common import read,save,digest
@@ -101,7 +101,7 @@ def train(root,out):
             val={l:auc(cls,v) for l,v in oof.items()}
             lam=max(LAM,key=lambda v:(val[v],v));full,meta=feature(d,p)
             models[label][p]=dict(model=fit(full,cls,lam),projection=meta,lambda_selected=lam)
-            fold_results[label][p]=dict(auroc=val,validation_auroc=val[lam])
+            fold_results[label][p]=dict(auroc={str(k):v for k,v in val.items()},validation_auroc=val[lam])
         models[label]['prevalence']=float(cls.mean())
     target=out/'weights.json';frozen=dict(protocol=digest(out/'protocol.json'),code=digest(Path(__file__)),source_obs=info,
         source_labels={label:int(y[:,j].sum()) for j,label in enumerate(LABELS)},fold_results=fold_results,models=models)
