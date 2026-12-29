@@ -89,3 +89,7 @@ The median second-plan times were 6 ticks for geometry, 15 for direct and 10 for
 ### Did the geometric clock beat simply replanning earlier?
 
 On the eight balanced miniature starts, the identical motor solved **4/8 with a constant second call at tick 6**, **3/8 with outcome-trained geometry**, **2/8 with the outcome-trained direct gate** and **1/8 at fixed tick 10**. Every geometric success was also a constant-six success. The extra success was the bowl placement. Tick 6 was selected after seeing the geometric clock’s median in the larger target cohort, so this is an exploratory check on eight previously evaluated starts. It is sufficient to keep the claim narrow: timing affects task success, and the current results leave a simple earlier cadence as a viable explanation.
+
+## Secondary comparisons at the time limit
+
+A stronger shared miniature motor solved 18/27 with fixed timing, 20/27 with the direct gate and 20/27 with the geometric clock on the completed three-way matches. One same-start pair had a wrist-image mismatch before the clocks diverged. On the separate imitation-trained direct motor, adaptive and forced-at-10 timing each solved 8/31 completed matched starts. These two auxiliary panels ended before all 40 starts. The main 40-start comparisons above were completed. [Download the per-task outcomes](OUTCOMES.json).
