@@ -350,6 +350,17 @@ def check(study,archive=None):
                 links=c.evaluate("[...document.querySelectorAll('a[href]')].map(x=>x.getAttribute('href'))")
                 for name in links:
                     if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
+                picture=dst/'evidence/learned-motor-native.json'
+                if picture.exists():
+                    count=0
+                    for example in read(picture)['cases']:
+                        for frame in example['frames']:
+                            native=study/'native/test/live'/(frame['policy']+'_'+example['seed']+'_fixed')/(example['id']+'.npz')
+                            assert digest(native)==frame['archive']
+                            count+=1
+                    assert count==6 and 'evidence/learned-motor-native.pdf' in links
+                    assert c.evaluate("""(async()=>{const im=document.querySelector('img[src="evidence/learned-motor-native.png"]');await im.decode();return im.naturalWidth>1500&&im.naturalHeight>800})()""")
+                    result['verified_training_figure_sources']=count
                 ledger=read(dst/'evidence/provenance.json')
                 for key,entry in ledger.items():
                     entry_path=dst/'evidence'/entry['portable_path']
