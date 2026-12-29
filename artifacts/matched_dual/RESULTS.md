@@ -4,6 +4,16 @@
 
 The miniature experiment starts the robot policy from random weights. The pretrained experiment updates the native velocity projection of a released π0.5-LIBERO action expert. In both experiments the action readout and temporal mixer train together. During evaluation we compare the official terminal task outcome on exactly matched scenes. A grasp or a small action error measures something different.
 
+| Full task completions | Fixed timing | Direct gate | Geometric turn |
+|---|---:|---:|---:|
+| Miniature, 1,800 training updates | 11/40 | 10/40 | 13/40 |
+| Miniature, 18,000 training updates | 30/40 | 30/40 | 30/40 |
+| Same 1,800-update motor, timing trained on native outcomes | 11/40 | 8/40 | 13/40 |
+| Mature miniature, target moved 3 cm mid-plan | 7/12 | 9/12 | 6/12 |
+| Released π0.5 with matched fine-tuning | 40/40 | 37/40 | 39/40 |
+
+The unchanged π0.5 checkpoint solved 40/40 on its main panel. The two 13/40 geometric scores come from distinct learned policies and objectives. The practical question is whether adapting the clock to what the robot sees beats an equally early or late fixed schedule on fresh tasks.
+
 ## Miniature robot policy
 
 Each frozen, ordered INERTIA camera encoder emits seventeen regional and global cell vectors per frame. The two cameras share the encoder and have separate calibrated projections. The trainable causal mixer receives the two camera groups, robot feedback, previous applied actions and instruction. The chunk head predicts 20 ordered commands. The geometric head uses the difference of two normalized 96-dimensional directions, scored against a learned orientation conditioned on the held plan and earlier states. A corresponding direct head scores the current enriched state. The fixed arm calls once at step 0 and again at 10. The other arms can move the second call between steps 5 and 15. Every complete 20-control block has exactly two paid action-plan generations.
