@@ -30,7 +30,7 @@ def write(path, payload):
 
 def scope(rows):
     return dict(pairs=len(rows), layouts=len({r['group'] for r in rows}),
-                tasks=len({r['task'] for r in rows}),
+                tasks=len({r['task'] for r in rows}), distinct_official_init_indices=len({r['init'] for r in rows}),
                 heldout_pairs=sum(r['heldout'] for r in rows))
 
 
@@ -58,6 +58,7 @@ def collect_sensors(root):
         assert data['prev'].shape == (20,7) and data['q'].shape == (20,8)
         assert all(data[k].shape == (20,128,128,3) for k in ('rgb','wrist'))
         tick = int(data['decision'])
+        assert tick == row['early_decision'] == row['source_close']-6
         assert np.array_equal(data['ticks'], np.arange(tick-19, tick+1))
         assert np.isfinite(data['q']).all() and np.isfinite(data['prev']).all()
         hashes[row['id']] = digest(path)
@@ -88,6 +89,7 @@ def collect_sensors(root):
     report=dict(scope=scope(pairs), thresholds_mm={str(t):scope([r for r in pairs if r['max_mm'] <= t]) for t in TOLERANCES},
                 max_mm=stats([r['max_mm'] for r in pairs]), rms_mm=stats([r['rms_mm'] for r in pairs]),
                 unit='Final two state fields are signed MuJoCo Panda finger slide qpos in metres. Each corresponding coordinate is subtracted, then scaled by 1000. Maximum spans 20 ticks × 2 coordinates. Source XML and state extractor provenance in modality_fork/finger_history_overlap.json.',
+                layout_definition='Distinct native instruction and init combinations, where LIBERO defines separate physical states per task. The count of reusable integer indices alone is also shown.',
                 common_commands_per_pair=140, common_ticks_per_pair=20, case_manifest_sha256=digest(roster), exposed_sha256=hashes, pairs=pairs)
     write(root/'blind_finger_support.json', report)
     return report
