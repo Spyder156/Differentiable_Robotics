@@ -26,6 +26,9 @@ def verify(page):
                 result=cdp('Runtime.evaluate',expression=code,returnByValue=True,awaitPromise=True);assert 'exceptionDetails' not in result,result
                 return result['result'].get('value')
             finger="Array.from(document.querySelectorAll('#grid canvas'),c=>{let h=0,n=0;const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<a.length;i+=28){n+=a[i]>45;h=(Math.imul(31,h)+a[i])>>>0}return [n,h]})"
+            for _ in range(150):
+                if js("document.querySelector('#task')?.options.length===30"):break
+                time.sleep(.1)
             sample=[]
             for key,exposure,fit in ((0,'unseen',0),(12,'familiar',-1)):
                 assert js("q('task').length")==30
