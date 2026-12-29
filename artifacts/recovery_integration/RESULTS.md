@@ -1,0 +1,37 @@
+# Can a robot policy learn when and how to retry?
+
+We study a goal-conditioned robot policy whose mixed observation trajectory can turn when its current action plan needs to change. A retry gives that decision a physical consequence. Finishing the full LIBERO instruction is the primary outcome. A detected grasp or a lifted object can explain a result, but neither is a substitute for finishing.
+
+[Open the local interactive study](http://127.0.0.1:8852/) · [Download the offline viewer](/media/raghav/HardDrive1/ActionTokenisation/recovery_integration/recovery-study.zip)
+
+## Where the older retry acquired its advantage
+
+All five controllers started from the same scene, issued the same commands before the decision, and experienced the same imposed disturbance. The recovery motor had access to the original successful task demonstration and its annotated grasp phase. An extra source object mask was supplied for the visual registration test. The 90 fresh starts cover nine instructions, two initial layouts and five conditions.
+
+| Controller | Completed on earlier starts | Completed on fresh starts |
+|---|---:|---:|
+| Continue replaying the source commands | 24/90 | 22/90 |
+| Track the remaining reference path with hand-pose feedback | 25/90 | 25/90 |
+| Also use the current image to correct the forward path | 24/90 | 27/90 |
+| Reopen, retract and restart the grasp phase with hand-pose feedback | 38/90 | 34/90 |
+| Restart and use the current image to retarget the grasp | 47/90 | **50/90** |
+
+On the fresh starts, restarting a visually corrected path rescued 23 cases and spoiled zero relative to continuing the visually corrected path. Adding vision to the restarted path rescued 19 and spoiled three. The physical comparison singles out two ingredients a learned policy could acquire. This experiment uses a prerecorded starting sequence. The ordinary ACT and released π0.5 comparisons use closed-loop policies with repeated new observations. [Inspect the paired rollouts](http://127.0.0.1:8852/mechanism/index.html)
+
+## How much visual targeting could be learned?
+
+The next study kept the reference trajectory, source grasp phase, camera calibration and motor the same for every branch. On a separate set of 90 starts, the learner used the source photo, planned hand position and live exterior image to select a horizontal correction to the remaining physical path. It received no object mask at execution.
+
+| Target selection | Training instructions, fresh layouts | Three additional instructions, fresh layouts | Total |
+|---|---:|---:|---:|
+| Zero shift | 23/60 | 18/30 | 41/90 |
+| Fixed spatial attention around the planned hand | 24/60 | 19/30 | 43/90 |
+| Learned attention trained to imitate the annotated offset | 30/60 | 19/30 | 49/90 |
+| Learned attention trained from the outcomes of both source alternatives | **31/60** | 19/30 | **50/90** |
+| Annotated source object mask | 33/60 | 21/30 | 54/90 |
+
+Eight of the nine net gains over zero shift came on represented instructions. The simplest learned variant rescued seven and spoiled one relative to fixed attention. Learning from the terminal outcomes added one more completion on these starts. Every evaluated instruction still supplied a successful reference demonstration. [Watch the five targeting methods](http://127.0.0.1:8852/alignment/index.html)
+
+## Does tracking ACT's own forecast improve execution?
+
+The compact ACT emitted 20 ordered commands and replanned every ten ticks. On 36 different starts we let the controller correct its translation inside each chunk toward ACT's learned hand-path forecast. Stock ACT finished 9/36, a controller using actual hand displacement finished 6/36, and a controller using predicted displacement finished 0/36. Actual feedback reduced the mean path error from 11.52 to 8.84 mm while reducing full task success. The target was an estimate of what the actor would usually do. Following it more accurately gave the robot little guidance about what to do after a failed grasp. [Inspect each start and its path corrections](http://127.0.0.1:8852/self-tracking/index.html)
