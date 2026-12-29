@@ -115,10 +115,19 @@ def fit(root):
                 for step,b in enumerate(draws):
                     ix=torch.as_tensor(b,device="cuda");both=torch.stack((2*ix,2*ix+1),1).flatten()
                     v=m(*(a[both]for a in xs)).reshape(-1,2)
+                    if step==9:v.retain_grad()
                     loss=-expected(v,reward[ix],available[ix]).mean()
                     opt.zero_grad(set_to_none=True);loss.backward()
                     if step==9:
                         grad=float(m.age_only[0].weight.grad.norm()) if k=="age" else float(m.history.weight.grad.norm())
+                        with torch.no_grad():
+                            a=available[ix].float();p=(3*v).sigmoid();pe,pl=(p*a).unbind(1)
+                            re,rl,rc=reward[ix].unbind(1);future=pl*rl+(1-pl)*rc
+                            target_gradient=torch.stack((re-future,(1-pe)*(rl-rc)),1)
+                            analytic=-3*p*(1-p)*a*target_gradient/len(ix)
+                            error=float((v.grad-analytic).abs().max());assert error<2e-7
+                            split_credit=dict(early_abs_sum=float(v.grad[:,0].abs().sum()),late_abs_sum=float(v.grad[:,1].abs().sum()),
+                                 analytic_max_error=error,write_back_gradient=float(m.write_back.weight.grad.norm()) if k!="age" else None)
                     torch.nn.utils.clip_grad_norm_(m.parameters(),1);opt.step()
                 m.eval()
                 with torch.no_grad():
@@ -133,6 +142,7 @@ def fit(root):
                     val.append(v.cpu())
                     audits.append(dict(seed=seed,parameters=sum(p.numel()for p in m.parameters()),training_goals=int(achieved.sum()),
                                 calls=[int(e.sum()),int(l.sum())],source_expected_return=original,gradient_at_step10=grad,
+                                early_late_credit_at_step10=split_credit,
                                 future_to_prefix_max=leak,schedule=hashlib.sha256(draws.tobytes()).hexdigest()))
                 models[family][k].append(m.cpu().state_dict())
             av=available.cpu();e,l=hard(torch.stack(val).mean(0),av)
