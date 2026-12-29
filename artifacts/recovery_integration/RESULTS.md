@@ -110,3 +110,21 @@ The learned intention uses the same frozen ACT decoder. Switching on the intenti
 On 90 fresh starts, ordinary ACT completed 24 tasks and lifted the target on 28. Always activating the learned option early completed 16 and lifted 24. Late activation completed 20 and lifted 38. **The late learned option completed 13 runs the ordinary policy missed, and lost 17 it would have finished.** Among the 40 starts on the four instructions that actually supplied corrective training actions, completions rose from 14 to 19. Among 20 on two enrolled instructions that supplied zero successful corrective actions, completions fell from 6 to 1. On the 30 additional-instruction starts, they fell from 4 to 0.
 
 The native simulator recorded a new bilateral grasp and at least 25 mm of lift after an observed loss of grasp on 22 late learned-option runs, four ordinary runs, six ordinary ACT requeries and 47 supplied-reference runs. Among 68 late opportunities with an empty hand, the learned option improved full completions from 6 to 11. Among 22 with the named object already held, it reduced completions from 18 to 9. These hidden simulator measurements explain the outcome and were unavailable to the learned policy. On 37 of the 55 successful teaching forks, the next corrective gripper action was opposite to the next already-committed ACT gripper command, despite exactly the same observed prefix.
+
+### The integrated geometric policy
+
+Both clocks were trained on the goals produced by this learned recovery motor. We then executed them in fresh simulators throughout the episode. They shared the same camera, mixer, motor, opportunity rule, initial states and intervention budget.
+
+| Live policy | Elective recoveries | Full goals | True held lifts |
+|---|---:|---:|---:|
+| Ordinary ACT | 0 | 24/90 | 28/90 |
+| Always activate the learned option early | 90 | 16/90 | 24/90 |
+| Always activate it late | 90 | 20/90 | 38/90 |
+| Matched direct gate | 75 | 27/90 | 37/90 |
+| Signed geometric gate | **57** | **31/90** | **39/90** |
+
+Signed timing rescued 12 originally failed starts and lost five ordinary successes. Against the original direct head it rescued six and lost two. The nine-instruction paired bootstrap interval for that difference is 0 to +11.1 percentage points. On the four instructions with positive corrective teaching, signed and direct completed 25 and 21 out of 40. On the two enrolled instructions without such teaching they both completed 6/20. On the three instructions withheld from recovery training, both completed 0/30. The measured early and late options never solved a case in this last group. Even hindsight could only preserve the four ordinary completions by declining recovery.
+
+Two controls narrow the result. Randomly assigning the same geometric clock decisions within each instruction yielded 29.32 expected completions, with a 95% permutation range of 27–32. A richer direct comparator selected 31 successful futures, equaling the original geometric gate. The fixed all-directions cutter selected 27 and the contextual turn selected 29. All three additional heads were frozen before opening these target outcomes. This supports a working learned-recovery policy, with an advantage over its original direct comparator concentrated in the instructions where corrective actions were taught. [Compare the full-dimensional readouts](http://127.0.0.1:8852/curvature/index.html)
+
+One additional control chose a single early, late or continue schedule for each source instruction using its ten independent calibration starts. An unfamiliar instruction received the global source-best schedule. This lookup selected 32/90 successful futures with 60 recoveries. The signed clock chose a different schedule on 35 starts, gained zero full goals against the lookup and lost one. The comparator was proposed after the aggregate result was known and used only source outcomes for its actual choices. Its strong result makes the evidence for instance-specific timing weak on this panel. [Inspect all 90 starts and both live policies](http://127.0.0.1:8852/persistent-option/index.html)

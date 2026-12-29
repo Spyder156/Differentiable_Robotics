@@ -13,6 +13,7 @@ def execute(row,delay,bank,actor,cam):
     tape={k:bank[rid+"__"+k] for k in ("a","q","initial","fork","front_hash","physics","launch")}
     obs=yield("reset",dict(cmd="reset",row=row))
     assert str(tape["initial"])==obs["initial"]
+    target=obs["target"];instruction=obs["instruction"]
     ctrl=Controller(actor,cam.language[cam.ids[cam.clean(obs["instruction"])]])
     fork=int(tape["fork"]);exit_at=fork+delay if fork>=0 else -1
     if exit_at>=0:assert exit_at%10==0
@@ -25,7 +26,7 @@ def execute(row,delay,bank,actor,cam):
             assert t<len(tape["physics"]) and str(tape["physics"][t])==obs["physics"],(rid,t,"physics")
             texture_diffs+=int(str(tape["front_hash"][t])!=h(im))
             if t<len(tape["q"]):assert np.array_equal(q,tape["q"][t]),(rid,t,"q")
-        trace["q"].append(q);trace["grasp"].append(obs["grasp"][obs["target"]]);trace["rise"].append(obs["rise"][obs["target"]])
+        trace["q"].append(q);trace["grasp"].append(obs["grasp"][target]);trace["rise"].append(obs["rise"][target])
         if t%8==0 or end:
             trace["frames"].append(t);trace["rgb"].append(photo(im));trace["wrist"].append(photo(wr))
         if end:break
@@ -44,7 +45,7 @@ def execute(row,delay,bank,actor,cam):
     assert reached==exists
     save(f'handoff/{row["split"]}/exit_{delay}/{rid}.npz',dict(**{k:np.asarray(v) for k,v in trace.items()},id=rid,
         initial=str(tape["initial"]),success=bool(obs["done"]),steps=t,entry=fork,release=exit_at if reached else -1,
-        front_prefix_differences=texture_diffs,instruction=obs.get("instruction",row["task_name"])))
+        front_prefix_differences=texture_diffs,instruction=instruction))
 
 def main(split,width):
     spec=json.loads((ROOT/"handoff_protocol.json").read_text())
