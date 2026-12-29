@@ -55,7 +55,7 @@ def main(root):
     for mode in read(root/'protocol.json')['modes']:
         fitted[mode]=[min(read(root/f'locks/{mode}_{seed}.json')['history'],key=lambda v:v['loss']) for seed in seeds]
     last_selected=sum(v['step']==6000 for f in fitted.values() for v in f)
-    vals=lambda a:' / '.join(f'{v["fixed_loss"]:.4f}' for v in fitted[a])
+    fixed_errors=lambda a:' / '.join(f'{v["fixed_loss"]:.4f}' for v in fitted[a])
     write(root/'validation_summary.json',dict(n_source_validation_episodes=131,validation_windows=842,selected=fitted,last_budget_checkpoint_selected=last_selected,common_score='At each actor-selected checkpoint, fixed_loss is the normalized seven-dimensional ordered command loss under the same cut at control six. Original loss is the expected cost under its respective training clock.'))
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
@@ -99,7 +99,7 @@ The continuous learned lag coefficient interpolates eight source-grid parameters
 
 Each training example contains twelve ordered seven-axis expert commands. Predict the first action sequence and potential replacements at 2, 4, 6, 8 and 10 controls. Compute the reconstruction error of the complete applied sequence for each possible split. All five splits receive the same auxiliary 0.18-times-mean loss; the leading term is the expected sequence error under the learned split probabilities. The fixed control places its leading mass at six. The geometric formula is fixed, with a learned positive gain and scalar bias mapping the actual 2,304-dimensional bend to a launch probability. Lower action error at a particular split therefore gives gradient credit to the representation through that probability. This experiment learns from demonstrations. Task success is the downstream evaluation.
 
-All {last_selected}/18 fits selected the maximum 6,000-update checkpoint on source validation. Convergence beyond that budget remains undetermined. Measured at the same fixed-six validation split, the three fixed-trained motor errors were {vals('physical_fixed')}, versus {vals('physical_turn')} for the three geometry-trained motors. The lower demonstration reconstruction error of the fixed-trained models did not predict the higher native success on the original physical benchmark. [All source-selection receipts](validation_summary.json)
+All {last_selected}/18 fits selected the maximum 6,000-update checkpoint on source validation. Convergence beyond that budget remains undetermined. Measured at the same fixed-six validation split, the three fixed-trained motor errors were {fixed_errors('physical_fixed')}, versus {fixed_errors('physical_turn')} for the three geometry-trained motors. The lower demonstration reconstruction error of the fixed-trained models did not predict the higher native success on the original physical benchmark. [All source-selection receipts](validation_summary.json)
 
 ## Stopping after real movement
 
