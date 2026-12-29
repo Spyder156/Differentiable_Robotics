@@ -61,7 +61,8 @@ def main(root):
     credit_reader=root/"credit/reader/index.html"
     if credit_reader.exists() and not (out/"credit").exists():(out/"credit").symlink_to(credit_reader.parent,target_is_directory=True)
     receipt=dict(scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"],
-                 extra=score["additional"],credit=credit,credit_reader=credit_reader.exists())
+                 extra=score["additional"],credit=credit,credit_reader=credit_reader.exists(),
+                 rerun=(out/"rollouts/matched.rrd").is_file())
     (out/"study.js").write_text("window.STUDY="+json.dumps(receipt,separators=(",",":"))+";\n")
     shutil.copyfile(HERE/"reader.html",out/"index.html")
 
