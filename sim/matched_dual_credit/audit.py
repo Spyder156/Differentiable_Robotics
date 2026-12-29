@@ -90,6 +90,7 @@ def check(credit,native,models):
     write(from_cache,cache)
     groups={}
     families={'primary':['fixed_11','direct_11','turn_11'],'native_reward':['fixed_11','reward_fixed_direct_11','reward_fixed_turn_11'],
+              'forced_full_native_reward':['fixed_11','reward_final100_direct_11','reward_final100_turn_11'],
               'longer_training':['mature_fixed_11','mature_direct_11','mature_turn_11']}
     for mode in ('turn','direct'):
         families['own_return_'+mode]=[mode+'_11','reward_own_'+mode+'_11']
@@ -112,7 +113,7 @@ def check(credit,native,models):
                         aa=ledgers[a];bb=ledgers[b]
                         v=contrast([aa[i]['goal'] for i in cases],[bb[i]['goal'] for i in cases],[aa[i]['task'] for i in cases])
                         v['identical_reset_components']=[sum(aa[i]['start'][k]==bb[i]['start'][k] for i in cases) for k in range(4)]
-                        if name=='native_reward' or name.startswith('same_motor'):
+                        if name in ('native_reward','forced_full_native_reward') or name.startswith(('same_motor','own_return_')):
                             attrs=[probe_prefix(native/'trials'/a/(i+'.npz'),native/'trials'/b/(i+'.npz')) for i in cases]
                             v['common_action_prefix_controls']=sum(p['controls_before_first_clock_disagreement'] for p in attrs)
                             v['common_action_prefix_differences']=sum(p['prefix_command_differences'] for p in attrs)

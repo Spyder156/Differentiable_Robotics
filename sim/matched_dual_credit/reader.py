@@ -1,0 +1,86 @@
+"""Build the offline physical credit reader from measured branch receipts."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from protocol import sha, write
+
+
+def source_table(rows):
+    summary = {}
+    for split in ('fit', 'validation', 'all'):
+        subset = [r for r in rows if split == 'all' or r['split'] == split]
+        counts = Counter(tuple(r['goals']) for r in subset)
+        summary[split] = dict(n=len(subset), eligible=sum(r['fork'] >= 0 and r['exact'] for r in subset),
+                              exact=sum(r['exact'] for r in subset),
+                              now_only=counts[1, 0], wait_only=counts[0, 1],
+                              both=counts[1, 1], neither=counts[0, 0])
+    return summary
+
+
+def photo_assets(root, out, rows):
+    index = {}
+    for r in rows:
+        pair = {}
+        for arm in ('now', 'wait'):
+            source = root/'replay'/(r['id']+'_'+arm+'.npz')
+            if not source.exists():
+                continue
+            with np.load(source) as z:
+                rgb, wrist, ticks = z['rgb'], z['wrist'], z['ticks'].tolist()
+                n, h, w, _ = rgb.shape
+                assert wrist.shape == rgb.shape and len(ticks) == n
+                cols = 10
+                atlas = Image.new('RGB', (cols*w*2, ((n+cols-1)//cols)*h))
+                for i in range(n):
+                    x, y = (i%cols)*2*w, (i//cols)*h
+                    atlas.paste(Image.fromarray(rgb[i]), (x, y))
+                    atlas.paste(Image.fromarray(wrist[i]), (x+w, y))
+                name = str(source.stem)+'.webp'
+                atlas.save(out/name, format='WEBP', lossless=True, method=2)
+                pair[arm] = dict(atlas=name, ticks=ticks, width=w, height=h, cols=cols,
+                                 replay_errors=json.loads(str(z['errors'])), capture_sha256=sha(source))
+        if len(pair) == 2:
+            index[r['id']] = pair
+    return index
+
+
+def read(root, name):
+    p = root/name
+    return json.loads(p.read_text()) if p.is_file() else None
+
+
+def build(root):
+    out = root/'reader'
+    out.mkdir(exist_ok=True)
+    summary = read(root, 'primary/source.json')
+    if not summary:
+        raise RuntimeError('Primary source receipt has not been published.')
+    rows = summary['rows']
+    compact = [{k:r[k] for k in ('id','suite','task','init','split','fork','goals','steps','calls','cause','exact')} for r in rows]
+    for r, original in zip(compact, rows):
+        with np.load(root/'branches'/(r['id']+'_now.npz')) as z:
+            instr = str(z['instruction']) if 'instruction' in z else None
+            r['instruction'] = instr
+            r['jaw'] = z['plan'][:,6].astype(int).tolist() if r['fork'] >= 0 else []
+    audits = read(root, 'target_audit.json') or {}
+    data = dict(rows=compact, source=source_table(rows), photos=photo_assets(root,out,rows),
+                strict=summary['strict_eligible'], target=audits.get('matched',{}), fits={},
+                blind=read(root,'blind_forks/scores.json'), protocol=summary['protocol'])
+    for mode in ('direct','turn'):
+        f = read(root, 'primary/models/reward_fixed_'+mode+'_11.json')
+        if f:
+            data['fits'][mode] = {k:f[k] for k in ('selected','fit','validation','gradient_first_step','identical_motor','trainable')}
+    write(out/'evidence.json',data)
+    code = Path(__file__).with_name('reader.html').read_text()
+    (out/'index.html').write_text(code.replace('/*__ACTUAL_EVIDENCE__*/null',json.dumps(data,separators=(',',':')).replace('</','<\\/')))
+    print(out/'index.html',len(data['photos']),len(rows),flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('root',type=Path)
+    build(parser.parse_args().root)
