@@ -96,6 +96,21 @@ def score(root):
         extras[panel]=dict(n=len(full),cases=full,goals={m:sum(mapping[c,m]["success"] for c in full) for m in names},
                             nominal={m:sum(indexed[c,m]["success"] for c in full) for m in MODES},comparisons=matches,
                             files=len(extra),controls=sum(r["steps"] for r in extra))
+    common=[]
+    for case in extras["crossover"]["cases"]:
+        with np.load(root/"crossover"/(case+"_stock_turn.npz")) as turn, np.load(root/"crossover"/(case+"_stock_direct.npz")) as direct:
+            horizon=min(int(turn["steps"]),int(direct["steps"]))
+            different=set(turn["launch"])^set(direct["launch"])
+            cut=min((int(t) for t in different if t<horizon),default=horizon)
+            same_controls=np.array_equal(turn["a"][:cut],direct["a"][:cut])
+            same_sensors=all(np.array_equal(turn[k][:cut+1],direct[k][:cut+1])
+                             for k in ("q","physics","camera_hash","wrist_hash"))
+            common.append(dict(case=case,identical_until_cut=bool(same_controls and same_sensors),
+                               common_ticks=cut,geometric=int(turn["success"]),direct=int(direct["success"])))
+    extras["crossover"]["same_stock_motor"]=dict(
+        cases=common,exact_prefixes=sum(r["identical_until_cut"] for r in common),
+        geometry_only=sum(r["geometric"]>r["direct"] for r in common),
+        direct_only=sum(r["geometric"]<r["direct"] for r in common))
     data["additional"]=extras
     p=root/"native_scores.json";tmp=p.with_suffix(".part");tmp.write_text(json.dumps(data,indent=2)+"\n");tmp.replace(p)
     return data
