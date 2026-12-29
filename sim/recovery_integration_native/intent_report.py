@@ -59,9 +59,18 @@ def report(root):
             case['outcomes'][name]={**{k:v[k]for k in ("success","touch","grasp","lift25","steps","calls","fork")},"initial_match":v['initial']==base['initial'],"common_prefix_discrepancies":dif}
             case['outcomes'][name]['playback']=motion_record(path(rid,name), movies/(rid+'_'+name+'.webp'))
         rows.append(case)
+    subsets=[("all",rows),("six_source_instructions",[r for r in rows if r["exposed_task"]]),
+             ("four_actually_taught",[r for r in rows if r["positive_instruction"]]),
+             ("two_enrolled_without_positive",[r for r in rows if r["exposed_task"]and not r["positive_instruction"]]),
+             ("three_additional_instructions",[r for r in rows if not r["exposed_task"]]),
+             ("short_suite",[r for r in rows if r["suite"]!="10"]),("long_suite",[r for r in rows if r["suite"]=="10"])]
+    for mode in sorted({r['mode'] for r in rows}):
+        subsets.append((f"condition_{mode}",[r for r in rows if r["mode"]==mode]))
+    for task in sorted({r['task'] for r in rows}):
+        subsets.append((f"instruction_{task}",[r for r in rows if r["task"]==task]))
     summary={}
     for name in names:
-        for group,sub in (("all",rows),("six_source_instructions",[r for r in rows if r['exposed_task']]),("four_actually_taught",[r for r in rows if r["positive_instruction"]]),("two_enrolled_without_positive",[r for r in rows if r["exposed_task"]and not r["positive_instruction"]]),("three_additional_instructions",[r for r in rows if not r['exposed_task']]),("short_suite",[r for r in rows if r['suite']!="10"]),("long_suite",[r for r in rows if r['suite']=="10"])):
+        for group,sub in subsets:
             summary.setdefault(name,{})[group]={k:sum(r['outcomes'][name][k]for r in sub)for k in ('success','touch','grasp','lift25','calls','steps')}
             summary[name][group]['n']=len(sub)
     pairs={}
