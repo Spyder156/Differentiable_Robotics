@@ -427,3 +427,19 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Causal follow-up · exchange the policy after a verified lift",color="mixed",
             text=f"From {z['n']} matched lifted histories the temporal-camera and ACT continuation finished {z['ordered']} tasks and the spatial-camera and ACT continuation finished {z['static']}. Each encoder was exchanged together with the motor trained on its features. {f['untouched_no_trigger']} of the {f['registered_prefixes']} original attempts had no eligible post-lift plan request.",
             href="../encoder_ablation/lift_fork/scores.json"))
+
+    direct_fixed=root/"physical_time/direct_fixed/published.json"
+    if direct_fixed.is_file():
+        data=json.loads(direct_fixed.read_text());rows=[]
+        for key,title in (("main_80","Original 80 scenes"),("strictly_fresh_35","35 previously unreferenced scenes"),("all_40","40 replication scenes including fallbacks")):
+            pop=data["populations"][key];out=pop["outcomes"]
+            for scope in ("all","familiar","withheld"):
+                vals=[out[arm][scope] for arm in ("fixed_fixed","direct_fixed","geometry_fixed")]
+                rows.append([title,scope,*[f"{r['goals']}/{r['n']}" for r in vals]])
+        sections.append(dict(title="Which timing objective trains the best motor at identical test cadence?",
+            note="Each motor saw the same source inputs, actions, training windows and update budget. Native deployment always requested a new plan every six controls. These 360 newly executed direct-trained trials complete the three-way training comparison against the corresponding fixed and geometric actors. Training and fresh-layout replication have separate denominators.",
+            head=["Panel","Task exposure","Fixed-trained motor","Direct-gate-trained motor","Geometry-trained motor"],rows=rows))
+        d=data["populations"]["strictly_fresh_35"]["outcomes"];a,b,c=[d[arm]["all"] for arm in ("fixed_fixed","direct_fixed","geometry_fixed")]
+        parts.append(dict(name="Training attribution · three motors executing the same fixed schedule",color="mixed",
+            text=f"On {a['n']} fresh executions with the clock held fixed, the geometry-trained motor solved {c['goals']}, the direct-gate-trained motor {b['goals']} and the fixed-trained motor {a['goals']}. This comparison holds the native test cadence constant across all three independent fits.",
+            href="../physical_time/direct_fixed/published.json"))
