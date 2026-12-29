@@ -21,6 +21,13 @@ def connect(args):
            "-p", str(args.port), args.destination]
     root = shlex.quote(args.remote)
     known = [[p.parent.name, p.stem] for p in (owner/"trials").glob("*/*.npz")]
+    if args.strong_tail_from is not None:
+        if args.entry != "strong_lanes.py" or not 8 <= args.strong_tail_from < 40:
+            raise ValueError("a strong tail assignment must select positions 8 through 39")
+        roster = json.loads((owner / "protocol.json").read_text())["cases"][:args.strong_tail_from]
+        excluded = [[tag, row["id"]] for row in roster for tag in ("strong_fixed_11", "strong_direct_11", "strong_turn_11")]
+        # This ephemeral list restricts a producer's iterator. Only checksummed native output counts as evidence.
+        known = known + excluded
     subprocess.run(ssh + [f"cat > {root}/resume.json"], input=json.dumps(known).encode(), check=True)
     command = (f"cd {root} && export PYTHONPATH=$PWD/code:{shlex.quote(args.actor_runtime)}:$PWD/inputs "
                f"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl "
@@ -80,4 +87,5 @@ if __name__ == "__main__":
     p.add_argument("--width", type=int, default=8)
     p.add_argument("--until", type=float, required=True)
     p.add_argument("--primary-only", action="store_true")
+    p.add_argument("--strong-tail-from", type=int)
     connect(p.parse_args())
