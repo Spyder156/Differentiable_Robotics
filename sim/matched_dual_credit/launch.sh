@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 h=/media/raghav/HardDrive1/ActionTokenisation/matched_dual/credit
+mode=${1:-fixed}
+case "$mode" in
+    fixed) dest=/tmp/aktok_matched_dual_credit ;;
+    turn|direct) h="$h/own/$mode"; dest="/tmp/aktok_matched_dual_credit_$mode" ;;
+    *) exit 2 ;;
+esac
 identity="$HOME/.runpod/ssh/runpodctl-ssh-key"
 peer=root@213.173.110.156
 shell=(ssh -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=5 -i "$identity" -p 28201)
 transfer="ssh -o BatchMode=yes -o ServerAliveInterval=15 -i $identity -p 28201"
-dest=/tmp/aktok_matched_dual_credit
 "${shell[@]}" "$peer" "mkdir -p $dest"
 rsync -rt -e "$transfer" sim/matched_dual_credit/{collect,protocol}.py sim/matched_dual_actor/model.py "$h/protocol.json" "$peer:$dest/"
 python - "$h" <<'PY'
@@ -17,5 +22,5 @@ done=[r['id'] for r in registered if all((b/(r['id']+'_'+a+'.npz')).is_file() fo
 PY
 rsync -rt -e "$transfer" "$h/resume.json" "$peer:$dest/"
 native=/tmp/aktok_matched_dual_native
-command="cd $dest && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$dest:$native/code:/tmp/aktok_recovery_integration/actor:$native/inputs BASE_SIM_SERVER=$native/inputs/sim_server.py LIBERO_CONFIG_PATH=/workspace/sim/cfg MUJOCO_GL=egl TOKENIZERS_PARALLELISM=false PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u collect.py --skip resume.json --protocol protocol.json --weights $native/models/fixed_11.pt"
+command="cd $dest && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$dest:$native/code:/tmp/aktok_recovery_integration/actor:$native/inputs BASE_SIM_SERVER=$native/inputs/sim_server.py LIBERO_CONFIG_PATH=/workspace/sim/cfg MUJOCO_GL=egl TOKENIZERS_PARALLELISM=false PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u collect.py --skip resume.json --protocol protocol.json --weights $native/models/${mode}_11.pt"
 python sim/recovery_integration_native/relay.py "$h" "${shell[@]}" "$peer" "$command"

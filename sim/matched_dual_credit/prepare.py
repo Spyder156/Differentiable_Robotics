@@ -36,8 +36,12 @@ def summarize(root,capacity,output=None):
                     assert np.array_equal(action,plans[index,np.arange(n)-active[index]])
                     for tick in range(0,n,20):
                         block=active[(active>=tick)&(active<tick+20)]-tick
-                        expected=fork%20 if tick==fork-fork%20 and arm=='now' else 15 if tick==fork-fork%20 else 10
-                        assert np.array_equal(block,np.asarray([k for k in [0,expected] if k<n-tick]))
+                        if tick==fork-fork%20 or 'behavior' not in data or str(data['behavior'])=='fixed':
+                            expected=fork%20 if tick==fork-fork%20 and arm=='now' else 15 if tick==fork-fork%20 else 10
+                            assert np.array_equal(block,np.asarray([k for k in [0,expected] if k<n-tick]))
+                        else:
+                            assert block[0]==0 and len(block)<=2 and (len(block)==1 or 5<=block[1]<=15)
+                            if n-tick>=16: assert len(block)==2
             row=dict(**r,fork=fork,wait_fork=other,exact=bool(exact),pre_fork=prefix,differences=diff,
                      actor=str(a['actor']),cause=str(a['cause']),goals=[int(a['goal']),int(b['goal'])],calls=[len(a['launch']),len(b['launch'])],
                      steps=[int(a['steps']),int(b['steps'])],hashes=[sha(p) for p in paths])

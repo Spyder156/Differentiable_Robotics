@@ -55,8 +55,9 @@ def run_case(env,case,arm,parent,device,weights,protocol):
             snapshot={k:np.stack(x) for k,x in zip(('front','wrist','q','prev'),zip(*values))}
             snapshot.update(language=lang,plan=actor.held.detach().cpu().numpy().copy(),age=stage,tick=t)
         phase=t%20
-        second=stage if block is not None and block<=t<block+20 and arm=='now' else 15 if block is not None and block<=t<block+20 else 10
-        cmd,info=actor.step(front,wrist,obs['state'],prev,lang,t,force_second=int(second))
+        second=None if parent.mode!='fixed' else 10
+        if block is not None and block<=t<block+20:second=stage if arm=='now' else 15
+        cmd,info=actor.step(front,wrist,obs['state'],prev,lang,t,force_second=second)
         if info['start']:
             trace['launch'].append(t);trace['proposal'].append(info['proposal'])
         if block is None and phase==0 and t>=20:
@@ -68,7 +69,7 @@ def run_case(env,case,arm,parent,device,weights,protocol):
         trace['a'].append(cmd.copy());prev=cmd.copy()
         obs=yield ('step',cmd)
     check_budget(trace['launch'],trace['proposal'],trace['a'])
-    return dict(**{k:np.asarray(v) for k,v in trace.items()},**snapshot,goal=int(obs.get('success',False)),steps=t,
+    return dict(**{k:np.asarray(v) for k,v in trace.items()},**snapshot,goal=int(obs.get('success',False)),steps=t,behavior=parent.mode,
                 fork=-1 if fork is None or t<=fork else fork,actor=weights,protocol=protocol,
                 id=case['id'],arm=arm,instruction=instruction,cause=cause,split=case['split'],wave=case['wave'])
 

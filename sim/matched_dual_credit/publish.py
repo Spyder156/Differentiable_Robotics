@@ -27,17 +27,21 @@ def publish(a):
     cmd=['rsync','-rt','-e',shlex.join(ssh),str(Path(__file__).with_name('fit.py')),peer+':'+remote+'/']
     subprocess.run(cmd,check=True)
     env='PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1'
-    run=f'cd {remote} && env {env} python fit.py --parent /tmp/aktok_matched_dual_native/models/fixed_11.pt --source-sha '+sha(selected/'source.json')+' --protocol '+sha(root/'protocol.json')
+    parent_name='fixed_11' if a.own is None else a.own+'_11'
+    run=f'cd {remote} && env {env} python fit.py --parent /tmp/aktok_matched_dual_native/models/{parent_name}.pt --source-sha '+sha(selected/'source.json')+' --protocol '+sha(root/'protocol.json')
+    if a.own is not None:run+=' --own '+a.own
     output=subprocess.run([*ssh,peer,run],stdin=(selected/'source.npz').open('rb'),stdout=subprocess.PIPE,check=True)
-    names=[f'reward_fixed_{m}_11.{e}' for m in ('turn','direct') for e in ('pt','json')]
+    modes=['turn','direct'] if a.own is None else [a.own]
+    prefix='reward_fixed_' if a.own is None else 'reward_own_'
+    names=[f'{prefix}{m}_11.{e}' for m in modes for e in ('pt','json')]
     with tarfile.open(mode='r:',fileobj=io.BytesIO(output.stdout)) as pack:
         assert sorted(pack.getnames())==sorted(names)
         for name in names:
             file=targets/name;tmp=file.with_suffix(file.suffix+'.partial');tmp.write_bytes(pack.extractfile(name).read());tmp.replace(file)
-    meta={m:json.loads((targets/f'reward_fixed_{m}_11.json').read_text()) for m in ('turn','direct')}
+    meta={m:json.loads((targets/f'{prefix}{m}_11.json').read_text()) for m in modes}
     for m,v in meta.items():
-        assert v['parent_sha256']==sha(a.parent) and v['sha256']==sha(targets/f'reward_fixed_{m}_11.pt')
-    assert meta['turn']['frozen_motor_sha256']==meta['direct']['frozen_motor_sha256'] and meta['turn']['trainable']==meta['direct']['trainable']
+        assert v['parent_sha256']==sha(a.parent) and v['sha256']==sha(targets/f'{prefix}{m}_11.pt')
+    assert len({v['frozen_motor_sha256'] for v in meta.values()})==len({v['trainable'] for v in meta.values()})==1
     write(targets/'decision_lock.json',dict(issued=datetime.now(timezone.utc).isoformat(),source=sha(selected/'source.json'),source_pair_count=len(data['rows']),sha256={n:sha(targets/n) for n in names}),True)
     print({m:{k:v[k] for k in ('selected','choice_changed_from_initial','gradient_first_step')} for m,v in meta.items()},flush=True)
     if a.release:release(targets,a.publish)
@@ -61,4 +65,4 @@ def release(targets,public):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--stage',default='primary');p.add_argument('--waves',type=int,default=5)
-    p.add_argument('--parent',type=Path,required=True);p.add_argument('--publish',type=Path,required=True);p.add_argument('--release',action='store_true');publish(p.parse_args())
+    p.add_argument('--parent',type=Path,required=True);p.add_argument('--publish',type=Path,required=True);p.add_argument('--release',action='store_true');p.add_argument('--own',choices=['direct','turn']);publish(p.parse_args())

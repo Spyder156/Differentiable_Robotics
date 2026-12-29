@@ -28,7 +28,7 @@ def records(goals,logit,mask):
                     stochastic_goal=float((y[:,1]+p*delta).mean()),chosen_now=int((l>0).sum()),hard_goal=int(hard.sum()),logit=l.cpu().tolist())
 
 
-def train(source,checkpoint,mode,device):
+def train(source,checkpoint,mode,device,center=True):
     model=DualActor(mode).to(device);model.load_state_dict(checkpoint['state']);model.train()
     active=[]
     for name,param in model.named_parameters():
@@ -42,7 +42,7 @@ def train(source,checkpoint,mode,device):
     assert fit.any() and val.any()
     def logits():return model.logit(h,anchor,age,plan).squeeze(1)
     with torch.no_grad():
-        model.offset.sub_(logits()[fit].median())
+        if center:model.offset.sub_(logits()[fit].median())
         initial=logits().detach()
     goals=arrays['goals'].float();reward=goals[:,0]-goals[:,1]
     optimizer=torch.optim.AdamW(active,lr=.0005,weight_decay=0)
@@ -85,14 +85,16 @@ def train(source,checkpoint,mode,device):
 def main(args):
     torch.set_num_threads(1);torch.set_float32_matmul_precision('highest')
     data=sys.stdin.buffer.read();with_np=np.load(io.BytesIO(data));source={k:with_np[k] for k in with_np.files}
-    raw=args.parent.read_bytes();parent=torch.load(io.BytesIO(raw),map_location='cpu',weights_only=True);assert parent['mode']=='fixed'
+    raw=args.parent.read_bytes();parent=torch.load(io.BytesIO(raw),map_location='cpu',weights_only=True)
+    assert parent['mode']=='fixed' if args.own is None else parent['mode']==args.own
     with tarfile.open(mode='w|',fileobj=sys.stdout.buffer) as tar:
-        for mode in ('direct','turn'):
-            ck,meta=train(source,parent,mode,args.device)
+        for mode in (('direct','turn') if args.own is None else (args.own,)):
+            ck,meta=train(source,parent,mode,args.device,center=args.own is None)
             meta.update(source=bytes_sha(data),parent_sha256=bytes_sha(raw),protocol=args.protocol,source_manifest=args.source_sha,seed=11,
                         implementation=bytes_sha(Path(__file__).read_bytes()),actor_implementation=bytes_sha(Path(sys.modules['model'].__file__).read_bytes()))
             for ext,val in (('pt',ck),('json',(json.dumps(meta,indent=2)+'\n').encode())):
-                i=tarfile.TarInfo('reward_fixed_'+mode+'_11.'+ext);i.size=len(val);tar.addfile(i,io.BytesIO(val))
+                tag=('reward_fixed_' if args.own is None else 'reward_own_')+mode+'_11'
+                i=tarfile.TarInfo(tag+'.'+ext);i.size=len(val);tar.addfile(i,io.BytesIO(val))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--parent',type=Path,required=True);p.add_argument('--source-sha',required=True);p.add_argument('--protocol',required=True);p.add_argument('--device',default='cpu');main(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--parent',type=Path,required=True);p.add_argument('--source-sha',required=True);p.add_argument('--protocol',required=True);p.add_argument('--device',default='cpu');p.add_argument('--own',choices=['turn','direct']);main(p.parse_args())
