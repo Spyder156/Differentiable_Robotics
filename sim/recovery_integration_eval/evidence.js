@@ -42,6 +42,7 @@ function showAttribution(data) {
   }
   if (data.public) {
     const q=data.public,m=q.cross_training;
+    const fig=el('figure'),link=el('a'),img=el('img');link.href='evidence/motor-recovery-effects.pdf';img.src='evidence/motor-recovery-effects.png';img.alt='A common reference retry improves compact ACT outcomes but reduces released π0.5 outcomes, each measured relative to its own routine motor';img.style.width='min(100%,900px)';link.append(img);fig.style.margin='18px 0';fig.append(link);target.append(fig);
     block('Does a retry have the same value for a stronger pretrained motor?', 'All four native reset signals matched on all 90 physical starts, but different motors then issued different commands. Their own queued gripper plans supplied different intervention ticks in '+(90-q.common_trigger_tick_by_stage.early)+' starts. The public π0.5 also has a wrist camera, different pretraining, and a different action generator. All figures below count completed LIBERO goals.',
       ['Executed motor','Ordinary','Early assisted retry','Late assisted retry','Own finger policy','Own geometric clock','Own direct clock','Other motor’s geometric clock','Other motor’s direct clock'],
       [['Compact ACT',data.fresh.summary.groups.all['carry vs carry'].a,data.fresh.summary.groups.all['early_retry vs carry'].a,data.fresh.summary.groups.all['late_retry vs carry'].a,q.fingers.act_calibrated,m.act.goals.act_signed,m.act.goals.act_direct,m.act.goals.pi_signed,m.act.goals.pi_direct],
