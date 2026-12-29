@@ -71,3 +71,18 @@ def integrate_recovery(root,sections,parts):
             text=f"The very same angle rule led to {a['angle/intact']['a']} goals before mixer training, {a['angle/true']['a']} after training on actual branch rewards, and {a['angle/exchanged']['a']} after exchanging those rewards across calibration layouts. There were {d['actual_conditions']} tested conditions.",
             href="../encoder_ablation/fixed_cutter/"+cohort+".json"))
 
+
+    modality=base/"modality_fork"
+    if (modality/"verified.json").is_file():
+        d=read(modality/"scores.json");rows=[]
+        for cohort,label in (("original","Original 180"),("fresh","Fresh 90")):
+            for k,name in (("fixed_angle","Fixed angle rule"),("fixed_signed","Fixed signed rule"),("adapted_turn","Adapted signed turn"),("adapted_direct","Adapted direct gate")):
+                v=d["groups"][k][cohort+"/all"]["outcomes"]
+                rows.append([label,name,*[v[m]["goals"] for m in ("actual","nominal","video_only","robot_only","arm_only","fingers_only")]])
+        sections.append(dict(title="Which input told the mixer whether a regrasp was useful?",
+            note="Every perturbed scene has a nominal sibling with the identical instruction, layout, timestamps and twenty preceding commands. Cross the actual video and actual robot measurements with their nominal counterparts. ‘Only’ identifies the stream allowed to differ from that sibling. The other inputs stay present. Each new choice receives the originally measured branch outcome of the recipient scene. This sensitivity analysis used frozen weights and was designed after seeing the primary results.",
+            head=["Panel","Head","Actual sensors","All nominal","Only picture varies","Only robot varies","Only arm varies","Only fingers vary"],rows=rows))
+        g=d["groups"]["adapted_turn"]["fresh/all"]["outcomes"]
+        parts.append(dict(name="Sensory evidence · separate what the camera and gripper contributed",color="mixed",
+            text=f"On 90 fresh states the geometric gate solved {g['actual']['goals']} using all real inputs. Letting only exterior video vary from its matched nominal sibling yielded {g['video_only']['goals']}; letting only the two measured fingers vary yielded {g['fingers_only']['goals']}. The latter changed {g['fingers_only']['changed_calls_vs_actual']} individual gate choices. Matching the total does not imply identical action sequences.",
+            href="../encoder_ablation/modality_fork/scores.json"))

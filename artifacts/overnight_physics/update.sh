@@ -8,7 +8,8 @@ required=(clock/closure.json joint/closure.json encoder_ablation/closure.json go
           dualview/comparison.json encoder_ablation/token_recall/verified_producer.sha256 token_maturity/verified.json
           joint/joint_chart/verified.json encoder_ablation/recovery_credit/verified.json
           encoder_ablation/recovery_replication/verified.json encoder_ablation/path_area/verified.json
-          encoder_ablation/fixed_cutter/verified.json)
+          encoder_ablation/fixed_cutter/verified.json encoder_ablation/modality_fork/verified.json
+          short_holdout/policy_release.json short_holdout/recovery_release.json)
 while true; do
  if [[ -s "$h/camera_chart/verified.json" && -s "$h/encoder_ablation/motor.complete" && ! -s "$h/camera_chart/static_comparison.json" ]]; then
   python sim/overnight_chart/static_comparison.py "$h"
