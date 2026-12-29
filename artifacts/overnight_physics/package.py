@@ -1,5 +1,5 @@
 """Package the central study reader, actual movies, native replays and referenced score records."""
-import hashlib,json,sys,zipfile
+import hashlib,json,re,sys,zipfile
 from pathlib import Path
 
 def package(root):
@@ -32,13 +32,22 @@ def package(root):
                 if asset.is_file():add(asset,"studies/camera-deployment/"+asset.relative_to(base).as_posix())
             card["href"]="studies/camera-deployment/index.html"
             continue
-        if rel.parts[:2]==('physical_time','reader') and src.suffix=='.html':
-            base=root/'physical_time'
-            for asset in (base/'reader').rglob('*'):
-                if asset.is_file():add(asset,'studies/physical_time/'+asset.relative_to(base).as_posix())
-            for item in ('native_summary.json','clock_only/summary.json','protocol.json','report.md'):
-                add(base/item,'studies/physical_time/'+item)
-            card['href']='studies/physical_time/'+src.relative_to(base).as_posix()
+        pictured = (
+            ("physical_time", "reader"), ("joint","plan_context","report"),
+            ("encoder_ablation","token_recall","report"), ("dualview","ordered","native_view"),
+            ("dualview","static","native_view"),
+        )
+        if src.suffix==".html" and any(tuple(rel.parts[:-1])==d for d in pictured):
+            base=src.parent
+            for asset in base.rglob("*"):
+                if not asset.is_file():continue
+                add(asset,"studies/"+asset.relative_to(root).as_posix())
+                if asset.suffix==".html":
+                    refs=re.findall(r'(?:href|src)="(\.\./[^"#?]+)"',asset.read_text())
+                    for link in refs:
+                        target=(asset.parent/link).resolve()
+                        add(target,"studies/"+target.relative_to(root).as_posix())
+            card["href"]="studies/"+rel.as_posix()
             continue
         if src.suffix=='.html':
             if 'contrast' in rel.parts:src=root/'actor/contrast/paired_camera/precision/summary.json'
