@@ -10,7 +10,7 @@ from threading import Thread
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'artifacts/overnight_physics'))
 from check_bundle import browser, PIXELS, LocalHandler
-from common import save,digest
+from common import save,digest,read
 
 
 def historic(c):
@@ -303,6 +303,16 @@ def check(study,archive=None):
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
                     result['rerun_sha256']=digest(rrd)
+                integrated=dst/'rollouts/integrated-policy.rrd'
+                if integrated.exists():
+                    provenance=read(dst/'rollouts/integrated-policy.json')
+                    assert 'rollouts/integrated-policy.rrd' in links and 'rollouts/integrated-policy.json' in links
+                    assert len(provenance['cases'])==3 and len({r['case'] for r in provenance['cases']})==3 and digest(integrated)==provenance['artifact_sha']
+                    for row in provenance['cases']:
+                        for policy,v in row['files'].items():
+                            src=(study/'native/test/sealed'/(row['case']+'_carry.npz') if policy=='carry' else study/'native/intent/test'/policy/(row['case']+'.npz'))
+                            assert digest(src)==v['sha']
+                    result['integrated_rerun']=dict(sha256=provenance['artifact_sha'],physical_starts=3,verified_source_trajectories=9)
                 assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
                 assert not any(u.startswith(('http:','https:')) and not u.startswith(endpoint) for u in c.requests)
         finally:http.shutdown();http.server_close()
