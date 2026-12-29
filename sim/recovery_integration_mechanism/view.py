@@ -10,6 +10,8 @@ from PIL import Image
 META={
     "mechanism":dict(title="What makes a retry work?", intro="Starting from the same recorded control history, the simulator executes five alternatives. The four feedback controllers cross two choices: continue or restart the reference phase, and use or omit a one-time visual position correction. Each receives the measured hand pose.", cases="rows",arms="arms", src="results",
         names={"carry":"Replay the queued commands","forward_pose":"Track forward with pose","forward_image_pose":"Track forward with vision and pose","rewind_pose":"Restart with pose","rewind_image_pose":"Restart with vision and pose"}),
+    "alignment":dict(title="Can the action identify what to align?", intro="Every robot uses the same reference grasp, camera calibration and remaining source trajectory. The annotated reference has a source object mask. The other vision methods use the source photo, current photo and planned hand position to estimate how the remaining three-dimensional action path should shift horizontally. Learned models saw six source instructions. All methods receive one source demonstration for each evaluated instruction.", cases="test",arms="arms",src="test",
+        names={"zero":"Pose tracking, zero shift","gaussian":"Untrained visual matching","imitation":"Learned from teacher shifts","return_weighted":"Learned from successful shifts","annotated":"Masked reference teacher"}),
     "self_tracking":dict(title="Can ACT track its own predicted path?", intro="One unmodified ACT proposes the same kind of twenty-command sequence every ten ticks. The three executors either use the action sequence directly or correct its translation toward the actor’s own ordered prediction. The blind control estimates motion once at plan launch. The live controller measures the actual hand displacement between launches.", cases="rows",arms="methods",src="rollouts",
         names={"base":"Queued ACT","predicted_feedback":"Predicted within-chunk feedback","live_feedback":"Measured within-chunk feedback"}),
     "foundation":dict(title="Released π0.5 with the same recovery maneuver",intro="The public π0.5-LIBERO checkpoint observes the exterior and wrist cameras. The five-command arm uses the released example’s cadence. The ten-command arms give the policy and the compact ACT the same regular query budget. Switching on the supplied recovery gives both actors access to the same visually aligned source maneuver.",cases="cases",arms="arms",src="results",
@@ -29,7 +31,7 @@ def build(root, dest, family):
         for arm in spec[cfg["arms"]]:
             with np.load(root/cfg["src"]/(key+"_"+arm+".npz")) as f:
                 if "instruction" in f:obj["instruction"]=str(f["instruction"])
-                frames=(f["ticks"] if family=="mechanism" else f["frames"]).tolist()
+                frames=(f["ticks"] if family in ("mechanism","alignment") else f["frames"]).tolist()
                 tile=64;cols=8; count=len(frames)
                 fname=key+"_"+arm+".webp"
                 target=dest/"frames"/fname
@@ -41,7 +43,7 @@ def build(root, dest, family):
                         sheet.paste(Image.fromarray(wr).resize((tile,tile)),(x,y+tile))
                     temp=target.with_suffix(".partial");sheet.save(temp,format="WEBP",lossless=True,method=1);temp.replace(target)
                 data=dict(frames=frames,image="frames/"+fname,success=bool(f["success"]),terminal=frames[-1])
-                if family=="mechanism":data["decision"]=int(f["decision"])
+                if family in ("mechanism","alignment"):data["decision"]=int(f["decision"])
                 if family=="foundation":data.update(decision=int(f["fork"]),launch=f["launch"].tolist())
                 if family=="self_tracking":
                     data.update(launch=f["launch"].tolist(),err=(np.linalg.norm(f["error"],axis=1)*1000).round(1).tolist(),
