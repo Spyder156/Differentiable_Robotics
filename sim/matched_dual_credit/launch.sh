@@ -6,6 +6,7 @@ weight="$mode"
 case "$mode" in
     fixed) dest=/tmp/aktok_matched_dual_credit ;;
     turn|direct) while ! test -s "$h/blind_forks/acquisition.complete"; do sleep 2; done; h="$h/own/$mode"; dest="/tmp/aktok_matched_dual_credit_$mode" ;;
+    extension) weight=fixed; h="$h/blind_extension"; dest=/tmp/aktok_matched_dual_credit_extension ;;
     blind) weight=fixed; h="$h/blind_forks"; dest=/tmp/aktok_matched_dual_credit_blind ;;
     *) exit 2 ;;
 esac

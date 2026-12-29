@@ -24,10 +24,11 @@ def register(credit):
     if not lock.is_file():write(lock,dict(sha=sha(out/'protocol.json'),at=datetime.now(timezone.utc).isoformat()),True)
 
 
-def export(credit):
-    out=credit/'blind_forks';protocol=json.loads((out/'protocol.json').read_text())
+def export(credit, dirname="blind_forks", cases=None):
+    out=credit/dirname;protocol=json.loads((out/'protocol.json').read_text())
+    roster=protocol["rows"] if cases is None else cases
     inputs=[];availability=[]
-    for r in protocol['rows']:
+    for r in roster:
         files=[out/'branches'/(r['id']+'_'+k+'.npz') for k in ('now','wait')]
         with np.load(files[0]) as a,np.load(files[1]) as b:
             ft=int(a['fork']);wt=int(b['fork']);assert ft==wt
@@ -45,7 +46,7 @@ def export(credit):
     else:tmp.replace(dest)
     write(out/'available.json',availability,True)
     receipt=out/'acquisition.complete'
-    if not receipt.exists():write(receipt,dict(cases=8,exposed=len(inputs),protocol=sha(out/'protocol.json'),observed=sha(dest),availability=sha(out/'available.json'),at=datetime.now(timezone.utc).isoformat()),True)
+    if not receipt.exists():write(receipt,dict(cases=len(roster),registered=len(protocol["rows"]),exposed=len(inputs),protocol=sha(out/'protocol.json'),observed=sha(dest),availability=sha(out/'available.json'),at=datetime.now(timezone.utc).isoformat()),True)
     print(receipt.read_text())
 
 

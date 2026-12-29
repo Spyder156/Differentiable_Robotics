@@ -37,8 +37,8 @@ def remote():
     print(json.dumps(result))
 
 
-def predict(root,models):
-    folder=root/'blind_forks';proof=json.loads((folder/'acquisition.complete').read_text());assert proof['observed']==sha(folder/'observed.npz')
+def predict(root,models,dirname='blind_forks'):
+    folder=root/dirname;proof=json.loads((folder/'acquisition.complete').read_text());assert proof['observed']==sha(folder/'observed.npz')
     primary=root/'primary/models';payload={'observed.npz':folder/'observed.npz','parent.pt':models/'fixed_11.pt'}
     for m in ('turn','direct'):
         tag='reward_fixed_'+m+'_11'
@@ -57,9 +57,10 @@ def predict(root,models):
     print(lock.read_text())
 
 
-def outcomes(root,second_lock):
-    folder=root/'blind_forks';assert sha(folder/'readout_choices.json')==json.loads((folder/'readout_lock.json').read_text())['choices']
+def outcomes(root,second_lock,dirname='blind_forks'):
+    folder=root/dirname;assert sha(folder/'readout_choices.json')==json.loads((folder/'readout_lock.json').read_text())['choices']
     assert second_lock.is_file(), 'Independent clock-only encoder forecaster must seal first'
+    proof=json.loads(second_lock.read_text()); assert proof['decisions_sha256']==sha(second_lock.with_name('decisions.json'))
     obs=json.loads((folder/'available.json').read_text());pred=json.loads((folder/'readout_choices.json').read_text());idx={k:i for i,k in enumerate(pred['ids'])}
     rows=[];goals={}
     for r in obs:
@@ -84,4 +85,4 @@ def outcomes(root,second_lock):
 if __name__=='__main__':
     if '--remote' in sys.argv:remote()
     else:
-        p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--models',type=Path);p.add_argument('--release-after',type=Path);a=p.parse_args();outcomes(a.root,a.release_after) if a.release_after else predict(a.root,a.models)
+        p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--models',type=Path);p.add_argument('--release-after',type=Path);p.add_argument('--dirname',default='blind_forks');a=p.parse_args();outcomes(a.root,a.release_after,a.dirname) if a.release_after else predict(a.root,a.models,a.dirname)
