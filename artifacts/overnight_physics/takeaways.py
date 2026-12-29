@@ -20,7 +20,7 @@ def takeaways(root,scores):
         else:items.append(("Camera and task success","mixed",matched.strip()))
     if (root/"actor/revision/scores.json").is_file():
         rate=read("actor/revision/scores.json")["score"]["all"]["rates"];a,b=rate["bidi_revised"],rate["bidi_prefix_only"]
-        items.append(("Temporal attention","positive",f"The same motor solved {a['successes']}/{a['trials']} when earlier observed frames could be reinterpreted and {b['successes']}/{b['trials']} when their earlier readings were frozen. The newest token was the same."))
+        items.append(("Temporal attention","positive",f"The same motor solved {a['successes']}/{a['trials']} when earlier observed frames could be reinterpreted and {b['successes']}/{b['trials']} when their earlier readings were frozen. The newest token was the same. The intervention also changed how padded reset slots were read."))
     ss=scores["strong"]["contrasts"];a=ss.get("all · geometric vs direct");b=ss.get("all · geometric vs fixed")
     if a and b and a["n"]==b["n"]==240:
         items.append(("Geometric chunking","mixed",f"Starting from the same strong ACT, turn-based timing solved {a['a']}/240, the direct gate {a['b']}/240, and adapted fixed timing {b['b']}/240. The direct-gate comparison favors geometry. The fixed-clock interval includes a tie."))
