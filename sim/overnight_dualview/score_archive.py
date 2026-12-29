@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from motor_design import sha, write
+from native_reader import build
 
 
 def check(root,arm):
@@ -21,6 +22,9 @@ def check(root,arm):
     source={k:json.loads((base/f"source_{k}.json").read_text())["source"] for k in ("repeat","dual")}
     for split in ("train","validation"):
         for attr in ("target","ticks","episodes"):assert source["dual"][split][attr]==source["repeat"][split][attr]
+    early=json.loads((base/"early_control_parity.json").read_text())
+    assert early["early_and_synchronized_split_digests"]==source["repeat"]
+    assert early["old_front_file_manifest"]==sha(root/"early_proof/front_digests.json")
     result=json.loads((base/"scores.json").read_text());assert result["complete"] and result["matched_starts"]==240
     starts=collections.defaultdict(dict);groups=collections.defaultdict(lambda:[0,0,0,0])
     for path in files:
@@ -69,4 +73,4 @@ def contact_sheet(root,arm):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("root",type=Path);p.add_argument("arm",choices=("ordered","static"))
-    a=p.parse_args();print(check(a.root,a.arm));contact_sheet(a.root,a.arm)
+    a=p.parse_args();print(check(a.root,a.arm));contact_sheet(a.root,a.arm);build(a.root,a.arm)
