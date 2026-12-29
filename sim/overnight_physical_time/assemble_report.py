@@ -17,6 +17,9 @@ def ratio(x):return f"{x['a']} / {x['b']} of {x['n']}"
 def pretty(label,v):return [label,ratio(v),f"{v['delta_points']:+.1f}",interval(v),f"{v['wins']} / {v['losses']}"]
 def main(root):
     while not (root/'common_hazards/published.json').exists():time.sleep(12)
+    timed=read(root/'held_command.json')['measurements']
+    held_delta=np.median([v['measures']['same_final_time_different_elapsed_interval_arm_mae']['median'] for v in timed.values()])
+    route_delta=np.median([v['measures']['command_times_interval_route_replaced_by_unscaled_arm_mae']['median'] for v in timed.values()])
     common=read(root/'common_hazards/published.json');events=read(root/'event_timing/summary.json')['endpoints']['acquire']
     s=read(root/'native_summary.json');supp=read(root/'clock_only/summary.json');aud=root/'audits';ranks=root/'ranks'
     rd=root/'reader';rd.mkdir(exist_ok=True)
@@ -71,6 +74,8 @@ Across 18 historic checkpoints, repeating the exact same observation and time pr
 ## What the repair does
 
 All twelve full physical-time actors passed state, boundary and complete plan duplicate-invariance checks on real histories. The physical-time model uses only distinct times as attention keys and stores the unduplicated geometry. It gates the elapsed lag coefficient by the adjacent change in sensor encoding. Elapsed time and prior command times elapsed interval also enter the motor independently. Its motor therefore can respond when the arm has stalled. Source sampling was 10 Hz; native control was 20 Hz. Real observations removed by resampling can legitimately change the output.
+
+Holding the final timestamp fixed while changing the spacing of eight stationary observations from 50 to 100 ms changed median native arm commands by {held_delta:.4f}. Bypassing only the command-times-interval term in the motor changed median commands by {route_delta:.4f}. The enriched path and bend stayed bitwise unchanged in all three fits. [Controlled time/command measurements](held_command.json)
 
 The continuous learned lag coefficient interpolates eight source-grid parameters over 0–0.7 seconds and clamps outside this interval. The separate motor timing signal still takes actual elapsed seconds. The elapsed-only ablation has the original attention and decoder, with an elapsed-time position lookup substituted for its ordinal table. The full physical-time model also changes duplicate treatment, clock validity and the separate time signal reaching the motor. Attribution to any one change is limited to the corresponding isolated control.
 
