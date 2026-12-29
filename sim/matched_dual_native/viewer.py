@@ -31,7 +31,10 @@ def build(root):
             metadata.write_text(json.dumps(data,separators=(",",":")))
         registry.setdefault(identifier,{})[tag]=json.loads(metadata.read_text())
     data=dest/"rollouts.js";tmp=data.with_suffix(".part")
-    tmp.write_text("window.STUDY="+json.dumps(registry,separators=(",",":"))+";\n")
+    table={tag:{"first":stats["first"],"short":stats["first_familiar"],"long":stats["first_long"]}
+           for tag,stats in doc["goals"].items()}
+    tmp.write_text("window.STUDY="+json.dumps(registry,separators=(",",":"))+";\nwindow.SCORES="+
+                   json.dumps(table,separators=(",",":"))+";\n")
     tmp.replace(data)
     shutil.copyfile(Path(__file__).with_name("viewer.html"),dest/"index.html")
     return len(registry)
