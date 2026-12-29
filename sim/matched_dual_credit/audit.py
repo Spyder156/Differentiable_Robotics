@@ -24,14 +24,14 @@ def trial(p,tag,lock,case,weight):
         j=np.searchsorted(launch,np.arange(n),side='right')-1;age=np.arange(n)-launch[j]
         assert np.array_equal(z['prev'][1:],actions[:-1]) and np.array_equal(z['prev'][0],np.zeros(7))
         assert np.array_equal(age,z['age']) and np.array_equal(actions,plans[j,age])
-        fixed=tag.removeprefix('mature_').startswith('fixed_') or tag.endswith('_at10') or tag.endswith('_fixed10');second=[];eligible=0
+        fixed=tag.removeprefix('mature_').startswith('fixed_') or tag.endswith('_at10') or tag.endswith('_fixed10') or tag=='constant6_11';fixed_phase=6 if tag=='constant6_11' else 10;second=[];eligible=0
         for t in range(0,n,20):
             loc=launch[(launch>=t)&(launch<t+20)]-t
             assert loc[0]==0 and len(loc)<=2
             if t+15<n:assert len(loc)==2
             if len(loc)==2:
                 second.append(int(loc[1]));assert 5<=loc[1]<=15
-                if fixed:assert loc[1]==10
+                if fixed:assert loc[1]==fixed_phase
                 if not fixed:
                     assert np.all(u[t+5:t+loc[1]]<=0) and (loc[1]==15 or u[t+loc[1]]>0)
             elif not fixed:assert np.all(u[t+5:min(t+15,n)]<=0)
@@ -64,7 +64,7 @@ def probe_prefix(pa,pb):
                     wrist_differences_before_cut=int((a['wrist_img'][:f]!=b['wrist_img'][:f]).sum()))
 
 
-def check(credit,native,models):
+def check(credit,native,models,output='target_audit.json'):
     release=json.loads((credit/'primary/models/decision_lock.json').read_text())
     source=json.loads((credit/'primary/source.json').read_text())['rows'];source_ids={(r['suite'],r['task'],r['init']) for r in source}
     spec=json.loads((native/'protocol.json').read_text());roster=spec['cases'];ids={r['id']:r for r in roster}
@@ -77,6 +77,7 @@ def check(credit,native,models):
         accepted = {sha(f):json.loads(f.read_text()) for f in receipts}
         if not accepted:continue
         base=tag.removesuffix('_at10');actual=models/(base+'.pt')
+        if tag=='constant6_11':actual=models/'fixed_11.pt'
         if base.startswith('mature_'):actual=models.parent/'mature/models'/(base.removeprefix('mature_')+'.pt')
         weights = {v['training']['sha256'] for v in accepted.values()}
         assert len(weights)==1 and all(v['protocol']==sha(native/'protocol.json') for v in accepted.values())
@@ -98,6 +99,7 @@ def check(credit,native,models):
     families={'primary':['fixed_11','direct_11','turn_11'],'native_reward':['fixed_11','reward_fixed_direct_11','reward_fixed_turn_11'],
               'forced_full_native_reward':['fixed_11','reward_final100_direct_11','reward_final100_turn_11'],
               'longer_training':['mature_fixed_11','mature_direct_11','mature_turn_11']}
+    families['matched_cadence']=['fixed_11','constant6_11','reward_fixed_direct_11','reward_fixed_turn_11']
     for mode in ('turn','direct'):
         families['own_return_'+mode]=[mode+'_11','reward_own_'+mode+'_11']
         families['training_exposure_'+mode]=[mode+'_11','mature_'+mode+'_11']
@@ -119,7 +121,7 @@ def check(credit,native,models):
                         aa=ledgers[a];bb=ledgers[b]
                         v=contrast([aa[i]['goal'] for i in cases],[bb[i]['goal'] for i in cases],[aa[i]['task'] for i in cases])
                         v['identical_reset_components']=[sum(aa[i]['start'][k]==bb[i]['start'][k] for i in cases) for k in range(4)]
-                        if name in ('native_reward','forced_full_native_reward') or name.startswith(('same_motor','own_return_')):
+                        if name in ('native_reward','forced_full_native_reward','matched_cadence') or name.startswith(('same_motor','own_return_')):
                             attrs=[probe_prefix(native/'trials'/a/(i+'.npz'),native/'trials'/b/(i+'.npz')) for i in cases]
                             v['common_action_prefix_controls']=sum(p['controls_before_first_clock_disagreement'] for p in attrs)
                             v['common_action_prefix_differences']=sum(p['prefix_command_differences'] for p in attrs)
@@ -128,8 +130,8 @@ def check(credit,native,models):
     out=dict(credit_lock=sha(credit/'primary/models/decision_lock.json'),source_init=sorted({r['init'] for r in source}),
              target_init=sorted({r['init'] for r in roster}),physical_overlap=0,
              methods={k:dict(available=len(v),total=totals(list(v.values()))) for k,v in ledgers.items()},matched=groups)
-    write(credit/'target_audit.json',out);print({k:len(v) for k,v in ledgers.items()},list(groups),flush=True)
+    write(credit/output,out);print({k:len(v) for k,v in ledgers.items()},list(groups),flush=True)
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('credit',type=Path);p.add_argument('native',type=Path);p.add_argument('models',type=Path);a=p.parse_args();check(a.credit,a.native,a.models)
+    p=argparse.ArgumentParser();p.add_argument('credit',type=Path);p.add_argument('native',type=Path);p.add_argument('models',type=Path);p.add_argument('--output',default='target_audit.json');a=p.parse_args();check(a.credit,a.native,a.models,a.output)
