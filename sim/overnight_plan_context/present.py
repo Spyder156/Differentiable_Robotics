@@ -78,11 +78,29 @@ def render(root):
         assert len({v['start'] for v in clips.values()})==1;movies[suite]=clips
     css="body{max-width:1080px;margin:45px auto;padding:0 20px;background:#faf9f5;color:#142f32;font:16px/1.55 system-ui}h1{font: bold 42px/1.1 Georgia,serif;max-width:840px}h2{margin-top:36px}figure{margin:0}img{width:100%;image-rendering:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #c8d7d2;padding:8px}td{font-variant-numeric:tabular-nums}.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px}.flow{padding:14px;background:#e8f0eb}small{color:#3c5552}input{width:58%}select{padding:5px}"
     heading="<h1>When a robot can read its current plan, does it know when to replace it?</h1><p>One actor may benefit from seeing a missed grasp in the current image. Another may benefit from knowing which commands are already coming. This study separates those possibilities in native LIBERO manipulations.</p>"
+    paired = data['paired']['visible_signed_learned vs visible_signed_duration']['familiar']
+    actual = data['outcomes']['visible_signed_learned']['unseen']
+    heading += (f"<p><strong>On {paired['paired']} familiar-task runs, the signed-turn actor solved "
+                f"{paired['a']}. Its identical motor solved {paired['b']} with refresh times drawn "
+                f"from demonstration-validation frequencies.</strong> The paired comparison had "
+                f"{paired['wins']} wins and {paired['losses']} losses for signed timing. "
+                f"The signed actor solved {actual['success']} of {actual['n']} runs on instructions "
+                "excluded from motor training.</p>")
     architecture="<div class='flow'><b>At block start</b> · exterior RGB + instruction + robot history → 10 ordered commands<br><b>While the plan executes</b> · observed prefix + age + remaining commands → 2,304-dimensional path → refresh probability<br><b>At a refresh</b> · the decoder issues a new ordered sequence from the same enriched path</div><p>The visible and blind models see the same command slots and age. The blind model hides the command values. The signed model forecasts the full signed change of tangent from seven preceding observations, then compares that forecast to the observed eight-frame turn. All five models train this predictor. Removing the directional alignment at inference preserves both lengths.</p>"
     film="<h2>Two registered physical starts</h2><p>These are seed 11, task 0, initialization 19 in the object and LIBERO-10 suites. Every actor receives the same initial scene. Move the control to compare the actual camera views at the same time; shorter episodes hold their last recorded view.</p><label>Task <select id='scene'><option value='object'>Object task</option><option value='10'>LIBERO-10 task</option></select></label> <label>Native tick <input id='time' type='range' min='0' value='0' step='8'></label> <span id='tick'></span> <button id='jump' type='button'>First timing difference</button><p id='goal'></p><div id='films' class='panel'></div>"
     film+="<h3>Expected and observed turns at the most recent timing decision</h3><p>The two vectors define a plane even though the model works in 2,304 dimensions. Their lengths and angle below are recovered from the actual rollout. The previous observation predicted the blue vector. The latest observation supplied the orange vector.</p><canvas id='plane' width='480' height='175' aria-label='Measured expected and actual turn vectors'></canvas><div id='decision'></div>"
     table="<h2>Native task completion</h2><p>Each domain aggregates 3 training seeds, 2 initializations and either 30 familiar or 10 demonstration-excluded instructions. Each complete 12-control block issues two plans. The reported call rate also includes terminal partial blocks.</p><table><tr><th>Controller</th><th>Familiar solved</th><th>Excluded solved</th><th>Plans / 100 ticks</th><th>First span 2 · 4 · 6 · 8 · 10</th></tr>"+''.join(rows)+"</table><h2>Paired success change</h2><p>Percentage points, with 95% paired intervals resampling complete instructions. Seeds and physical starts stay together inside their task.</p><table><tr><th>Comparison</th><th>Familiar</th><th>Excluded</th></tr>"+''.join(comparisons)+'</table>'
     table+=tasks_table(root)
+    table+=("<details><summary>What the camera and policy saw during training</summary><p>"
+            "The inherited INERTIA v1c camera trained on 1,314 familiar demonstrations, which include "
+            "the 131 later used for motor validation. Its gradient updates excluded all 379 "
+            "LIBERO-10 demonstrations. Earlier representation diagnostics had inspected some "
+            "LIBERO-10 trajectories. The new timing and motor heads trained on 1,183 demonstrations "
+            "from the 30 familiar tasks. Training images and robot states follow expert commands. "
+            "The motor supplies its own predicted plan for the timing decision. During deployment "
+            "the simulator executes the selected commands and supplies the resulting observations. "
+            "Source demonstrations are recorded at 10 Hz and native control runs at 20 Hz. "
+            "The timing budget matches command counts across the two settings.</p></details>")
     source=root/'source_mechanism.json'
     if source.exists():
         experiment=json.loads(source.read_text());metrics=experiment['results']
