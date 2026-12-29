@@ -100,6 +100,25 @@ def learned(c):
       return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells};
     })()""")
 
+def extra(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let n=0;const unique=new Set;
+      for(const row of study.cases){
+        select.value=row.id;select.dispatchEvent(new Event('change'));unique.add(row.id);
+        if(cards.length!==axes.length)throw Error('Missing physical alternative');
+        await Promise.all(cards.map(v=>v.im.decode()));
+        for(const t of [0,Math.floor(+time.max/2),+time.max]){
+          time.value=t;paint();
+          for(const {canvas,r,line} of cards){for(const y of [0,64]){const small=document.createElement('canvas');small.width=64;small.height=64;
+            small.getContext('2d').drawImage(canvas,0,y,64,64,0,0,64,64);photo(small);n++;}
+            let ix=r.frames.findIndex(v=>v>t);let at=r.frames[ix<0?r.frames.length-1:Math.max(ix-1,0)];
+            if(!line.textContent.includes('Recorded tick '+at))throw Error('Wrong displayed source frame');}
+        }
+      }
+      return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
+    })()""")
+
 def check(study,archive=None):
     dst=study/'reader';qa=study/'qa';qa.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=qa) as extracted,TemporaryDirectory(dir='/dev/shm') as prof:
@@ -120,6 +139,14 @@ def check(study,archive=None):
                 result['new_native_branches']=prospective(c);result['end_to_end_motors']=learned(c)
                 c.evaluate("$('subset').value='late_spoil';choose();$('view').value='wrist';loadTrial();Promise.all(cards.map(x=>x.im.decode())).then(()=>{draw();return true})")
                 c.screenshot(qa/'wrist-retained-vs-retry.png')
+                links=c.evaluate("[...document.querySelectorAll('a[href]')].map(x=>x.getAttribute('href'))")
+                for name in links:
+                    if not name.startswith('#'):assert (dst/name).is_file(),('Missing portable destination',name)
+                result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','self-tracking','foundation-recovery') if (dst/k/'index.html').exists()}
+                rrd=dst/'self-tracking/self-tracking.rrd'
+                if rrd.exists():
+                    assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
+                    result['rerun_sha256']=digest(rrd)
                 assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
                 assert not any(u.startswith(('http:','https:')) and not u.startswith(endpoint) for u in c.requests)
         finally:http.shutdown();http.server_close()
