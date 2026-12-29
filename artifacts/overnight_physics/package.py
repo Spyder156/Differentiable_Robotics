@@ -33,7 +33,7 @@ def package(root):
             card["href"]="studies/camera-deployment/index.html"
             continue
         pictured = (
-            ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"),
+            ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"), ("encoder_ablation","recovery_credit","reader"),
             ("encoder_ablation","token_recall","report"), ("dualview","ordered","native_view"),
             ("dualview","static","native_view"),
         )
