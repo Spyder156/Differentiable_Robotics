@@ -119,6 +119,26 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def transfer(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let n=0,cells=0;
+      for(const src of ['act','pi']){el('source').value=src;el('filter').value='all';choose();
+        if(el('case').options.length!==90)throw Error('Incomplete transfer cohort');
+        for(const r of data.cases){el('case').value=r.id;show();if(cards.length!==4)throw Error('Missing cross-trained policy');
+          await Promise.all(cards.map(c=>c.img.decode()));
+          let ix=0;for(const m of ['act','pi'])for(const mode of ['signed','direct']){
+            const v=cur.films[m][cur.choices[m][src+'_'+mode]];if(v!==cards[ix++].f)throw Error('Incorrect physical alternative');
+          }
+          for(const t of [0,Math.floor(+el('tick').max/2),+el('tick').max]){el('tick').value=t;render();for(const c of cards){for(const y of [0,128]){
+            const x=document.createElement('canvas');x.width=x.height=128;x.getContext('2d').drawImage(c.ctx.canvas,0,y,128,128,0,0,128,128);photo(x);cells++;}}}
+          n++;
+        }
+      }
+      return {starts:90,source_case_comparisons:n,real_camera_checks:cells};
+    })()""")
+
+
 def grid_cases(c,url):
     c.go(url)
     return c.evaluate("""(async()=>{"""+PIXELS+"""
@@ -187,6 +207,7 @@ def check(study,archive=None):
                 result['supplementary']={k:extra(c,endpoint+k+'/index.html') for k in ('mechanism','alignment','self-tracking','foundation-recovery') if k+'/index.html' in links}
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
+                if 'transfer/index.html' in links:result['cross_motor']=transfer(c,endpoint+'transfer/index.html')
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
