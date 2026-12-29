@@ -93,13 +93,16 @@ class LocalHandler(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-store');super().end_headers()
 
 class Chrome:
-    def __init__(self,ws):self.ws=ws;self.seq=0;self.errors=[];self.requests=set()
+    def __init__(self,ws):self.ws=ws;self.seq=0;self.errors=[];self.requests=set();self.http_failures=[]
     def command(self,method,params=None):
         self.seq+=1;seq=self.seq;self.ws.send(json.dumps(dict(id=seq,method=method,params=params or {})))
         while True:
             msg=json.loads(self.ws.recv());event=msg.get('method','')
             if event=='Runtime.exceptionThrown':self.errors.append(msg['params']['exceptionDetails'].get('exception',{}).get('description',str(msg['params'])))
             if event=='Network.requestWillBeSent':self.requests.add(msg['params']['request']['url'])
+            if event=='Network.responseReceived':
+                response=msg['params']['response']
+                if response['status']>=400 and not response['url'].endswith('/favicon.ico'):self.http_failures.append((response['status'],response['url']))
             if msg.get('id')==seq:
                 if 'error' in msg:raise RuntimeError(msg['error'])
                 return msg['result']
@@ -185,12 +188,16 @@ def center(c,url,root,qa):
        for(const t of [0,Math.floor(+$('tick').max/2),+$('tick').max]){$('tick').value=t;draw();for(const x of ctxs){if(x.p.camera){photo(x.cam);seen.add(x.p.camera.url);frames++;}if(x.p.wrist){photo(x.wrist);seen.add(x.p.wrist.url);frames++;}}}
       }
       const figures=[];for(const img of document.images){await img.decode();if(!img.naturalWidth)throw Error('empty figure');figures.push(img.getAttribute('src'));}
-      const linked=[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'));return {cards:DATA.parts.length,rendered_clip_count:clips.length,camera_canvas_checks:frames,unique_camera_assets:seen.size,figures,linked};
+      const linked=[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'));
+      for(const href of linked){if(href.startsWith('#')&&!document.getElementById(href.slice(1)))throw Error('Missing section: '+href);}
+      return {cards:DATA.parts.length,rendered_clip_count:clips.length,camera_canvas_checks:frames,unique_camera_assets:seen.size,figures,linked};
     })()""")
     linked=set(result.pop('linked'));actual=set()
     for href in linked:
         target=resolve(root,root/'index.html',href)
-        if target:actual.add(str(target.relative_to(root)))
+        if target:
+            actual.add(str(target.relative_to(root)))
+            if target.suffix=='.json':json.loads(target.read_text())
     assert 'same-motion.html' in actual,'The central packaged page lacks a reachable same-motion reader'
     assert result['rendered_clip_count']>0 and result['camera_canvas_checks']>=12
     c.evaluate("document.querySelector('#design').scrollIntoView();true");c.screenshot(qa/'central-architecture.png')
@@ -230,11 +237,11 @@ def run(archive,qa):
                 sb=siblings(c,(root/'same-motion.html').as_uri(),qa)
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
                 off=[u for u in c.requests if u.startswith(('http:','https:')) and not u.startswith(endpoint)]
-                assert not c.errors,c.errors[:8];assert not off,off[:8]
+                assert not c.errors,c.errors[:8];assert not off,off[:8];assert not c.http_failures,c.http_failures[:8]
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,nested_browser_pages=children,external_network_requests=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,nested_browser_pages=children,external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':
