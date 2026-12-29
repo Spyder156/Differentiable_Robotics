@@ -43,6 +43,12 @@ def check(root,reader):
                       complete_scratch_arms:D.scratch.length};
             })()""")
             assert result["camera_checks"]==result["cases"]*24
+            for relative in ("architecture.png","architecture.pdf","rollouts/matched.rrd"):
+                from urllib.request import urlopen
+                with urlopen(url+relative) as payload:
+                    assert payload.status==200 and int(payload.headers["Content-Length"])>1000
+            tab.go(url+"displacement.html")
+            tab.go(url+"credit/index.html")
             tab.go(url+"scratch/index.html")
             tab.go(url+"demonstration.html")
             assert not tab.errors and not tab.http_failures,(tab.errors,tab.http_failures)
