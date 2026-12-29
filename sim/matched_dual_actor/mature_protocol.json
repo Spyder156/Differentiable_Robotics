@@ -1,0 +1,8 @@
+{
+  "name": "Mature three-way dual-camera replication",
+  "action_data": "Same verified 1183 demonstration training episodes and 131 familiar instruction validation episodes as matched_primary. No terminal-return supervision.",
+  "fit": "Independent scratch initialization from original per-seed RNG, same paths, order and data, same AdamW, 18000 updates, batch40, LR .0007 then .0003 after step 13500, frozen output at 18000. Fit seed11 fixed,direct,turn, then 22,33.",
+  "native": "Preserve the initially registered 1800-update cohort. Mature seed11 all three modes receive identical fresh reset tuples and true success per complete task. Source rollout start selection is independent of these mature outcomes and frozen before first mature rollout.",
+  "controls": "Source-held-out canonical non-overlapping 20-tick demonstration blocks. Report native action error, hard gripper accuracy, hard split distribution. Compare same-weight constant timing, other fitted clock timing on the same motor's held first plan, and removing either camera's feature information using its source mean. No adjustments to deployment using these results.",
+  "rationale": "Declared following measured training throughput, before examining any downstream native outcomes."
+}
