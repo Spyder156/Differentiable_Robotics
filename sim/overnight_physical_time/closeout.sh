@@ -19,6 +19,11 @@ for n in 1 2 3;do
      sleep 20
    done
    /usr/bin/python3 -m json.tool "$h/overnight_physics/token_maturity/verified.json" >/dev/null
+   until [[ -s "$h/overnight_physics/short_holdout/recovery_release.json" ]]; do
+     [[ ! -s "$r/worker_retired.json" ]] || exit 0
+     sleep 20
+   done
+   /usr/bin/python3 -m json.tool "$h/overnight_physics/short_holdout/recovery_release.json" >/dev/null
    /usr/bin/python3 artifacts/dec28/workers.py retire recovery
    [[ -s "$r/worker_retired.json" ]]
    exit 0

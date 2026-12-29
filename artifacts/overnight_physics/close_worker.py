@@ -17,6 +17,7 @@ def audit(kind):
     rec=H/'overnight_physics_workers'/role
     if (rec/'worker_retired.json').exists():return True
     worker='/workspace/overnight_'+kind
+    if kind=='joint' and not (BASE/'short_holdout/policy_release.json').is_file():return False
     specfile=dest/'protocol.json'
     if not specfile.exists():return False
     spec=json.loads(specfile.read_text())
