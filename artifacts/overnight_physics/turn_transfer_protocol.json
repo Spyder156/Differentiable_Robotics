@@ -1,0 +1,42 @@
+{
+  "question": "Does the direction of a visual or task-enriched turn around target acquisition transfer between instructions?",
+  "design": "Retrospective representation diagnostic. Native task results and source recordings already existed. Register this scoring rule before computing any event retrieval outcomes.",
+  "sample": {
+    "suites": [
+      "spatial",
+      "object",
+      "goal"
+    ],
+    "task_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "starts": [
+      14,
+      32
+    ],
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "actors": [
+      "causal",
+      "bidi"
+    ],
+    "files": 360
+  },
+  "event": "First recorded native bilateral grasp with named target rise at least 25 mm. First subsequent normally scheduled query at or after crossing, still meeting criterion; require two earlier queries and an eligible pre-event control.",
+  "matched_control": "Same episode, candidate query at least ten ticks before the first physical crossing and with two previous genuine queries. Nearest match to the event window in the two ordered hand XYZ changes and changes of aperture (twice average absolute finger coordinate), with fixed units of 5 cm and 2 cm. No representation, task success, clock output, or future label enters the matching distance. Lowest tick breaks ties.",
+  "feature": "At t-20,t-10,t use the full 2,304 raw camera coordinates and all coordinates of the newest emitted mixed token at the corresponding plan calls. Unit tangent changes encode signed turn; a direction-only latest velocity, a scalar unsigned bend and kinematics give comparisons. The kinematics features are the same two vectors used in matching. Use a zero vector for negligible changes.",
+  "test": "For each fit, learn one mean paired event-minus-control direction on other instructions only, weighting each instruction equally. Score which of the held-out pair aligns more strongly with it. Half point for exact ties. Report macro accuracy per instruction, per seed, sample availability, match distances, task-cluster bootstrap intervals and paired mixed versus visual difference. Also exclude the same named object from the source as a stricter secondary spectrum if sufficient. All axes are native; no PCA across fit seeds or inference-time simulator fields.",
+  "scope": "No cross-episode loss. Outcome labels are used only to evaluate a frozen representation. Matched windows may differ in time in the action, appearance, hand kinematics and proximity to the object. This is not a causal attribution of task performance."
+}
