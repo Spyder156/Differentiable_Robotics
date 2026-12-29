@@ -119,6 +119,25 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def persistent(c,url):
+    c.go(url)
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      let n=0,pictures=0;const ids=Object.keys(names),cam=[...document.querySelectorAll('.replay-pair canvas')];
+      if(D.rows.length!==90||ids.length!==9||cam.length!==2)throw Error('Missing persistent native endpoint');
+      const change=e=>e.dispatchEvent(new Event('change'));
+      for(const r of D.rows){
+        document.querySelector('#which').value=plays.findIndex(x=>x.id===r.id&&x.modes.length===9);change(document.querySelector('#which'));
+        for(let j=0;j<ids.length;j++){const a=ids[j],b=ids[(j+1)%ids.length],sel=[...document.querySelectorAll('.replay-pair select')];
+          sel[0].value=a;sel[1].value=b;change(sel[1]);await Promise.all([a,b].map(async k=>{const im=new Image();im.src='motion/'+r.id+'_'+k+'.webp';await im.decode()}));
+          const time=document.querySelector('#native-time');
+          for(const step of [0,Math.floor(+time.max/2),+time.max]){time.value=step;time.dispatchEvent(new Event('input'));for(const k of cam){photo(k);pictures++}}
+          if(+time.max!==Math.max(r.outcomes[a].steps,r.outcomes[b].steps))throw Error('Wrong terminal time');n++;
+        }
+      }
+      return {cases:D.rows.length,distinct_native_trajectories:D.rows.length*ids.length,synchronized_pairs:n,real_montage_cells:pictures};
+    })()""")
+
+
 def visibility(c,url):
     c.go(url)
     return c.evaluate("""(async()=>{"""+PIXELS+"""
@@ -246,6 +265,7 @@ def check(study,archive=None):
                 if 'transfer/index.html' in links:result['cross_motor']=transfer(c,endpoint+'transfer/index.html')
                 if 'curvature/index.html' in links:result['full_vector_readouts']=all_directions(c,endpoint+'curvature/index.html')
                 if 'visibility/index.html' in links:result['grasp_visibility']=visibility(c,endpoint+'visibility/index.html')
+                if 'persistent-option/index.html' in links:result['persistent_option']=persistent(c,endpoint+'persistent-option/index.html')
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
