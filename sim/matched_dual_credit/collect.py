@@ -98,7 +98,7 @@ def main(a):
     spec=json.loads(a.protocol.read_text());proto=sha(a.protocol)
     skip=set(json.loads(a.skip.read_text())) if a.skip else set()
     cases=[r for r in spec['rows'] if r['id'] not in skip]
-    jobs=[(r,arm) for r in cases for arm in ('now','wait')]
+    jobs=[(r,arm) for r in cases for arm in ('now','wait') if r['id']+'@'+arm not in skip]
     sensor=Sensor(a.native,'ordered')
     envs=[];pool=ThreadPoolExecutor(a.width)
     try:

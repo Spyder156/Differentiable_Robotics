@@ -21,6 +21,9 @@ from pathlib import Path
 import json,sys
 p=Path(sys.argv[1]);registered=json.loads((p/'protocol.json').read_text())['rows'];b=p/'branches'
 done=[r['id'] for r in registered if all((b/(r['id']+'_'+a+'.npz')).is_file() for a in ['now','wait'])]
+for r in registered:
+    if r['id'] not in done:
+        done.extend(r['id']+'@'+a for a in ['now','wait'] if (b/(r['id']+'_'+a+'.npz')).is_file())
 (p/'resume.json').write_text(json.dumps(done))
 PY
 rsync -rt -e "$transfer" "$h/resume.json" "$peer:$dest/"
