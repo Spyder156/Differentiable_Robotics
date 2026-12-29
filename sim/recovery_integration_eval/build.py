@@ -17,7 +17,7 @@ def run(out):
     for name in ('public_foundation_release','phase_grid','acquisition_test','source_support','plan_audit_protocol','plan_sensitivity_protocol','grasp_diagnostic_historical','source_rules','native_source','native_test','grasp_diagnostic_source','grasp_diagnostic_test','plan_returns_test','live_native','stale_control'):
         src=out/'analysis'/(name+'.json')
         if src.is_file():shutil.copyfile(src,evidence/src.name)
-    more=[family for family in ('mechanism','alignment','phase-grid','transfer','self-tracking','foundation-recovery','persistent-option','turns-source','turns-test') if (dest/family/'index.html').is_file() and (family!='foundation-recovery' or (out/'analysis/public_foundation_release.json').exists())]
+    more=[family for family in ('mechanism','alignment','phase-grid','transfer','curvature','handoff','coverage','self-tracking','foundation-recovery','persistent-option','turns-source','turns-test') if (dest/family/'index.html').is_file() and (family!='foundation-recovery' or (out/'analysis/public_foundation_release.json').exists())]
     reduced=read(out/'analysis/historical_cases.json')
     for r in reduced:
         for a in r['arms'].values():

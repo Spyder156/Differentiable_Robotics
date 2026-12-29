@@ -119,6 +119,23 @@ def extra(c,url):
       return {cases:unique.size,arms:axes.length,physical_camera_cells:n};
     })()""")
 
+def all_directions(c,url):
+    c.go(url)
+    return c.evaluate("""(()=>{let n=0,g=0;for(const dom of Object.keys(d)){$('domain').value=dom;
+      for(const group of ['all','represented','withheld']){
+        if(![...$('group').options].some(o=>o.value===group))continue;
+        $('group').value=group;render();g++;const p=d[dom].panels[group];
+        if($('methods').rows.length!==Object.keys(methods).length)throw Error('Missing matched readout');
+        for(const spec of $('case').options){$('case').value=spec.value;detail();const r=d[dom].rows.find(q=>q.id===spec.value);
+          for(const [j,k] of ['energy','context_turn','context_direct'].entries()){
+            let tr=$('detail').rows[j];if(tr.cells[1].textContent!==choice[r.choices[k]]||tr.cells[2].textContent!==(r.goals[k]?'Goal reached':'Goal missed'))throw Error('Wrong actual branch');
+            n++;
+          }
+        }
+      }
+    }return {domains:Object.keys(d),cohorts:g,checked_native_choices:n};})()""")
+
+
 def transfer(c,url):
     c.go(url)
     return c.evaluate("""(async()=>{"""+PIXELS+"""
@@ -208,6 +225,7 @@ def check(study,archive=None):
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
                 if 'transfer/index.html' in links:result['cross_motor']=transfer(c,endpoint+'transfer/index.html')
+                if 'curvature/index.html' in links:result['full_vector_readouts']=all_directions(c,endpoint+'curvature/index.html')
                 rrd=dst/'self-tracking/self-tracking.rrd'
                 if rrd.exists():
                     assert 'self-tracking/self-tracking.rrd' in links and rrd.stat().st_size>1000
