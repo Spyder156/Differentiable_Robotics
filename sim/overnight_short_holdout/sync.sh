@@ -12,6 +12,7 @@ ssh_p="ssh -o BatchMode=yes -o ConnectTimeout=9 -o ServerAliveInterval=6 -o User
 match=(--exclude='*.part' --exclude='__pycache__' --exclude='inputs' --exclude='features_all')
 mkdir -p "$out"/{recovery,policy}
 while true;do
+ if [[ ! -s "$out/recovery_release.json" ]];then
  rsync -rlt --exclude='*.pt' "${match[@]}" -e "$ssh_r" "root@$rip:/workspace/short_holdout/" "$out/recovery/"
  for fold in 0 1;do
   src="$out/recovery/fold$fold";[[ -f "$src/protocol.json" ]] || continue
@@ -28,6 +29,10 @@ while true;do
    touch "$mark"
   done
  done
+ if [[ -f "$out/recovery/fit.complete" && $(find "$out" -maxdepth 1 -name 'relayed_*' | wc -l) == 12 ]];then
+  python3 "$(dirname "$0")/verify_source.py" "$out"
+ fi
+ fi
  rsync -rlt --exclude='*.pt' "${match[@]}" -e "$ssh_p" "root@$pip:/workspace/short_holdout/" "$out/policy/"
  [[ ! -f "$out/policy/native.complete" ]] || break
  sleep 12
