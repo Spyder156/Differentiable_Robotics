@@ -15,6 +15,9 @@ The study asks two questions. Can an image encoder preserve physically meaningfu
 | Strong ACT adaptation | Same free-running loss plus original ACT action, pose and latent losses | Begin from exactly the same source-selected 18k-update ACT in each fit seed. Verify the original motor commands before adaptation |
 | Source intervention sampling | Actual downstream differences after a new motor proposal or continued execution | Compare uniformly selected training decisions to decision states with large full-sequence disagreement at equal label counts |
 | Paired camera objectives | Same DINO weights, 96,000 sampled image triplets and 6,000 updates in both arms. Only the temporal straightening and pace losses change | Six trained motors, ten motor-unseen instructions, a full-space displacement readout and matched 2 ms solver images |
+| Synchronized exterior and wrist cameras | Cross two encoder objectives with a real wrist view or an equal-width duplicate of the exterior view | Train all twelve ACTs on the same 171,996 source frames, robot states and ordered targets. Evaluate both sensors on identical layouts and at fixed ten-control cadence |
+| Local visual derivatives | Estimate the full feature-space response to three world-space translation axes | Predict twenty held-out directions at multiple scales, recover their physical 3D offsets from one or two cameras and audit sensitivity to render density |
+| Shared post-lift continuation | Freeze both learned encoder and motor pairs | Reapply the original commands, verify the physical and visual prefix, and exchange the receiving policy at the next normal replan after a measured lift |
 | Physical-time mixer | Real elapsed time, duplicate-time invariance, ordered actions and feedback | Compare turns within a revised window and across the states actually emitted at successive control ticks |
 | Plan-aware timing | Expected remaining ordered-command loss given the currently held motor plan | Compare a direct gate, full-space turn magnitude, expected turn direction and plan-blind controls |
 | Long-instruction transfer | Two complementary five-instruction training folds with familiar-task rehearsal | Each of ten long instructions is evaluated twice, once with and once without its demonstrations, alongside an original ACT reference |
@@ -32,6 +35,8 @@ The primary frozen-motor comparison has two calls per completed twelve controls.
 The live reader is generated under `/media/raghav/HardDrive1/ActionTokenisation/overnight_physics/reader/index.html`. Its films use actual camera samples and synchronized applied controls. Three-dimensional projections are display-only. The geometric cutter uses the full enriched vector.
 
 Open the [research findings](RESULTS.md) for the whole-task results and their interpretation. The portable reader archive is `robot-timing-study.zip` in the same HDD study directory. Extract it and open `index.html` to use the figures, films and score records offline.
+
+The reader includes two interactive calibrations. In `two-camera-calibration.html` the exterior and wrist cameras view the same object translated along a chosen direction. In `long-instructions.html` the same layout runs with the task either included in or withheld from motor training. Both pages are self-contained and available in the portable archive.
 
 The central scores are in `native_scores.json`. The camera, ACT, acquisition and timing workers also retain their own source and fit receipts, measurements and individual native rollouts. The held-out clock credit file compares both continuations from common native states. Task-level uncertainty resamples task identities. The isolated physical-readout and goal-completion metrics have separate denominators.
 
