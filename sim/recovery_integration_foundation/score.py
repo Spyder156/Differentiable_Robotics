@@ -20,6 +20,8 @@ def main(base):
     assert (base/"analysis/native_test.json").exists(),"Wait for blinded ACT choices and released native evaluation."
     if (base/"transfer/protocol.json").exists():
         assert (base/"transfer/decision_lock.json").exists(),"Cross-motor test choices must be sealed before scoring the released motor."
+    if (base/"curvature/protocol.json").exists():
+        assert (base/"curvature/decision_lock.json").exists(),"Seal full-curvature decisions before opening released-model goals."
     rows=[]
     for r in spec["cases"]:
         case=r["id"];folder=base/"native/test/sealed"

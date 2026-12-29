@@ -9,7 +9,7 @@ from PIL import Image
 def read(p):
     return json.loads(p.read_text())
 
-def save_film(p,dest):
+def save_film(p,dest,switch_field="fork"):
     with np.load(p) as f:
         times=f["frames"].tolist();name=p.parent.name+"_"+p.stem+".webp";target=dest/"frames"/name
         if not target.exists():
@@ -18,7 +18,7 @@ def save_film(p,dest):
                 x=(k%8)*64;y=(k//8)*128
                 for im,dy in ((a,0),(b,64)):sheet.paste(Image.fromarray(im).resize((64,64)),(x,y+dy))
             sheet.save(target,format="WEBP",lossless=True,method=1)
-        return dict(times=times,src="frames/"+name,goal=int(f["success"]),switch=int(f["fork"]),steps=int(f["steps"]),
+        return dict(times=times,src="frames/"+name,goal=int(f["success"]),switch=int(f[switch_field]),steps=int(f["steps"]),
                     calls=len(f["launch"]),instruction=str(f["instruction"]))
 def main(root):
     base=root/"phase_grid";dest=root/"reader/phase-grid";(dest/"frames").mkdir(parents=True,exist_ok=True)
