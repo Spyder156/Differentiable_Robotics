@@ -358,3 +358,26 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Perception · one camera or two for 3D object motion?",color="mixed",
             text=f"On 0.5 mm object movements the temporal camera recovered the physical offset with {v['ordered/0.0005/front']['inverse_mm']:.3f} mm error from the exterior view and {v['ordered/0.0005/both']['inverse_mm']:.3f} mm from both views. Their paired eight-scene interval for the difference was {t['interval_mm'][0]:+.3f} to {t['interval_mm'][1]:+.3f} mm. These pose probes measure observability without retraining the motor.",
             href="../encoder_ablation/substep/second_view/scores.json"))
+
+    policy_views = root / "dualview/comparison.json"
+    if policy_views.is_file():
+        d = json.loads(policy_views.read_text())
+        def effect(record):
+            if record is None:
+                return "Unavailable"
+            lo, hi = record["task_interval"]
+            return f"{100*record['effect']:+.1f} pp [{100*lo:+.1f}, {100*hi:+.1f}]"
+        rows = []
+        for group, label in (("familiar","Familiar instructions"),("unseen","Withheld long instructions")):
+            for target,title in (("success","Whole task"),("lift","Named target held above 25 mm")):
+                r = d["groups"][f"{group}/all_starts/{target}"]
+                c = r["counts"]; n = r["paired"]
+                rows.append([label,title,*[f"{c[k]}/{n}" for k in ("ordered/repeat","ordered/dual","static/repeat","static/dual")],
+                             effect(r["interaction"])])
+        sections.append(dict(title="Does improved 3D observability from the wrist carry into action?",
+            note=f"All four motors saw the same training episodes, action windows and per-seed initial parameters. The control duplicates the external camera in the wrist channels. Real wrist uses synchronized images and the same input width, goal, proprioception, actor and fixed ten-control cadence. {d['exact_across_four']} of 240 cross-camera initializations passed the four-way fingerprint and within-camera prefix checks. The table uses every registered start. The score file also reports the restricted results and the within-camera intervals. Interaction is the change from adding the wrist to the temporal camera minus the change from adding it to the spatial camera.",
+            head=["Task exposure","Endpoint","Temporal, repeated exterior","Temporal, real wrist","Spatial, repeated exterior","Spatial, real wrist","Interaction, task 95% interval"],rows=rows))
+        x = d["groups"]["familiar/all_starts/success"]; c = x["counts"]
+        parts.append(dict(name="Camera to policy · real wrist against an equal-width exterior duplicate",color="mixed",
+            text=f"Of {x['paired']} familiar trials per model, adding synchronized wrist images changed whole-task solves from {c['ordered/repeat']} to {c['ordered/dual']} on the temporal representation and {c['static/repeat']} to {c['static/dual']} on the spatial and semantic representation. Twelve trained ACT policies ran {d['total_native_rollouts']} complete native episodes.",
+            href="../dualview/comparison.json"))
