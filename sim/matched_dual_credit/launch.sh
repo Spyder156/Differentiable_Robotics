@@ -25,5 +25,5 @@ done=[r['id'] for r in registered if all((b/(r['id']+'_'+a+'.npz')).is_file() fo
 PY
 rsync -rt -e "$transfer" "$h/resume.json" "$peer:$dest/"
 native=/tmp/aktok_matched_dual_native
-command="cd $dest && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$dest:$native/code:/tmp/aktok_recovery_integration/actor:$native/inputs BASE_SIM_SERVER=$native/inputs/sim_server.py LIBERO_CONFIG_PATH=/workspace/sim/cfg MUJOCO_GL=egl TOKENIZERS_PARALLELISM=false PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u collect.py --skip resume.json --protocol protocol.json --weights $native/models/${weight}_11.pt"
+command="cd $dest && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$dest:$native/code:/tmp/aktok_recovery_integration/actor:$native/inputs BASE_SIM_SERVER=$native/inputs/sim_server.py LIBERO_CONFIG_PATH=/workspace/sim/cfg MUJOCO_GL=egl TOKENIZERS_PARALLELISM=false PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u collect.py --port ${CREDIT_SIM_PORT:-27740} --width ${CREDIT_SIM_WIDTH:-4} --skip resume.json --protocol protocol.json --weights $native/models/${weight}_11.pt"
 python sim/recovery_integration_native/relay.py "$h" "${shell[@]}" "$peer" "$command"
