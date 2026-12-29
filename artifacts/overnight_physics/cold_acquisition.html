@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which object does the motor pick up?</title>
+<style>
+:root{font:16px/1.45 system-ui,sans-serif;color:#183239;background:#fbfbf8}*{box-sizing:border-box}main{max-width:1010px;margin:auto;padding:42px 24px 68px}header{border-top:4px solid #146552;padding-top:20px}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.02}h1{font-size:clamp(32px,6vw,66px);max-width:820px;margin:0 0 20px}h2{font-size:32px;margin:30px 0 10px}p{max-width:850px}small,figcaption{color:#506065}button,select{font:inherit;padding:.35rem .65rem}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #11765f}#pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{background:white;border:1px solid #cbd5cf;padding:12px;border-radius:4px}h3{margin:4px 0 10px;font-size:17px}canvas{width:100%;max-height:255px;object-fit:contain;display:block;background:#ecefeb}figure{margin:0}.evidence{min-height:3.1rem;margin:9px 0 3px}.good{color:#0b644b}.bad{color:#984637}.controls{display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap}.controls input{min-width:180px;flex:1}.controls output{font-variant-numeric:tabular-nums}table{border-collapse:collapse;width:100%;max-width:870px}th,td{text-align:left;border-bottom:1px solid #d3dcd5;padding:7px 10px}th{background:#e6ece9;font-weight:600}td:nth-child(n+2){font-variant-numeric:tabular-nums}.note{font-size:.9rem}@media(max-width:640px){main{padding:22px 13px}#pair{gap:6px}article{padding:6px}h3{font-size:14px}th,td{padding:5px}.evidence,figcaption{font-size:13px}}
+</style>
+<main><header><h1>Which object does the motor pick up?</h1><p>Both robots start in the same kitchen and receive the same instruction: <strong>pick up the tomato sauce and place it in the basket.</strong> Both use the same geometric timing architecture. Their motors trained on complementary sets of fifteen instructions. Only one set included this task.</p></header>
+<div id="pair"></div>
+<div class="controls"><button id="play">Play</button><input id="tick" type="range" min="0" value="0" step="1" aria-label="Native control tick"><output id="time"></output></div>
+<button id="jump">Show the first wrong-object lift</button>
+<p class="note">The object label comes from the simulator and is shown for diagnosis. The policies saw the exterior camera, instruction, robot feedback and previous command. Photographs update every eight controls and at the terminal frame. Object and gripper measurements update every control.</p>
+<h2>Where does task completion break down?</h2><p id="summary"></p>
+<label>Motor and replan rule <select id="arm"></select></label><div id="table"></div>
+<p class="note">Each row assigns a rollout to its furthest observed target interaction. A held lift requires measured grasp and at least 25 mm of upward movement. The separate wrong-object count can overlap unsuccessful stages. The training folds change all fifteen source identities together. This experiment measures transfer across those folds.</p>
+</main>
+<script>
+const data=/*DATA*/null;
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+const names={fixed_fixed:"Fixed timing",direct_dynamic:"Direct gate",turn_dynamic:"Geometric timing",turn_fixed:"Geometric motor, fixed timing"};
+const stages=["Task complete","Target lifted, goal unfinished","Target grasped, no held lift","Target touched, no grasp","No contact with the target","Fixture task unfinished"];
+const neat=s=>s.replace(/_\d+$/,"").replaceAll("_"," ");
+const pictures=[],panes=[];
+for(let i=0;i<2;i++){
+ const p=data.pair[i],a=el("article"),h=el("h3",i?"Instruction withheld during motor training":"Instruction included during motor training");
+ const cv=el("canvas"),m=el("p"),status=el("figcaption");
+ cv.width=p.width;cv.height=p.rows;m.className="evidence";
+ const f=el("figure");f.append(cv,status);a.append(h,f,m);$("pair").append(a);panes.push([cv,m,status]);
+ const im=new Image();pictures.push(im);im.onload=()=>draw();im.src="data:image/webp;base64,"+p.film
+}
+$("tick").max=Math.max(...data.pair.map(p=>p.steps));
+function draw(){
+ const t=+$("tick").value;$("time").textContent="Control tick "+t;
+ data.pair.forEach((p,i)=>{
+ const now=Math.min(t,p.steps);let k=0;while(k+1<p.ticks.length&&p.ticks[k+1]<=now)k++;
+ const [cv,m,s]=panes[i],im=pictures[i];if(im?.complete&&im.naturalWidth)cv.getContext("2d").drawImage(im,(k%p.cols)*p.width,Math.floor(k/p.cols)*p.rows,p.width,p.rows,0,0,cv.width,cv.height);
+ const held=p.held[now]||[];m.textContent="Measured held lift: "+(held.length?held.map(neat).join(", "):"none")+".";m.className="evidence "+(held.length?(held.includes(p.target[0])?"good":"bad"):"");
+ const calls=p.launches.filter(k=>k<=now).length;
+ s.textContent="Image t="+p.ticks[k]+" · "+calls+" plan requests"+(now===p.steps?(p.success?" · Goal complete":" · Timeout"):"")
+ })}
+let timer=null;
+function halt(){clearInterval(timer);timer=null;$("play").textContent="Play"}
+$("play").onclick=()=>{if(timer){halt();return}if(+$("tick").value>=+$("tick").max)$("tick").value=0;$("play").textContent="Pause";timer=setInterval(()=>{const n=Math.min(+$("tick").max,+$("tick").value+2);$("tick").value=n;draw();if(n===+$("tick").max)halt()},90)};
+$("tick").oninput=draw;$("jump").onclick=()=>{halt();$("tick").value=data.pair[1].held.findIndex(a=>a.includes("milk_1"));draw()};
+for(const k of data.arms)$("arm").add(new Option(names[k],k));$("arm").value="turn_dynamic";
+function table(){
+ const c=data.counts[$("arm").value],holder=$("table");holder.replaceChildren();
+ const table=el("table"),head=el("tr");for(const v of ["Outcome","Instruction included","Instruction held out"])head.append(el("th",v));table.append(head);
+ for(const stage of stages){const tr=el("tr");tr.append(el("td",stage));for(const k of ["familiar","unseen"])tr.append(el("td",String(c[k].whole[stage]||0)));table.append(tr)}
+ const tr=el("tr");tr.append(el("td","Lifted another object, never lifted target"));for(const k of ["familiar","unseen"])tr.append(el("td",c[k].other_lift_no_target_lift+" / "+c[k].eligible+" eligible"));table.append(tr);holder.append(table)
+}
+$("arm").onchange=table;$("summary").textContent="All 30 short LIBERO instructions, one matched physical layout per instruction and "+data.seeds.length+" motor seed"+(data.seeds.length>1?"s":"")+". Each side of the table contains "+30*data.seeds.length+" native rollouts per rule.";table();draw();
+</script></html>

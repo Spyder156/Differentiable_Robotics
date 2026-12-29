@@ -22,6 +22,9 @@ def short_instruction_findings(root, sections, parts):
         note="Two complementary training folds each contain five spatial, five object, and five goal instructions. Each motor starts from random weights and sees only its fifteen source instructions for 6,000 updates. Both seeds use the same native test layouts. The visual encoder is shared and may already have seen the instructions. Each geometry-trained motor also executes the identical fixed-six schedule as the fixed-trained motor. The readout below counts accepted native task goals.",
         head=["Motor exposure", "Task suite", "Fixed", "Direct gate", "Geometric timing", "Same geometric motor at fixed six"],
         rows=rows))
+    if (root / "reader/instruction-transfer.html").is_file():
+        parts.append(dict(name="Cold motor · watch a tomato sauce instruction lead to a milk lift", color="negative",
+            text="Same instruction and physical starting state under geometric timing. Compare the motor trained on this task with its complement. The simulator identifies which object each hand actually lifts. The table partitions every matched trial by its furthest measured target interaction.",href="instruction-transfer.html"))
     q = data["contrasts"]["all/unseen/turn_dynamic-direct_dynamic/success"]
     low, high = q["interval_pp"]
     parts.append(dict(name="Cold motors · inspect all short-instruction policies", color="mixed",
