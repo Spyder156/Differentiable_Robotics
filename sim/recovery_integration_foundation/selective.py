@@ -55,7 +55,9 @@ def returns(folder,rows):
 
 def seal(root):
     src=root/"foundation_source";target=root/"foundation"
-    cases=json.loads((src/"protocol.json").read_text())["cases"]
+    protocol=json.loads((src/"protocol.json").read_text())
+    assert protocol["sensors"]==sha(Path(observed.__code__.co_filename))
+    cases=protocol["cases"]
     x,av,hashes=inputs(src,cases);y=returns(src,cases)
     layout=np.array([r["init"] for r in cases]);folds={}
     for lam in REG:

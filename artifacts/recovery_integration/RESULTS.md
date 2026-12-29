@@ -52,3 +52,16 @@ The compact frozen ACT actually acted in each of these 90 scenes. It received a 
 | Best of the three measured futures, chosen with hindsight | 27/90 | 55/90 |
 
 Relative to ordinary execution, geometry plus the supplied regrasp rescued 28 starts and spoiled two. Geometry and the direct gate exchanged one win apiece. A fixed choice per source instruction also achieved 50. When the alternative was another ordinary ACT plan, timing changed only eight of the 90 terminal outcomes across all available choices. With the physically distinct recovery motor, 49 starts were sensitive to the choice. This is the clearest reason to train a recovery action jointly with the timing mechanism. [Inspect the measured camera history and full-dimensional clock](http://127.0.0.1:8852/turns-test/index.html)
+
+## Can the learned recovery choose a time without a task-phase hint?
+
+Here the robot could activate a learned recovery intention at ticks 15, 35, 55, 75 or 95. Those five times were identical for every instruction. The active intention conditioned ACT's ordered commands on the current image, robot state, instruction and the state observed at activation. It needed no reference image or object mask to move. The timing heads saw 12 source starts. Evaluation used one further layout, nine instructions, and ordinary and displaced object positions for each.
+
+| Deployment | Goals | Elective switches |
+|---|---:|---:|
+| Ordinary ACT | 6/18 | 0 |
+| Geometric timing and learned recovery | 3/18 | 12 |
+| Direct timing and learned recovery | 5/18 | 16 |
+| Best measured future per start, in hindsight | 10/18 | — |
+
+The full online runs reproduced all 36 sealed choices and terminal outcomes. Both trained clocks picked the same time for the ordinary and displaced version of each of the nine instructions. A learned intention created four attainable gains over ordinary ACT. Neither clock realized a net gain under this twelve-start training regime. [Replay the five candidate times and both live policies](http://127.0.0.1:8852/phase-grid/index.html)
