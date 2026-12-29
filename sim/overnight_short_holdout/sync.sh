@@ -22,7 +22,7 @@ while true;do
    name=$(basename "$lock" .json)
    mark="$out/relayed_${fold}_${name}";[[ -f "$mark" ]] && continue
    rsync -rt -e "$ssh_r" "root@$rip:/workspace/short_holdout/fold$fold/models/$name.pt" "$src/models/"
-   python -c 'import hashlib,json,sys;assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==json.load(open(sys.argv[2]))["weight"]' "$src/models/$name.pt" "$lock"
+   python3 -c 'import hashlib,json,sys;assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==json.load(open(sys.argv[2]))["weight"]' "$src/models/$name.pt" "$lock"
    rsync -rt -e "$ssh_p" "$src/models/$name.pt" "root@$pip:/workspace/short_holdout/fold$fold/models/"
    rsync -rt -e "$ssh_p" "$lock" "root@$pip:/workspace/short_holdout/fold$fold/locks/"
    touch "$mark"
