@@ -8,6 +8,8 @@ def integrate_attention(root, sections, parts):
     def read(path):
         return json.loads((root / path).read_text())
 
+    if (root/"token_maturity/seed_sensitivity.json").is_file():
+        parts.append(dict(name="History revision · robustness across tasks and training seeds",color="positive",text="Each of three fitted motors gained native goals when older frames could read later observed evidence. Ten of the sixteen task identities gained and six tied. Leaving any one task out preserved at least a 23.3-point gain.",href="../token_maturity/seed_sensitivity.json"))
     recall = "encoder_ablation/token_recall"
     if (root / recall / "verified.json").is_file():
         record = read(recall + "/scores.json")
