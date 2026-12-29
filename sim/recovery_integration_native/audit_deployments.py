@@ -1,0 +1,84 @@
+"""Independently check physical starts, actuator commands and elected planner calls."""
+import argparse
+import json
+from pathlib import Path
+import numpy as np
+
+def arrays(p):
+    with np.load(p)as f:
+        return {k:f[k]for k in ("a","q","prev","ticks","launch","proposal","initial","fork","physics","q_hash","front_hash","wrist_hash","success","steps")}
+
+def compare(x,b,policy,model_changed=False):
+    n=len(x['a']);f=int(x['fork']);t=np.arange(n);expected=np.arange(0,n,10)
+    assert n==int(x['steps']) and np.array_equal(x['ticks'],t)
+    assert np.all(np.isfinite(x['a']))and x['a'].shape==(n,7)
+    assert np.all(np.abs(x['a'])<=1.000001)and np.isin(x['a'][:,6],[-1,1]).all()
+    assert np.array_equal(x['prev'][1:],x['a'][:-1])and np.array_equal(x['prev'][0],np.zeros(7))
+    if f>=0:
+        assert f%10==5 and f<n;expected=np.sort(np.r_[expected,f])
+    assert np.array_equal(x['launch'],expected)and x['proposal'].shape==(len(expected),20,7),(policy,f,n,x['launch'])
+    scalar_equal=str(x['initial'])==str(b['initial']);k=0 if model_changed else(f if f>=0 else min(n,len(b['a'])))
+    dif={"a":int((x['a'][:k]!=b['a'][:k]).any(1).sum())}
+    for name in ("physics","q_hash","front_hash","wrist_hash"):
+        dif[name]=int(np.count_nonzero(x[name][:k+1]!=b[name][:k+1]))
+    return dict(success=int(x['success']),steps=n,queries=len(expected),elective=int(f>=0),initial=scalar_equal,
+                compared_prefix=k,pre=dif)
+
+def digest(path):
+    import hashlib
+    with path.open("rb")as f:
+        h=hashlib.sha256()
+        for block in iter(lambda:f.read(2**20),b""):h.update(block)
+    return h.hexdigest()
+
+def run(root,partial):
+    p=json.loads((root/"protocol.json").read_text());ctl=json.loads((root/"controls_protocol.json").read_text())
+    cases=[r['id']for r in p['rows']if r['split']=='test'];stats={};records={};declared={}
+    neutral_ids=[]
+    grouped={r['id']:r for r in p['rows']if r['split']=='test'};tasks=sorted({r['task_name']for r in grouped.values()})
+    layouts=p["layouts"]["test"];modes=["nominal","offset_near","offset_far","slick","slip"]
+    for rid,row in grouped.items():
+        if row["mode"]==modes[(tasks.index(row["task_name"])+2*layouts.index(row["init"]))%5]:neutral_ids.append(rid)
+    def files(condition,ids,path,base,changed=False):
+        tally=dict(expected=len(ids),completed=0,success=0,steps=0,calls=0,elective=0,initial_mismatch=0,nonidentical={},rows=[])
+        for rid in ids:
+            file=path(rid);baseline=base(rid)
+            if not file.exists() or not baseline.exists():
+                if partial:continue
+                raise FileNotFoundError(file)
+            rel=str(file.relative_to(root));proof=compare(arrays(file),arrays(baseline),condition,changed)
+            if not proof['initial']:tally['initial_mismatch']+=1
+            for k,d in proof['pre'].items():
+                if d:tally['nonidentical'].setdefault(k,[]).append(dict(id=rid,ticks=d))
+            tally['completed']+=1;tally['success']+=proof['success'];tally['steps']+=proof['steps']
+            tally['calls']+=proof['queries'];tally['elective']+=proof['elective'];tally['rows'].append(rid)
+            records[rel]=digest(file)
+        stats[condition]=tally
+    original=lambda k:root/"test/sealed"/(k+"_carry.npz")
+    fixed_corrected=lambda k:root/"test/live/corrected_11_fixed"/(k+".npz")
+    for s in (11,22,33):
+        for tag in ("ordinary","corrected"):
+            cond=f"{tag}_{s}_fixed";files(cond,cases,lambda k,c=cond:root/"test/live"/c/(k+".npz"),original,True)
+    for m in ("signed","direct","always_early","always_late"):
+        cond="corrected_11_"+m;files(cond,cases,lambda k,c=cond:root/"test/live"/c/(k+".npz"),fixed_corrected)
+    for m in ("early_stale","late_stale"):
+        files(m,ctl["stale_cases"],lambda k,c=m:root/"test/stale"/(k+"_"+c+".npz"),original)
+    for m in ("early_active","late_active","signed","direct","early_neutral","late_neutral","late_reflex"):
+        ids=neutral_ids if m.endswith("neutral")else ctl["stale_cases"]if m=="late_reflex"else cases
+        files("intent_"+m,ids,lambda k,c=m:root/"intent/test"/c/(k+".npz"),original)
+    source=json.loads((root/"intent/protocol.json").read_text())["calibration"]
+    for m in ("carry","early_active","late_active"):
+        ids=[r['id']for r in source]
+        files("calibration_"+m,ids,lambda k,c=m:root/"intent/calibration"/c/(k+".npz"),lambda k:root/"intent/calibration/carry"/(k+".npz"))
+    logged={r['name']:r['sha']for r in map(json.loads,(root/"transfer.jsonl").read_text().splitlines())}
+    assert all(logged[k]==v for k,v in records.items())
+    out=dict(groups=stats,hashes=records,completed=sum(x['completed']for x in stats.values()),
+             expected=sum(x['expected']for x in stats.values()),native_actions=sum(x['steps']for x in stats.values()),
+             original_protocol=digest(root/"protocol.json"),persistent_protocol=digest(root/"intent/protocol.json"),partial=partial)
+    name="deployments_partial.json"if partial else"deployments_verified.json"
+    tmp=root/(name+".part");tmp.write_text(json.dumps(out,indent=2)+"\n");tmp.replace(root/name)
+    print(out["completed"],out["expected"],out["native_actions"])
+
+if __name__=="__main__":
+    ap=argparse.ArgumentParser();ap.add_argument("root",type=Path);ap.add_argument("--partial",action="store_true")
+    a=ap.parse_args();run(a.root,a.partial)
