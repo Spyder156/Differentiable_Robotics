@@ -97,7 +97,21 @@ def learned(c):
             if(![...$('learnedFilms').querySelectorAll('small')].every(v=>v.textContent.includes('endpoint')))throw Error('Motor terminal not rendered');}
         }
       }
-      return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells};
+      let timingPairs=0,timingImages=0;
+      if(seeds.includes('11')){$('motorSeed').value='11';$('motorSeed').dispatchEvent(new Event('change'));
+        for(const method of $('motorCompare').options){if(method.value==='motor')continue;
+          $('motorCompare').value=method.value;$('motorCompare').dispatchEvent(new Event('change'));
+          for(const item of $('motorTrial').options){const key=item.value;$('motorTrial').value=key;$('motorTrial').dispatchEvent(new Event('change'));timingPairs++;
+            const worlds=[d.rows.corrected_11_fixed[key],d.rows[method.value][key]];
+            for(const cam of ['rgb','wrist']){$('motorCamera').value=cam;$('motorCamera').dispatchEvent(new Event('change'));
+              await Promise.all(worlds.map(async w=>{const img=new Image();img.src=w.film[cam];await img.decode()}));$('learnedEnd').click();
+              if(+$('learnedTick').value!==Math.max(...worlds.map(w=>w.steps)))throw Error('Wrong learned clock endpoint');
+              for(const v of $('learnedFilms').querySelectorAll('canvas')){photo(v);timingImages++}
+            }
+          }
+        }
+      }
+      return {seeds,paired_native_starts:pairs,unique_starts:unique.size,colored_canvases:cells,same_weight_pairs:timingPairs,same_weight_terminal_cameras:timingImages};
     })()""")
 
 def extra(c,url):
