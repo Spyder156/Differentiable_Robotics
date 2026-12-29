@@ -14,10 +14,10 @@ def photo(x):
     stream=io.BytesIO();Image.fromarray(x).save(stream,"WEBP",quality=79,method=2)
     return base64.b64encode(stream.getvalue()).decode()
 
-def compute(root,model,code,out,split="test"):
+def compute(root,model,code,out,split="test",panel_features=None,live_option=False):
     sys.path.insert(0,str(code));from gate import Gate,inputs,turn
     torch.set_num_threads(2);torch.backends.mha.set_fastpath_enabled(False)
-    source=dict(np.load(model/"source_features.npz"));test=dict(np.load(model/(split+"_features.npz")))
+    source=dict(np.load(model/"source_features.npz"));test=dict(np.load(panel_features or model/(split+"_features.npz")))
     ck=torch.load(model/"gates.pt",weights_only=True,map_location="cpu");norm=ck["norm"]
     if split=="test":assert set(source["ids"]).isdisjoint(set(test["ids"]))
     src=(source["emission"][source["available"]]-norm['hm'].numpy())/norm['hs'].numpy()
@@ -41,8 +41,14 @@ def compute(root,model,code,out,split="test"):
                 values=torch.stack([m(*observed)for m in heads])
                 all_surfaces[fam][kind]=(local.numpy(),values.numpy())
     raw=normalized.numpy();data={};manifest=json.loads((root/"protocol.json").read_text());lookup={r["id"]:r for r in manifest["rows"]};images={}
+    live_errors=[];live_disagreements=0
     for i,ident in enumerate(test["ids"].tolist()):
         case=lookup[ident];lookup_stage={}
+        deployed={}
+        if live_option:
+            for method in ("signed","direct"):
+                with np.load(root/"intent/test"/method/(ident+".npz")) as archive:
+                    deployed[method]={r["stage"]:r for r in json.loads(str(archive["opportunities"]))}
         for j,stage in enumerate(("early","late")):
             if not test["available"][i,j]:continue
             with np.load(root/split/"exposed"/f"{ident}_{stage}.npz")as history:
@@ -62,6 +68,12 @@ def compute(root,model,code,out,split="test"):
                 fams[family]={}
                 for k,(s,v) in layouts.items():
                     fams[family][k]=dict(xyz=projection(s[q]),seed11=float(v[0,q]),ensemble=float(v[:,q].mean()))
+                    if live_option:
+                        event=deployed[k].get(stage)
+                        fams[family][k]["live_reached"]=event is not None
+                        if event is not None:
+                            live_errors.append(abs(float(v[:,q].mean())-event["utility"]))
+                            live_disagreements+=int((float(v[:,q].mean())>0)!=event["trigger"])
             lookup_stage[stage]=dict(frames=frames,original=projection(raw[q]),raw_signed_change=float(initial[q]),families=fams,tick=t)
         data[ident]=dict(task=case["task_name"],mode=case["mode"],layout=case["init"],instruction=case['meta']['instruction'],stages=lookup_stage)
     percent=(vals[-3:][::-1]/sum(vals))*100
@@ -69,9 +81,14 @@ def compute(root,model,code,out,split="test"):
                  source_cases=len(source["ids"]),target_cases=len(test["ids"]),split=split)
     out.mkdir(parents=True,exist_ok=True)
     template=Path(__file__).with_name("geometry_view.html").read_text()
-    (out/"index.html").write_text(template.replace("PANEL_SPLIT",split).replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
+    labels=dict(act_query="Fresh ACT proposal",reference_retry="Reference-assisted recovery",learned_option="Learned persistent recovery intention")
+    options="".join(f'<option value="{fam}">{labels[fam]}</option>' for fam in ck['models'])
+    (out/"index.html").write_text(template.replace("PANEL_SPLIT",split).replace("FAMILY_OPTIONS",options).replace("DATA_INSERT",json.dumps(payload,separators=(",",":")).replace("</","<\\/")))
     (out/"receipt.json").write_text(json.dumps(dict(weights=payload['model_sha'],source_fit_cases=len(source['ids']),panel=split,panel_cases=len(data),unique_photos=len(images),
+        live_reached_decisions=len(live_errors),live_decision_disagreements=live_disagreements,max_live_utility_error=max(live_errors,default=None),
         source_pca_variance_pct=payload["variance"],html_sha256=hashlib.sha256((out/"index.html").read_bytes()).hexdigest()),indent=2)+"\n")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("native",type=Path);p.add_argument("model",type=Path);p.add_argument("code",type=Path);p.add_argument("out",type=Path);p.add_argument("--split",choices=["source","test"],default="test")
-    a=p.parse_args();compute(a.native,a.model,a.code,a.out,a.split)
+    p.add_argument("--panel-features",type=Path,help="Registered ACT emissions from the common observation path")
+    p.add_argument("--live-option",action="store_true",help="Verify displayed scores against every actually reached native option decision")
+    a=p.parse_args();compute(a.native,a.model,a.code,a.out,a.split,a.panel_features,a.live_option)
