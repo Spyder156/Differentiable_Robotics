@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from driver import ROOT,HORIZON,Camera,Controller,fields,h,photo,read_actor,save
-from live import model_sha,vector
+from live import model_sha,vector,exact_clock_call
 from intention import load
 
 def causal_features(base,lang,trace,early,late):
@@ -19,7 +19,7 @@ def causal_features(base,lang,trace,early,late):
         if not exists:
             out["emission"].append(np.zeros((9,192),"f"));out["queue"].append(np.zeros((9,20,9),"f"));out["age"].append(np.zeros(9,"f"));continue
         observations=np.maximum(0,np.arange(t-8,t+1));ix=np.maximum(0,observations[:,None]+np.arange(-11,1))
-        e=emitted(base,d["z"][ix],d["q"][ix],d["prev"][ix],d["ticks"][ix],lang)
+        e=exact_clock_call(emitted,base,d["z"][ix],d["q"][ix],d["prev"][ix],d["ticks"][ix],lang)
         queue=[];ages=[]
         for k in observations:
             j=np.searchsorted(d["launch"],k,side="left")-1
@@ -61,7 +61,7 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
         stage=("early" if t==early else "late" if t==late else None) if fire<0 else None
         query=False
         if stage:
-            score=clock.score()if clock is not None else None
+            score=exact_clock_call(clock.score)if clock is not None else None
             query=bool(score["request"])if score is not None else mode.startswith(stage+"_")
             metrics.append(dict(tick=t,stage=stage,trigger=query,utility=score["utility"] if score else None,
                                 per_seed=score["per_seed"] if score else [],prior_launch=launched,cursor=t-launched,prior_plan=h(plan)))

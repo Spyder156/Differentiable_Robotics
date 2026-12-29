@@ -4,12 +4,22 @@ import hashlib
 import json
 from pathlib import Path
 import numpy as np
+import torch
 from driver import ROOT,Engine,HORIZON,Camera,Controller,emit,fields,h,photo,read_actor,save
 import os
 import sys
 
 def model_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def exact_clock_call(fn,*args):
+    """Match head fitting while preserving the deployed ACT's own attention kernel."""
+    initial=torch.backends.mha.get_fastpath_enabled()
+    try:
+        torch.backends.mha.set_fastpath_enabled(False)
+        return fn(*args)
+    finally:
+        torch.backends.mha.set_fastpath_enabled(initial)
 
 def live_episode(row,actor,reference_actor,cam,policy,model_tag,weight_sha,gatefile):
     obs=yield ("reset",dict(cmd="reset",row=row))
@@ -48,7 +58,7 @@ def live_episode(row,actor,reference_actor,cam,policy,model_tag,weight_sha,gatef
         if stage:
             utility=0.;per_seed=[]
             if clock is not None:
-                result=clock.score()
+                result=exact_clock_call(clock.score)
                 if isinstance(result,dict):utility,per_seed,request=result["utility"],result["per_seed"],result["request"]
                 else:utility,per_seed,request=result
                 utility=float(utility);per_seed=np.asarray(per_seed,dtype=float).tolist();request=bool(request)
