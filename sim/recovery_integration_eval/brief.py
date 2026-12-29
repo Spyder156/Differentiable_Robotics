@@ -35,6 +35,14 @@ def build(root):
                     'Both copies start from the same pretrained ACT. They receive identical ordinary demonstrations, recovery observations and update counts. On recovery observations, one learns the original ACT’s actions and the other learns commands from successful source recoveries. Both make up their own commands at evaluation.','']
             for seed,x in live['motor_vs_ordinary'].items():
                 r=x['all'];lines.append(f"- **Adaptation seed {seed}**. Recovery-trained vs ordinary at the same ten-tick cadence reached "+describe(r).replace(';',',')+f". Named-target lifts were {r['lift_a']} vs {r['lift_b']}.")
+            combined=live['paired_across_seeds']
+            if 'taught' in combined and len(live['motor_vs_ordinary'])>1:
+                lines+=['','The same physical starts are repeated for every adaptation seed. The interval resamples entire instructions while keeping each start and all of its seeds together.','',
+                        '| Source recovery teaching | Unique starts | Seed-matched trials | Corrected goals | Ordinary goals | Paired change, pp [95%] |','|---|---:|---:|---:|---:|---:|']
+                for key,label in [('all','All instructions'),('taught','Successful examples available'),('enrolled_without_positive','Enrolled with zero successes'),('withheld','Absent from recovery training')]:
+                    r=combined[key];lo,hi=r['cluster_ci_points']
+                    lines.append(f"| {label} | {r['unique_physical_starts']} | {r['n']} | {r['a']} | {r['b']} | {r['points']:+.1f} [{lo:+.1f}, {hi:+.1f}] |")
+                lines+=['','The groups contain different instructions. Their score differences combine teaching coverage and task difficulty.']
     if (a/'stale_control.json').exists():
         d=read(a/'stale_control.json');lines+=['','## How much does refreshing the sensory history matter?','',
             'The stale branch queries the original ACT on its previous history and starts its previous plan over. Both alternatives make the same extra query at the same opportunity.','']

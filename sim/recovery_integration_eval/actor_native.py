@@ -2,7 +2,6 @@
 from pathlib import Path
 import argparse
 import json
-from itertools import product
 import numpy as np
 from common import read,save,digest,paired
 from native_branches import sheet
@@ -135,13 +134,20 @@ def run(root,approved,film):
         same_weight=panel(records['corrected_11_signed'],records['corrected_11_direct'])
     pooled={}
     if seed_results:
-        for scope in ('all','withheld','represented'):
+        scopes={'all':lambda r:True,'withheld':lambda r:r['heldout'],
+                'represented':lambda r:not r['heldout'],
+                'taught':lambda r:r['task'] in taught,
+                'enrolled_without_positive':lambda r:not r['heldout'] and r['task'] not in taught}
+        for scope,include in scopes.items():
             v=[]
             for seed in seed_results:
                 a=records['corrected_'+seed+'_fixed'];b=records['ordinary_'+seed+'_fixed']
                 for key in a:
-                    if scope=='all' or a[key]['heldout']==(scope=='withheld'):v.append((a[key],b[key]))
+                    if include(a[key]):v.append((a[key],b[key]))
             pooled[scope]=paired([a['goal'] for a,_ in v],[b['goal'] for _,b in v],[a['task'] for a,_ in v])
+            pooled[scope].update(unique_physical_starts=len(set(a['id'] for a,b in v)),
+                                 adaptation_seeds=[int(s) for s in seed_results],
+                                 lifts=[sum(r[i]['max_stage']==3 for r in v) for i in (0,1)])
     exposure={k:dict(sequences=sum(tasks_by_id[r['id']]==k for r in teaching['selected']),
                      postfork_controls=sum(r['corrective_controls'] for r in teaching['selected'] if tasks_by_id[r['id']]==k)) for k in sorted(set(tasks_by_id.values()))}
     result=dict(registered=90,coverage=coverage,completed_arms=list(records),gate_lock=approved,teaching=exposure,
