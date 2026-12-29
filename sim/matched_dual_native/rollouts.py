@@ -124,7 +124,7 @@ def batch(envs, pool, camera, actor, cases, tag, weight_hash, lock):
                 print(name, row["steps"], flush=True, file=sys.stderr)
 
 
-def select(spec, root, done):
+def select(spec, root, done, primary_only=False):
     """Prioritize complete paired wave 1. Reward fits enter only when frozen."""
     order = []
     def add(tags, cases):
@@ -139,6 +139,9 @@ def select(spec, root, done):
     primary = [f"{m}_11" for m in spec["modes"]]
     rewards = [f"{m}_11" for m in spec["reward_modes"]]
     add(primary, first[:8])
+    if primary_only:
+        add(primary, first)
+        return order[0] if order else (None, [])
     add(rewards, first[:8])
     add(primary, first)
     add(rewards, first)
@@ -152,7 +155,7 @@ def select(spec, root, done):
     return order[0] if order else (None, [])
 
 
-def run(root, port, width, until):
+def run(root, port, width, until, primary_only):
     torch.set_float32_matmul_precision("highest")
     torch.set_num_threads(1)
     spec = json.loads((root/"protocol.json").read_text())
@@ -169,7 +172,9 @@ def run(root, port, width, until):
     envs = list(pool.map(client, range(width)))
     try:
         while time.time() < until:
-            tag, remaining = select(spec, root, done)
+            tag, remaining = select(spec, root, done, primary_only)
+            if primary_only and all((f"{m}_11", c["id"]) in done for m in spec["modes"] for c in spec["cases"][:40]):
+                break
             if not tag:
                 time.sleep(2)
                 continue
@@ -202,5 +207,6 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, default=27710)
     p.add_argument("--width", type=int, default=8)
     p.add_argument("--until", type=float, required=True)
+    p.add_argument("--primary-only", action="store_true")
     args = p.parse_args()
-    run(args.root, args.port, args.width, args.until)
+    run(args.root, args.port, args.width, args.until, args.primary_only)

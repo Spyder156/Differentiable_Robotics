@@ -26,6 +26,8 @@ def connect(args):
                f"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl "
                f"LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER=$PWD/inputs/sim_server.py && "
                f"python -u code/rollouts.py . --port {args.native_port} --width {args.width} --until {args.until}")
+    if args.primary_only:
+        command += " --primary-only"
     with (owner/"engine.log").open("ab") as log:
         proc = subprocess.Popen(ssh+[command], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
         try:
@@ -75,4 +77,5 @@ if __name__ == "__main__":
     p.add_argument("--native-port", type=int, default=27710)
     p.add_argument("--width", type=int, default=8)
     p.add_argument("--until", type=float, required=True)
+    p.add_argument("--primary-only", action="store_true")
     connect(p.parse_args())
