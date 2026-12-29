@@ -62,7 +62,25 @@
   }
   row.insertCell().textContent=improved+' / '+worsened;
  }
-});</script><div id="chance"></div><div id="predict"></div><section id="visual-dependence" hidden>
+});</script><div id="chance"></div><section id="short-reflex" hidden><h2>How much does eight commands of opening and lifting buy?</h2>
+<p>Every source recovery begins with the same eight commands. On 45 registered starts we reproduced this opening gesture, then handed control back to ordinary ACT at its current plan position. The generic gesture and persistent learned action each used one extra query at the late opportunity, followed by ordinary ten-control query intervals.</p>
+<div class="table"><table><thead><tr><th>Late behavior</th><th>Full goal</th><th>Held target above 25 mm</th><th>Mean total planner calls</th></tr></thead><tbody id="reflex-scores"></tbody></table></div>
+<details><summary>Compare both native actions on any of the 45 starts</summary><label>Physical start <select id="reflex-start"></select></label><div id="reflex-sequences"></div><small>Both strips use the same late opportunity as their time origin. The final column is each rollout’s own terminal camera frame.</small></details>
+<p><a href="reflex_results.json">Each matched native outcome and actual call count</a></p></section>
+<script>document.addEventListener('DOMContentLoaded',()=>{
+ const data=D.extras.reflex_detail;if(!data)return; document.querySelector('#short-reflex').hidden=false;
+ const labels={carry:'Ordinary ACT, carry on',late_refresh:'Fresh ordinary ACT',late_reflex:'Eight-command reset',late_active:'Persistent learned intention'};
+ for(const [k,score] of Object.entries(data.scores)){
+  const row=document.querySelector('#reflex-scores').insertRow();
+  for(const cell of [labels[k],score.success+' / 45',score.lift25+' / 45',(score.queries/45).toFixed(1)])row.insertCell().textContent=cell;
+ }
+ const selector=document.querySelector('#reflex-start'),display=document.querySelector('#reflex-sequences');
+ for(const id of Object.keys(data.case_outcomes).sort())selector.add(new Option(id,id));
+ function choose(){display.replaceChildren();const id=selector.value;for(const mode of ['late_reflex','late_active']){
+   const title=document.createElement('strong'),img=new Image();title.textContent=labels[mode]+' · '+(data.case_outcomes[id][mode]?'goal reached':'goal missed');
+   img.src='reflex_frames/'+id+'_'+mode+'.webp';img.alt=labels[mode]+' physical camera sequence';display.append(title,img);
+ }}selector.onchange=choose;choose();
+});</script><div id="predict"></div><section id="visual-dependence" hidden>
 <h2>Which corrective actions depend on the current view?</h2>
 <p>We replayed 180 held-out physical teacher trajectories through the frozen correction decoder. At every query, the instruction, elapsed time, recorded hand state and preceding command stayed identical. We changed only the exterior image features after invocation. Both alternatives preserve the actual image and memory at the switch.</p>
 <div class="table"><table><thead><tr><th>What the decoder sees</th><th>Arm error, controls 32–63</th><th>Gripper errors, controls 32–63</th><th>Arm error, controls 64–127</th></tr></thead><tbody id="visual-condition-rows"></tbody></table></div>

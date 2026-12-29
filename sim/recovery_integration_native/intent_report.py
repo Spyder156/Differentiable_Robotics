@@ -114,6 +114,20 @@ def report(root):
             extras[name]=extra.get("summary",extra.get("methods",{}))
             if name=="chance_results":
                 extras["oracle"]=extra["unconstrained_oracle"];extras["fixed_winner"]=extra["source_fixed"];extras["fixed_winner_goals"]=extra["source_selected_fixed_target"]
+            if name=="reflex_results":
+                rr=extra["rows"];assert len(rr)==45
+                scores={key:{field:sum(case[key][field] for case in rr.values()) for field in ("success","lift25","queries")}
+                        for key in ("carry","late_refresh","late_reflex","late_active")}
+                details={}
+                ref_media=out/"reflex_frames";ref_media.mkdir(exist_ok=True)
+                for rid,case in rr.items():
+                    details[rid]={k:int(v["success"]) for k,v in case.items()}
+                    for key in ("late_reflex","late_active"):
+                        output=ref_media/(rid+"_"+key+".webp")
+                        if not output.exists():
+                            strip(root/"intent/test"/key/(rid+".npz"),output,max(0,case[key]["fork"]),case[key]["steps"])
+                extras["reflex_detail"]={"scores":scores,"case_outcomes":details}
+                shutil.copy2(doc,out/doc.name)
     camera_use=root/"intent/camera_use.json"
     if camera_use.exists():
         extras["camera_use"]=json.loads(camera_use.read_text())["windows"]
