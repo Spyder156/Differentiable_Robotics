@@ -69,7 +69,7 @@ def build(root):
     audits = read(root, 'target_audit.json') or {}
     data = dict(rows=compact, source=source_table(rows), photos=photo_assets(root,out,rows),
                 strict=summary['strict_eligible'], target=audits.get('matched',{}), fits={},
-                blind=read(root,'blind_forks/scores.json'), protocol=summary['protocol'])
+                blind=read(root,'blind_forks/scores.json'), extension=read(root,'blind_extension/scores.json'), protocol=summary['protocol'])
     for mode in ('direct','turn'):
         f = read(root, 'primary/models/reward_fixed_'+mode+'_11.json')
         if f:

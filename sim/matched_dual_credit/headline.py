@@ -50,7 +50,20 @@ def build(root):
         for tier,y in g.items():
             data['same_motor_native'][wave][tier]=dict(arms={k:{f:v[f] for f in ('n','solved','controls','nominal_queries','queries_per_100_controls','complete_20_blocks','median_second')} for k,v in y['totals'].items()}, paired=y['paired'])
     data['registered_fresh_single_forks']=(load(root/'blind_forks/scores.json') or {}).get('groups')
-    for p in (root/'protocol.json',root/'primary/source.json',root/'primary/models/decision_lock.json',root/'target_audit.json',root/'blind_forks/scores.json'):
+    extension=load(root/'blind_extension/scores.json')
+    data['fresh_single_fork_extension']=extension.get('groups') if extension else None
+    original=load(root/'blind_forks/scores.json')
+    if extension and original:
+        both=original['rows']+extension['rows']
+        assert len(both)==len({r['id'] for r in both})
+        data['all_fresh_forks_descriptive']={}
+        for tier,rs in [('all',both),('familiar',[r for r in both if r['suite']!='10']),('withheld_long',[r for r in both if r['suite']=='10'])]:
+            data['all_fresh_forks_descriptive'][tier]=dict(n=len(rs),eligible=sum(r['eligible'] for r in rs),
+                now=sum(r['goals']['now'] for r in rs),wait=sum(r['goals']['wait'] for r in rs),
+                now_only=sum(r['goals']['now']>r['goals']['wait'] for r in rs),wait_only=sum(r['goals']['now']<r['goals']['wait'] for r in rs),
+                decisions={m:dict(early=sum(r['choices'][m]['now'] for r in rs),solved=sum(r['choices'][m]['goal'] for r in rs)) for m in rs[0]['choices']})
+
+    for p in (root/'protocol.json',root/'primary/source.json',root/'primary/models/decision_lock.json',root/'target_audit.json',root/'blind_forks/scores.json',root/'blind_extension/scores.json'):
         if p.is_file():data['released_files'][str(p.relative_to(root))]=sha(p)
     write(root/'headline.json',data)
     print({s:(r['now'],r['wait'],r['now_only'],r['wait_only']) for s,r in data['source'].items()},
