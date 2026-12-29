@@ -3,6 +3,8 @@ import json
 
 
 def integrate(root, sections, parts):
+    from attention_findings import integrate_attention
+    integrate_attention(root, sections, parts)
     camera = root / "encoder_ablation/motor_scores.json"
     if camera.exists():
         d = json.loads(camera.read_text())
