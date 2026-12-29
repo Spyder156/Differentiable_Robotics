@@ -11,11 +11,11 @@ from live import model_sha,vector,exact_clock_call
 from intention import load
 from stream import save,finish
 
-def causal_features(base,lang,trace,early,late):
+def causal_features(base,lang,trace,early,late,observed_ticks=None):
     from stream_clock import emitted,held_suffix
     d={k:np.asarray(trace[k])for k in ("z","q","prev","ticks","launch","proposal")}
     out={k:[]for k in ("emission","queue","age","available","times")}
-    for t in (early,late):
+    for t in ((early,late) if observed_ticks is None else observed_ticks):
         exists=t is not None and 0<=t<len(d["z"]);out["available"].append(exists);out["times"].append(t if exists else -1)
         if not exists:
             out["emission"].append(np.zeros((9,192),"f"));out["queue"].append(np.zeros((9,20,9),"f"));out["age"].append(np.zeros(9,"f"));continue
@@ -29,12 +29,17 @@ def causal_features(base,lang,trace,early,late):
         out["emission"].append(e.numpy());out["queue"].append(queue);out["age"].append(ages)
     return {**{k:np.asarray(v)for k,v in out.items()},"language":lang.detach().cpu().numpy()}
 
-def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",prefix_root="intent"):
+def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",prefix_root="intent",grid=None,forced_tick=None):
     obs=yield ("reset",dict(cmd="reset",row=row))
     langtext=obs["instruction"];idx=camera.ids[camera.clean(langtext)];language=camera.language[idx]
     ctrl=Controller(base,language);clock=gate.fork(language)if gate is not None else None
-    c=row["phases"];fallback=max(15,5+10*int(np.floor((c["close"]-11)/10+.5)))
-    lag=max(10,10*int(np.floor((c["decision"]-c["close"]+6)/10+.5)))
+    if grid is None:
+        c=row["phases"];fallback=max(15,5+10*int(np.floor((c["close"]-11)/10+.5)))
+        lag=max(10,10*int(np.floor((c["decision"]-c["close"]+6)/10+.5)))
+    else:
+        grid=tuple(sorted(set(map(int,grid))))
+        assert grid and all(t>=5 and t%10==5 for t in grid)
+        assert forced_tick is None or forced_tick in grid
     previous=np.zeros(7,np.float32);plan=None;launched=-1;early=late=None;trigger="unreached"
     first=obs["initial"];objs=obs["names"];target=obs["target"];fire=-1;active=False;q0=onset=None
     metrics=[];prefix_error={k:0 for k in ("q","a","front","wrist","physics")}
@@ -55,15 +60,18 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
         z=yield ("encode",im)
         ctrl.hist.append((z.copy(),q.copy(),previous.copy(),t))
         if clock is not None and fire<0:clock.observe(z,q,previous,t,plan,launched if plan is not None else None)
-        if early is None and t>=15 and t%10==5:
+        if grid is None and early is None and t>=15 and t%10==5:
             closing=previous[6]<0 and bool((plan[t-launched:10,6]>0).any())
             if closing or t>=fallback:
                 early=t;late=t+lag;trigger="queued_close" if closing else "reference_deadline"
-        stage=("early" if t==early else "late" if t==late else None) if fire<0 else None
+        if grid is None:
+            stage=("early" if t==early else "late" if t==late else None) if fire<0 else None
+        else:
+            stage=f"grid_{t}" if fire<0 and t in grid else None
         query=False
         if stage:
             score=exact_clock_call(clock.score)if clock is not None else None
-            query=bool(score["request"])if score is not None else mode.startswith(stage+"_")
+            query=bool(score["request"])if score is not None else (t==forced_tick if grid is not None else mode.startswith(stage+"_"))
             metrics.append(dict(tick=t,stage=stage,trigger=query,utility=score["utility"] if score else None,
                                 per_seed=score["per_seed"] if score else [],prior_launch=launched,cursor=t-launched,prior_plan=h(plan)))
             if query:fire=t;active=not mode.endswith("_neutral")
@@ -94,7 +102,7 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
                 task_name=row["task_name"],instruction=langtext,task_index=idx,truth_target=target,truth_objects=objs)
     save(f'{prefix_root}/{row["split"]}/{mode}/{row["id"]}.npz',data)
     if mode=="carry":
-        features=causal_features(base,language,trace,early,visible_late)
+        features=causal_features(base,language,trace,early,visible_late,observed_ticks=grid)
         save(f'{prefix_root}/{row["split"]}/features/{row["id"]}.npz',dict(id=row["id"],**features))
         return dict(initial=first,a=data["a"],q=data["q"],front=data["front_hash"],wrist=data["wrist_hash"],
                     physics=data["physics"],plans=dict(zip(data["launch"],data["proposal"])))
