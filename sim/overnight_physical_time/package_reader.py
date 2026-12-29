@@ -1,7 +1,7 @@
 """Package the interactive camera reader, complete tables and paper figures for offline sharing."""
-import hashlib,json,re,zipfile
+import hashlib,json,zipfile
 from html.parser import HTMLParser
-from pathlib import Path,PurePosixPath
+from pathlib import Path
 
 class Links(HTMLParser):
     def __init__(self):super().__init__();self.refs=set()
@@ -17,11 +17,12 @@ def pack(root):
     files={root/v for v in routes}
     for dirname in ('reader','publication'):
         files.update(x for x in (root/dirname).rglob('*') if x.is_file() and x.suffix in ('.html','.js','.json','.webp','.png','.pdf','.npz','.svg'))
+    resolved={x.resolve() for x in files}
     for html in [x for x in files if x.suffix=='.html']:
         links=Links();links.feed(html.read_text())
         for ref in links.refs:
             path=(html.parent/ref).resolve()
-            assert path in {p.resolve() for p in files},(html,ref)
+            assert path in resolved,(html,ref)
     with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as out:
         for src in sorted(files):out.write(src,str(src.relative_to(root)))
     with zipfile.ZipFile(tmp) as inp:
