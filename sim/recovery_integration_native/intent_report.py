@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -105,6 +106,11 @@ def report(root):
             extras[name]=extra.get("summary",extra.get("methods",{}))
             if name=="chance_results":
                 extras["oracle"]=extra["unconstrained_oracle"];extras["fixed_winner"]=extra["source_fixed"];extras["fixed_winner_goals"]=extra["source_selected_fixed_target"]
+    camera_use=root/"intent/camera_use.json"
+    if camera_use.exists():
+        extras["camera_use"]=json.loads(camera_use.read_text())["windows"]
+        for filename in ("camera_use.json","camera_use_protocol.json","camera_use_rows.json"):
+            shutil.copy2(root/"intent"/filename,out/filename)
     data=dict(extras=extras,total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
     (out/'scores.json').write_text(json.dumps(data,indent=2)+"\n")
     figure=Path(__file__).parent/"option_pipeline.dot"
