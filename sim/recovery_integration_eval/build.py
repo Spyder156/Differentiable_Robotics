@@ -23,7 +23,7 @@ def run(out):
         for name in ('viewer.html','results.json','protocol.json','posthoc_task_clock.json','viewer_receipt.json'):
             src=addon/name
             if src.exists():shutil.copyfile(src,sub/('index.html' if name=='viewer.html' else name))
-    more=[family for family in ('mechanism','alignment','phase-grid','same-actuator','transfer','visibility','curvature','handoff','coverage','self-tracking','foundation-recovery','persistent-option','turns-source','turns-test') if (dest/family/'index.html').is_file() and (family!='foundation-recovery' or (out/'analysis/public_foundation_release.json').exists())]
+    more=[family for family in ('mechanism','alignment','regrasp','phase-grid','same-actuator','transfer','visibility','curvature','handoff','coverage','self-tracking','foundation-recovery','persistent-option','turns-source','turns-test') if (dest/family/'index.html').is_file() and (family!='foundation-recovery' or (out/'analysis/public_foundation_release.json').exists())]
     reduced=read(out/'analysis/historical_cases.json')
     for r in reduced:
         for a in r['arms'].values():

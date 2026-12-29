@@ -256,6 +256,24 @@ def grid_cases(c,url):
     })()""")
 
 
+def regrasp(c,url,evidence):
+    c.go(url)
+    rows=evidence['rows']
+    assert len(rows)==270 and len({(r['id'],r['arm']) for r in rows})==270
+    for arm,expected in evidence['counts'].items():
+        sample=[r for r in rows if r['arm']==arm]
+        assert len(sample)==expected['n']==90
+        assert sum(r['event'] is not None for r in sample)==expected['event']
+        assert sum(r['event'] is not None and r['success'] for r in sample)==expected['event_with_goal']
+    return c.evaluate("""(async()=>{"""+PIXELS+"""
+      const events=[...document.querySelectorAll('figure img')];if(events.length!==8)throw Error('Missing physical event');
+      let n=0;for(const im of events){await im.decode();if(im.naturalWidth!==256||im.naturalHeight!==128)throw Error('Unexpected camera montage');
+        for(const x of [0,128]){const cv=document.createElement('canvas');cv.width=cv.height=128;
+          cv.getContext('2d').drawImage(im,x,0,128,128,0,0,128,128);photo(cv);n++}}
+      return {matched_physical_starts:90,verified_trajectory_events:270,measured_camera_views:n};
+    })()""")
+
+
 def geometry(c,url):
     c.go(url)
     return c.evaluate("""(async()=>{"""+PIXELS+"""
@@ -309,6 +327,7 @@ def check(study,archive=None):
                         assert (panel['cases'],panel['arms'])==(count,arms),(name,panel)
                 result['enriched_geometry']={k:geometry(c,endpoint+k+'/index.html') for k in ('turns-source','turns-test') if k+'/index.html' in links}
                 if 'phase-grid/index.html' in links:result['phase_grid']=grid_cases(c,endpoint+'phase-grid/index.html')
+                if 'regrasp/index.html' in links:result['observed_regrasp']=regrasp(c,endpoint+'regrasp/index.html',read(dst/'regrasp/cases.json'))
                 if 'transfer/index.html' in links:result['cross_motor']=transfer(c,endpoint+'transfer/index.html')
                 if 'curvature/index.html' in links:result['full_vector_readouts']=all_directions(c,endpoint+'curvature/index.html')
                 if 'visibility/index.html' in links:result['grasp_visibility']=visibility(c,endpoint+'visibility/index.html')
