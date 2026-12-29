@@ -56,7 +56,12 @@ def main(root):
                 goals.append(total)
             groups[group]=dict(n=len(cases),goals=goals)
         scratch.append(dict(label=label,groups=groups))
-    receipt=dict(scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"])
+    credit_path=root/"credit/headline.json"
+    credit=json.loads(credit_path.read_text()) if credit_path.exists() else {}
+    credit_reader=root/"credit/reader/index.html"
+    if credit_reader.exists() and not (out/"credit").exists():(out/"credit").symlink_to(credit_reader.parent,target_is_directory=True)
+    receipt=dict(scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"],
+                 extra=score["additional"],credit=credit,credit_reader=credit_reader.exists())
     (out/"study.js").write_text("window.STUDY="+json.dumps(receipt,separators=(",",":"))+";\n")
     shutil.copyfile(HERE/"reader.html",out/"index.html")
 
