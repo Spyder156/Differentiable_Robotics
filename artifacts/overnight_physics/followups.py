@@ -74,8 +74,18 @@ def integrate(root, sections, parts):
     context=root/"joint/plan_context/summary.json"
     if context.exists():
         d=json.loads(context.read_text())
-        parts.append(dict(name="Does the cutter use the held action sequence?",color="mixed",
-            text=f"The clock reads the unexecuted commands and the age of the current plan. Training compares the cost of keeping versus replacing the remaining ordered commands on aligned demonstration blocks. {d['native_trajectories']:,} native trajectories cover {d['distinct_starts']} physical starts. The report includes direction-sensitive timing, the same motor with alignment removed, fixed timing, and matched duration draws.",
+        names={"reference_fixed6":"Reference fixed-six policy","blind_direct_learned":"Direct gate, plan hidden","visible_direct_learned":"Direct gate, plan visible","blind_turn_learned":"Geometric timing, plan hidden","visible_turn_learned":"Geometric timing, plan visible","visible_signed_learned":"Plan-conditioned signed turn","visible_signed_no_alignment":"Same motor, direction comparison removed","visible_signed_duration":"Same motor, randomized durations"}
+        rows=[]
+        for key,label in names.items():
+            a=d["outcomes"][key]
+            rows.append([label,*[f"{a[q]['success']}/{a[q]['n']}" for q in ("familiar","unseen")],f"{100*a['all']['calls']/a['all']['steps']:.1f}"])
+        sections.append(dict(title="Does showing the mixer the remaining plan help?",
+            note="The visible model receives the ordered commands still queued for execution. The signed variant predicts the direction a successful continuation should take and measures agreement with the observed visual change. The alignment intervention disables that comparison in the same trained motor.",
+            head=["Timing policy","Familiar solves","Long, withheld solves","Calls per 100 controls"],rows=rows))
+        v=d["outcomes"]
+        def solved(k):return v[k]["all"]["success"]
+        parts.append(dict(name="Plan context · can the robot use the direction of change?",color="mixed",
+            text=f"Across {d['native_trajectories']:,} native trajectories and {d['distinct_starts']} distinct starts, plan-conditioned signed timing solved {solved('visible_signed_learned')}/240. The same motor solved {solved('visible_signed_no_alignment')}/240 with its directional comparison disabled and {solved('visible_signed_duration')}/240 with randomized durations. A direct gate seeing the same remaining commands solved {solved('visible_direct_learned')}/240.",
             href="../joint/plan_context/summary.json"))
 
     long_score=root/"long_geometry/long_scores.json"
@@ -165,6 +175,21 @@ def integrate(root, sections, parts):
         parts.append(dict(name="Precision · at the actual control frequency",color="positive",
             text=f"Across {a['instants']:,} matched moving-straight centers in 16 physical trajectories, the temporally trained camera turned {a['mean_turn_degrees']:.1f}° in FP32, {b['mean_turn_degrees']:.1f}° in deployed BF16 and {c['mean_turn_degrees']:.1f}° with FP16 computation. Those three runs used identical weights and images. The separate native-policy crossover evaluates the effect on task success.",
             href="../encoder_ablation/substep/precision/scores.json"))
+
+    canonical=solver/"canonical_cadence"
+    if (canonical/"verified.sha256").is_file():
+        d=json.loads((canonical/"scores.json").read_text())["summary"]
+        rows=[]
+        for arm,label in (("ordered","Temporal objectives"),("static","Spatial and semantic objectives")):
+            for fmt in ("fp32","bf16","fp16"):
+                rows.append([label,fmt.upper(),*[f"{d[arm]['B64_'+fmt+'/'+str(h)]['angle']:.1f}°" for h in (1,8,25,50)]])
+        sections.append(dict(title="Camera precision in the calibrated deployment shape",
+            note="The matched-camera actors use 64 padded pictures per batch. On calibration frames this reproduces every stored training feature coordinate. The original eight-picture benchmark above is retained. Each time interval independently selects moving, nearly straight hand motion.",
+            head=["Camera objective","Computation","2 ms","16 ms","50 ms","100 ms"],rows=rows))
+        a=d["ordered"]
+        parts.append(dict(name="Calibration · the deployment batch reproduces the precision gap",color="positive",
+            text=f"At the native 50 ms interval the same learned camera turns {a['B64_fp32/25']['angle']:.1f}° in FP32, {a['B64_bf16/25']['angle']:.1f}° in BF16 and {a['B64_fp16/25']['angle']:.1f}° in FP16. The calibrated batch preserves the earlier observation that arithmetic affects adjacent-frame geometry.",
+            href="../encoder_ablation/substep/canonical_cadence/scores.json"))
 
     time_design=root/"physical_time"
     if all((time_design/p).is_file() for p in ("reader/geometry.html","native_summary.json","clock_only/summary.json","report.md")):
