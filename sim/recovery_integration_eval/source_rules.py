@@ -1,6 +1,7 @@
 """Select fixed, observation-free plans using independent source outcomes only."""
 import argparse
 from collections import Counter
+from datetime import datetime,timezone
 from pathlib import Path
 from common import read,save,digest,paired
 
@@ -20,8 +21,13 @@ def lock(root):
         policies[key]=dict(global_rule=best(rows,arms),by_task={t:best([r for r in rows if r['task']==t],arms) for t in sorted({r['task'] for r in rows})})
     src=root/'analysis/source_rules.json'
     receipt=dict(source_digest=digest(p),policy=policies)
-    if src.exists():assert read(src)==receipt
-    else:save(src,receipt)
+    if src.exists():
+        old=read(src);assert all(old.get(k)==v for k,v in receipt.items())
+        receipt=old
+    else:
+        receipt['created_utc']=datetime.now(timezone.utc).isoformat()
+        receipt['protocol_sha256']=digest(root/'analysis/plan_audit_protocol.json')
+        save(src,receipt)
     print(digest(src))
     return receipt
 
