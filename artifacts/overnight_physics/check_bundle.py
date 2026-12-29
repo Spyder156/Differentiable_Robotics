@@ -27,7 +27,7 @@ from zipfile import ZipFile
 from PIL import Image
 import websocket
 
-FIGURES=('architecture','mixer-trace','camera-motion','solver-geometry','optical-sampling','observed-attention','fixed-cutter-original','fixed-cutter-fresh')
+FIGURES=('architecture','mixer-trace','camera-motion','solver-geometry','optical-sampling','observed-attention','timing-failures','fixed-cutter-original','fixed-cutter-fresh')
 
 def sha(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -326,6 +326,47 @@ def morning_brief(c,endpoint,root,archive):
     if current.exists():assert sha(current)==result['photo_sha256']
     return result
 
+def terminal_diagnosis(root,archive):
+    import numpy as np
+    report=root/'results/encoder_ablation/recovery_surprise/failure_stages.json'
+    data=json.loads(report.read_text());counts=data['counts']
+    assert data['starts']==90 and data['no_successful_timing']==len(data['cases'])==40
+    expected={'No finger contact':4,'Contact without grasp':10,'Grasp without held lift':7,'Held lift, goal unfinished':19}
+    assert counts==expected
+    names=list(expected);base=archive.parent/'encoder_ablation'
+    result=dict(starts=90,all_timing_failures=40,counts=counts)
+    if not base.is_dir():return result
+    actual={};paths={}
+    for folder in ('recovery_timing','recovery_surprise'):
+        for name,digest in json.loads((base/folder/'verified_native_digests.json').read_text()).items():
+            p=(base if folder=='recovery_timing' else base/folder)/name;paths[p]=digest
+    for row in data['cases']:
+        parts=[p for p in paths if p.name.startswith(row['id']+'_')];assert len(parts)==3
+        stages=[]
+        for p in parts:
+            assert sha(p)==paths[p]
+            with np.load(p) as z:
+                assert not bool(z['goal'])
+                j=int(z['truth_target']);grasp=z['truth_grasp'][:,j];height=z['truth_positions'][:,j,2]-z['truth_z0'][j]
+                stages.append(3 if np.any(grasp & (height>=.025)) else 2 if grasp.any() else 1 if z['truth_touch'][:,j].any() else 0)
+        assert names[max(stages)]==row['stage']
+        actual[row['id']]=names[max(stages)]
+    photos=[]
+    with Image.open(root/'timing-failures.png') as native_figure:
+        fig=native_figure.convert('RGB');w,h=fig.size
+        for side,stage in enumerate((names[1],names[3])):
+            row=min((r for r in data['cases'] if r['stage']==stage),key=lambda r:hashlib.sha256(r['id'].encode()).digest())
+            with np.load(base/row['file']) as z:
+                ts=z['frames'];rgb=z['rgb']
+                for col,idx in enumerate([int(np.abs(ts-row['tick']).argmin()),len(ts)-1]):
+                    side_px=.195*h;cx=w*(.055+.48*side+.218*col+.194/2);cy=h*(1-.16-.195/2)
+                    bounds=tuple(round(v) for v in (cx-side_px/2,cy-side_px/2,cx+side_px/2,cy+side_px/2))
+                    actual_pixels=np.asarray(fig.crop(bounds).resize((32,32),Image.Resampling.BOX),dtype=float)
+                    expected_pixels=np.asarray(Image.fromarray(rgb[idx]).resize((32,32),Image.Resampling.BOX),dtype=float)
+                    mae=float(np.abs(actual_pixels-expected_pixels).mean());assert mae<5,(row['id'],idx,mae)
+                    photos.append(dict(id=row['id'],tick=int(ts[idx]),pixel_mae_0_255=mae,photo_region=bounds))
+    return {**result,'source_native_paths_verified':3*len(actual),'native_photographs':photos}
+
 def freshness(archive,root,transfer):
     source=archive.parent/'reader'
     if not source.is_dir():return {'available':False}
@@ -362,7 +403,7 @@ def run(archive,qa):
                 c.go((root/'index.html').as_uri())
                 assert c.evaluate("typeof DATA==='object'&&document.querySelectorAll('#parts a').length>0"),'Central file:// direct-open failed'
                 sb=siblings(c,(root/'same-motion.html').as_uri(),qa)
-                transfer=cold_transfer(c,(root/'instruction-transfer.html').as_uri(),qa);current=freshness(archive,root,transfer)
+                transfer=cold_transfer(c,(root/'instruction-transfer.html').as_uri(),qa);current=freshness(archive,root,transfer);terminal=terminal_diagnosis(root,archive)
                 central=center(c,endpoint+'index.html',root,qa);children=nested(c,endpoint,root,central['reachable_files'])
                 if (root/'studies/encoder_ablation/recovery_surprise/reader/index.html').exists():
                     assert 'morning-brief.html' in children
@@ -385,7 +426,7 @@ def run(archive,qa):
         finally:http.shutdown();http.server_close();thread.join(timeout=5)
     assert sha(archive)==source_sha,'ZIP changed during inspection'
     receipt=dict(zip=str(archive),zip_sha256=source_sha,zip_bytes=archive.stat().st_size,zip_members=size,inspection_started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(start)),
-                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,timing_trees=timing,morning_brief=morning,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
+                 duration_seconds=round(time.time()-start,2),static=st,central=central,same_motion=sb,cold_instruction_transfer=transfer,current_source_freshness=current,nested_browser_pages=children,prospective_recovery=prospective,timing_trees=timing,morning_brief=morning,terminal_diagnosis=terminal,unreachable_packaged_html=orphans,additional_packaged_pages_checked=sorted(set(extra)-set(children)),external_network_requests=0,missing_http_assets=0,uncaught_page_errors=0)
     write(qa/'verified.json',receipt);return receipt
 
 if __name__=='__main__':
