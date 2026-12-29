@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 
-PAIRS=(("turn_11","turn_11_at10"),("direct_11","direct_11_at10"),
+PAIRS=(("reward_fixed_turn_11","constant6_11"),("reward_fixed_direct_11","constant6_11"),("fixed_11","constant6_11"),("turn_11","turn_11_at10"),("direct_11","direct_11_at10"),
        ("reward_fixed_turn_11","reward_fixed_direct_11"),("reward_fixed_turn_11","fixed_11"),("reward_fixed_direct_11","fixed_11"),
        ("reward_final100_turn_11","reward_final100_direct_11"),("reward_own_turn_11","turn_11"),("reward_own_direct_11","direct_11"),
        ("strong_turn_11","strong_fixed_11"),("strong_direct_11","strong_fixed_11"),("strong_turn_11","strong_direct_11"))

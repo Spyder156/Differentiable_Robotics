@@ -52,6 +52,8 @@ def check(root, path, logged):
                 assert 5<=phase<=15
                 if tag.startswith("fixed_") or tag.endswith("_at10") or tag in ("strong_fixed_11","mature_fixed_11"):
                     assert phase==10
+                if tag=="constant6_11":
+                    assert phase==6
                 phases.append(phase)
         complete = n//20
         assert np.count_nonzero(cuts < complete*20)==2*complete
@@ -131,6 +133,7 @@ def summarize(root):
                 [(REWARD_MODES[0],REWARD_MODES[1]),(REWARD_MODES[0],"fixed"),(REWARD_MODES[1],"fixed"),
                  ("reward_final100_turn","reward_final100_direct"),("reward_own_turn","turn"),("reward_own_direct","direct"),
                  ("strong_turn","strong_direct"),("strong_turn","strong_fixed"),("strong_direct","strong_fixed")]])
+    contrasts.extend([(a,"constant6_11") for a in ("reward_fixed_turn_11","reward_fixed_direct_11","fixed_11")])
     results={a+"_minus_"+b:{label:val for label,idx in (("first",[12]),("second",[42]),("pooled",[12,42]))
                              if (val:=compare(records,a,b,idx))} for a,b in contrasts if a in tags and b in tags}
     metrics=dict(trajectories=len(records),total_applied_controls=sum(r["steps"] for r in records.values()),

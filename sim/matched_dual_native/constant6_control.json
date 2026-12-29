@@ -1,0 +1,19 @@
+{
+  "stage": "Exploratory physical timing sensitivity. Selection of phase six was motivated by the already observed target cohort's median second-query age. This choice cannot establish a new prospective efficacy claim on those same starts.",
+  "motor": "c6b8dc6c13e31ed50e8081f2fe5117d3c2a06eba6d523cdd05000d7a17c998ef",
+  "timing": "Call frozen motor and execute exact new proposal at phases zero and six in every 20-control window. No fit, no threshold, no observations used in the clock. Both original camera images, embodied signals and language still enter the same motor.",
+  "source_decision_receipt": "323a8d2669d5e5016bd5890f54949e7ff11c3391aea5a79291eebc3d4a5b47bb",
+  "source_scope": "Source data did not record the fully deployed clock's free-running median. Held-out age distributions were already known. The eight constant-cadence interventions were not yet simulated.",
+  "cases": [
+    "spatial_t00_i12",
+    "object_t00_i12",
+    "goal_t00_i12",
+    "10_t00_i12",
+    "spatial_t04_i12",
+    "object_t04_i12",
+    "goal_t04_i12",
+    "10_t04_i12"
+  ],
+  "primary_contrast": "reward_fixed_turn_11 minus constant6_11; fixed10 and direct return head retained as comparisons. Use 8/8 balanced starts as the efficacy denominator; otherwise report only actual paired cases.",
+  "implementation_sha256": "f7714b98f59f154b3fe6e58549c1310d86ef8fc3615e26499db21c50d2d13dcc"
+}

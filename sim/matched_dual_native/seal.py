@@ -69,6 +69,9 @@ def main(root,final):
                 exact_base=sha(root/"strong_reference_parity.json"),event_alignment=sha(root/"event_alignment.json"),
                 exact_turn=sha(root/"geometry/turn_11/fp32_replay.json"),viewer=sha(root/"viewer/index.html"),
                 concerns="All comparisons use frozen original camera weights, registered source-only policies and shared layouts. Unequal terminal observation lengths affect total call counts. Conditional reach/grasp labels are post hoc. The source demonstration clock is 10 Hz; the ordinary native loop is 20 Hz. Temporal encoder pretraining used existing robot images. Dataset has simulation dynamics and one start per task in the primary panel.")
+    constant = root / "constant6_control.json"
+    if constant.exists():
+        record["registration"]["constant6_control.json"] = sha(constant)
     shift = root / "displacement" / "complete.json"
     if shift.is_file():
         record["displacement_native_rollouts"] = json.loads(shift.read_text())["verified"]

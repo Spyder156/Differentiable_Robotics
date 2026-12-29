@@ -14,7 +14,7 @@ def digest(path):
 def pack(root):
     mandatory = ["architecture.pdf", "architecture.png", "architecture.svg", "native_results.json",
                  "native_verified.json", "lineage_audit.json", "event_alignment.json", "protocol.json",
-                 "compact_complete.json", "mature_complete.json", "strong_reference_parity.json",
+                 "compact_complete.json", "mature_complete.json", "strong_reference_parity.json", "constant6_control.json",
                  "geometry/turn_11/native_turns.png", "geometry/turn_11/fp32_replay.json",
                  "displacement/replay.html", "displacement/replay.png", "displacement/replay_selection.json",
                  "displacement/native_scores.json", "displacement/complete.json"]

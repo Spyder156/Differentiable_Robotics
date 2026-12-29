@@ -35,7 +35,7 @@ def connect(args):
                f"python -u code/{args.entry} . --port {args.native_port} --width {args.width} --until {args.until}")
     if args.primary_only:
         command += " --primary-only"
-    log_name="strong_lanes.log" if args.entry=="strong_lanes.py" else "engine.log"
+    log_name="strong_lanes.log" if args.entry=="strong_lanes.py" else ("constant6.log" if args.entry=="constant_control.py" else "engine.log")
     with (owner/log_name).open("ab") as log:
         proc = subprocess.Popen(ssh+[command], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
         try:
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     p.add_argument("--identity", type=Path, required=True)
     p.add_argument("--port", type=int, required=True)
     p.add_argument("--destination", required=True)
-    p.add_argument("--entry", choices=("rollouts.py","rollouts_next.py","stress_rollouts.py","strong_lanes.py"), default="rollouts.py")
+    p.add_argument("--entry", choices=("rollouts.py","rollouts_next.py","stress_rollouts.py","strong_lanes.py","constant_control.py"), default="rollouts.py")
     p.add_argument("--actor-runtime", default="/tmp/aktok_recovery_integration/actor")
     p.add_argument("--native-port", type=int, default=27710)
     p.add_argument("--width", type=int, default=8)
