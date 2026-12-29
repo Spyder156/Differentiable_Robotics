@@ -44,7 +44,7 @@ def integrate_attention(root, sections, parts):
                          " to ".join(f"{100*v:+.1f}" for v in c["task_interval"])+" pp"])
         sections.append(dict(title="Does revising genuine history help when the initial controls are identical?",
             head=["Instructions and starts", "Trials per rule", "Always revise", "Always freeze past", "Freeze only on reset", "Freeze at ticks 0 and 10", "Freeze only from tick 20", "Always revise minus freeze from 20, task interval"],
-            rows=rows, note="On reset all twelve input slots hold the same observation. At tick 20 the buffer contains twelve distinct observation times. In the last condition both robots use the ordinary policy during the first twenty actions. Only permission to revise already-observed historical slots changes afterward. At every query the newest mixed token is identical for the two readout rules on a common history."))
+            rows=rows, note="On reset all twelve input slots hold the same observation. At tick 20 the buffer contains twelve distinct observation times. In the last condition both robots use the ordinary policy during the first twenty actions. Afterward, one readout permits each older slot to use the whole observed window. The other recomputes it with a mask over later slots of that same window. At every query the newest mixed token is identical for the two readout rules on a common history."))
         x = m["groups"]["all/all"]["contrasts"]["full/mature_prefix"]["goal"]
         parts.append(dict(name="Temporal mixer · isolate genuine history after reset", color="positive" if x["task_interval"][0] > 0 else "mixed",
             text=f"Keeping the first twenty actions identical, allowing later history revision solved {x['a']}/{x['n']}. Freezing the older slots afterward solved {x['b']}/{x['n']}. This comparison isolates the later sensory history from the different commands that repeated startup slots can cause.",
@@ -87,6 +87,9 @@ def integrate_attention(root, sections, parts):
             href="../turn_transfer/reader/index.html"))
 
     for path,title,desc in (
+        ("physical_time/reader/index.html","Watch all three physical-time timing policies","Start with the same camera scene and scrub the native motor runs. Follow the links to the fresh-layout gallery, direct-gate comparison, or full-dimensional timing geometry."),
+        ("joint/joint_chart/report/index.html","Can a jointly trained invertible camera make geometry useful?","Inspect native outcomes and complete motor trajectories when a reversible 2,304-coordinate camera map trains together with the motor and boundary rule."),
+        ("encoder_ablation/path_area/report/index.html","See the oriented motion inside a chunk","Inspect the observed camera frames and nine genuine emitted states. The full readout uses every one of 18,336 coordinate-plane areas."),
         ("token_maturity/reader/index.html","Watch real history change the next action","Scrub all 96 pairs. Inspect the twelve actual token differences, the identical newest token and the seven motor coordinates in the first differing plan."),
         ("encoder_ablation/recovery_credit/reader/index.html","Watch a physical regrasp and inspect every gate coordinate","Choose one of 180 test conditions and watch both measured physical futures. Compare terminal goals, sensed finger aperture, and all 192 contributions to the recovery utility."),
         ("joint/plan_context/report/index.html","See the planned motion and its observed deviation","Scrub actual robot films, compare the signed geometric policy with its own timing controls, and inspect when their actions and goals diverge."),

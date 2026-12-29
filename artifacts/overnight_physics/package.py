@@ -1,6 +1,22 @@
 """Package the central study reader, actual movies, native replays and referenced score records."""
-import hashlib,json,re,sys,zipfile
+import hashlib,json,sys,zipfile
+from html.parser import HTMLParser
+from urllib.parse import unquote, urlsplit
 from pathlib import Path
+
+class LocalReferences(HTMLParser):
+    """Collect relative resources used by a nested report."""
+    def __init__(self):
+        super().__init__()
+        self.references = set()
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name in {"href", "src"} and value:
+                ref = urlsplit(value)
+                if not ref.scheme and not ref.netloc and ref.path:
+                    self.references.add(unquote(ref.path))
+
 
 def package(root):
     reader=root/'reader';html=(reader/'index.html').read_text()
@@ -10,7 +26,7 @@ def package(root):
         if not src.is_file():raise FileNotFoundError(src)
         files[dst]=src
     for name in ('architecture.png','architecture.pdf'):add(reader/name,name)
-    for name in ('mixer-trace.png','mixer-trace.pdf','camera-motion.png','camera-motion.pdf','solver-geometry.png','solver-geometry.pdf','optical-sampling.png','optical-sampling.pdf','fixed-cutter-original.png','fixed-cutter-original.pdf','fixed-cutter-fresh.png','fixed-cutter-fresh.pdf'):
+    for name in ('observed-attention.png','observed-attention.pdf','mixer-trace.png','mixer-trace.pdf','camera-motion.png','camera-motion.pdf','solver-geometry.png','solver-geometry.pdf','optical-sampling.png','optical-sampling.pdf','fixed-cutter-original.png','fixed-cutter-original.pdf','fixed-cutter-fresh.png','fixed-cutter-fresh.pdf'):
         if (reader/name).is_file():add(reader/name,name)
     for c in data['clips']:
         for p in c['paths']:
@@ -33,9 +49,10 @@ def package(root):
             card["href"]="studies/camera-deployment/index.html"
             continue
         pictured = (
-            ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"), ("token_maturity","reader"), ("encoder_ablation","recovery_replication","reader"), ("encoder_ablation","recovery_credit","reader"),
+            ("physical_time", "reader"), ("joint","plan_context","report"), ("turn_transfer","reader"), ("token_maturity","reader"), ("encoder_ablation","recovery_replication","reader"), ("encoder_ablation","path_area","report"), ("encoder_ablation","recovery_credit","reader"),
             ("encoder_ablation","token_recall","report"), ("dualview","ordered","native_view"),
-            ("dualview","static","native_view"),
+            ("dualview","static","native_view"), ("joint","joint_chart","report"), ("short_holdout","seed_panel_2","viewer"),
+            ("encoder_ablation","sensor_readout","report"), ("encoder_ablation","recovery_early","reader"), ("encoder_ablation","recovery_third","reader"),
         )
         if src.suffix==".html" and any(tuple(rel.parts[:-1])==d for d in pictured):
             base=src.parent
@@ -43,9 +60,11 @@ def package(root):
                 if not asset.is_file():continue
                 add(asset,"studies/"+asset.relative_to(root).as_posix())
                 if asset.suffix==".html":
-                    refs=re.findall(r'(?:href|src)="(\.\./[^"#?]+)"',asset.read_text())
-                    for link in refs:
+                    refs=LocalReferences()
+                    refs.feed(asset.read_text())
+                    for link in refs.references:
                         target=(asset.parent/link).resolve()
+                        if target.is_dir():target=target/"index.html"
                         add(target,"studies/"+target.relative_to(root).as_posix())
             card["href"]="studies/"+rel.as_posix()
             continue

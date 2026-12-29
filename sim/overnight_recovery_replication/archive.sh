@@ -10,9 +10,9 @@ until [[ -f "$r/native.complete" ]];do sleep 10;done
 bash artifacts/dec28/remote.sh vision "cd $w && { find inputs code prefix branches live -type f ! -name '*.pyc' ! -name '*.part' -print0 | sort -z | xargs -0 sha256sum; sha256sum *.json *.jsonl *.npz *.complete; }" >"$r/producer.sha256"
 rsync -rt --partial-dir=.partial --timeout=90 --exclude=__pycache__ --exclude='*.part' -e "$conn" "root@$ip:$w/" "$r/"
 (cd "$r" && sha256sum --quiet -c producer.sha256)
-python sim/overnight_recovery_replication/score.py "$r"
+/home/raghav/miniconda3/bin/python sim/overnight_recovery_replication/score.py "$r"
 /home/raghav/miniconda3/bin/python sim/overnight_recovery_replication/check_reader.py "$r"
-python - "$r" <<'PY'
+/home/raghav/miniconda3/bin/python - "$r" <<'PY'
 import json,hashlib,sys,time
 from pathlib import Path
 r=Path(sys.argv[1]);sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()

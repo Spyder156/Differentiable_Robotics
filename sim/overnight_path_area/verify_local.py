@@ -13,6 +13,7 @@ import numpy as np
 import websocket
 from geometry import algebra,predict,read,save,sha
 from report import render
+from score import run as score_physical
 
 
 def browser(root):
@@ -64,6 +65,15 @@ def browser(root):
 
 def verify(root):
     receipt=read(root/'verified.json');assert all(sha(root/k)==h for k,h in receipt.items())
+    historical=root.parent/'recovery_credit';rep=root.parent/'recovery_replication'
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        independent=Path(tmp)
+        for k in receipt:
+            if k not in ('source_results.json','fresh_results.json'):(independent/k).symlink_to(root/k)
+        score_physical(independent,'source',historical/'goals.json',historical/'rows.json')
+        score_physical(independent,'fresh',rep/'native_goals.json',rep/'sensor_rows.json')
+        for k in ('source_results.json','fresh_results.json','verified.json'):
+            assert sha(independent/k)==sha(root/k),k
     assert algebra()['static']
     src=read(root/'fit_lock.json');fresh=read(root/'fresh_lock.json');assert fresh['fit_lock']==sha(root/'fit_lock.json')
     assert src['weights']==fresh['weights']; maxerr=0.;replays=0
@@ -95,6 +105,7 @@ def verify(root):
         node=Path(d)/'path-area'
         assert all(sha(node/f)==sha(root/f) for f in files);assert browser(node)==views
     save(root/'delivery.json',dict(fresh_physical_cases=90,historical_cases=180,calibration=60,independent_scalar_replays=replays,
+        paired_scores_reproduced=True,peer_physical_receipt=sha(rep/'pair_release.json'),
         abs_error=maxerr,clean_archive_browser=True,archive=sha(dest),archive_bytes=dest.stat().st_size,views=views))
 
 

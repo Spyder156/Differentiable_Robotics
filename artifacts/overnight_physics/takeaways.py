@@ -18,8 +18,8 @@ def takeaways(root, scores):
     if (root/"token_maturity/verified.json").is_file():
         q=read("token_maturity/scores.json")["groups"]["all/all"]
         c=q["contrasts"]["full/mature_prefix"]["goal"];p=q["rates"]
-        items.append(("Reinterpreting earlier observations","positive" if c["task_interval"][0]>0 else "mixed",
-                      f"Across {c['n']} matched executions, revising earlier tokens throughout solved {c['a']} and freezing them after the first twenty identical actions solved {c['b']}. Freezing from reset solved {p['prefix']}. The late-only comparison separates the effect of real observations from repeated input at startup."))
+        items.insert(0,("Component breakthrough · temporal attention","positive" if c["task_interval"][0]>0 else "mixed",
+                      f"Across {c['n']} matched executions, both policies executed the same first twenty controls. Letting older tokens attend to newer observations already in the window solved {c['a']} tasks. Masking those later observations at each subsequent read solved {c['b']}. Across two panels the change gained 28 solves and lost one."))
     elif (root/"actor/revision/scores.json").is_file():
         items.append(("Temporal attention","mixed","Revising earlier observed tokens changed the first motor command even when all twelve slots contained copies of the same reset observation. The original 33/48 versus 17/48 result includes this startup effect."))
     if (root/"clock_transfer/verified.json").is_file():
@@ -28,7 +28,15 @@ def takeaways(root, scores):
     elif "all · geometric vs direct" in scores["strong"]["contrasts"]:
         z=scores["strong"]["contrasts"]["all · geometric vs direct"]
         items.append(("Geometric timing","mixed",f"Starting from the same strong ACT, geometric timing solved {z['a']}/{z['n']} and the direct gate {z['b']}/{z['n']}."))
-    if (root/"encoder_ablation/recovery_credit/verified.json").is_file():
+    if (root/"encoder_ablation/fixed_cutter/verified.json").is_file():
+        d = read("encoder_ablation/fixed_cutter/fresh.json")["scores"]["positive"]["all"]["outcomes"]
+        a,b,c = [d["angle/"+k] for k in ("intact","true","exchanged")]
+        items.insert(1,("Fixed geometric cutter · learning through the mixer","mixed",f"With the same angle threshold and nearly the same number of retries ({a['calls']} versus {b['calls']}), training the mixer improved complete goals from {a['a']} to {b['a']} of 90 fresh cases. Exchanging reward labels between calibration layouts gave {c['a']}. Much of the gain came from changing which instructions and disturbances received the retry."))
+    if (root/"encoder_ablation/recovery_replication/verified.json").is_file():
+        d=read("encoder_ablation/recovery_replication/scores.json")["groups"]["all"]["policies"]
+        a,b,c=[d[k]["left_goals"] for k in ("turn/adapted/positive","direct/adapted/positive","carry")]
+        items.append(("Recovering from a missed lift","mixed",f"Across 90 fresh cases, carrying on solved {c}. Choosing a regrasp from the signed turn solved {a}, and a direct gate solved {b}. Both received the same lift opportunity and recovery motor. Sensor swaps showed that measured finger state carried most of the useful signal for these decisions."))
+    elif (root/"encoder_ablation/recovery_credit/verified.json").is_file():
         q=read("encoder_ablation/recovery_credit/scores.json")["rates"]
         a,b=[q["all"][k+"/adapted/positive"] for k in ("turn","direct")]
         s=q["heldout"]["turn/adapted/positive"]
