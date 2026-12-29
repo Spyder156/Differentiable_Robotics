@@ -7,7 +7,9 @@ from common import digest,save
 
 def build(root):
     reader=root/'reader';dest=root/'recovery-study.zip';temp=root/'recovery-study.partial'
-    paths=sorted(p for p in reader.rglob('*') if p.is_file() and not p.name.endswith(('.partial','.part')))
+    foundation_released=(root/'analysis/public_foundation_release.json').is_file()
+    paths=sorted(p for p in reader.rglob('*') if p.is_file() and not p.name.endswith(('.partial','.part'))
+                 and (p.relative_to(reader).parts[0]!='foundation-recovery' or foundation_released))
     assert reader/'index.html' in paths and len(paths)>500
     with ZipFile(temp,'w',compression=ZIP_DEFLATED,compresslevel=5) as pack:
         for p in paths:
