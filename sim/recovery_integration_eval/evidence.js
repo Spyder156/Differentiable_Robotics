@@ -11,6 +11,12 @@ function showAttribution(data) {
     table(body, heads, rows);
     target.append(section);
   }
+  if (data.support) {
+    const s=data.support;const rr=[];
+    for(const [family,title] of Object.entries(families)) {const g=s.timing[family];rr.push([title,g.count+' / '+s.cases,Object.keys(g.tasks).length,g.every_arm_failed,g.every_arm_succeeded,g.hindsight_ceiling]);}
+    block('How often did source reward teach a preference?', 'All 60 source cases contribute to fitting. Only a case on which the three physical alternatives finish with different terminal rewards supplies a timing preference. The source opportunities were elected by an opening-to-closing command on '+s.opportunity_trigger.queued_close+' starts and by the task-reference deadline on '+s.opportunity_trigger.reference_deadline+'.',
+      ['Actuator','Reward-sensitive cases','Instructions with a preference','Every alternative failed','Every alternative succeeded','Hindsight goals'],rr);
+  }
   const rows = [];
   for (const [family, title] of Object.entries(families)) {
     const source = summary.source_constant_controls[family];
