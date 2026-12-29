@@ -40,6 +40,9 @@ if(nativeReward.length){
  const rows=names.map((name,i)=>[timingNames[i],panel[name].n,panel[name].solved,panel[name].median_second]);
  document.querySelector("#return-table").append(table(["Same 1,800-update motor","New starts","Completed","Median second call (tick)"],rows));
 }
+if(D.cadence&&Object.keys(D.cadence).length){
+ const text=document.createElement("p");text.textContent="On the same eight balanced starts, the fixed-at-6 clock solved "+D.cadence.constant6_11+"/8, outcome-trained geometric timing "+D.cadence.reward_fixed_turn_11+"/8, the direct gate "+D.cadence.reward_fixed_direct_11+"/8 and fixed-at-10 timing "+D.cadence.fixed_11+"/8. We chose tick 6 after seeing the geometric clock’s median. This is an exploratory control.";document.querySelector("#return-table").append(text);
+}
 const sel=document.querySelector("#case"),slider=document.querySelector("#tick"),play=document.querySelector("#play"),time=document.querySelector("#time"),grid=document.querySelector("#films");let clock=null,images=[],cards=[],data;
 function options(){const mode=document.querySelector("#filter").value;sel.innerHTML="";let firstDiff=null;for(const [i,r] of D.visual.entries()){const diff=new Set(M.map(m=>r.modes[m].goal)).size>1,win=r.modes.turn.goal&&!r.modes.fixed.goal,loss=!r.modes.turn.goal&&r.modes.fixed.goal;
 if((mode==="different"&&!diff)||(mode==="win"&&!win)||(mode==="loss"&&!loss))continue;const o=document.createElement("option");o.value=i;o.textContent=r.instruction+" · "+r.id;sel.append(o);if(diff&&firstDiff===null)firstDiff=i}

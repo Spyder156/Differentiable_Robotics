@@ -62,7 +62,16 @@ def main(root):
     if credit_reader.exists() and not (out/"credit").exists():(out/"credit").symlink_to(credit_reader.parent,target_is_directory=True)
     displacement=small/"displacement/native_scores.json"
     stress=json.loads(displacement.read_text())["modes"] if displacement.exists() else {}
-    receipt=dict(displacement=stress,scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"],
+    constant_files=sorted((small/"trials/constant6_11").glob("*_i12.npz"))
+    cadence={}
+    if len(constant_files)==8:
+        for tag in ("fixed_11","constant6_11","reward_fixed_direct_11","reward_fixed_turn_11"):
+            solved=0
+            for case in constant_files:
+                with np.load(small/"trials"/tag/case.name) as trial:
+                    solved+=int(trial["goal"] if "goal" in trial else trial["success"])
+            cadence[tag]=solved
+    receipt=dict(cadence=cadence,displacement=stress,scratch=scratch,pi=score["panels"],visual=visual,controls=score["audited_actions"],files=score["total_native_files"],
                  extra=score["additional"],credit=credit,credit_reader=credit_reader.exists(),
                  rerun=(out/"rollouts/matched.rrd").is_file())
     (out/"study.js").write_text("window.STUDY="+json.dumps(receipt,separators=(",",":"))+";\n")

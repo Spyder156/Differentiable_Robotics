@@ -38,6 +38,7 @@ def export(root, output):
         "miniature_1800": miniature(trials, ["fixed_11", "direct_11", "turn_11"]),
         "miniature_18000": miniature(trials, ["mature_fixed_11", "mature_direct_11", "mature_turn_11"]),
         "same_1800_motor_outcome_trained_timing": miniature(trials, ["fixed_11", "reward_fixed_direct_11", "reward_fixed_turn_11"]),
+        "eight_start_cadence_control": miniature(trials, ["fixed_11", "constant6_11", "reward_fixed_direct_11", "reward_fixed_turn_11"]),
         "pretrained": flow_outcomes,
         "pretrained_additional": flow["additional"],
         "pretrained_task_panels": flow["panels"],
