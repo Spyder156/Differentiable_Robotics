@@ -9,6 +9,7 @@ def arrays(p):
         row={k:f[k]for k in ("a","q","prev","ticks","launch","proposal","initial","fork","physics","q_hash","front_hash","wrist_hash","success","steps")}
         row["actor_sha256"]=str(f["actor_sha256"]) if "actor_sha256" in f else ""
         row["gate_sha256"]=str(f["gate_sha256"]) if "gate_sha256" in f else ""
+        row["stale_error"]=float(f["old_history_reissue_max_abs"]) if "old_history_reissue_max_abs" in f else None
         return row
 
 def compare(x,b,policy,model_changed=False):
@@ -20,6 +21,11 @@ def compare(x,b,policy,model_changed=False):
     if f>=0:
         assert f%10==5 and f<n;expected=np.sort(np.r_[expected,f])
     assert np.array_equal(x['launch'],expected)and x['proposal'].shape==(len(expected),20,7),(policy,f,n,x['launch'])
+    launch_index=np.searchsorted(expected,t,side="right")-1
+    decoded=x['proposal'][launch_index,t-expected[launch_index]].copy()
+    if policy=="intent_late_reflex" and f>=0:
+        decoded[f:min(n,f+8)]=np.array([0,0,.85,0,0,0,-1],dtype=decoded.dtype)
+    assert np.array_equal(decoded,x['a']),(policy,f,"applied actions disagree with the recorded plan and intervention")
     scalar_equal=str(x['initial'])==str(b['initial']);k=0 if model_changed else(f if f>=0 else min(n,len(b['a'])))
     observed={"a":np.flatnonzero((x['a'][:k]!=b['a'][:k]).any(1))}
     for name in ("physics","q_hash","front_hash","wrist_hash"):
@@ -57,6 +63,7 @@ def run(root,partial):
         tally=dict(expected=len(ids),completed=0,success=0,steps=0,calls=0,elective=0,initial_mismatch=0,
                    compared_observations=0,compared_controls=0,all_modalities_equal=0,consumed_inputs_and_physics_equal=0,nonidentical={},rows=[])
         tally.update(actor_sha256=actor_sha,gate_sha256=gate_sha)
+        if condition.endswith("_stale"):tally["old_history_reissue"]={}
         for rid in ids:
             file=path(rid);baseline=base(rid)
             if not file.exists() or not baseline.exists():
@@ -65,6 +72,9 @@ def run(root,partial):
             rel=str(file.relative_to(root));row=arrays(file)
             assert (row["actor_sha256"],row["gate_sha256"])==(actor_sha,gate_sha),rel
             proof=compare(row,arrays(baseline),condition,changed)
+            if condition.endswith("_stale") and proof['fork']>=0:
+                assert np.isfinite(row["stale_error"])
+                tally["old_history_reissue"][rid]=row["stale_error"]
             if not proof['initial']:tally['initial_mismatch']+=1
             tally['compared_controls']+=proof['compared_prefix'];tally['compared_observations']+=proof['compared_prefix']+1
             tally['all_modalities_equal']+=not any(proof['pre'].values())
