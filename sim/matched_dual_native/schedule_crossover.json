@@ -1,0 +1,8 @@
+{
+  "registration": "Additional control registered before weights arrived or any native outcomes were observed.",
+  "models": ["turn_11", "direct_11"],
+  "schedules": ["learned", "force_second_at_10"],
+  "starts": "Same 40 official LIBERO starts at index 12 as the principal cohort. Turn first, direct second.",
+  "intervention": "Reuse the exact frozen model, both current cameras and language plus measured robot state. Compute the original learned score on every eligible control; force the second genuine decoder invocation at phase ten and use its fresh ordered motor proposal. First remains at phase zero.",
+  "priority": "Three principal policies on the primary roster and two common-motor physical return-trained head deployments have precedence. Score matched physical starts independently of task success."
+}

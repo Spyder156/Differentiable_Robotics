@@ -1,0 +1,206 @@
+"""Stream physically executed native trials, including every consumed plan and both camera views."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+WIRE = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)
+os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+
+import numpy as np
+import torch
+from model import ActorPolicy
+from native import array_hash
+from native_dual import Sensor, calibration
+from sim_client import Sim
+
+
+def stream_bytes(name, data):
+    header = dict(name=name, sha256=hashlib.sha256(data).hexdigest(), size=len(data))
+    WIRE.write((json.dumps(header) + "\n").encode())
+    WIRE.write(data)
+    WIRE.flush()
+    if sys.stdin.buffer.readline().decode().strip() != header["sha256"]:
+        raise IOError("archive did not acknowledge the complete rollout")
+
+
+def sha(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for part in iter(lambda: f.read(1 << 20), b""):
+            h.update(part)
+    return h.hexdigest()
+
+
+def trace_trial(env, camera, actor, case, tag, weight_hash, obs, lock):
+    task = camera.ids[camera.clean(obs["task"])]
+    language = camera.language[task].detach().cpu().numpy()
+    assert case["init"] < obs["n_init"]
+    controller = ActorPolicy(actor, "cuda")
+    previous = np.zeros(7, dtype=np.float32)
+    start = (env.fingerprint(), array_hash(obs["img"]), array_hash(obs["wrist"]), array_hash(obs["state"]))
+    fields = "a q prev front wrist img wrist_img utility age state launch proposal rgb wrist_rgb frames"
+    tr = {field: [] for field in fields.split()}
+    for tick in range(obs["max_steps"]):
+        front, wrist = yield obs["img"], obs["wrist"]
+        q = obs["state"]
+        action, info = controller.step(front, wrist, q, previous, language, tick,
+                                       force_second=10 if tag.endswith("_at10") else None)
+        if info["start"]:
+            tr["launch"].append(tick)
+            tr["proposal"].append(info["proposal"].copy())
+        age = tick - tr["launch"][-1]
+        assert info["age"] == age and np.array_equal(action, tr["proposal"][-1][age])
+        assert np.all(np.isfinite(action)) and np.max(np.abs(action)) <= 1 and abs(action[6]) == 1
+        for label, value in (("a", action.copy()), ("q", q), ("prev", previous), ("front", front),
+                             ("wrist", wrist), ("img", array_hash(obs["img"])),
+                             ("wrist_img", array_hash(obs["wrist"])), ("age", age),
+                             ("utility", float("nan") if info["utility"] is None else info["utility"]),
+                             ("state", np.asarray(info["state"], dtype=np.float16))):
+            tr[label].append(value)
+        if tick % 8 == 0:
+            tr["frames"].append(tick)
+            tr["rgb"].append(obs["img"][::4, ::4].copy())
+            tr["wrist_rgb"].append(obs["wrist"][::4, ::4].copy())
+        previous = action.copy()
+        result = yield action
+        obs.update(result)
+        if result["done"]:
+            break
+    steps = tick + 1
+    tr["frames"].append(steps)
+    tr["rgb"].append(obs["img"][::4, ::4].copy())
+    tr["wrist_rgb"].append(obs["wrist"][::4, ::4].copy())
+    launches = np.asarray(tr["launch"])
+    for first in range(0, steps, 20):
+        offsets = launches[(launches >= first) & (launches < first+20)] - first
+        assert offsets[0] == 0 and len(offsets) <= 2
+        if first + 15 < steps:
+            assert len(offsets) == 2
+        if len(offsets) == 2:
+            assert 5 <= offsets[1] <= 15
+            if tag.startswith("fixed_") or tag.endswith("_at10"):
+                assert offsets[1] == 10
+    env._send({"cmd": "end_metrics"})
+    ground = env._recv()
+    measurements = {k: np.asarray(v) for k, v in ground["fields"].items()}
+    assert all(len(value) == steps+1 for value in measurements.values())
+    end = (env.fingerprint(), array_hash(obs["img"]), array_hash(obs["wrist"]), array_hash(obs["state"]))
+    return dict(**tr, **case, **measurements, tag=tag, weight_sha256=weight_hash, lock=lock, steps=steps,
+                success=bool(obs["success"]), start=start, end=end, task_name=obs["task"], task_index=task,
+                terminals=np.asarray(ground["terminals"], int), receivers=np.asarray(ground["receivers"], int),
+                objects=np.asarray(ground["objects"], str), fixtures=np.asarray(ground["fixtures"], str),
+                goals=json.dumps(ground["goals"]), frequency_hz=20)
+
+
+def batch(envs, pool, camera, actor, cases, tag, weight_hash, lock):
+    def reset(item):
+        env, case = item
+        return env.fresh_reset(case["suite"], case["task"], case["init"])
+    observations = list(pool.map(reset, zip(envs, cases)))
+    sessions = {i: trace_trial(envs[i], camera, actor, case, tag, weight_hash, obs, lock)
+                for i, (case, obs) in enumerate(zip(cases, observations))}
+    frames = {i: next(gen) for i, gen in sessions.items()}
+    while frames:
+        ids = list(frames)
+        front, wrist = camera.encode_pair([frames[i][0] for i in ids], [frames[i][1] for i in ids])
+        actions = [sessions[i].send((f, w)) for i, f, w in zip(ids, front, wrist)]
+        results = list(pool.map(lambda item: envs[item[0]].step(item[1]), zip(ids, actions)))
+        for i, obs in zip(ids, results):
+            try:
+                frames[i] = sessions[i].send(obs)
+            except StopIteration as end:
+                row = end.value
+                buf = io.BytesIO()
+                np.savez_compressed(buf, **row)
+                name = f"trials/{tag}/{cases[i]['id']}.npz"
+                stream_bytes(name, buf.getvalue())
+                del frames[i]
+                print(name, row["steps"], flush=True, file=sys.stderr)
+
+
+def select(spec, root, done):
+    """Prioritize complete paired wave 1. Reward fits enter only when frozen."""
+    order = []
+    def add(tags, cases):
+        for tag in tags:
+            eligible = [case for case in cases if (tag, case["id"]) not in done]
+            weight_tag = tag.removesuffix("_at10")
+            if eligible and (root/"models"/(weight_tag+".ready")).is_file():
+                order.append((tag, eligible))
+    cases = spec["cases"]
+    first = cases[:40]
+    second = cases[40:]
+    primary = [f"{m}_11" for m in spec["modes"]]
+    rewards = [f"{m}_11" for m in spec["reward_modes"]]
+    add(primary, first[:8])
+    add(rewards, first[:8])
+    add(primary, first)
+    add(rewards, first)
+    add(["turn_11_at10", "direct_11_at10"], first)
+    add(primary, second)
+    for seed in spec["seeds"][1:]:
+        tags = [f"{m}_{seed}" for m in spec["modes"]]
+        add(tags, first[:8])
+        add(tags, first)
+        add(tags, second)
+    return order[0] if order else (None, [])
+
+
+def run(root, port, width, until):
+    torch.set_float32_matmul_precision("highest")
+    torch.set_num_threads(1)
+    spec = json.loads((root/"protocol.json").read_text())
+    done = {tuple(x) for x in json.loads((root/"resume.json").read_text())}
+    camera = Sensor(root, "ordered")
+    calibration(root, "ordered", camera)
+    parity = root/"outputs/ordered/sensor_parity.json"
+    stream_bytes("sensor_parity.json", parity.read_bytes())
+    weights = {}
+    serv = root/"inputs/server.py"
+    pool = ThreadPoolExecutor(width)
+    def client(i):
+        return Sim(port=port+i, server=str(serv), log=str(root/"logs"/f"{port+i}.log"))
+    envs = list(pool.map(client, range(width)))
+    try:
+        while time.time() < until:
+            tag, remaining = select(spec, root, done)
+            if not tag:
+                time.sleep(2)
+                continue
+            if tag not in weights:
+                weight_tag = tag.removesuffix("_at10")
+                path = root/"models"/(weight_tag+".pt")
+                actual = sha(path)
+                receipt = json.loads((root/"models"/(weight_tag+".ready")).read_text())
+                assert actual == receipt["sha256"]
+                policy = ActorPolicy.load(path, device="cuda")
+                lock = dict(tag=tag, training=receipt, protocol=sha(root/"protocol.json"),
+                            sensor_parity=sha(parity), encoder=spec['source_camera'], gpu=torch.cuda.get_device_name(),
+                            actor_runtime=sha(root/"code/model.py"), execution=sha(Path(__file__)),
+                            crossover=sha(root/"schedule_crossover.json"))
+                blob = (json.dumps(lock, sort_keys=True, indent=2)+"\n").encode()
+                stream_bytes(f"locks/{tag}.json", blob)
+                weights[tag] = policy.model, actual, hashlib.sha256(blob).hexdigest()
+            actor, actual, lock = weights[tag]
+            cases = remaining[:width]
+            batch(envs, pool, camera, actor, cases, tag, actual, lock)
+            done.update((tag, case["id"]) for case in cases)
+    finally:
+        list(pool.map(lambda env: env.close(), envs))
+        pool.shutdown()
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("root", type=Path)
+    p.add_argument("--port", type=int, default=27710)
+    p.add_argument("--width", type=int, default=8)
+    p.add_argument("--until", type=float, required=True)
+    args = p.parse_args()
+    run(args.root, args.port, args.width, args.until)

@@ -1,0 +1,77 @@
+"""Write a bounded, checksummed native stream on the dataset drive; acknowledge durable artifacts."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def connect(args):
+    owner = args.root
+    owner.mkdir(parents=True, exist_ok=True)
+    identity = str(args.identity.expanduser())
+    ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "-i", identity,
+           "-p", str(args.port), args.destination]
+    root = shlex.quote(args.remote)
+    known = [[p.parent.name, p.stem] for p in (owner/"trials").glob("*/*.npz")]
+    subprocess.run(ssh + [f"cat > {root}/resume.json"], input=json.dumps(known).encode(), check=True)
+    command = (f"cd {root} && export PYTHONPATH=$PWD/code:/tmp/aktok_recovery_integration/actor:$PWD/inputs "
+               f"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl "
+               f"LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER=$PWD/inputs/sim_server.py && "
+               f"python -u code/rollouts.py . --port {args.native_port} --width {args.width} --until {args.until}")
+    with (owner/"engine.log").open("ab") as log:
+        proc = subprocess.Popen(ssh+[command], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
+        try:
+            while header := proc.stdout.readline():
+                descriptor = json.loads(header)
+                name = Path(descriptor["name"])
+                assert not name.is_absolute() and ".." not in name.parts and name.suffix in (".json", ".npz")
+                assert 0 < descriptor["size"] < 30_000_000
+                target = owner/name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                tmp = target.with_suffix(".part")
+                remaining = descriptor["size"]
+                sha = hashlib.sha256()
+                with tmp.open("wb") as output:
+                    while remaining:
+                        block = proc.stdout.read(min(remaining, 2**20))
+                        if not block:
+                            raise EOFError("incomplete native trial")
+                        output.write(block)
+                        sha.update(block)
+                        remaining -= len(block)
+                    output.flush()
+                    os.fsync(output.fileno())
+                if descriptor["sha256"] != sha.hexdigest():
+                    raise ValueError("native transfer digest mismatch")
+                if target.exists():
+                    assert digest(target) == sha.hexdigest(), target
+                tmp.replace(target)
+                with (owner/"transfer.jsonl").open("a") as manifest:
+                    manifest.write(json.dumps(descriptor) + "\n")
+                proc.stdin.write((sha.hexdigest()+"\n").encode())
+                proc.stdin.flush()
+        finally:
+            proc.stdin.close()
+        if proc.wait() != 0:
+            raise RuntimeError("native producer did not exit successfully; see engine.log")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("root", type=Path)
+    p.add_argument("--remote", required=True)
+    p.add_argument("--identity", type=Path, required=True)
+    p.add_argument("--port", type=int, required=True)
+    p.add_argument("--destination", required=True)
+    p.add_argument("--native-port", type=int, default=27710)
+    p.add_argument("--width", type=int, default=8)
+    p.add_argument("--until", type=float, required=True)
+    connect(p.parse_args())
