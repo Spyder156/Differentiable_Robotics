@@ -29,10 +29,17 @@ def causal_features(base,lang,trace,early,late,observed_ticks=None):
         out["emission"].append(e.numpy());out["queue"].append(queue);out["age"].append(ages)
     return {**{k:np.asarray(v)for k,v in out.items()},"language":lang.detach().cpu().numpy()}
 
-def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",prefix_root="intent",grid=None,forced_tick=None):
+def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",prefix_root="intent",grid=None,forced_tick=None,release_offsets=None,forced_release=None,exit_gate=None):
     obs=yield ("reset",dict(cmd="reset",row=row))
     langtext=obs["instruction"];idx=camera.ids[camera.clean(langtext)];language=camera.language[idx]
     ctrl=Controller(base,language);clock=gate.fork(language)if gate is not None else None
+    exit_clock=exit_gate.fork(language) if exit_gate is not None else None
+    release_events=[];released=-1
+    if release_offsets is not None:
+        release_offsets=tuple(sorted(set(map(int,release_offsets))))
+        assert release_offsets and all(d>0 and d%10==5 for d in release_offsets)
+        assert forced_release is None or forced_release in release_offsets
+    else:assert forced_release is None and exit_gate is None
     if grid is None:
         c=row["phases"];fallback=max(15,5+10*int(np.floor((c["close"]-11)/10+.5)))
         lag=max(10,10*int(np.floor((c["decision"]-c["close"]+6)/10+.5)))
@@ -60,6 +67,8 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
         z=yield ("encode",im)
         ctrl.hist.append((z.copy(),q.copy(),previous.copy(),t))
         if clock is not None and fire<0:clock.observe(z,q,previous,t,plan,launched if plan is not None else None)
+        if exit_clock is not None and released<0:
+            exit_clock.observe(z,q,previous,t,plan,launched if plan is not None else None)
         if grid is None and early is None and t>=15 and t%10==5:
             closing=previous[6]<0 and bool((plan[t-launched:10,6]>0).any())
             if closing or t>=fallback:
@@ -75,6 +84,14 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
             metrics.append(dict(tick=t,stage=stage,trigger=query,utility=score["utility"] if score else None,
                                 per_seed=score["per_seed"] if score else [],prior_launch=launched,cursor=t-launched,prior_plan=h(plan)))
             if query:fire=t;active=not mode.endswith("_neutral") and mode!="late_reflex"
+        if release_offsets is not None and active and (t-fire) in release_offsets:
+            assert t%10==0
+            score=exact_clock_call(exit_clock.score) if exit_clock is not None else None
+            turn_off=bool(score["request"]) if score is not None else (t-fire)==forced_release
+            release_events.append(dict(tick=t,age=t-fire,release=turn_off,queue_age=t-launched,previous_plan_sha=h(plan),
+                                       utility=None if score is None else float(score["utility"]),
+                                       per_seed=[] if score is None else list(score["per_seed"])))
+            if turn_off:active=False;released=t
         if t%10==0 or query:
             with torch.inference_mode(),torch.autocast("cuda",dtype=torch.bfloat16):
                 m=base.mix(*ctrl.batch())
@@ -102,6 +119,8 @@ def run_one(row,mode,base,adapter,camera,common,weight,gate=None,gate_sha="",pre
                 actor_sha256=weight,gate_sha256=gate_sha,initial=first,initial_match=(first==common["initial"])if common else True,
                 prefix_error=json.dumps(prefix_error),opportunities=json.dumps(metrics),trigger=trigger,
                 task_name=row["task_name"],instruction=langtext,task_index=idx,truth_target=target,truth_objects=objs)
+    if release_offsets is not None:
+        data.update(release_tick=released,release_candidates=np.asarray(release_offsets),exit_opportunities=json.dumps(release_events))
     save(f'{prefix_root}/{row["split"]}/{mode}/{row["id"]}.npz',data)
     if mode=="carry":
         features=causal_features(base,language,trace,early,visible_late,observed_ticks=grid)
