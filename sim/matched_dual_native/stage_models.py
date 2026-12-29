@@ -13,6 +13,8 @@ def run(args):
     deployed = set()
     tags = {f"{m}_{s}" for m in ("fixed", "turn", "direct") for s in (11, 22, 33)}
     tags.update({"reward_fixed_direct_11", "reward_fixed_turn_11", "reward_own_direct_11", "reward_own_turn_11"})
+    if args.own_only:
+        tags = {"reward_own_direct_11", "reward_own_turn_11"}
     if args.mature:
         tags = {"mature_"+m+"_11" for m in ("fixed","direct","turn")}
     dest = shlex.quote(args.remote)
@@ -52,4 +54,5 @@ if __name__ == "__main__":
     p.add_argument("--destination", required=True)
     p.add_argument("--until", type=float, required=True)
     p.add_argument("--mature", action="store_true")
+    p.add_argument("--own-only", action="store_true")
     run(p.parse_args())
