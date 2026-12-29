@@ -22,7 +22,7 @@ def connect(args):
     root = shlex.quote(args.remote)
     known = [[p.parent.name, p.stem] for p in (owner/"trials").glob("*/*.npz")]
     subprocess.run(ssh + [f"cat > {root}/resume.json"], input=json.dumps(known).encode(), check=True)
-    command = (f"cd {root} && export PYTHONPATH=$PWD/code:/tmp/aktok_recovery_integration/actor:$PWD/inputs "
+    command = (f"cd {root} && export PYTHONPATH=$PWD/code:{shlex.quote(args.actor_runtime)}:$PWD/inputs "
                f"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl "
                f"LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER=$PWD/inputs/sim_server.py && "
                f"python -u code/rollouts.py . --port {args.native_port} --width {args.width} --until {args.until}")
@@ -71,6 +71,7 @@ if __name__ == "__main__":
     p.add_argument("--identity", type=Path, required=True)
     p.add_argument("--port", type=int, required=True)
     p.add_argument("--destination", required=True)
+    p.add_argument("--actor-runtime", default="/tmp/aktok_recovery_integration/actor")
     p.add_argument("--native-port", type=int, default=27710)
     p.add_argument("--width", type=int, default=8)
     p.add_argument("--until", type=float, required=True)
