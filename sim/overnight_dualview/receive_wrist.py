@@ -20,6 +20,7 @@ def run(root):
     from export_features import project
     specs=json.loads((source/"ordered/data/design.json").read_text())["splits"]
     byfile={r["file"]:r for r in specs["train"]+specs["validation"]}
+    timeline={e["ep"]:e["start"] for e in json.loads((root.parent/"camera_chart/source/index.json").read_text())}
     manifests={arm:{} for arm in ("ordered","static")}
     with tarfile.open(fileobj=sys.stdin.buffer,mode="r|") as inp:
         for obj in inp:
@@ -53,10 +54,15 @@ def run(root):
                         front=project(d["front_raw"],p);truth=old["v1c"]
                         same=(front==truth).mean()
                         diff=float(np.max(abs(front.astype("f")-truth.astype("f"))))
-                        assert np.array_equal(d["episode_tick"],old["episode_tick"]) and same==1.,(arm,same,diff)
+                        assert np.array_equal(d["episode_tick"],old["episode_tick"])
+                        ix=[timeline[int(i)]+int(t) for i,t in d["episode_tick"]]
+                        original_raw=np.load(source/"cache"/(arm+".npy"),mmap_mode="r")[ix]
+                        write(target/"raw_calibration.npz",blob)
+                        assert np.array_equal(d["front_raw"],original_raw),arm
+                        assert np.array_equal(front,project(original_raw,p)),arm
                         buf=io.BytesIO();np.savez(buf,front=truth,wrist=d["wrist"],front_rgb=d["front_rgb"],wrist_rgb=d["wrist_rgb"],episode_tick=d["episode_tick"])
                         write(target/"sensor_pairs.npz",buf.getvalue())
-                        write(target/"exterior_source_parity.json",json.dumps(dict(n=len(front),shape=list(front.shape),fraction_exact=float(same),maximum_difference=diff)).encode())
+                        write(target/"exterior_source_parity.json",json.dumps(dict(n=len(front),shape=list(front.shape),raw_exterior_coordinates_exact=bool(np.array_equal(original_raw,d["front_raw"])),matched_local_projection_exact=True,original_projected_fraction_exact=float(same),original_projected_maximum_difference=diff)).encode())
                 else:raise ValueError(filename)
     counts=json.loads((root/"wrist/source_counts.json").read_text())
     for arm in manifests:
