@@ -86,3 +86,8 @@ def integrate_recovery(root,sections,parts):
         parts.append(dict(name="Sensory evidence · separate what the camera and gripper contributed",color="mixed",
             text=f"On 90 fresh states the geometric gate solved {g['actual']['goals']} using all real inputs. Letting only exterior video vary from its matched nominal sibling yielded {g['video_only']['goals']}; letting only the two measured fingers vary yielded {g['fingers_only']['goals']}. The latter changed {g['fingers_only']['changed_calls_vs_actual']} individual gate choices. Matching the total does not imply identical action sequences.",
             href="../encoder_ablation/modality_fork/scores.json"))
+
+    if (root/"reader/same-motion.html").is_file():
+        parts.append(dict(name="Same motion, opposite consequence · inspect matching physical runs",color="mixed",
+            text="Watch all 28 nominal and perturbed pairs in which the better next action reverses. Inspect the same applied commands, measured finger widths, both camera views, actual utility predictions and both physical outcomes in each scene.",
+            href="same-motion.html"))
