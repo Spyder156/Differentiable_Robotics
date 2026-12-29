@@ -142,6 +142,25 @@ The gradient of the early score includes the value of waiting for the same polic
 
 On the first **36 calibration trees**, an early retry was uniquely successful five times and a late retry zero times. On **54** fresh static-placement test trees the trained geometric rule solved **33** (47 early, 5 late retries), direct **32** (29 early, 2 late), unchanged signed geometry **24**, always early **35**, always late **17**, and always carrying **23**. An oracle choosing among all three native futures could solve **36**. Geometry versus direct had **3 gains and 2 losses**, **+1.9 points** with a task interval of **−9.3 to +13.0**. The scored gradient reached the temporal mixer from both observations, and the hand-derived logit derivatives agreed with autodiff to **1.9 × 10⁻⁹**. Independently assigning each time its retry-versus-carry reward, with the same training examples and execution constraint, gave **33** geometric and **32** direct solves as well. Four additional live executions selected actions by matching actual arrived sensor hashes to sealed model scores. Every applied control, film and terminal outcome reproduced its selected branch; these four checks used cached scores.
 
+### A disturbance the robot cannot know about when it first considers a cut
+
+We expanded the same timing experiment by adding low friction and an externally applied slip **after** the early observation. No disturbance identity was input to the model. At the early decision, **36/36** added test histories matched their nominal sibling exactly across both camera streams, measured robot state, previous commands, timestamps and instruction. Each policy made the same early decision on all 36. At the late decision, the deployed sensor tensors differed in **35/36** pairs. The two rows of the wrist-camera figure show the same initial scene and the subsequent slip.
+
+The unified cohort contains **60** source trees and **90** test trees, including **54** previously collected static-placement cases and **36** new late-disturbance cases. This is a second fit with increased physical diversity. Both the primary signed-angle actor and the direct actor received the same source images, action histories, final native outcomes, batch schedules and parameter count. A late retry was uniquely successful on **one of 60** source trees and **three of 90** tests.
+
+| One model at both times | All 90 | Only 36 new disturbances | Early / late / no retry on all 90 |
+|---|---:|---:|---:|
+| Signed geometry, unchanged mixer | 32 | 8 | 57 / 17 / 16 |
+| Signed geometry, task-trained mixer | **46** | **12** | 84 / 5 / 1 |
+| Full turn magnitude, task-trained mixer | 47 | 12 | 53 / 23 / 14 |
+| Matched direct gate | **47** | **12** | 70 / 0 / 20 |
+| Always retry early | **47** | **12** | 90 / 0 / 0 |
+| Always retry late | 28 | 11 | 0 / 90 / 0 |
+| Always continue | 24 | 1 | 0 / 0 / 90 |
+| Oracle using the three true terminal outcomes | **50** | **14** | — |
+
+The trained signed geometry gained 14 goals over its own unchanged mixer. Its primary comparison with direct had **zero unique wins and one loss** (−1.1 points, task interval **−3.3 to 0.0**). The direct, magnitude and always-early policies tied at 47. Blindly allocating the signed model’s early/late/no-retry frequencies within each instruction has **47.0** expected solves. A single early retry policy was only **three** below the physical oracle. The experiment demonstrates that final outcomes send gradient credit to an enriched trajectory at multiple real decision times. It does not show an advantage for placing boundaries at the learned turns. Measuring both the oracle headroom and the number of cases where waiting is necessary gives Mecka a concrete requirement for its next benchmark.
+
 ## Which policy finishes from the same grasp?
 
 Across the 180 familiar original-versus-DINO comparisons, original INERTIA alone solved 34 and DINO alone solved 8. On 20 of those 34 gains only the INERTIA policy achieved the named held lift. The matched camera-objective experiment gave a different pattern. Among the 124 pairs where both the temporal and spatial policies lifted, temporal alone completed 2 tasks and spatial alone completed 10. Each independently acting policy had reached its own grasp pose.
