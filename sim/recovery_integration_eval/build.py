@@ -32,10 +32,12 @@ def run(out):
         for a in r['arms'].values():
             a['film'].pop('grip',None)
     prospective=out/'analysis/native_test.json'
-    dataset=dict(cases=reduced,more=more,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
+    trained=out/'analysis/live_native.json'
+    trained_data=dict(summary=read(trained),rows=read(out/'analysis/live_cases.json')) if trained.exists() else None
+    dataset=dict(cases=reduced,more=more,trained=trained_data,foundation_films=read(out/'analysis/foundation_films.json'),historical=read(out/'analysis/historical.json'),foundation=read(out/'analysis/foundation.json'),
                  fresh=dict(summary=read(prospective),rows=read(out/'analysis/native_test_cases.json')) if prospective.exists() else None)
     tmp=dest/'data.partial';tmp.write_text('window.RECOVERY='+json.dumps(dataset,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';\n');tmp.replace(dest/'data.js')
-    for src,name in [('reader.html','index.html'),('reader.js','app.js'),('fresh.js','fresh.js')]:shutil.copyfile(here/src,dest/name)
+    for src,name in [('reader.html','index.html'),('reader.js','app.js'),('fresh.js','fresh.js'),('learned.js','learned.js')]:shutil.copyfile(here/src,dest/name)
 
 
 if __name__=='__main__':
