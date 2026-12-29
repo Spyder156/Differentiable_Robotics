@@ -7,6 +7,7 @@ from html import escape
 
 import numpy as np
 from PIL import Image
+from paired_film import render_film
 
 
 def render(root):
@@ -38,7 +39,9 @@ def render(root):
         outcomes = [r for r in rows if r["id"] == case]
         names = {"pi": "π0.5", "act": "Ordinary ACT", "integrated": "Our integrated policy"}
         line = " · ".join(f'{names[r["arm"]]} {"finished" if r["success"] else "missed"}' for r in outcomes)
-        sections.append(f'<section><h2>{title}</h2><p><b>Task</b>　{escape(instruction)}</p><div class="grid">{"".join(cards)}</div><p>{line}.</p></section>')
+        video = case + '.mp4'
+        render_film(root, case, output / video)
+        sections.append(f'<section><h2>{title}</h2><p><b>Task</b>　{escape(instruction)}</p><div class="grid">{"".join(cards)}</div><p>{line}.</p><video controls preload="metadata" playsinline style="width:100%;max-width:780px" src="{video}" aria-label="Synchronized video of all three policies"></video><p>All three rollouts start together. Playback advances 40 simulator ticks per second. Each controller holds its final frame when its episode ends.</p></section>')
     html = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Who regrasped?</title><style>
     *{box-sizing:border-box}body{max-width:1150px;margin:40px auto;padding:0 24px;color:#182b37;font:16px/1.55 system-ui,sans-serif;background:#f7f9f8}main{background:white;border:1px solid #d3dfda;border-radius:12px;padding:clamp(20px,4vw,48px)}h1,h2{line-height:1.2}h1{font-size:clamp(30px,4vw,49px);margin:.4em 0}h2{font-size:24px}a{color:#00665a}section{border-top:1px solid #cddbd5;margin-top:28px;padding-top:10px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}figure{margin:0}img{width:100%;image-rendering:pixelated;background:#ddd}figcaption{font-size:13px}table{border-collapse:collapse;width:min(680px,100%)}th,td{text-align:left;padding:8px;border-bottom:1px solid #dae4df}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}</style>
     <main><a href="../index.html">← Interactive study</a><h1>Who regrasped the object?</h1><p>We replayed all 90 matched starts for three controllers and searched the applied commands and measured object contacts for the same sequence. The released policy had no external retry command.</p>
