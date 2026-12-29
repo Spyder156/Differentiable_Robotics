@@ -9,6 +9,7 @@ def status(root):
     groups={d.name:sum(1 for _ in d.glob('*.npz')) for d in (root/'native').glob('*') if d.is_dir()}
     report['native_rows']=sum(groups.values());report['complete_80_start_conditions']=sum(v==80 for v in groups.values());report['partial_groups']={k:v for k,v in groups.items() if v!=80}
     report['clock_surgery_rows']=sum(1 for _ in (root/'clock_only/native').glob('*/*.npz'))
+    report['fresh_native_rows']=sum(1 for _ in (root/'fresh_replication/native').glob('*/*.npz'))
     report['common_hazard_rows']=sum(1 for _ in (root/'common_hazards/native').glob('*/*.npz'))
     report['frozen_tape_checks']={k:sum(1 for _ in (root/k).glob('*.json')) for k in ('audits','ranks','cadence','precision','conditioning')}
     report['complete']={k:(root/k).exists() for k in ('fit.complete','native_0.complete','native_1.complete','clock_only/native.complete','remote_complete.json','local_verification.json')}

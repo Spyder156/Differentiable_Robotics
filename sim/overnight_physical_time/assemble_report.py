@@ -16,7 +16,8 @@ def interval(x):return '['+', '.join(f'{v:+.1f}' for v in x['task_cluster_ci95_p
 def ratio(x):return f"{x['a']} / {x['b']} of {x['n']}"
 def pretty(label,v):return [label,ratio(v),f"{v['delta_points']:+.1f}",interval(v),f"{v['wins']} / {v['losses']}"]
 def main(root):
-    while not (root/'common_hazards/published.json').exists():time.sleep(12)
+    while not all((root/k).exists() for k in ('common_hazards/published.json','fresh_replication/published.json')):time.sleep(12)
+    fresh=read(root/'fresh_replication/published.json');fr=fresh['outcomes'];fc=fresh['contrasts']
     timed=read(root/'held_command.json')['measurements']
     held_delta=np.median([v['measures']['same_final_time_different_elapsed_interval_arm_mae']['median'] for v in timed.values()])
     route_delta=np.median([v['measures']['command_times_interval_route_replaced_by_unscaled_arm_mae']['median'] for v in timed.values()])
@@ -42,6 +43,9 @@ def main(root):
     decomp=s['fixed_schedule_decomposition']['all/goal']
     eligible=s['outcomes']['physical_turn/dynamic'];hcore=eligible['all'];hnew=eligible['withheld']
     intro+=f"<p>On the {hcore['held_eligible_n']} trials with an instructed movable object, the adaptive actor physically grasped and lifted a target on {hcore['held']}. On withheld instructions it achieved that intermediate milestone on {hnew['held']}/{hnew['held_eligible_n']} target-eligible trials and completed the entire native goal on {hnew['success']}/{hnew['n']}.</p>" 
+    freshrow=fc['training_at_identical_fixed_six']['native_goal']['all'];fclock=fc['online_vs_same_motor_fixed_six']['native_goal']['all'];fglobal=fc['online_vs_independent_fixed']['native_goal']['all']
+    intro+=f"<p><strong>Fresh layout replication.</strong> The fixed-trained motor reached {fr['fixed_trained_fixed']['all']['goal']}/120 at fixed timing. The geometric-trained motor reached {fr['turn_trained_fixed']['all']['goal']}/120 at the same cadence and {fr['turn_trained_online']['all']['goal']}/120 with its live gate. The dedicated three-way gallery contains all forty new starts. <a href='fresh.html'>Inspect the independent camera replays</a>.</p>"
+    rr.extend([pretty('Fresh starts · train geometrically / fixed with same fixed clock',freshrow),pretty('Fresh starts · live geometric / same motor fixed',fclock),pretty('Fresh starts · geometric online / independent fixed',fglobal)])
     first=('Comparison','Paired goals · left / right','Difference (pp)','95% task interval','Wins / losses')
     seedrows=[]
     for k,v in sorted(s['outcomes'].items()):
@@ -59,7 +63,7 @@ def main(root):
     donor=np.median([x['different_instruction/ordered_arm_mae']['median'] for x in context])
     diag=f"<p>Across the three geometric fits, the median absolute change in arm commands when genuine alternate camera samples were removed was {np.median(vals):.4f}. Across the {cad[0]['n']} irregularly sampled prefixes per fit, the largest change from inserting exact time aliases was {max(x['repeat_alias_max_all_native_actions'] for x in cad):.6g}. Changing only the clock of a held observation changed the predicted normalized motor plan by up to {max(v['stationary_advancing_time_vs_same_timestamp_motor_max'] for v in physical):.3f}.</p><p>Effective rank was {np.median([r['enriched']['entropy_rank'] for r in rank]):.1f} for full enriched states, compared with {np.median([r['raw']['entropy_rank'] for r in rank]):.1f} before mixing and {np.median([r['turn']['entropy_rank'] for r in rank]):.1f} for turn vectors on common native histories. One-step movements were much more concentrated: median entropy rank {np.median([r['step']['entropy_rank'] for r in rank]):.1f}, with the first three axes carrying {100*np.median([r['step']['top3'] for r in rank]):.1f}% of movement variance. The added residual uses a 144-wide hidden layer; the visual skip retains all 2,304 coordinates. These are sample-covariance ranks.</p><p>In an observed-history intervention, copying the final RGB feature, measured pose, and held command for 2 / 3 / 4 / 6 / 8 / 10 successive physical samples gave median full bends of {stopline('physical_turn')} for revised geometry, versus {stopline('emitted_turn')} for emitted geometry. These use the actual deployed bfloat16 graph. The emitted clock can register a change of belief as earlier observations leave the history after motion stops.</p><p>Swapping only the observed instruction for another real instruction changed the median ordered arm command by {donor:.4f}. This establishes sensitivity; a counterfactual task goal was never executed in this assay.</p>"
     as_js(rd/'results.js','physicalResults',dict(intro=intro,columns=first,rows=rr,seedColumns=['Actor and clock','Seed 11','Seed 22','Seed 33','Familiar','Unseen','Calls per 100 controls'],seedRows=seedrows,diagnostic=diag))
-    for a,b in [('reader.html','index.html'),('reader.js','reader.js'),('architecture.svg','architecture.svg')]:shutil.copyfile(root/'code'/a,rd/b)
+    for a,b in [('reader.html','index.html'),('reader.js','reader.js'),('architecture.svg','architecture.svg'),('fresh.html','fresh.html')]:shutil.copyfile(root/'code'/a,rd/b)
     (root/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Physical time and learned action geometry</title><meta http-equiv="refresh" content="0;url=reader/index.html"><a href="reader/index.html">Open the interactive camera and rollout reader</a>\n')
     rows_md=['| ' + ' | '.join(row)+' |' for row in rr]
     table='| '+' | '.join(first)+' |\n| --- | --- | --- | --- | --- |\n'+'\n'.join(rows_md)
@@ -108,6 +112,18 @@ For a validation duration distribution d, the state-independent conditional prob
 
 The within-window adaptive actor and its same-uniform control achieved {ratio(risk)} goals. The emitted actor and its control achieved {ratio(erisk)}. Among {common['modes']['physical_turn']['nonforced_candidate_checks']} eligible nonforced observations of the control policy, using the learned decision on that same observation and same random number would change {common['modes']['physical_turn']['candidate_action_switches_at_identical_uniform']} choices. This candidate statistic describes state dependence on the control histories. The goal counts above use genuine closed-loop executions. [All common-noise comparisons and exact prefix audits](common_hazards/published.json)
 
+## Independent physical-layout replication
+
+Forty previously untested instruction–initialization pairs were selected with a hash after examining the original cohort. All 40 had no prior exposure in the historical metadata survey of score-bearing and selection candidates. The scan cannot prove absence from unindexed traces or foundation pretraining. All three trained weights per arm were fixed before these runs. Each instruction provides one new physical state for the fixed-trained motor at fixed six, the geometric-trained motor at the same fixed six, and that same geometric-trained motor with live cuts.
+
+| Deployment | All | Familiar | Withheld LIBERO-10 |
+| --- | --- | --- | --- |
+| Fixed training, fixed schedule | {fr['fixed_trained_fixed']['all']['goal']}/120 | {fr['fixed_trained_fixed']['familiar']['goal']}/90 | {fr['fixed_trained_fixed']['withheld']['goal']}/30 |
+| Geometric training, fixed schedule | {fr['turn_trained_fixed']['all']['goal']}/120 | {fr['turn_trained_fixed']['familiar']['goal']}/90 | {fr['turn_trained_fixed']['withheld']['goal']}/30 |
+| Geometric training, live geometric schedule | {fr['turn_trained_online']['all']['goal']}/120 | {fr['turn_trained_online']['familiar']['goal']}/90 | {fr['turn_trained_online']['withheld']['goal']}/30 |
+
+Under identical fixed timing, the fresh geometric-training difference was {freshrow['delta_points']:+.2f} points, {interval(freshrow)}. With that motor held constant, the effect of using the live clock was {fclock['delta_points']:+.2f} points, {interval(fclock)}. [All physical prefix checks](fresh_replication/prefix_audit.json) · [Fresh three-way camera reader](reader/fresh.html)
+
 ## Do the turns identify a physical grasp?
 
 On a common fixed-policy recording, score candidate times for a native named-target grasp onset in the next three controls. Positives and negatives were required to share scene, task, official initialization and candidate phase. Only {events['support']['informative_tapes']} recordings and {events['support']['informative_task_names']} instruction names support this comparison, with {events['support']['positive_candidate_windows']} positive windows. Among these, mean task-balanced AUC was {events['auc']['physical_revised']['auc']:.3f} for the corrected revised turn, {events['auc']['trained_emitted']['auc']:.3f} for the separately trained emitted turn and {events['auc']['trained_direct']['auc']:.3f} for the direct gate. Raw visual turn scored {events['auc']['raw_visual']['auc']:.3f}; measured finger speed scored {events['auc']['measured_aperture_speed']['auc']:.3f}. These compare recognition of acquisition on identical tapes. Only the separately executed goal endpoints evaluate whether making another decision helps. [Taskwise acquisition and release data](event_timing/summary.json)
@@ -130,7 +146,7 @@ On a common fixed-policy recording, score candidate times for a native named-tar
 
 [All 3,600 trial records](native_trials.csv) · [Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
 """
-    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],common_hazard_native=common['native_rows'],common_uniform=risk,paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
+    (root/'report.md').write_text(report);write(root/'published.json',dict(cohort=coverage,main_native=s['all_rows'],surgical_native=supp['native_paths'],common_hazard_native=common['native_rows'],fresh_native=fresh['native_rows'],fresh_training=freshrow,fresh_live=fclock,common_uniform=risk,paired=prim,same_motor=own,clock_only=single,interactive='reader/index.html'))
     from package_reader import pack
     pack(root)
 if __name__=='__main__':main(Path(sys.argv[1]))
