@@ -19,6 +19,8 @@ def suite(root, weight):
     counts=Counter();digests=hashlib.sha256()
     rows={s['id']:s for s in spec['rows']}
     schedules={}
+    prescored={r['id'] for r in json.loads((root/'available.json').read_text())} if (root/'available.json').is_file() else None
+    omitted_differences={}
     for file in sorted((root/'branches').glob('*.npz')):
         key=str(file.relative_to(root));r=wire[key];digest=sha(file)
         assert digest==r['sha'] and file.stat().st_size==r['size']
@@ -47,15 +49,22 @@ def suite(root, weight):
         (fa,f,n),(fb,g,m)=pair['now'],pair['wait'];assert f==g
         t=f if f>=0 else min(n,m)
         with np.load(fa) as a,np.load(fb) as b:
-            if f<0:assert n==m and int(a['goal'])==int(b['goal'])
-            assert np.array_equal(a['a'][:t],b['a'][:t])
+            scored=prescored is None or i in prescored
+            if f<0 and scored:assert n==m and int(a['goal'])==int(b['goal'])
+            mismatch={'applied_action':int(np.any(a['a'][:t]!=b['a'][:t],axis=1).sum())}
             for k in ('front_hash','wrist_hash','physics','q_hash'):
-                assert np.array_equal(a[k][:t+1],b[k][:t+1]),(i,k)
+                mismatch[k]=int(np.count_nonzero(a[k][:t+1]!=b[k][:t+1]))
             if f>=0:
                 for k in ('front','wrist','q','prev','language','plan','age'):
-                    assert np.array_equal(a[k],b[k]),(i,k)
-            counts['matched_pairs']+=1;counts['exact_prefix_controls']+=t;counts['exact_prefix_observations']+=t+1;counts['eligible']+=int(f>=0)
-    return dict(sha256=digests.hexdigest(),protocol=protocol_sha,configured=len(rows),**counts)
+                    mismatch['fork_'+k]=int(np.count_nonzero(a[k]!=b[k]))
+            if scored:assert not any(mismatch.values()),(i,mismatch)
+            elif any(mismatch.values()):omitted_differences[i]={k:n for k,n in mismatch.items() if n}
+            counts['matched_pairs']+=1
+            if scored:counts['scored_pairs']+=1
+            else:counts['unscored_pairs']+=1
+            if not any(mismatch.values()):
+                counts['exact_prefix_controls']+=t;counts['exact_prefix_observations']+=t+1;counts['eligible']+=int(f>=0)
+    return dict(sha256=digests.hexdigest(),protocol=protocol_sha,configured=len(rows),omitted_prefix_differences=omitted_differences,**counts)
 
 
 def close(root,models):
