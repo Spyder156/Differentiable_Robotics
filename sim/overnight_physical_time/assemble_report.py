@@ -29,6 +29,7 @@ def main(root):
     full=[read(p)['checks'] for p in (*aud.glob('physical_*.json'),*aud.glob('emitted_turn*.json'))];assert len(full)==12
     mature=[read(aud/f'original_turn_{n}.json')['contrast'] for n in seeds]
     bendm=lambda k:float(np.median([v[k]['median'] for v in mature]))
+    history=list(s['old_device_reference'].values())
     canon=s['paired'];prim=canon['trained_turn_vs_fixed']['all']['goal'];direct=canon['trained_turn_vs_direct']['all']['goal'];own=canon['turn_vs_own_drawn_duration']['all']['goal'];emit=canon['emitted_vs_revised_training']['all']['goal'];single=supp['contrasts']['surgery_vs_original']['all']['goal']
     intro=f"<p>On identical observations at one instant, the 18 historical actors produced a median full-dimensional bend of <strong>{np.median(reset):.3f}</strong>. Removing only their ordinal slot vectors reduced this to <strong>{removed.max():.3f}</strong>. All twelve trained actors using the complete physical-time design preserved every tested command under duplicate insertion.</p><p class='highlight'>The physical-time turn actor reached <strong>{prim['a']}/{prim['n']}</strong> native goals. The independent fixed actor reached <strong>{prim['b']}/{prim['n']}</strong> and the direct gate reached <strong>{direct['b']}/{direct['n']}</strong>. The identical geometric motor using source-drawn durations reached <strong>{own['b']}/{own['n']}</strong>. Their paired timing difference was {own['delta_points']:+.1f} percentage points, with a task-cluster interval of {interval(own)}.</p>"
     rr=[pretty(label,canon[k]['all']['goal']) for k,label in CONTRAST];rr.extend([pretty('Old motor, slot-free clock / original clock',single),pretty('Old motor, slot-free clock / its duration draw',supp['contrasts']['surgery_vs_own_duration']['all']['goal'])])
@@ -91,7 +92,7 @@ The frozen raw state had empirical entropy rank {np.median([v['raw']['entropy_ra
 
 ## Native physical goal success
 
-{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following intervals quantify task composition in the measured population, with three training fits. A stratum with zero discordant outcomes can have a zero-width empirical bootstrap interval. This does not establish equivalence on future instructions.
+{coverage} All two-per-twelve complete-block planning budgets and executed candidate proposals were verified. Partial final blocks are retained. Whole tasks, their initializations and all three fitted seeds form the 40 resampling clusters. The following intervals quantify task composition in the measured population, with three training fits. A stratum with zero discordant outcomes can have a zero-width empirical bootstrap interval. It does not establish equivalence on future instructions. Intervals are nominal for each contrast; the exploratory controls are not corrected as a family.
 
 {table}
 
@@ -125,7 +126,7 @@ On a common fixed-policy recording, score candidate times for a native named-tar
 - The original-motor surgery recalculates the clock without ordinal slot vectors. On 842 validation windows per seed all three original ten-action plans were bitwise preserved. The independent source-calibrated duration control is kept separate.
 - Revised historical points and originally emitted endpoints are different objects. The switch-only native conditions preserve the same revisable action memory. Two timestamps or a zero movement receive zero turn evidence.
 - Motor and boundary learn through demonstration action cost. Native goal success is evaluated after training. There is no native reward gradient in this study.
-- Earlier reference tapes originated from separate hardware. Compare within-worker matched episodes for efficacy; the audio-free reader provides the independent same-tape representational comparison and actual seed 11 action outcomes.
+- The historical fixed seed-11 motor was independently rerun on this worker. All {sum(x['same_exterior'] and x['same_wrist'] and x['same_q'] for x in history)}/{len(history)} camera-and-q starts matched. {sum(x['same_reset'] for x in history)}/{len(history)} full simulator-state digests matched across devices. Every first command matched; {sum(x['same_full_actions'] for x in history)}/{len(history)} entire command sequences matched exactly. The binary endpoint matched in {sum(x['old_goal']==x['new_goal'] for x in history)}/{len(history)} cases. Primary efficacy uses within-worker matched groups.
 
 [All 3,600 trial records](native_trials.csv) · [Full comparative data](native_summary.json) · [Clock-only data](clock_only/summary.json) · [Cohort and training lock](protocol.json)
 """
