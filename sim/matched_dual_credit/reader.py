@@ -74,6 +74,14 @@ def build(root):
         f = read(root, 'primary/models/reward_fixed_'+mode+'_11.json')
         if f:
             data['fits'][mode] = {k:f[k] for k in ('selected','fit','validation','gradient_first_step','identical_motor','trainable')}
+            divisions = {part: [r for r in compact if r['split']==part and r['exact'] and r['fork']>=0] for part in ('fit','validation')}
+            candidate = f['candidates'][0]
+            for part, records in divisions.items():
+                logits, initial = f[part]['logit'], candidate[part]['logit']
+                assert len(records)==len(logits)==len(initial)
+                for r, after, before in zip(records, logits, initial):
+                    r.setdefault('clock', {})[mode] = dict(selected=after, initial=before)
+
     write(out/'evidence.json',data)
     code = Path(__file__).with_name('reader.html').read_text()
     (out/'index.html').write_text(code.replace('/*__ACTUAL_EVIDENCE__*/null',json.dumps(data,separators=(',',':')).replace('</','<\\/')))
