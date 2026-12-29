@@ -128,6 +128,11 @@ def report(root):
         shutil.copy2(definition_file,out/"goal_components.json")
     extras["gate_contact"]=score_gate_contact(root)
     shutil.copy2(root/"intent/gate_contact.json",out/"gate_contact.json")
+    lookup=root/"intent/instruction_lookup.json"
+    if lookup.exists():
+        extras["instruction_lookup"]=json.loads(lookup.read_text())["summary"]
+        shutil.copy2(lookup,out/lookup.name)
+        shutil.copy2(root/"intent/instruction_lookup_lock.json",out/"instruction_lookup_lock.json")
     data=dict(extras=extras,total=len(rows),protocol=sha(root/'intent/protocol.json'),weight_locks=[sha(p)for p in locks[:2]],summary=summary,pairs=pairs,examples=examples,rows=rows)
     (out/'scores.json').write_text(json.dumps(data,indent=2)+"\n")
     figure=Path(__file__).parent/"option_pipeline.dot"
