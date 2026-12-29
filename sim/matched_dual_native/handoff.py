@@ -18,7 +18,7 @@ def main(a):
     # An SSH connection without a TTY may leave its process executing until the next acknowledged packet.
     # Match exclusively our producer's exact entry, physical port and process name.
     ssh=["ssh","-o","BatchMode=yes","-i",str(a.identity.expanduser()),"-p",str(a.port),a.destination]
-    pat=f"^python -u code/rollouts.py . --port {a.native_port} --width {a.width} "
+    pat=f"^python -u code/rollouts.py . --port {a.native_port} --width {a.original_width} "
     cmd=f"pids=$(pgrep -f '{pat}' || true); if [ -n \"$pids\" ]; then kill -TERM $pids; fi"
     subprocess.run(ssh+[cmd],check=True)
     time.sleep(3)
@@ -39,5 +39,6 @@ if __name__=="__main__":
     p.add_argument("--destination",required=True)
     p.add_argument("--native-port",type=int,default=27710)
     p.add_argument("--width",type=int,default=8)
+    p.add_argument("--original-width",type=int,default=8)
     p.add_argument("--until",type=float,required=True)
     main(p.parse_args())
