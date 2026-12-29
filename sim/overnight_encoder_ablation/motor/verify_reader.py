@@ -13,7 +13,9 @@ import websocket
 def check(page,layout):
     selector,filter_id,grid=("case","dis","pictures") if layout=="stereo" else ("scene","diff","grid")
     root=page.parent
-    with tempfile.TemporaryDirectory(dir=root) as temp:
+    scratch=root.parent/"browser_validation"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as temp:
         proc=subprocess.Popen(["google-chrome","--headless=new","--disable-gpu","--no-sandbox","--disable-background-networking",
                                "--no-first-run","--allow-file-access-from-files","--remote-allow-origins=*","--remote-debugging-port=0",
                                "--user-data-dir="+temp,"--window-size=1440,980",page.resolve().as_uri()],
