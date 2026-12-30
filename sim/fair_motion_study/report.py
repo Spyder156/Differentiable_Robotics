@@ -14,6 +14,25 @@ def markdown(root):
          "The robot encodes exterior and wrist images with gripper state, past commands and the instruction. A causal mixer uses that history to update an embedding trajectory. A geometric clock can request a new ordered action sequence when the trajectory turns. A direct gate learns the same request from the current contextual state. A fixed policy requests it after a set number of controls.","",
          "A goal is an official LIBERO terminal success. A start is one instruction, initialization and training seed or sampler draw. At 20 Hz, a fixed 10-tick interval is half a second. Each panel uses paired starts. The same-motor donor runs the recipient's own action decoder at intervals chosen on the other layout of the same task.","",
          "Updated "+datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")+". The goal columns count individual episodes. The difference column gives each instruction equal weight, averaging its paired starts first. Intervals resample instructions. Incomplete panels show their actual matched count.",""]
+    optical=read("contact/optical_summary.json")
+    demonstration=read("demonstrations/summary.json")
+    if optical:
+        exterior=optical["results"]["newtask"]["Exterior patches"]
+        a,b=exterior["released_v1c"],exterior["released_dino"]
+        out.extend(["## Does the camera retain real motion?","",
+                    f"After four real robot commands, the exterior patch features moved farther than a one-pixel diagonal shift of a stationary image on {a['higher']}/{a['n']} tapes with INERTIA and {b['higher']}/{b['n']} with DINO. The set covers four held-out instructions. The wrist camera was already near ceiling. INERTIA’s exterior features occupied fewer effective dimensions, so this result establishes a particular form of motion sensitivity.",
+                    "","[See the actual images and both embedding responses](../reader/optical.pdf) · [Per-instruction counts and rank](../contact/optical_summary.json)",""])
+    strongest=demonstration.get("placement_interaction",{}).get("9600_unseen")
+    if strongest:
+        out.extend(["## Can the mixer learn where a fixed cutter should split?","",
+                    "The boundary is a fixed angle rule in the full 96-dimensional mixed space. In one training arm the action loss can change that space through the boundary decision. In the other, we stop that gradient. After training we replay each motor twice on the same 40 held-out demonstrations, using its own cuts or a deterministic permutation of its exact observed intervals.","",
+                    "| Training path | Expert arm error at learned cuts | Error after reordering identical intervals |","|---|---:|---:|"])
+        for name,label in (("magnitude","Gradient through the cut"),("magnitude_stop","Cut gradient stopped")):
+            arm=demonstration["arms"][name+"_9600_unseen"]["task_weighted"]
+            out.append(f'| {label} | {arm["own_arm"]:.5f} | {arm["same_gaps_arm"]:.5f} |')
+        lo,hi=strongest["task_interval"]
+        out.extend(["",f'Allowing the gradient improved this placement effect on {strongest["lower_instructions"]}/10 held-out instructions. The mean difference was {strongest["effect"]:.5f} in arm error (task-bootstrap 95% interval {lo:.5f} to {hi:.5f}). All three training seeds are included. The robot receives recorded expert observations in this test. The autonomous same-motor comparison appears below.',
+                    "","[See the precise 96-dimensional bend at every cut](../reader/bend/episode_58.pdf) · [Per-task replay results](../demonstrations/summary.json)",""])
     def section(title,description,rows):
         out.extend(["## "+title,"",description,"","| Physical comparison | Starts | Goals A / B | Only A / only B | Decoder calls per 100 controls A / B | Difference in percentage points [task bootstrap 95%] |","|---|---:|---:|---:|---:|---:|"])
         written=0
