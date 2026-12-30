@@ -250,6 +250,23 @@ def training_scale(root):
             +''.join(rows)+'</tbody></table>')
 
 
+def independent_duplicate(root):
+    path=root/'independent_fixed_motor_duplicate.json'
+    if not path.is_file():
+        return ''
+    cases=json.loads(path.read_text())['target'].values()
+    n=len(cases)
+    resets=sum(all(r['reset_components']) for r in cases)
+    whole=sum(r['same_duration'] and r['same_query_schedule'] and r['same_terminal'] for r in cases)
+    actions=sum(r['first_differences']['commands'] is None for r in cases)
+    exact=sum(r['exact'] for r in cases)
+    return (f'<p>A second native implementation independently executed the 2,400-update fixed-clock motor from all {n} starts. '
+            f'The four reset signatures agreed on {resets}/{n}. Episode duration, paid query times and official goal agreed together on '
+            f'{whole}/{n}. Applied commands were byte-identical on {actions}/{n}, and the full observed camera, state, proposal and command '
+            f'tapes agreed on {exact}/{n}. All original trajectories are retained. Each exception and its first changed tick are recorded '
+            'in <code>independent_fixed_motor_duplicate.json</code>.</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}nav{margin:22px 0;padding:14px 0;border-block:1px solid #bdcac1}details{border-bottom:1px solid #bdcac1}summary{padding:12px 0;cursor:pointer;font-weight:600}section{scroll-margin-top:20px}</style><main>'''+body+'</main></html>'
 
@@ -288,7 +305,7 @@ def report(root):
       '<li><b>Displacement</b> moves one actual named free object 30 mm along either world-y direction after the action for tick 22 is chosen. The first changed camera can arrive at tick 23. Closed-loop same-layout opposite-pulse controls receive the duration tape observed for the opposite displacement. Every case counts, including no-touch and failed cases.</li>',
       '<li><b>Training exposure</b> At 2,400 updates the compact camera consumed 38,400 sampled windows (batch 16). The intact 12-block camera consumed 4,800 (batch 2). A separate 112-pixel narrow-backbone control matches that smaller 4,800-window exposure. The mature compact comparison uses 153,600 sampled windows per fit. Each window can revisit existing frames from the same 1,183 demonstrations.</li>',
       '<li><b>Projection</b> is for the reader. The policy computes a cut in its native high-dimensional coordinates. Three display PCs can distort turn angles. Each 4×4 feature-color panel maps three source-calibrated principal coordinates of the 32-D regional tokens to RGB; colors from independent fits need not identify the same concept.</li></ul>',
-      '<h2>Evidence and scope</h2><p>Reported task success uses LIBERO’s terminal clauses. Named-target acquisition is independently recorded as a real bilateral grasp and held height gain above 25 mm. Rendering artifacts, incomplete optional stages and any paired-prefix mismatch remain auditable.</p>',
+      '<h2>Evidence and scope</h2><p>Reported task success uses LIBERO’s terminal clauses. Named-target acquisition is independently recorded as a real bilateral grasp and held height gain above 25 mm. Rendering artifacts, incomplete optional stages and any paired-prefix mismatch remain auditable.</p>',independent_duplicate(root),
       f'<p class="meta">Native evidence ledger updated {escape(cover["updated_utc"])}. Across predefined weighted, pilot and auxiliary stages, {cover["completed_registered"]:,} of {cover["registered"]:,} enrolled paths have a trace. The finite threshold-search source cases are reported separately. Full per-episode SHA-256 receipts and raw arrays remain in the adjacent native study folder.</p>']
     dest=root/'reader'/'report.html';tmp=dest.with_suffix('.part');tmp.write_text(decorate('Motion-based action timing in a physical control loop',''.join(body)));tmp.replace(dest)
 
