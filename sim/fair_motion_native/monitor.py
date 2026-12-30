@@ -13,6 +13,7 @@ from films import build as film_gallery
 from donor_support import report as donor_support
 from boundary_phase import report as boundary_phase
 from task_table import build as task_table
+from pulse_twins import report as pulse_twins
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
 from stress_audit import run as audit_shifts
@@ -38,6 +39,7 @@ def run(root, reference, until):
         shift_sensitivity(root)
         donor_support(root)
         boundary_phase(root)
+        pulse_twins(root)
         calibrated_contrasts(root)
         report(root)
         task_table(root)
