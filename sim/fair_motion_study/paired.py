@@ -87,6 +87,20 @@ def build(root):
         for tag in others:
             compare(f"{family} {step} / {turn} vs {tag}",(11,),
                     lambda c,s:(family_path(c,turn+"_11_live"),family_path(c,tag)))
+    online=root/"native/native_rate/final/9600/trials"
+    nominal=spec["final"]["cases"]
+    for tag,path in (("direct",online/"direct_11_live"),("same_motor_donor",online/"turn_11_donor"),
+                     ("fixed10",root/"native/final/9600/trials/fixed_11_live"),
+                     ("original_threshold",root/"native/final/9600/trials/turn_11_live")):
+        compare("native-calibrated INERTIA / turn vs "+tag,(11,),
+                lambda c,s:(online/"turn_11_live"/(c["id"]+".npz"),path/(c["id"]+".npz")),nominal)
+    for variant in ("demo","visited"):
+        for tag in ("fixed_live","direct_live","turn_donor"):
+            compare(f"correction {variant} / turn vs {tag}",(11,),
+                    lambda c,s:(flow(c,s,"correction/"+variant,"turn_live",13200),flow(c,s,"correction/"+variant,tag,13200)))
+    for tag in ("fixed_live","direct_live","turn_live"):
+        compare(f"visited vs demonstration labels / {tag}",(11,),
+                lambda c,s:(flow(c,s,"correction/visited",tag,13200),flow(c,s,"correction/demo",tag,13200)))
     def teacher(c,tag):return root/"teacher/target"/(c["id"]+"_"+tag+".npz")
     for other in ("donor","fixed","direct"):
         compare("pi05 + timing / turn vs "+other,(11,),lambda c,s:(teacher(c,"turn"),teacher(c,other)))

@@ -30,6 +30,9 @@ def tick(root):
     live["teacher"]=dict(source_branches=count(root/"teacher/source","*_wait.npz")+count(root/"teacher/source","*_now.npz"),
                          learned_weights=count(root/"teacher","*.pt"),target=count(root/"teacher/target","*.npz"),
                          delivered=(root/"teacher/delivery.json").exists())
+    correction=root/"correction"
+    live["motor_handoff"]=dict(source_futures=count(correction/"source","*.npz"),learned_weights=count(correction,"*/runs/*/*.pt"),
+                               target=count(correction,"*/native/*/*.npz"),delivered=(correction/"delivery.json").exists())
     live["compact_native"]=read(root/"native/progress.json")
     live["intact_weights"]=count(root/"intact/models","*.pt")
     live["credit_source"]=count(root/"credit/source/branches","*.npz")

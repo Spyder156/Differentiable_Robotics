@@ -93,6 +93,14 @@ def build(root):
         path=native/folder/"trials"
         for tag,label in (("turn_11_donor","Same motor, other layout’s timing"),("direct_11_live","Direct learned gate"),("fixed_11_live","Fixed 10, jointly trained")):
             add(title+" · "+label,classic(path,"turn_11_live",""),classic(path,tag,""),["Geometric timing",label])
+    online=native/"native_rate/final/9600/trials"
+    for other,label in ((online/"direct_11_live","Direct learned gate"),(online/"turn_11_donor","Other layout’s timing"),
+                        (native/"final/9600/trials/fixed_11_live","Fixed 10")):
+        add("Source-budget-matched INERTIA · "+label,classic(online,"turn_11_live",""),classic(other,"",""),["Geometric timing",label])
+    for arm in ("demo","visited"):
+        path=root/"correction"/arm/"native/step13200_seed11"
+        for tag,label in (("turn_donor","Other layout’s timing"),("fixed_live","Fixed 10"),("direct_live","Direct learned gate")):
+            add("Flow with "+arm+" labels · "+label,classic(path,"","_turn_live"),classic(path,"","_"+tag),["Geometric timing",label])
     t=root/"teacher/target"
     for other,label in (("donor","Other layout’s timing"),("fixed","Fixed 8"),("direct","Direct learned gate")):
         add("Released π0.5 with outcome-trained timing · "+label,classic(t,"","_turn"),classic(t,"","_"+other),["Geometric timing",label])
