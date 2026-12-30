@@ -99,7 +99,7 @@ class Expert(nn.Module):
         raw=normalized*self.a_sd+self.a_mean
         return torch.cat((raw[...,:6].clamp(-1,1),torch.where(raw[...,6:]>=0,1.,-1.)),-1)
 
-    def score(self,h,plan,age):
+    def score(self,h,plan,age,launch=None):
         # A plan token sees only the ordered commands that still remain at its decision time.
         age3=(age[:,None]-torch.tensor([4,2,0],device=age.device)).clamp_min(0)
         mask=torch.arange(H,device=age.device)[None,None]>=age3[...,None]

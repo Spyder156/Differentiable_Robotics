@@ -82,7 +82,7 @@ def calibrate(model,bank,seed):
         for age in range(MIN_AGE,H):
             if age>=len(h):break
             ticks=torch.full((len(h)-age,),age,device=h.device)
-            logits[age:,age]=model.score(h[age:],plan[:-age],ticks).float().cpu().numpy()
+            logits[age:,age]=model.score(h[age:],plan[:-age],ticks,h[:-age,-1]).float().cpu().numpy()
         trajectories.append(logits)
     def runs(threshold):
         paid=[]
