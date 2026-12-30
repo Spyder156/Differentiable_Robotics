@@ -6,6 +6,9 @@ import time
 
 from overview import build as render
 from paired import build as pair
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"fair_motion_flow"))
+from boundary_motion import main as revisions
 
 ROOT=Path("/media/raghav/HardDrive1/ActionTokenisation/fair_motion")
 STOP=datetime.fromisoformat("2026-12-30T17:58:00+00:00")
@@ -31,6 +34,7 @@ def tick(root):
                          learned_weights=count(root/"teacher","*.pt"),target=count(root/"teacher/target","*.npz"),
                          delivered=(root/"teacher/delivery.json").exists())
     correction=root/"correction"
+    live["consistent_noise"]=dict(flow=count(root/"overlap/native","*/*.npz"),released=count(root/"overlap_reference/trials","*.npz"))
     live["motor_handoff"]=dict(source_futures=count(correction/"source","*.npz"),learned_weights=count(correction,"*/runs/*/*.pt"),
                                target=count(correction,"*/native/*/*.npz"),delivered=(correction/"delivery.json").exists())
     live["compact_native"]=read(root/"native/progress.json")
@@ -47,7 +51,7 @@ def main():
             state=tick(ROOT)
             key=json.dumps(state["stages"],sort_keys=True)
             if key!=last:
-                pair(ROOT);render(ROOT);last=key
+                pair(ROOT);render(ROOT);revisions(ROOT);last=key
         except Exception as error:
             print(type(error).__name__,str(error),flush=True)
         if datetime.now(timezone.utc)>=STOP:break

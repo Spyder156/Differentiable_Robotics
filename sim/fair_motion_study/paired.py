@@ -101,6 +101,13 @@ def build(root):
     for tag in ("fixed_live","direct_live","turn_live"):
         compare(f"visited vs demonstration labels / {tag}",(11,),
                 lambda c,s:(flow(c,s,"correction/visited",tag,13200),flow(c,s,"correction/demo",tag,13200)))
+    for tag in ("fixed_live","direct_live","turn_live","turn_donor"):
+        compare("consistent vs redrawn noise / "+tag,(11,),lambda c,s:(flow(c,s,"overlap",tag,9600),flow(c,s,"flow",tag,9600)))
+    for tag in ("fixed_live","direct_live","turn_donor"):
+        compare("consistent noise / turn vs "+tag,(11,),lambda c,s:(flow(c,s,"overlap","turn_live",9600),flow(c,s,"overlap",tag,9600)))
+    for dt in (8,10):
+        compare("released consistent vs redrawn noise / fixed"+str(dt),(11,),
+                lambda c,s:(root/"overlap_reference/trials"/f"{c['id']}_fixed{dt}_draw11.npz",released(c,s,dt)))
     def teacher(c,tag):return root/"teacher/target"/(c["id"]+"_"+tag+".npz")
     for other in ("donor","fixed","direct"):
         compare("pi05 + timing / turn vs "+other,(11,),lambda c,s:(teacher(c,"turn"),teacher(c,other)))

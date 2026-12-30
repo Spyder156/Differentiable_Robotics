@@ -84,7 +84,7 @@ def build(root):
     public=root/"reference"
     add("Released π0.5 · same motor",classic(public,"trials","_fixed8_draw11"),classic(public,"trials","_fixed10_draw11"),
         ["Every 8 ticks","Every 10 ticks"])
-    for slug,title in (("flow","Conditional flow from scratch"),("anticipation","Action-conditioned sensory prediction")):
+    for slug,title in (("flow","Conditional flow from scratch"),("anticipation","Action-conditioned sensory prediction"),("overlap","Consistent noise across action horizons")):
         path=root/slug/"native/step9600_seed11"
         for other,suffix in (("Same motor, other layout’s timing","turn_donor"),("Direct learned gate","direct_live"),("Fixed 10, jointly trained","fixed_live")):
             add(title+" · "+other,classic(path,"","_turn_live"),classic(path,"","_"+suffix),["Geometric timing",other])
