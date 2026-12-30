@@ -34,7 +34,7 @@ def admitted(ticket,queue):
 
 @contextlib.contextmanager
 def optional_lane():
-    script=Path(sys.argv[0]).stem;rank={'curvature_recovery':0,'angle_full_dispatch':0,'bridge_dispatch':1,'bend_view':2,'quota_dispatch':2}.get(script,3)
+    script=Path(sys.argv[0]).stem;rank={'curvature_recovery':0,'curvature_last':0,'angle_full_dispatch':0,'bridge_dispatch':1,'bend_view':2,'quota_dispatch':2}.get(script,3)
     queue=BASE/'optional_queue';queue.mkdir(exist_ok=True);pid=os.getpid();ticket=queue/f'{script}_{pid}.json';now=time.time_ns();tmp=ticket.with_suffix('.tmp')
     tmp.write_text(json.dumps(dict(pid=pid,start=process_start(pid),priority=rank,entered=now)));tmp.replace(ticket)
     try:
