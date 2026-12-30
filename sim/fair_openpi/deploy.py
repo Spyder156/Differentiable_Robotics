@@ -171,6 +171,14 @@ def main(shard=0,workers=1,extended=0):
     (ROOT/f"{marker}{shard}.complete").touch()
 
 if __name__=="__main__":
+    import fcntl
     import sys
-    os.environ["BASE_SIM_SERVER"]=str(ROOT/"sim_server.py");main(*map(int,sys.argv[1:]))
+    os.environ["BASE_SIM_SERVER"]=str(ROOT/"sim_server.py")
+    args=list(map(int,sys.argv[1:]))
+    if len(args)>2 and args[2]:
+        with (ROOT/f"extended_{args[0]}.lock").open("a") as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            if not (ROOT/f"extended_shard{args[0]}.complete").exists():main(*args)
+    else:
+        main(*args)
 

@@ -8,10 +8,12 @@ run="$base/venv/bin/python"
 if [[ "${1:-}" == train ]]; then
     exec "$run" -u extended.py
 fi
-until [[ -f native.complete ]]; do sleep 10; done
+if [[ "${1:-}" != spare ]]; then
+    until [[ -f native.complete ]]; do sleep 10; done
+fi
 children=()
 for shard in 0 1; do
-    "$run" -u deploy.py "$shard" 2 1 >"extended_native_$shard.log" 2>&1 &
+    nice -n 10 "$run" -u deploy.py "$shard" 2 1 >>"extended_native_$shard.log" 2>&1 &
     children+=("$!")
 done
 for child in "${children[@]}"; do wait "$child"; done
