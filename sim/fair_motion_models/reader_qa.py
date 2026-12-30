@@ -14,7 +14,7 @@ from mirror import BASE, write
 
 def run():
     reader=BASE/'reader';page=reader/'index.html';rows=[]
-    with tempfile.TemporaryDirectory(prefix='camera-reader-',dir='/tmp') as working:
+    with tempfile.TemporaryDirectory(prefix='browser-qa-',dir=BASE) as working:
         with subprocess.Popen(['/usr/bin/google-chrome','--headless','--disable-gpu','--disable-background-networking','--disable-sync','--no-first-run','--no-default-browser-check',f'--user-data-dir={working}','--window-size=1440,900','--remote-debugging-port=0','--remote-allow-origins=*',page.as_uri()],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as child:
             try:
                 for _ in range(100):
