@@ -7,6 +7,7 @@ import torch
 from contact_extract import read_packet,write_packet
 from model import PixelActor,PixelPolicy,HISTORY
 from intact import IntactActor,IntactPolicy
+from bridge import BridgeActor,BridgePolicy
 from objective import objective
 from bank import LANG
 from pixels import DESIGN,location
@@ -26,8 +27,12 @@ class Slice:
 
 
 def profile(cfg):
-    blob=read_packet();mode=cfg['mode'];full=cfg['full'];ck=torch.load(io.BytesIO(blob),map_location='cpu',weights_only=True);del blob
-    m=IntactActor(mode)if full else PixelActor(mode);m.load_state_dict(ck['state']);del ck;m.cuda().train();side=112 if full else 56;batch=2 if full else 16;bank=Slice(side,batch);t=[]
+    blob=read_packet();mode=cfg['mode'];family=cfg.get('family','intact' if cfg.get('full') else 'compact')
+    actor_type,policy_type,side,batch={'intact':(IntactActor,IntactPolicy,112,2),'compact':(PixelActor,PixelPolicy,56,16),'bridge':(BridgeActor,BridgePolicy,112,2)}[family]
+    ck=torch.load(io.BytesIO(blob),map_location='cpu',weights_only=True);del blob
+    with torch.device('meta'):
+        m=actor_type(mode)
+    m.load_state_dict(ck['state'],assign=True);del ck;m.cuda().train();bank=Slice(side,batch);t=[]
     def run():
         m.zero_grad(set_to_none=True);loss,_=objective(m,bank,None);loss.backward()
     for _ in range(4):
@@ -39,9 +44,9 @@ def profile(cfg):
     with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU],with_flops=True)as prof:run();torch.cuda.synchronize()
     ops={e.key:int(e.flops)for e in prof.key_averages()if e.flops};del prof
     # Full transformer attention and MLP dominating forward multiply-add count, excluding scalar operations and auxiliary heads.
-    dim=768 if full else 64;layers=12 if full else 2;tokens=(side//14)**2+1
+    dim=768 if family=='intact' else 64;layers=12 if family=='intact' else 2;tokens=(side//14)**2+1
     vision_madds=layers*(24*tokens*dim**2+4*tokens**2*dim)+2*(tokens-1)*14*14*3*dim
-    m.eval();p=(IntactPolicy if full else PixelPolicy)(m,'cuda');native=[]
+    m.eval();p=policy_type(m,'cuda');native=[]
     for rep in range(3):
         p.reset()
         for j in range(51):
