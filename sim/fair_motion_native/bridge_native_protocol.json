@@ -1,0 +1,7 @@
+{
+  "source_protocol": "19999da429dd3139d1a21836699336946da458f0d651d96047e493a307ad1e4b",
+  "bridge_model_sha256": "b560c2a7217c9ba657aa2fce9c752c6ba1faee2b307751f489594d14dea9ac32",
+  "renderer": "Original A, same GPU and native camera preprocessing as intact; actual RGB112 per view, two source windows per training batch, identical higher-level projection, mixer and motor forms. Only visual backbone capacity/initialization change as specified in the independent source protocol.",
+  "qualification": "Six source-validation cases on layout 7 \u00d7 three seed11 2400-update models; all included regardless of performance.",
+  "final": "One prospectively named balanced 16 on the assessed whole-policy enrollment (all four suites \u00d7 tasks 0/4 \u00d7 layouts18/34), fixed/direct/turn live. Separately record partial coverage if the registered core jobs or hard end preclude completion. No 13/47."
+}

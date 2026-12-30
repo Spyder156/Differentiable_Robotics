@@ -57,7 +57,7 @@ def figure(root,steps=9600,seed=11):
     a=fig.add_axes([.534,.627,.163,.150]);v=np.tril(np.ones((8,8)));a.imshow(np.ma.masked_where(v==0,v),cmap=matplotlib.colors.ListedColormap(['#46877a']),interpolation='none');a.set_xticks([]);a.set_yticks([])
     for i in np.arange(-.5,8.5):a.axvline(i,color='white',lw=.7);a.axhline(i,color='white',lw=.7)
     for spine in a.spines.values():spine.set_visible(False)
-    fig.text(.536,.566,'Eight arrived observations + goal.\nThe mixer emits a 96-D state.',fontsize=10,color=INK,linespacing=1.45)
+    fig.text(.536,.566,'8-frame local attention over a\n12-frame buffer yields 96-D states.',fontsize=10,color=INK,linespacing=1.45)
     ax=fig.add_axes([.788,.626,.163,.151]);ax.plot(points[:,0],points[:,1],c=GREEN,lw=2.3);ax.scatter(points[:,0],points[:,1],s=[30,44,58],c=['#b5c9c3',GREEN,ORANGE],zorder=3)
     for i,l in enumerate(('−4','−2','now')):ax.annotate(l,points[i,:2],xytext=(6,5),textcoords='offset points',fontsize=9,color=INK)
     ax.margins(.30,.24);ax.set_xticks([]);ax.set_yticks([])

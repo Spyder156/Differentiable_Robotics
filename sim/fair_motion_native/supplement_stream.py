@@ -12,7 +12,7 @@ import time
 from availability import capacity
 
 
-CONFIG={'intact':('intact',2400,('fixed','direct','turn')),'literal':('curvature',9600,('magnitude','magnitude_stop'))}
+CONFIG={'bridge':('bridge',2400,('fixed','direct','turn')),'intact':('intact',2400,('fixed','direct','turn')),'literal':('curvature',9600,('magnitude','magnitude_stop'))}
 
 
 def stream(inp,out,count):
