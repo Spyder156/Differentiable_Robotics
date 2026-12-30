@@ -93,7 +93,8 @@ def build(root):
         text(.036,.097,f'Upper record: {key}, control {tick}, camera frame {seen}. Lower record: {demo["id"]}, first exact fitting example by ID with an earlier-only goal.',8.8)
         text(.036,.063,'The primary motor is frozen. Gradients may change the timing observer’s image encoder and temporal mixer. Candidate intervals span 3–20 physical controls.',8.8)
         for ext in ('png','pdf'):
-            fig.savefig(out/('pipeline.'+ext),dpi=155 if ext=='png' else None,facecolor=fig.get_facecolor())
+            fig.savefig(out/('pipeline.'+ext),dpi=155 if ext=='png' else None,facecolor=fig.get_facecolor(),
+                        metadata={'CreationDate':None,'ModDate':None} if ext=='pdf' else None)
         plt.close(fig)
     record(out/'pipeline.json',dict(live_case=key,live_actor=actor,live_source=digest(native),candidate_tick=tick,
           photo_tick=seen,score_minus_threshold=score,display_variance=sum(projector['fractions'][:2]),source_case=demo['id'],
