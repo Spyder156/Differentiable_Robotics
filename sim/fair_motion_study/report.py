@@ -1,0 +1,85 @@
+"""Write a short lab notebook from currently paired native files. Partial panels retain their n."""
+from datetime import datetime,timezone
+import json
+from pathlib import Path
+
+
+def markdown(root):
+    overview=root/"overview"
+    def read(path):
+        p=root/path
+        return json.loads(p.read_text()) if p.is_file() else {}
+    pairs=read("overview/paired_summary.json")
+    out=["# Action tokenisation — physical evidence","",
+         "The robot encodes exterior and wrist images with gripper state, past commands and the instruction. A causal mixer uses that history to update an embedding trajectory. A geometric clock can request a new ordered action sequence when the trajectory turns. A direct gate learns the same request from the current contextual state. A fixed policy requests it after a set number of controls.","",
+         "A goal is an official LIBERO terminal success. A start is one instruction, initialization and training seed or sampler draw. At 20 Hz, a fixed 10-tick interval is half a second. Each panel uses paired starts. The same-motor donor runs the recipient's own action decoder at intervals chosen on the other layout of the same task.","",
+         "Updated "+datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")+". Incomplete panels show their actual matched count. Repeated seeds and layouts for one instruction are clustered together in uncertainty estimates.",""]
+    def section(title,description,rows):
+        out.extend(["## "+title,"",description,"","| Physical comparison | Starts | Goals A / B | Only A / only B | Decoder calls per 100 controls A / B | Difference in percentage points [task bootstrap 95%] |","|---|---:|---:|---:|---:|---:|"])
+        written=0
+        for label,group,cohort in rows:
+            t=pairs.get(group,{}).get(cohort)
+            if t is None or not t["n"]:continue
+            a,b=t["goals"];g,l=t["only"];pa,pb=t["paid"];sa,sb=t["pooled_steps"];low,high=t["paired_task_interval_pp"]
+            out.append(f'| {label} | {t["n"]} | {a} / {b} | {g} / {l} | {100*pa/sa:.2f} / {100*pb/sb:.2f} | {t["delta_pp"]:+.2f} [{low:+.2f}, {high:+.2f}] |')
+            written+=1
+        if not written:out.append("| Awaiting completed pairs | — | — | — | — | — |")
+        out.append("")
+    section("What changes when the robot receives the same planning budget?",
+            "The original thresholds were chosen on demonstration trajectories. The second calibration changed only a scalar threshold on six separate native source scenes and checked it on six additional scenes before deployment. The genuine held-out long suite changes instruction distribution and task horizon simultaneously.",
+            [("Original geometry / fixed 10","INERTIA 9600 / turn vs fixed_#_live","nominal"),
+             ("Recalibrated geometry / fixed 10, familiar tasks","native-calibrated INERTIA / turn vs fixed10","familiar"),
+             ("Recalibrated geometry / direct, familiar tasks","native-calibrated INERTIA / turn vs direct","familiar"),
+             ("Recalibrated geometry / fixed 10, long suite","native-calibrated INERTIA / turn vs fixed10","withheld_in_miniature"),
+             ("Same geometric motor, new / original threshold","native-calibrated INERTIA / turn vs original_threshold","nominal"),
+             ("Recalibrated geometry / borrowed timing","native-calibrated INERTIA / turn vs same_motor_donor","nominal")])
+    section("Does the particular timing help?",
+            "Here the signed motor stays fixed while its live decisions, a periodic schedule or a recorded schedule control when it is called. Displacement tests move a named object by 30 mm before observation 23. Other-layout schedules can diverge before the displacement. If the donor finishes first, its recorded gap sequence repeats. The linked coverage audit truncates both arms to the observed donor support.",
+            [(label,"INERTIA 9600 / turn vs "+tag,part) for label,tag,part in [
+                ("Geometry / borrowed timing, nominal","turn_#_donor","nominal"),("Geometry / borrowed timing, displaced","turn_#_donor","shift"),
+                ("Geometry / same motor at 10, displaced","turn_#_at10","shift"),("Geometry / direct, displaced","direct_#_live","shift")]]+
+            [("Full 12-layer INERTIA / fixed","intact 2400 / turn vs fixed_11_live","nominal"),
+             ("Full 12-layer INERTIA / direct","intact 2400 / turn vs direct_11_live","nominal"),
+             ("Literal bend with / without timing gradients","literal 9600 / magnitude vs magnitude_stop_11_live","nominal")])
+    section("Head-to-head in the upstream π0.5 miniature",
+            "All five arms start from identical weights and see identical sampled controls. The motor uses upstream SigLIP and the π0.5 Gemma/AdaRMSNorm action expert. Width, input resolution and training exposure are miniature. Stock uses the current observation and standard flow objective. Stock-matched receives the extra ordered-action loss. Mixed-fixed adds the same causal history token used by the adaptive clocks.",
+            [(str(step)+" updates, "+label,f"upstream mini {step} / {a} vs {b}","nominal") for step in (2400,9600) for label,a,b in [
+                ("geometry / stock","turn_live","stock_live"),("mixed-fixed / stock-matched","mixed_fixed_live","stock_matched_live"),
+                ("geometry / mixed-fixed","turn_live","mixed_fixed_live"),("geometry / direct","turn_live","direct_live"),
+                ("geometry / borrowed timing","turn_live","turn_donor")]])
+    section("What happens on the released π0.5 motor?",
+            "The released checkpoint stays fixed in every row. The new observers read the released spatial features, task, robot state and held plan. The first two fixed schedules share randomness at common physical launch times. The same starting scenes make this a practical benchmark; the released motor and our miniature have different pretraining histories.",
+            [("Every 8 / every 10, nominal","pi05 / fixed8 vs fixed10","nominal"),("Every 8 / every 10, displaced","pi05 / fixed8 vs fixed10","shift"),
+             ("Outcome-trained geometry / fixed 8","pi05 + timing / turn vs fixed","nominal"),
+             ("Outcome-trained geometry / direct","pi05 + timing / turn vs direct","nominal"),
+             ("Outcome-trained geometry / borrowed","pi05 + timing / turn vs donor","nominal"),
+             ("True 600-step / masked binary training, geometry","released binary reward / turn","nominal"),
+             ("True 600-step / masked binary training, direct","released binary reward / direct","nominal")])
+    section("What does anticipation or a better action supervisor change?",
+            "The independent from-scratch flow family predicts 20 ordered actions. The anticipation variant also predicts future two-view image regions and measured end-effector and gripper state from the ordered plan. The correction study labels the physical states visited by miniature and released motors. Each family has its own matched fixed and direct controls.",
+            [(label,group,"nominal") for label,group in [
+                ("Small flow geometry / fixed","flow 9600 / turn vs fixed_live"),
+                ("Small flow geometry / direct","flow 9600 / turn vs direct_live"),
+                ("Small flow geometry / borrowed","flow 9600 / turn vs turn_donor"),
+                ("Sensory prediction geometry / fixed","anticipation 9600 / turn vs fixed_live"),
+                ("Sensory prediction geometry / direct","anticipation 9600 / turn vs direct_live"),
+                ("Consistent / redrawn overlapping noise, geometry","consistent vs redrawn noise / turn_live"),
+                ("Consistent / redrawn overlapping noise, fixed","consistent vs redrawn noise / fixed_live"),
+                ("Correction / continuation-only, geometry","visited vs demonstration labels / turn_live"),
+                ("Correction / continuation-only, fixed","visited vs demonstration labels / fixed_live")]])
+    out.extend(["## Inspect the underlying experiment","","- [Side-by-side filmed robot and its requested cuts](index.html)",
+                "- [Per-start table](paired_trials.csv) and [all paired comparisons](paired_summary.json)",
+                "- [Temporal representation, camera features and physical grasp outcomes](../reader/index.html)",
+                "- [Recorded native films, including wins for both timing rules](../native/reader/films/index.html)",
+                "- [Donor horizon sensitivity](../native/donor_coverage.json) and [pre-perturbation comparison](../native/shift_sensitivity.json)",
+                "- [Measured terminal outcomes on paired physical counterfactuals](../credit/reader/index.html)",
+                "- [Unmodified released motor and every paid control](../reference/reference_scores.json)",
+                "- [Native task clauses replayed from the first half of the released benchmark](../reference/goal_replay_0.jsonl) and [second half](../reference/goal_replay_1.jsonl)",
+                "- [Current physical coverage](status.json)",""])
+    tmp=overview/"RESULTS.part";tmp.write_text("\n".join(out));tmp.replace(overview/"RESULTS.md")
+
+
+if __name__=="__main__":
+    import sys
+    markdown(Path(sys.argv[1]))
+

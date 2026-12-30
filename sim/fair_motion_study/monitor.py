@@ -6,6 +6,7 @@ import time
 
 from overview import build as render
 from paired import build as pair
+from report import markdown
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"fair_motion_flow"))
 from boundary_motion import main as revisions
@@ -54,7 +55,7 @@ def main():
             state=tick(ROOT)
             key=json.dumps(state["stages"],sort_keys=True)
             if key!=last:
-                pair(ROOT);render(ROOT);revisions(ROOT);last=key
+                pair(ROOT);render(ROOT);revisions(ROOT);markdown(ROOT);last=key
         except Exception as error:
             print(type(error).__name__,str(error),flush=True)
         if datetime.now(timezone.utc)>=STOP:break

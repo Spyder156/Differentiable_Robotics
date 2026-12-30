@@ -10,7 +10,7 @@
 <div class="twins" id="lanes"></div>
 <div class="time"><button id="play">Play</button><input type="range" min="0" value="0" id="tick"><output id="position"></output></div>
 <p class="note"><span class="mark">Gold marks</span> show actual decoder calls. <span class="sig">Green</span> shows the issued gripper command. Blue shows the magnitude of the issued translation command. Camera frames are sampled at the recorded ticks. The controls are recorded every tick. A completed rollout holds its final image.</p>
-<div class="links"><a href="../native/reader/index.html">Native INERTIA evidence</a><a href="../reader/index.html">Encoder and grasp viewer</a><a href="../native/reader/films/index.html">Physical timing comparisons</a><a href="../reader/architecture.pdf">Architecture figure</a><a href="paired_summary.json">All training seeds and uncertainty</a><a href="paired_trials.csv">Per-start results</a></div><p class="note" id="selection"></p></main>
+<div class="links"><a href="../native/reader/index.html">Native INERTIA evidence</a><a href="../reader/index.html">Encoder and grasp viewer</a><a href="../native/reader/films/index.html">Physical timing comparisons</a><a href="../reader/architecture.pdf">Architecture figure</a><a href="paired_summary.json">All training seeds and uncertainty</a><a href="paired_trials.csv">Per-start results</a><a href="RESULTS.md">Lab notebook and result tables</a></div><p class="note" id="selection"></p></main>
 <script id="data" type="application/json">__ROLLOUT_DATA__</script><script>
 const runs=JSON.parse(document.getElementById('data').textContent),el=id=>document.getElementById(id);
 const family=el('family'),scene=el('scene'),tick=el('tick'),play=el('play');let images=[],current,loop=null,version=0;
