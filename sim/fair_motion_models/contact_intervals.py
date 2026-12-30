@@ -43,7 +43,7 @@ def compare(data, receipts):
         def summarize(diff):
             return dict(pairs=len(diff),percentage_points=float(100*diff.mean()),task_cluster=boot(diff,tasks),matched_scene_cluster=boot(diff,scene),by_task={t:float(100*diff[tasks==t].mean())for t in sorted(set(tasks))})
         for key,values in refs.items():
-            cam,head=key.split('/');rs=dict(rank=summarize(values));comparison_keys=[cam+'/fingers','released_dino/'+head,'released_v1c/'+head,'fixed_11_9600/'+head,'intact_fixed_11_2400/'+head]
+            cam,head=key.split('/');rs=dict(rank=summarize(values));comparison_keys=[cam+'/fingers','initial_compact/'+head,'released_dino/'+head,'released_v1c/'+head,'fixed_11_9600/'+head,'intact_fixed_11_2400/'+head]
             rs['paired_difference']={s:summarize(values-refs[s])for s in comparison_keys if s in refs and s!=key};results[key]=rs
         tables[split]=results
     return tables
