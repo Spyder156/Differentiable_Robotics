@@ -219,6 +219,8 @@ def run(args):
     if remaining()<=4:return
     stage_parent()
     if not source_stage(args):return
+    from mature_source_summary import run as source_report
+    source_report()
     fit_stage()
     native_loop(target_batch,args,MATURE/'native')
     grade()
