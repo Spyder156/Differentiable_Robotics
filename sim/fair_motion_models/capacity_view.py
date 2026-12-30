@@ -39,4 +39,16 @@ def populate():
                                   v1c=item["released_v1c"]["higher"], paired=item["paired_v1c_minus_dino"],
                                   rank_dino=item["released_dino"]["effective_rank_within_last_frame"],
                                   rank_v1c=item["released_v1c"]["effective_rank_within_last_frame"])
-    return dict(audit=audit, capacity=capacity, contact_intervals=contacts, optical=optical)
+    native = []
+    for family in ("intact", "bridge"):
+        for mode in ("fixed", "direct", "turn"):
+            file=BASE/"native"/family/"final"/"2400"/"balanced_core"/f"{mode}_11_live.json"
+            if not file.is_file():
+                continue
+            record=read(file); rows=record["portions"]; assert record["paths"]==len(rows)==16
+            familiar=[v for key,v in rows.items() if not key.startswith("10_")]
+            excluded=[v for key,v in rows.items() if key.startswith("10_")]
+            assert len(familiar)==12 and len(excluded)==4 and sum(v[0] for v in rows.values())==record["official_goals"]
+            native.append(dict(family=family,mode=mode,solved=record["official_goals"],familiar=sum(v[0] for v in familiar),
+                               excluded=sum(v[0] for v in excluded),calls=sum(v[1] for v in rows.values()),ticks=sum(v[2] for v in rows.values())))
+    return dict(audit=audit, capacity=capacity, contact_intervals=contacts, optical=optical, capacity_native=native)

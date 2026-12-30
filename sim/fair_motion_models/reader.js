@@ -63,3 +63,9 @@ if (report.credit_placement) {
   const d=report.credit_placement;
   note('placement', 'What does training the mixer contribute to boundary placement? For each actor, compare its own clock to a shuffle of its own exact interval lengths. Allowing action loss to reach the ordinary-angle cutter improved this placement effect by '+Math.abs(d.effect).toFixed(5)+' arm MAE relative to blocking the gradient. The paired difference (credited minus detached) was '+d.effect.toFixed(5)+' ['+d.task_interval.map(x=>x.toFixed(5)).join(', ')+']. All '+d.lower_instructions+' excluded instructions favored the credited version on this expert replay.');
 }
+
+if (report.capacity_native?.length) {
+  table('camera-capacity-native',['112 px camera','Timing','Tasks solved / 16','Familiar / 12','Excluded / 4','Plans / 100 controls'],report.capacity_native.map(r=>[
+    r.family==='intact'?'All 12 blocks':'Two narrow blocks',names[r.mode],r.solved+'/16',r.familiar+'/12',r.excluded+'/4',(100*r.calls/r.ticks).toFixed(2)
+  ]));
+}
