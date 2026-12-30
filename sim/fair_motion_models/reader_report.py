@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from mirror import BASE,write
 from demo_summary import summarize_family
+from capacity_view import populate
 
 H=BASE/'reader';S=Path(__file__).parent
 
@@ -42,7 +43,7 @@ def build():
     if paired.exists():
         val=json.loads(paired.read_text())['results']['unseen'];quota=dict(episodes=val['episodes'],tasks=len(val['tasks']),rows={k:{'arm':r['task_mean']['arm'],'jaw':r['task_mean']['jaw'],'calls':r['calls_by_seed']}for k,r in val['arms'].items()},effects=val['paired'],maximum_call_difference=val['largest_per_episode_call_difference'])
     bend=bool((H/'bend/verified.json').exists())
-    obj=dict(training=training,placement=place,contact=contact,terminal=terminal,quota=quota,bend=bend);write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
+    obj=dict(training=training,placement=place,contact=contact,terminal=terminal,quota=quota,bend=bend,**populate());write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
     if not(H/'episode_data.js').exists():write(H/'episode_data.js',b'window.FAIR_MOTION_EXAMPLES = null;\n')
     for filename in ('reader.js','reader.html','contact_view.js'):
         write(H/('index.html'if filename=='reader.html'else filename),(S/filename).read_bytes())
