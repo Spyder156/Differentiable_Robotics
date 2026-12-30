@@ -33,26 +33,34 @@ def share_source_slot():
            reason='fitter released GPU' if released.is_file() else 'bounded slot expired'))
 
 
-def collect(width,port):
-    out=ROOT/'onpolicy';roster=json.loads((out/'source_cases.json').read_text());lock=out/'collection_lock.json'
-    original=json.loads((ROOT/'models/weights_lock.json').read_text())
-    models={k:original['models'][f'joint_binary_{k}_11'] for k in ('direct','turn')}
-    parent=json.loads((ROOT/'source/source_lock.json').read_text())['actor']
+def collect(width,port,out=None,parent=None,donor_paths=None,extra=None,entry='onpolicy_collect.py',remote_name='onpolicy'):
+    out=ROOT/'onpolicy' if out is None else out
+    roster=json.loads((out/'source_cases.json').read_text());lock=out/'collection_lock.json'
+    if parent is None:
+        parent=json.loads((ROOT/'source/source_lock.json').read_text())['actor']
+    if donor_paths is None:
+        original=json.loads((ROOT/'models/weights_lock.json').read_text())
+        donor_paths={k:ROOT/'models'/f'joint_binary_{k}_11.pt' for k in ('direct','turn')}
+        for k,path in donor_paths.items():
+            assert digest(path)==original['models'][path.stem]
+    models={k:digest(path) for k,path in donor_paths.items()}
     code={n:(ROOT/'source/producer'/n).read_bytes() for n in ('pixel_model.py','prior_actor.py','collect.py')}
     code['onpolicy_collect.py']=(Path(__file__).with_name('onpolicy_collect.py')).read_bytes()
+    if extra:
+        code.update(extra)
     record(lock,dict(weights=models,motor=parent,inputs=digest(out/'registration.json'),code={k:hashlib.sha256(v).hexdigest() for k,v in code.items()}),True)
     done={p.stem for p in (out/'branches').glob('*.npz')}
     pending=[dict(case=c,arm=a) for c in roster for a in ('now','wait') if c['id']+'_'+a not in done]
     pending=pending[:80]
     if not pending:return
     config=dict(jobs=pending,weights=models,lock=digest(lock))
-    remote=REMOTE+'/onpolicy';command(f'mkdir -p {remote} && tar -xf - -C {remote}',input=pack(code))
+    remote=REMOTE+'/'+remote_name;command(f'mkdir -p {remote} && tar -xf - -C {remote}',input=pack(code))
     allowed={'branches/'+j['case']['id']+'_'+j['arm']+'.npz' for j in pending}
     (out/'branches').mkdir(exist_ok=True)
-    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {remote} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u onpolicy_collect.py --inputs {INPUTS} --parent {REMOTE}/motor_{parent[:16]}.pt --width {width} --port {port}'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as proc:
+    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {remote} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u {entry} --inputs {INPUTS} --parent {REMOTE}/motor_{parent[:16]}.pt --width {width} --port {port}'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as proc:
         proc.stdin.write((json.dumps(config)+'\n').encode())
         for k,h in models.items():
-            p=ROOT/'models'/f'joint_binary_{k}_11.pt';assert digest(p)==h
+            p=donor_paths[k];assert digest(p)==h
             proc.stdin.write(struct.pack('>Q',p.stat().st_size));proc.stdin.write(p.read_bytes())
         proc.stdin.flush()
         while line:=proc.stdout.readline():
@@ -96,8 +104,9 @@ def validate(z,case,arm,lock):
                 age=int(z['age']) if fork>=0 else None,reason=str(z['reason']))
 
 
-def verify():
-    base=ROOT/'onpolicy';out=base/'release';out.mkdir(exist_ok=True)
+def verify(base=None):
+    base=ROOT/'onpolicy' if base is None else base
+    out=base/'release';out.mkdir(exist_ok=True)
     rows=json.loads((base/'source_cases.json').read_text());lock=digest(base/'collection_lock.json')
     wire={r['name']:r for r in (json.loads(l) for l in (base/'transport.jsonl').read_text().splitlines())}
     checked=[];banks={}
