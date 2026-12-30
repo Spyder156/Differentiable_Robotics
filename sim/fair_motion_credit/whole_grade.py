@@ -96,6 +96,8 @@ def evaluate(progress=False):
         summary=digest(dest),lock=lock))
     from prefix_audit import audit
     audit(out)
+    from equivalent import audit as repeats
+    repeats()
     print(dest)
 
 if __name__=='__main__':
