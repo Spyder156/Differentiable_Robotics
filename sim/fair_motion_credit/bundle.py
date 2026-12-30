@@ -19,7 +19,7 @@ from check_bundle import browser,LocalHandler,PIXELS,extract
 def run(final=False):
     base=ROOT/'reader'
     if final:
-        for p in ('native/verified.json','heldout/grade.json','fullstep/summary.json','onpolicy/models/weights_lock.json','onpolicy/confirmation/summary.json','fullstep/duration/summary.json'):
+        for p in ('native/verified.json','heldout/grade.json','fullstep/summary.json','onpolicy/models/weights_lock.json','onpolicy/confirmation/summary.json','fullstep/duration/summary.json','mature/verified.json'):
             assert (ROOT/p).is_file(),p
     stem='native-credit-reader' if final else 'native-credit-progress'
     output=ROOT/(stem+'.zip');tmp=ROOT/(stem+'.part.zip')
@@ -32,7 +32,11 @@ def run(final=False):
         source=(root/'data.js').read_text().strip().removeprefix('const experiment = ').removesuffix(';');data=json.loads(source)
         assert all((root/r['image']).is_file()for r in data['pairs'])
         assert (root/'figures/pipeline.pdf').read_bytes().startswith(b'%PDF') and (root/'figures/pipeline.png').stat().st_size>30000
-        subprocess.run(['rerun','rrd','verify',str(root/'recordings/native-return.rrd')],check=True)
+        for name in ['native-return','trained-policies']:
+            location=root/'recordings'/(name+'.rrd')
+            receipt=json.loads((root/'recordings'/(name+'.json')).read_text())
+            assert digest(location)==receipt.get('archive',receipt.get('sha256'))
+            subprocess.run(['rerun','rrd','verify',str(location)],check=True)
         server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(root)))
         th=Thread(target=server.serve_forever,daemon=True);th.start();url=f'http://127.0.0.1:{server.server_port}/'
         inspected=[]
