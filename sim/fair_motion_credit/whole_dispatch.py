@@ -90,7 +90,9 @@ def transfer(out,weightsdir,sub,lock,models,fixed,pending,width,port):
             tmp.replace(file)
             with (out/'transport.jsonl').open('a') as logbook:logbook.write(json.dumps(msg)+'\n')
             p.stdin.write((msg['sha']+'\n').encode());p.stdin.flush();permitted.remove(key)
-        assert p.wait()==0 and not permitted
+        status=p.wait()
+        if status:raise RuntimeError(f"Native rollout process exited with status {status}")
+        assert not permitted
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--stage',choices=('all','seed11','remaining'),default='all');p.add_argument('--width',type=int,default=3);p.add_argument('--port',type=int,default=27840);args=p.parse_args()
     from resume import native_loop

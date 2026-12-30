@@ -73,7 +73,9 @@ def launch(out,approved,width,port):
             tmp.replace(z)
             with(out/'transport.jsonl').open('a')as logbook:logbook.write(json.dumps(msg)+'\n')
             allow.remove(k);p.stdin.write((msg['sha']+'\n').encode());p.stdin.flush()
-        assert p.wait()==0 and not allow
+        status=p.wait()
+        if status:raise RuntimeError(f"Native confirmation process exited with status {status}")
+        assert not allow
 
 
 def grade(out):

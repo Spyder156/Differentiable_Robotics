@@ -43,7 +43,9 @@ def collect(width,port):
             tmp.replace(p)
             with (out/'transport.jsonl').open('a') as journal:journal.write(json.dumps(meta)+'\n')
             proc.stdin.write((meta['sha']+'\n').encode());proc.stdin.flush();allowed.remove(key)
-        assert proc.wait()==0 and not allowed
+        status=proc.wait()
+        if status:raise RuntimeError(f"Native fork process exited with status {status}")
+        assert not allowed
     return True
 
 
