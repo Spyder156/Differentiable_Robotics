@@ -95,9 +95,12 @@ def grade(out):
         evidence=digest(out/'transport.jsonl')))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--ready',action='store_true');p.add_argument('--authorized-checksum');p.add_argument('--grade',action='store_true')
+    p=argparse.ArgumentParser();p.add_argument('--ready',action='store_true');p.add_argument('--authorized-checksum');p.add_argument('--authorize-only');p.add_argument('--grade',action='store_true')
     p.add_argument('--port',type=int,default=27840);p.add_argument('--width',type=int,default=4);a=p.parse_args();o=register()
     if a.ready:ready(o)
+    if a.authorize_only:
+        marker,_,_=ready(o);assert digest(marker)==a.authorize_only
+        record(o/'approval.json',dict(ready_sha256=a.authorize_only),True)
     if a.authorized_checksum:launch(o,a.authorized_checksum,a.width,a.port);grade(o)
     if a.grade:grade(o)
     if a.grade or a.authorized_checksum:

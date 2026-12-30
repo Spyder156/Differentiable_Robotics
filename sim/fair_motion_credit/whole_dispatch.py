@@ -36,7 +36,18 @@ def jobs(root):
     return enrolled
 
 
+def maybe_confirmation(a):
+    from confirm import launch,grade,ready
+    from prefix_audit import audit
+    target=ROOT/'onpolicy/confirmation';approve=target/'approval.json'
+    if approve.is_file() and not (target/'summary.json').exists():
+        h=json.loads(approve.read_text())['ready_sha256']
+        launch(target,h,a.width,a.port)
+        grade(target);audit(target)
+
+
 def run(a):
+    if a.stage=='remaining':maybe_confirmation(a)
     root=ROOT;out=root/'native';out.mkdir(exist_ok=True)
     shape=jobs(root);weights=json.loads((root/'models/weights_lock.json').read_text())
     names={j['model'] for j in shape if j['model']!='fixed10'}
@@ -83,8 +94,15 @@ def transfer(out,weightsdir,sub,lock,models,fixed,pending,width,port):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--stage',choices=('all','seed11','remaining'),default='all');p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);args=p.parse_args()
     from resume import native_loop
-    native_loop(run,args,ROOT/'native')
-    if args.stage=='seed11' and (ROOT/'fullstep/registration.json').is_file():
+    if args.stage=='remaining' and (ROOT/'fullstep/registration.json').is_file():
+        # Protect the brief source-only GPU fit at the native handoff.
+        import time
+        from confirm import ready as confirmation_ready
+        marker=ROOT/'onpolicy/models/weights_lock.json'
+        while not marker.is_file():time.sleep(4)
+        confirmation_ready(ROOT/'onpolicy/confirmation')
+        maybe_confirmation(args)
         from fullstep_native import run as full_run,analyze
         native_loop(lambda opt:full_run(ROOT/'fullstep',opt.width,opt.port),args,ROOT/'fullstep/native')
         analyze(ROOT/'fullstep')
+    native_loop(run,args,ROOT/'native')
