@@ -14,7 +14,7 @@ worker=root.parent/"workers/public-reference"
 worker_tool=["python3","sim/fair_motion_study/worker.py"]
 stop=datetime.fromisoformat("2026-12-30T17:55:00+00:00")
 remote="/workspace/fair_reference"
-def sync():
+def sync(verified=False):
     host,port=subprocess.check_output(worker_tool+["address","public-reference"],text=True,timeout=75).split()
     ssh=["ssh","-T","-o","BatchMode=yes","-o","ConnectTimeout=8","-o","ServerAliveInterval=10",
          "-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(worker/"known_hosts"),
@@ -22,7 +22,11 @@ def sync():
     subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--include=/trials/","--include=/trials/*.npz",
                     "--include=/protocol.json","--include=/complete","--include=/*.log","--exclude=*","-e",shlex.join(ssh),
                     f"root@{host}:{remote}/",str(root)+"/"],check=True,timeout=200)
-    if (root/"complete").exists():
+    study=root.parent/"teacher"
+    if study.is_dir():
+        subprocess.run(["rsync","-rt","--delay-updates","--timeout=120","--exclude=*.part","--exclude=*.sock","--exclude=__pycache__",
+                        "-e",shlex.join(ssh),f"root@{host}:/workspace/fair_teacher/",str(study)+"/"],check=True,timeout=400)
+    if (root/"complete").exists() and not verified:
         hashes=subprocess.check_output([*ssh,"root@"+host,f"cd {remote} && sha256sum trials/*.npz"],text=True,timeout=100)
         for line in hashes.splitlines():
             expected,name=line.split(maxsplit=1)
@@ -34,14 +38,14 @@ def sync():
         assert result["completed"]==result["expected"]==len(hashes.splitlines())
         (root/"verified.json").write_text(json.dumps(dict(files=result["completed"],panels=result["panels"],
                 prefixes=result["prefixes"],verified_utc=datetime.now(timezone.utc).isoformat()),indent=2))
-        return True
-    return False
+        verified=True
+    return verified and (not study.is_dir() or (study/"finished").exists())
 
 
 def run():
     while datetime.now(timezone.utc)<stop:
         try:
-            if sync():
+            if sync((root/"verified.json").exists()):
                 break
         except Exception as exc:
             print(datetime.now(timezone.utc).isoformat(),type(exc).__name__,str(exc),flush=True)

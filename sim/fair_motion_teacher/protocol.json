@@ -1,0 +1,18 @@
+{
+  "purpose": "Does signed spatial-temporal geometry trained with actual task outcomes transfer onto an unchanged released motor under free renewal?",
+  "motor": "released pi05_libero, 10-step native flow sampling with all original LIBERO input and output transforms",
+  "training": "Only 30 familiar task IDs; fit layouts 17/36; validation 7. Every fork compares two actual physical futures. Training may see goal pairs and time to success; no oracle or external-pulse flags at deployment.",
+  "source_strata": [
+    "clean",
+    "temporary Cartesian push",
+    "temporary jaw opening"
+  ],
+  "branch": "Fixed identical prefix to age 5..8 of an existing 10-action plan; refresh at observed candidate vs wait until current plan's natural end at 10. Next common query 10 ticks after candidate; then common fixed8. Perturb only the applied actions before the candidate; neither branch or controller sees any forced-action flag.",
+  "data": "2 branches × 3 strata × 30 familiar instructions × 3 layouts = 540 nominally enrolled native trajectories. Count unreachable and hash-discordant forks separately. Case order balanced by task before expanding.",
+  "learn": "Original pi SigLIP per-camera 4×4 spatial cells, all output coordinates per cell, plus causal proprio/previous action/text and entire held 10×7 plan. Direct and geometric readouts from same trainable temporal and queue-conditioned mixer. Geometry is signed change between normalized consecutive mixed directions in all 96 coordinates. Same held plan motor for both. Freeze the released camera/action backbone in this transfer study. Seed11. Zero-update control. Evaluate held policy against fixed8 and donor schedules.",
+  "limits": {
+    "min_age": 3,
+    "max_age": 10
+  },
+  "target": "Use the already registered 18/34 native roster; reserved 13/47 untouched. Source-only action-budget calibration. Existing released pi performance reported separately from this new timing experiment. Report complete matched panels, informativity and actual resource use even if no benefit."
+}
