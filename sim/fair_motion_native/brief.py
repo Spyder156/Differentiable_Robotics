@@ -228,6 +228,28 @@ def clock_order(root):
             f'(95% task-cluster interval for the difference {overlap["task_cluster_95_pp"][0]:+.1f} to {overlap["task_cluster_95_pp"][1]:+.1f} points).</p>')
 
 
+def training_scale(root):
+    path=root/'training_exposure.json'
+    if not path.is_file():
+        return ''
+    result=json.loads(path.read_text())
+    rows=[]
+    for mode,label in [('conventional','Conventional ACT'),('fixed','Fixed ten'),('direct','Direct scalar'),('turn','Directed turn')]:
+        values=result['policies'][mode]
+        cells=[]
+        for s in result['updates']:
+            x=values[str(s)]['all']
+            cells.append(f'<td>{x["goals"]}/{x["n"]} · {x["calls_per_100"]:.2f}</td>')
+        rows.append('<tr><th>'+label+'</th>'+''.join(cells)+'</tr>')
+    return ('<h2>What does more action training buy?</h2>'
+            '<p>The same seed and enrolled physical starts were used at three points in each training run. All fits used the same '
+            '1,183 source demonstrations. Repeated sampling gave 9,600, 38,400 and 153,600 training windows respectively. '
+            'Each cell shows full goals achieved and paid queries per 100 physical controls. An adaptive actor can change both its '
+            'ordered commands and the times when it buys a plan as training proceeds.</p>'
+            '<table><thead><tr><th>Policy</th><th>600 updates</th><th>2,400 updates</th><th>9,600 updates</th></tr></thead><tbody>'
+            +''.join(rows)+'</tbody></table>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}nav{margin:22px 0;padding:14px 0;border-block:1px solid #bdcac1}details{border-bottom:1px solid #bdcac1}summary{padding:12px 0;cursor:pointer;font-weight:600}section{scroll-margin-top:20px}</style><main>'''+body+'</main></html>'
 
@@ -243,7 +265,7 @@ def report(root):
     sections=[('cost','Matched planning costs',physical_calibration),('timing','Live versus borrowed timing',clock_order),
               ('films','Displacement films',displacement_films),('response','Camera response',pulse_response_summary),
               ('query-limit','Planning limits',budget_summary),('held-out','Progress on unseen tasks',withheld_goal_progress),
-              ('camera-width','Camera width',matched_backbones)]
+              ('camera-width','Camera width',matched_backbones),('training','Training exposure',training_scale)]
     navigation=[]
     for anchor,label,render in sections:
         content=render(root)
