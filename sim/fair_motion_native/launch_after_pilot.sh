@@ -13,4 +13,14 @@ from pathlib import Path
 import sys
 p=Path(sys.argv[1]);assert len(list(p.glob("trials/*/*.npz")))==96
 PY
-exec /usr/bin/python3 -u sim/fair_motion_native/transport.py --name free --study campaign --remote /tmp/aktok_fair_motion_main --out "$out" --identity "$key" --host "$host" --ssh-port "$port" --native-port 27810 --width "$width" --until "$until"
+# Native EGL contexts can retain substantial working memory across task reconstructions.
+# Drain completed/active episodes at the published boundary, then launch fresh contexts.
+# Registry, case order, model, sensor path and acknowledged result digests stay identical.
+while (( $(date +%s) < until )); do
+  now=$(date +%s)
+  batch_end=$((now + 600))
+  if (( batch_end > until )); then batch_end=$until; fi
+  /usr/bin/python3 -u sim/fair_motion_native/transport.py --name free --study campaign --remote /tmp/aktok_fair_motion_main --out "$out" --identity "$key" --host "$host" --ssh-port "$port" --native-port 27810 --width "$width" --until "$batch_end"
+  now=$(date +%s)
+  if (( now < batch_end || batch_end == until )); then break; fi
+done
