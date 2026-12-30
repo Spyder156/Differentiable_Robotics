@@ -39,7 +39,7 @@ def build_mature(root):
                        dict(names=labels,initial=['masked_turn','true_turn'],headline='Does native reward help the mature action policy?',description=desc))
 
 
-def build_films(raw,dest,cases,tags,expected,thresholds,extra=None):
+def build_films(raw,dest,cases,tags,expected,thresholds,extra=None,by_tag=None):
     dest.mkdir(exist_ok=True)
     episodes=[]
     for job in cases:
@@ -47,7 +47,7 @@ def build_films(raw,dest,cases,tags,expected,thresholds,extra=None):
             continue
         case=job['case'];arms={};tapes=[];label=case['id']
         for tag in tags:
-            path=raw/tag/(case['id']+'.npz')
+            path=(by_tag or {}).get(tag,raw)/tag/(case['id']+'.npz')
             with np.load(path) as tape:
                 label=str(tape['task_name'])
                 tapes.append((tape['front'],tape['wrist']))

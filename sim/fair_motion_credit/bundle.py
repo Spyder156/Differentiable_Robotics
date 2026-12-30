@@ -5,6 +5,7 @@ from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 from threading import Thread
@@ -36,7 +37,7 @@ def run(final=False):
             location=root/'recordings'/(name+'.rrd')
             receipt=json.loads((root/'recordings'/(name+'.json')).read_text())
             assert digest(location)==receipt.get('archive',receipt.get('sha256'))
-            subprocess.run(['rerun','rrd','verify',str(location)],check=True)
+            subprocess.run([shutil.which('rerun') or str(Path(sys.executable).with_name('rerun')),'rrd','verify',str(location)],check=True)
         server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(root)))
         th=Thread(target=server.serve_forever,daemon=True);th.start();url=f'http://127.0.0.1:{server.server_port}/'
         inspected=[]
@@ -55,12 +56,14 @@ def run(final=False):
                     for i in sorted({0,n-1}):
                         result=c.evaluate("""(async()=>{"""+PIXELS+"""document.querySelector('#case').value="""+str(i)+""";select();await im.decode();document.querySelector('#time').value=Math.min(50,Math.max(...ep.arms.map(r=>r.steps)));draw();return {id:ep.id,hashes:Array.from(document.querySelectorAll('.pair canvas'),photo),panels:Array.from(document.querySelectorAll('.result'),r=>r.textContent)}})()""")
                         inspected.append(dict(page=page,**result))
-                for gallery,number,true_prefix in [('reserved',data.get('reserved',0),'new_return_'),('mature',data.get('mature_gallery',0),'true_')]:
+                for gallery,number,true_prefix in [('reserved',data.get('reserved',0),'new_return_'),('mature',data.get('mature_gallery',0),'true_'),('replication',data.get('replication_gallery',0),'true_')]:
                     if not number:continue
                     c.go(url+gallery+'/index.html')
                     assert c.evaluate('study.episodes.length')==number
                     for index,mode in ((0,'direct'),(number-1,'turn')):
                         selected=['masked_'+mode,true_prefix+mode]
+                        if gallery=='replication' and mode=='turn' and c.evaluate("study.arms.includes('reciprocal_turn')"):
+                            selected=['true_turn','reciprocal_turn']
                         command="""(async()=>{"""+PIXELS+"""$('case').value="""+str(index)+""";choose();
                         [cards[0].sel.value,cards[1].sel.value]="""+json.dumps(selected)+""";await image.decode();
                         $('time').value=firstDifferent()??25;draw();return {id:ep.id,mode:cards.map(v=>v.sel.value),
@@ -71,7 +74,7 @@ def run(final=False):
                 assert not external,external
         finally:server.shutdown();th.join()
     record(ROOT/(stem+'.qa.json'),dict(archive=digest(output),bytes=output.stat().st_size,stage='complete' if final else 'progress',
-        physical_pairs=len(data['pairs']),primary_live_cases=data.get('live',0),genuine_live_cases=data.get('full_live',0),reserved_live_cases=data.get('reserved',0),mature_live_cases=data.get('mature_gallery',0),
+        physical_pairs=len(data['pairs']),primary_live_cases=data.get('live',0),genuine_live_cases=data.get('full_live',0),reserved_live_cases=data.get('reserved',0),mature_live_cases=data.get('mature_gallery',0),replication_live_cases=data.get('replication_gallery',0),
         camera_checks=inspected,chromium_errors=[],external_assets=[]))
     print(output,output.stat().st_size,len(inspected),'paired browser inspections')
 if __name__=='__main__':
