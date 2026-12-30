@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 import train
 import storage
-from compressed_bank import CompressedBank
+from compressed_bank import CompressedBank, DeviceCompressedBank
 from curvature_resume_store import ResumeStore
 from calibration import calibrate
 from curvature import CurvatureActor,KINDS
@@ -14,9 +14,12 @@ from train import BACKBONE,digest_file,digest_state,serialize
 ROOT=Path('/tmp/fair_motion_models');storage.SOCKET='/tmp/fair_motion_curvature_v1.sock'
 
 
-def main():
-    torch.set_num_threads(2);torch.set_float32_matmul_precision('highest');old=json.loads((ROOT/'curvature_resume_manifest.json').read_text());assets=ResumeStore(old);bank=CompressedBank();bank.header={'sha256':bank.packet_meta['source'],'design_sha256':old['original_source']['roster_sha']};assets.put('compressed_source.json',bank.packet_meta);initial=CurvatureActor('magnitude');initial.camera.from_source(BACKBONE)
-    image=initial.camera.state_dict();source=dict(counts=bank.counts,source_rgb_q_action_sha=bank.header['sha256'],roster_sha=bank.header['design_sha256'],pretrained_sha=digest_file(BACKBONE),protocol=digest_file(ROOT/'curvature_protocol.json'),scripts={n:digest_file(ROOT/n)for n in ['curvature.py','curvature_fit.py','objective.py','model.py','prior_actor.py','bank.py','calibration.py']});source['resume']=dict(original=old['hashes']['source.json'],runtime=digest_file(ROOT/'curvature_resume.py'),loader=digest_file(ROOT/'compressed_bank.py'));assets.put('resume_source.json',source)
+def main(device_cache=False):
+    manifest = "curvature_device_manifest.json" if device_cache else "curvature_resume_manifest.json"
+    bank_class = DeviceCompressedBank if device_cache else CompressedBank
+    prefix = "device_" if device_cache else ""
+    torch.set_num_threads(2);torch.set_float32_matmul_precision('highest');old=json.loads((ROOT/manifest).read_text());assets=ResumeStore(old);bank=bank_class();bank.header={'sha256':bank.packet_meta['source'],'design_sha256':old['original_source']['roster_sha']};assets.put(prefix+'compressed_source.json',bank.packet_meta);initial=CurvatureActor('magnitude');initial.camera.from_source(BACKBONE)
+    image=initial.camera.state_dict();source=dict(counts=bank.counts,source_rgb_q_action_sha=bank.header['sha256'],roster_sha=bank.header['design_sha256'],pretrained_sha=digest_file(BACKBONE),protocol=digest_file(ROOT/'curvature_protocol.json'),scripts={n:digest_file(ROOT/n)for n in ['curvature.py','curvature_fit.py','objective.py','model.py','prior_actor.py','bank.py','calibration.py']});source['resume']=dict(original=old['hashes']['source.json'],runtime=digest_file(ROOT/'curvature_resume.py'),loader=digest_file(ROOT/'compressed_bank.py'));assets.put(prefix+'resume_source.json',source)
     for seed in train.SEEDS:
         for mode in KINDS:
             if f'{mode}_{seed}_9600'in old['completed']:continue
@@ -46,4 +49,8 @@ def main():
     assets.put('fit.complete',dict(models=18,updates=3*2*9600))
     while not (ROOT/'curvature.verified').is_file():time.sleep(4)
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--device-cache', action='store_true')
+    main(parser.parse_args().device_cache)
