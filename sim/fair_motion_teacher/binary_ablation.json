@@ -1,0 +1,9 @@
+{
+  "question": "Do true binary goals in the optimizer improve timing on the unchanged released motor beyond ordered command prediction and time-to-finish feedback?",
+  "registration": "Before observing any new target deployment of the outcome-trained released timing observers.",
+  "interventions": "Restart both observers from seed11. 600 source updates, identical minibatches and architecture. Compare original rewards to training with only the binary early-minus-wait win term set to zero. Both retain identical normalized time when both succeed, ordered fresh-vs-held commands, absolute motor targets and weak age prior. No human events. Direct and signed each retain common identical initial tensors across interventions.",
+  "checks": "Each reproduction must match the primary fit's source validation scores for the original objective at every stored candidate within numerical tolerance; log max tensor difference if an original final snapshot exists. Calibrate each endpoint on the exact same six fixed8 source tapes to the same total native inquiry count.",
+  "evaluation": "Fixed final-600 true and masked, direct and signed on 80 nominal plus 24 shifts each. Also retain step0 direct and signed on the predeclared 16 nominal starts (index0/4 in each suite) as negative controls. Use released motor/noise physically unchanged. All scored separately from primary source-selected results. Primary endpoint is terminal native task success, linked within case with actual realized costs.",
+  "limits": "Isolates terminal gradient during optimization. Does not change how sparse training labels were sampled. Exact equality between two final controllers or identical selected initialization is recorded as such."
+}
+
