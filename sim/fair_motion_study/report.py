@@ -125,6 +125,7 @@ def markdown(root):
              ("Geometric / direct gate", "anticipation 9600 / turn vs direct_live", "shift")]+
             [(mode+" / "+arm+" scene", f"Anticipation displacement / {mode} vs {arm} tape", "shift")
              for mode in ("turn", "direct") for arm in ("clean", "opposite")])
+    out.extend(["[Watch the robot use its live clock and its opposite-displacement clock on the same scene](index.html?study=Opposite%20displacement%20%C2%B7%20original%20six%20instructions)", ""])
     if (root/"tape_replication/tape_replication.json").is_file():
         section("Does the disturbance result repeat on new scenes?",
                 "The original live geometric clock solved five more of 72 displaced scenes than the same motor following timing from the opposite displacement. We froze all nine model weights, instructions, layouts and comparisons before entering layouts 2 and 45. Six instructions repeat the original displacement test and six are additional instructions from the same training suites. Each row enrolls 72 starts across three training seeds.",

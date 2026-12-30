@@ -28,6 +28,10 @@ def replay(path):
         if "physics" in z:
             pulse=json.loads(str(z["physics"]))["trigger"]
             if pulse is not None:event=dict(tick=pulse,label="Force starts")
+        if "movement" in z:
+            shift=json.loads(str(z["movement"]))
+            if shift:
+                event=dict(tick=shift["first_changed_observation"],label=f"Object moved {1000*shift['dy']:+.0f} mm")
         columns=8;step=128;side=64
         sheet=Image.new("RGB",(columns*step,side*((len(ticks)+columns-1)//columns)))
         for i,(left,right) in enumerate(zip(f,w)):
@@ -92,6 +96,22 @@ def build(root):
             add(title+" · "+other,classic(path,"","_turn_live"),classic(path,"","_"+suffix),["Geometric timing",other])
     native=root/"native"
     stress=sorted(c["id"] for c in spec["stress"]["cases"])
+    def by_seed(folder, tag):
+        def locate(key):
+            seed,case=key.split(" / ",1)
+            return folder/"native"/f"step9600_seed{seed}"/f"{case}_{tag}.npz"
+        return locate
+    def physical_pairs(slug, title, cases, live_source):
+        keys=[f"{seed} / {case}" for seed in (11,22,33) for case in cases]
+        add(title, by_seed(live_source,"turn_live"),by_seed(root/slug,"turn_opposite"),
+            ["Live geometric timing","Same motor, opposite displacement’s timing"],keys)
+    physical_pairs("disturbance_tapes","Opposite displacement · original six instructions",stress,root/"anticipation")
+    replication=root/"tape_replication"
+    if (replication/"tape_replication.json").is_file():
+        enrolled=json.loads((replication/"tape_replication.json").read_text())["scenes"]
+        for group,label in (("replication","Fresh layouts"),("additional_instructions","Additional instructions")):
+            cases=[f"{c['suite']}_t{c['task']:02d}_i{c['init']:02d}_{tag}" for c in enrolled if c["group"]==group for tag in ("yneg","ypos")]
+            physical_pairs("tape_replication","Opposite displacement · "+label,cases,replication)
     shifted=native/"stress/9600/trials"
     for tag,label in (("turn_11_donor","Other layout’s timing"),("turn_11_at10","Same motor at fixed 10"),("direct_11_live","Direct learned gate")):
         add("Displaced object · INERTIA miniature · "+label,classic(shifted,"turn_11_live",""),classic(shifted,tag,""),
