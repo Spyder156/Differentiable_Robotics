@@ -4,7 +4,7 @@ from pathlib import Path
 from importlib.util import spec_from_file_location, module_from_spec
 
 operation, role = sys.argv[1:]
-if role not in {"public-reference", "native", "credit", "models", "flow-expert"}:
+if role not in {"public-reference", "native", "credit", "models", "flow-expert", "pi-mini"}:
     raise ValueError(role)
 sys.argv = [__file__, operation, "policy"]
 source = Path(__file__).resolve().parents[2] / "artifacts/dec28/workers.py"

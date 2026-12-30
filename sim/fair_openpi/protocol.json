@@ -1,0 +1,15 @@
+{
+  "scope": "Architecture comparison from random weights with scaled, upstream OpenPI Pi0(pi05=True), on public LIBERO demonstrations. Separate from the large released practical reference.",
+  "implementation": "Pinned public OpenPI revision 215abfb217dbac7d5f1273282331b9b1866c0479. Use upstream SigLIP, Gemma prefix and AdaRMSNorm action expert, original block mask, rotary positions, text tokenizer/discretized robot state, 32 padded action dimensions, rectified-flow target and Euler sampler. Miniature uses two views at 64px, 16px image patches, width64, four Gemma layers, two SigLIP blocks. Verify an unmodified current-frame pass against upstream functions at that scale.",
+  "arms": [
+    "stock: original current-frame prefix, fixed8, full motor training",
+    "stock_matched: original current-frame prefix, fixed8, same added ordered-deployment loss as mixed_fixed/direct/turn",
+    "mixed_fixed: original current-frame prefix plus causal mixed token, fixed8",
+    "direct: same augmented prefix and action expert, causal gate",
+    "turn: same augmented prefix and action expert, full-dimensional signed change of tangent over temporally + task-conditioned states"
+  ],
+  "matching": "One shared camera, identical tokenizer and same initial parameter tree, same sampled demos and interpolation noise, all trainable parameters and same update schedule. Matched fixed8 vs direct and turn use identical code and compute graph aside from the cut mechanism. Stock uses today's images, other arms include history. Native hidden or desired future image states never enter policy.",
+  "training": "Source split 1183 training demonstrations, 131 validation, 30 familiar tasks; no long-suite data. Ten ordered actions per plan as in released LIBERO model. First 600 and 2400 on seed11; 9600 on seed11 and 22/33 when possible. Official flow loss on both origin and current launch, ordered downstream command loss and adaptive clock loss after warmup. Train-split normalization; quantify objective difference between factory stock and stock under matched auxiliary loss.",
+  "evaluation": "All 80 nominal starts at 18/34 and \u00b1physical shifts on 24 registered cases. First balanced panel tasks0/4. Include same signed motor fixed8 and same-task other-layout donor. Preserve canonical noise by physical tick and measured calls. Report realized exposure and partial arms. No reserve layout or test-based threshold tuning.",
+  "deadline": "Independent worker retire by 17:53 UTC."
+}
