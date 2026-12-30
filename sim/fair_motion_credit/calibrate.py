@@ -59,3 +59,28 @@ def calibrate(model,tapes,plans):
         episodes.append(dict(id=str(t['id']),steps=len(a),calls=int(calls[0]),intervals=intervals))
     return dict(threshold=value,calls=int(total[ix]),fixed10=fixed,steps=sum(len(t) for t in tables),
                 legal_scores=len(legal),candidates=len(candidates),episodes=episodes)
+
+
+@torch.inference_mode()
+def streaming_check(parent,model,recipe,tapes,plans):
+    from runtime import ReturnPolicy
+    rows=[]
+    for tape,plan in zip(tapes,plans):
+        if '_t00_i07_uniform' not in str(tape['id']):continue
+        table=scores(model,tape,plan)
+        steps=min(80,len(table));policy=ReturnPolicy(parent,model,recipe)
+        origin=None;score_errors=[];separate_origin=None;autonomous=[]
+        cutoff=float(model.threshold)
+        for t in range(steps):
+            _,meta=policy.step(tape['front'][t],tape['wrist'][t],tape['q'][t],tape['prev'][t],tape['language'],t)
+            age=meta['pre_age']
+            if meta['utility'] is not None:score_errors.append(abs(meta['utility']-table[t,age]))
+            if separate_origin is None:should=True
+            else:
+                bank_age=t-separate_origin
+                should=bank_age==MAX_AGE or (bank_age>=MIN_AGE and table[t,bank_age]>cutoff)
+            if should:separate_origin=t
+            if should!=meta['start']:autonomous.append(t)
+        rows.append(dict(id=str(tape['id']),observations=steps,elected_mismatches=autonomous,
+                         evaluated_scores=len(score_errors),max_score_error=float(max(score_errors,default=0))))
+    return rows

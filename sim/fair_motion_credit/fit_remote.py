@@ -14,7 +14,7 @@ wire=os.fdopen(os.dup(sys.stdout.fileno()),'wb',buffering=0)
 os.dup2(sys.stderr.fileno(),sys.stdout.fileno())
 import numpy as np
 import torch
-from calibrate import calibrate,encode
+from calibrate import calibrate,encode,streaming_check
 from learning import Dataset,SEEDS,train
 from pixel_model import PixelActor
 
@@ -64,6 +64,8 @@ def fit(weights):
                 print('Fit',name,flush=True);start=time.monotonic()
                 model,final,meta=train(base,measured,mode,recipe,seed)
                 rate=calibrate(model,tapes,plans if recipe!='unified_binary' else [None]*len(tapes))
+                if recipe=='joint_binary' and seed==11:
+                    meta['singleton_rate_validation']=streaming_check(parent,model,recipe,tapes,plans)
                 meta.update(native_parent=cfg['parent'],source_receipt=cfg['source_receipt'],rate=rate,
                             seconds=time.monotonic()-start,source_protocol=cfg['protocol'])
                 meta['sha256']=send(name+'.pt',checkpoint(model.state_dict(),mode,recipe,seed))
