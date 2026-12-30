@@ -51,6 +51,12 @@ def deploy(a):
           'pixel_model.py':(REPO/'sim/fair_motion_models/model.py').read_bytes(),
           'prior_actor.py':(REPO/'sim/matched_dual_actor/model.py').read_bytes(),
           'protocol.json':protocol.read_bytes(),'roster.json':(out/'roster.json').read_bytes()}
+    # Resume the exact scientific runner and model bytes used for calibration, even if other study
+    # branches add unrelated policy helpers to the checkout while these long native jobs execute.
+    if a.phase in ('source','heldout'):
+        frozen=root/'source/producer'
+        for n in ('collect.py','pixel_model.py','prior_actor.py'):
+            if (frozen/n).is_file():code[n]=(frozen/n).read_bytes()
     snapshot={k:hashlib.sha256(v).hexdigest() for k,v in code.items()}
     directory=out/'producer';directory.mkdir(exist_ok=True)
     for name,data in code.items():
