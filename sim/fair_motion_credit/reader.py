@@ -108,6 +108,8 @@ def build(root):
     mature_gallery=build_mature(root)
     from mature_repeat_reader import build as repeat_films
     replication_gallery=repeat_films(root)
+    from replication_events import run as acquisition
+    replica_events=acquisition(root)
     genuine=root/'fullstep/summary.json'
     full_results=json.loads(genuine.read_text()) if genuine.exists() else {}
     gradefile=root/'heldout/grade.json';one={}
@@ -136,13 +138,13 @@ def build(root):
           'onpolicy/confirmation/summary.json','fullstep/summary.json','fullstep/duration/summary.json',
           'mature/registration.json','mature/source/release/verified.json','mature/source_comparison.json',
           'mature/fits/weights_lock.json','mature/native/deployment_lock.json','mature/verified.json','mature/paired_exact.json','mature_replication/layouts.json','mature_replication/registration.json',
-          'mature_replication/summary.json','mature_replication/verified.json','mature_replication/swap_mapping.json'):
+          'mature_replication/summary.json','mature_replication/verified.json','mature_replication/swap_mapping.json','mature_replication/discordant_acquisition.json'):
         source=root/relative
         if source.exists():
             name=relative.replace('/','_')
             shutil.copyfile(source,receipt_folder/name)
             receipts[relative]='receipts/'+name
-    data=dict(replication_rrd=(dest/'recordings/mature-replication.rrd').is_file(),query_caps=caps,replication=finished("mature_replication"),replication_gallery=replication_gallery,mature_exact=mature_exact,clock_content=clocks,training_exposure=draws,receipts=receipts,mature_source=mature_source,mature=finished("mature"),mature_gallery=mature_gallery,reserved=reserved,exposure=comparison.get('training_exposure',{}),occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
+    data=dict(replication_events=replica_events,replication_rrd=(dest/'recordings/mature-replication.rrd').is_file(),query_caps=caps,replication=finished("mature_replication"),replication_gallery=replication_gallery,mature_exact=mature_exact,clock_content=clocks,training_exposure=draws,receipts=receipts,mature_source=mature_source,mature=finished("mature"),mature_gallery=mature_gallery,reserved=reserved,exposure=comparison.get('training_exposure',{}),occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
