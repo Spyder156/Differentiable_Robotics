@@ -126,6 +126,10 @@ def markdown(root):
             [(mode+" / "+arm+" scene", f"Anticipation displacement / {mode} vs {arm} tape", "shift")
              for mode in ("turn", "direct") for arm in ("clean", "opposite")])
     out.extend(["[Watch the robot use its live clock and its opposite-displacement clock on the same scene](index.html?study=Opposite%20displacement%20%C2%B7%20original%20six%20instructions)", ""])
+    if (overview/"displacement-discovery.png").is_file():
+        out.extend(["![Exterior and wrist cameras, launch times and terminal state under live and opposite-displacement timing](displacement-discovery.png)", "",
+                    "One of the five live-only wins, selected by the first training seed and case identifier. Both policies see the actual displaced scene and generate their own actions. The replay arm changes when it asks for those actions. The two horizontal rows show every paid request.", "",
+                    "[Full-resolution figure](displacement-discovery.pdf) · [Case selection and exact control ticks](displacement_figures.json)", ""])
     if (root/"tape_replication/tape_replication.json").is_file():
         section("Does the disturbance result repeat on new scenes?",
                 "The original live geometric clock solved five more of 72 displaced scenes than the same motor following timing from the opposite displacement. We froze all nine model weights, instructions, layouts and comparisons before entering layouts 2 and 45. Six instructions repeat the original displacement test and six are additional instructions from the same training suites. Each row enrolls 72 starts across three training seeds.",
@@ -222,7 +226,7 @@ def markdown(root):
     content=MarkdownIt("commonmark",{"html":False}).enable("table").render("\n".join(out))
     style="""body{background:#f4f2ec;color:#192527;font:16px/1.52 system-ui,sans-serif;margin:0}
 main{max-width:1080px;margin:auto;padding:32px 5vw 60px}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.04em}
-h2{margin:2.2em 0 .35em;font-size:1.5rem}p{max-width:86ch}a{color:#105950}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+h2{margin:2.2em 0 .35em;font-size:1.5rem}p{max-width:86ch}img{max-width:100%;height:auto}a{color:#105950}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:9px 8px;border-bottom:1px solid #c7cdc5;text-align:right}th{background:#e2e9df}th:first-child,td:first-child{text-align:left}
 @media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}"""
     page=('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
