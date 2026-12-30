@@ -62,7 +62,12 @@ def deploy(a):
         parent=owned+'/code/smoke.pt';sha=command('sha256sum '+parent,stdout=subprocess.PIPE,text=True).stdout.split()[0]
     else:
         assert a.weights.is_file() and a.weights.suffix=='.pt'
-        sha=digest(a.weights);parent=REMOTE+'/motor_'+sha[:16]+'.pt'
+        sha=digest(a.weights);receipt=json.loads(a.weights.with_suffix('.json').read_text())
+        assert (receipt['mode'],receipt['seed'],receipt['steps'],receipt['sha256'])==('fixed',11,2400,sha)
+        training_code=receipt['source']['source_scripts']
+        assert snapshot['pixel_model.py']==training_code['model.py'] and snapshot['prior_actor.py']==training_code['prior_actor.py']
+        record(out/'parent.json',receipt,True)
+        parent=REMOTE+'/motor_'+sha[:16]+'.pt'
         existing=command('test ! -f '+parent+' || sha256sum '+parent,stdout=subprocess.PIPE,text=True).stdout.split()
         if existing:assert existing[0]==sha
         else:
