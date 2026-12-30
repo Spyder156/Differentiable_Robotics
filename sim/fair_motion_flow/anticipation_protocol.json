@@ -1,0 +1,25 @@
+{
+  "study": "Ordered sensory consequences in a phase-complete conditional-flow miniature",
+  "registration": "2026-12-30, prior to inspecting this variant's source or target results.",
+  "hypothesis": "A context token should preserve what previous commands predicted about both views and physical state, so an unexpectedly ineffective grasp can change full-dimensional trajectory direction. All motor heads still predict twenty ordered physical commands.",
+  "data": "Public demonstrations only, identical to baseline flow. Include all phases, mask true length at the end of each episode. No object detector, task phases, hand labels or success annotations.",
+  "arms": [
+    "fixed10",
+    "direct free 3..20",
+    "signed full-96D turn free 3..20"
+  ],
+  "matching": "Identical initialization, native sensors, dynamics, model width, sampling, data and training budget. Every arm predicts the ordered future of measured q and spatial visual change under its action sequence. Adaptive arms differ only in the evidence supplied to their readout. Source layout and identical validation demo cutoff calibration as baseline.",
+  "outcomes": "Actual official goal; same-motor reciprocal donor and same-motor fixed10; realized number of calls and physical controls; training-only masked future error plus no-change baseline as diagnostic.",
+  "schedule": {
+    "steps": 9600,
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "min_panel": "Seed11 all 80 nominal+24 shifts; seeds22/33 balanced 16 first, expand all given time. No selection by target outcomes."
+  },
+  "separate_confirmation": "No use of layouts 13/47, reserved for independent frozen replication.",
+  "limits": "The comparison to the earlier flow baseline changes both episode-edge sampling and the auxiliary outcome target. A difference between these families alone does not identify either cause."
+}
+
