@@ -102,6 +102,27 @@ def markdown(root):
             for mode, label in zip(learning_curve.MODES, learning_curve.LABELS):
                 out.append(f'| {label} | {curve["n"]}/{curve["expected"]} | {curve["rows"]["9600"][mode]["goals"]} | {curve["rows"]["38400"][mode]["goals"]} |')
             out.extend(["", "[Training curves on matched scenes](../pi_mini/learning_curve.pdf) · [Every checkpoint and enrolled start](../pi_mini/learning_curve.json) · [Upstream sampler parity](../pi_mini/parity.json) · [Loss and gradient parity](../pi_mini/loss_parity.json)", ""])
+    feedback=read("pi_mini/feedback_results.json")
+    if feedback:
+        out.extend(["## What failed when the policy had to act for itself?", "",
+                    "We replayed one held demonstration from each of 28 source instructions. The cameras, measured robot state, instruction, fixed eight-control cadence and sampler noise stayed identical. On one pass the history contained the demonstrator’s previous commands. On the other, it contained the motor’s own previously issued commands. Every policy still received the recorded physical observations.", "",
+                    "| Policy at 38,400 updates | Expert command history, arm error | Own command history, arm error |", "|---|---:|---:|"])
+        for mode,label in zip(learning_curve.MODES,learning_curve.LABELS):
+            expert,own=feedback["summary"][mode]["all"]["arm_mae"]
+            out.append(f"| {label} | {expert:.4f} | {own:.4f} |")
+        out.extend(["", "Stock ignores previous commands and provides an exact input-invariance check. The replay identifies sensitivity to self-generated commands. A separate closed-loop test below asks whether changing the input helps the robot reach the goal.", "", "[All 420 episode × seed × policy records](../pi_mini/feedback_results.json)", ""])
+    if (root/"feedback_repair/measured_feedback.json").exists():
+        section("Can measured physical motion replace the shortcut?",
+                "From each arm’s 38,400-update checkpoint, both treatments receive another 4,800 identical batches. The new mixer sees the observed translation, change in orientation and change in finger aperture over the preceding control. The original mixer sees the command that was sent. Both see the two cameras, measured pose and fingers, instruction and outstanding action queue. We froze the entire 40-instruction layout-27 panel before deployment.",
+                [(label,"Measured feedback / "+a+" vs "+b,"nominal") for label,a,b in (
+                    ("Geometric, measured / issued history","motion_turn_live","command_turn_live"),
+                    ("Direct, measured / issued history","motion_direct_live","command_direct_live"),
+                    ("Fixed, measured / issued history","motion_fixed_live","command_fixed_live"),
+                    ("Measured geometry / stock","motion_turn_live","stock_live"),
+                    ("Measured geometry / stock with matched action loss","motion_turn_live","stock_matched_live"),
+                    ("Measured geometry / measured fixed","motion_turn_live","motion_fixed_live"),
+                    ("Measured geometry / measured direct","motion_turn_live","motion_direct_live"),
+                    ("Measured geometry / own motor at fixed 8","motion_turn_live","motion_turn_at8"))])
     section("What happens on the released π0.5 motor?",
             "The released checkpoint stays fixed in every row. The new observers read the released spatial features, task, robot state and held plan. The first two fixed schedules share randomness at common physical launch times. The same starting scenes make this a practical benchmark; the released motor and our miniature have different pretraining histories.",
             [("Every 8 / every 10, nominal","pi05 / fixed8 vs fixed10","nominal"),("Every 8 / every 10, displaced","pi05 / fixed8 vs fixed10","shift"),

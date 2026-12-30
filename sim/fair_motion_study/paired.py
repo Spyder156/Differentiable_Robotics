@@ -165,6 +165,14 @@ def build(root):
                     ("mixed_fixed_live","stock_matched_live")):
             compare(f"upstream mini {step} / {a} vs {b}",(11,22,33),
                     lambda c,s:(flow(c,s,"pi_mini",a,step),flow(c,s,"pi_mini",b,step)))
+    feedback_cases=[dict(c,init=27,id=f"{c['suite']}_t{c['task']:02d}_i27_nominal") for c in nominal if c["init"]==18]
+    for a,b in (("motion_turn_live","command_turn_live"),("motion_direct_live","command_direct_live"),
+                ("motion_fixed_live","command_fixed_live"),("motion_turn_live","stock_live"),
+                ("motion_turn_live","stock_matched_live"),("motion_turn_live","motion_fixed_live"),
+                ("motion_turn_live","motion_direct_live"),("motion_turn_live","motion_turn_at8"),
+                ("command_turn_live","command_turn_at8"),("motion_fixed_live","stock_matched_live")):
+        compare(f"Measured feedback / {a} vs {b}", (11,22,33),lambda c,s:(
+            flow(c,s,"feedback_repair",a,43200),flow(c,s,"feedback_repair",b,43200)),feedback_cases)
     for tag in ("turn","direct"):
         compare("released binary reward / "+tag,(11,),
                 lambda c,s:(root/"binary/true/target"/(c["id"]+"_"+tag+".npz"),root/"binary/masked/target"/(c["id"]+"_"+tag+".npz")))

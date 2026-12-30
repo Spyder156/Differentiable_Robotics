@@ -19,7 +19,7 @@ def export(root, dest):
         if any(name.startswith(prefix) for prefix in ("INERTIA ", "native-calibrated", "Independent calibrated",
                 "Reserved full-width", "intact ", "literal ", "anticipation ", "Anticipation ", "flow 9600",
                 "upstream mini ", "Prospective disturbance", "pi05 /", "pi05 +", "Lift disturbance",
-                "released binary", "New layouts", "visited vs demonstration")):
+                "released binary", "New layouts", "Measured feedback", "visited vs demonstration")):
             data["paired_native"][name]={split:{k:t[k] for k in ("n","tasks","goals","only","by_seed",
                 "instruction_balance","paid","pooled_steps","task_mean_pp","paired_task_interval_pp","physics_reset","strict_reset")}
                 for split,t in parts.items() if t}
@@ -55,7 +55,7 @@ def export(root, dest):
             data[key]={k:{f:v[f] for f in ("n","goals","calls","steps","calls_per_100") if f in v} for k,v in arms.items()}
     data["producer_deliveries"]={}
     for study in ("flow","anticipation","overlap","correction","anticipation_controls","disturbance_tapes",
-                  "tape_replication","teacher","reference","calendar","slip","binary","pi_mini"):
+                  "tape_replication","teacher","reference","calendar","slip","binary","pi_mini","feedback_repair"):
         p=root/study/("verified.json" if study=="reference" else "delivery.json")
         if p.exists():
             raw=json.loads(p.read_text())
