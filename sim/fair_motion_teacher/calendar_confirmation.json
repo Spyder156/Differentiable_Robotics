@@ -1,0 +1,18 @@
+{
+  "registered_utc": "2026-12-30T13:28Z",
+  "motivation": "Exploratory draw11 on layouts18/34: released motor with a same-task other-layout geometric timing tape solved 80/80 versus live77, direct78, fixed8 76. Selected from multiple prior results; requires forward confirmation.",
+  "enrollment": "All forty tasks across four suites, layouts 15 and 42, independent motor noise draw 33. Both layouts and draw new to this experiment. Eighty nominal starts, no task or failure exclusions, no target updates, no reset until source manifest and every donor tape sealed. Does not touch the separate 13/47 reserve.",
+  "source": "Released pi05_libero and source-selected step300 geometry/step0 direct. Transplanted durations frozen from existing teacher/target/{task}_i18_nominal_{clock}.npz for layout15 and i34 for layout42. Use every complete gap in original order and cycle if the donor runs out, as in discovery. Selection ignores goal, speed, gaps and success.",
+  "arms": [
+    "fixed8",
+    "fixed10",
+    "live geometric",
+    "live direct",
+    "frozen geometric tape",
+    "same frozen geometric tape rotated by a deterministic nonzero offset",
+    "frozen direct tape"
+  ],
+  "primary": "Prior geometric tape versus fixed8 official terminal goal at comparable realized planning cost. Secondary priority: prior geometric tape versus its rotation; prior direct tape; live geometry; fixed10. Report paired task-cluster intervals and support fraction before tape repeats, realized calls/100, full outcome counts and exact start/command prefixes. A favorable live-versus-fixed count alone does not distinguish state sensitivity. Ceiling likely limits precision.",
+  "deadline": "Same public worker; previous outcome masking, overlap and grasp-intervention studies retain priority. Archive partial coverage at lease cutoff."
+}
+
