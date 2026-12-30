@@ -32,13 +32,18 @@ def trace(path,job,lock):
                 assert z['candidate_points'].shape==(len(ct),3,96) and z['candidate_axis'].shape==(len(ct),96)
                 assert np.allclose(z['candidate_replay'],u[ct],rtol=0,atol=3e-5)
         goal=int(z['success']);assert goal==int(z['clauses'][-1].all())
-        return dict(id=job['case']['id'],suite=job['case']['suite'],task=job['case']['task'],layout=job['case']['init'],
+        targets=z['terminals'].astype(int)
+        grasp=z['grasp'][:,targets]
+        physical=dict(has_named_free_target=bool(len(targets)),finger_contact=bool(z['finger'][:,targets].any()),
+                      bilateral_grasp=bool(grasp.any()),held_lift_25mm=bool((grasp&(z['rise'][:,targets]>.025)).any()))
+        return dict(physical=physical,id=job['case']['id'],suite=job['case']['suite'],task=job['case']['task'],layout=job['case']['init'],
             tag=job['tag'],goal=goal,calls=paid,steps=n,intervals=np.diff(calls).tolist(),start=z['start'].tolist(),pub=digest(path))
 
 
 def profile(rs):
     gaps=[g for r in rs for g in r['intervals']]
-    return dict(n=len(rs),goals=sum(r['goal'] for r in rs),calls=sum(r['calls'] for r in rs),steps=sum(r['steps'] for r in rs),
+    physical={k:sum(r['physical'][k] for r in rs) for k in rs[0]['physical']}
+    return dict(n=len(rs),physical=physical,goals=sum(r['goal'] for r in rs),calls=sum(r['calls'] for r in rs),steps=sum(r['steps'] for r in rs),
         average_calls=float(np.mean([r['calls'] for r in rs])),calls_per_100=100*sum(r['calls'] for r in rs)/sum(r['steps'] for r in rs),
         interval_mean=float(np.mean(gaps)) if gaps else None,interval_median=float(np.median(gaps)) if gaps else None,
         interval_histogram=dict(zip(*[a.tolist() for a in np.unique(gaps,return_counts=True)])))
@@ -57,7 +62,14 @@ def comparison(x,y,keys):
     aligned=[a['start']==b['start'] for a,b in zip(aa,bb)]
     label=[r['suite']+'/'+str(r['task']) for r in aa]
     delta=np.array([a['goal']-b['goal'] for a,b in zip(aa,bb)])
-    return dict(n=len(keys),instructions=len(set(label)),reset_exact=sum(aligned),left=profile(aa),right=profile(bb),
+    supported=[i for i,(a,b) in enumerate(zip(aa,bb)) if a['physical']['has_named_free_target'] and b['physical']['has_named_free_target']]
+    stages={}
+    for k in ('finger_contact','bilateral_grasp','held_lift_25mm'):
+        outcomes=np.array([(aa[i]['physical'][k],bb[i]['physical'][k]) for i in supported],dtype=int).reshape(-1,2)
+        sd=outcomes[:,0]-outcomes[:,1]
+        stages[k]=dict(supported=len(sd),left=int(outcomes[:,0].sum()),right=int(outcomes[:,1].sum()),
+                       gained=int((sd>0).sum()),lost=int((sd<0).sum()),interval_pp=interval(sd,[label[i] for i in supported]))
+    return dict(physical_stages=stages,n=len(keys),instructions=len(set(label)),reset_exact=sum(aligned),left=profile(aa),right=profile(bb),
         paired_gains=int((delta>0).sum()),paired_losses=int((delta<0).sum()),diff_pp=100*float(delta.mean()),interval=interval(delta,label),
         left_equal_cost=same_cost(aa),right_equal_cost=same_cost(bb))
 
