@@ -1,4 +1,5 @@
 """Audit every received command, physical prefix and task-paired endpoint on two new layouts."""
+import argparse
 from collections import Counter,defaultdict
 import json
 
@@ -26,11 +27,12 @@ def exact_task_test(deltas):
           null_assignments=2**len(magnitude),exact_two_sided_p=sum(v for x,v in dist.items() if abs(x)>=abs(observed))/2**len(magnitude))
 
 
-def grade():
+def grade(core_only=False):
     core=read(OUT/'roster.json');layouts=read(OUT/'layouts.json')['layouts']
     mapping={r['case']['id']:r for r in core if r['tag']=='fixed10'}
     groups={n:{} for n in (*CORE,SWAP)};paths={};receipts={};audit={}
     for stage,rostername in [('native','roster.json'),('swap','swap_roster.json')]:
+        if core_only and stage=='swap':continue
         where=OUT/stage;logs=where/'transport.jsonl'
         if not logs.exists():continue
         jobs=read(OUT/rostername);wire={r['name']:r for r in (json.loads(l) for l in logs.read_text().splitlines())}
@@ -84,16 +86,19 @@ def grade():
         arms[tag]={k:profile([g[i]for i in v])for k,v in population.items()if v}
     matched=[k for k,r in mapping.items() if r['wave']<=core_wave]
     all_equal=sum(len({tuple(groups[tag][k]['start'])for tag in CORE})==1 for k in matched)
-    record(OUT/'prefix.json',audit)
-    record(OUT/'summary.json',dict(registration=digest(OUT/'registration.json'),layouts=layouts,physical_counts=completed,
+    mark='core_' if core_only else ''
+    if core_only:assert core_wave==5 and sum(completed.values())==400
+    record(OUT/(mark+'prefix.json'),audit)
+    record(OUT/(mark+'summary.json'),dict(registration=digest(OUT/'registration.json'),layouts=layouts,physical_counts=completed,
           core_registered=400,swap_registered=80,matched_core_starts=len(matched),core_wave=core_wave,swap_wave=swap_wave,
           all_five_reset_exact=all_equal,arms=arms,contrasts=comparisons))
-    record(OUT/'verified.json',dict(fully_complete=all(n==80 for n in completed.values()),registered_physical_paths=480,
+    enrolled=CORE if core_only else (*CORE,SWAP)
+    record(OUT/(mark+'verified.json'),dict(fully_complete=all(completed[n]==80 for n in enrolled),registered_physical_paths=80*len(enrolled),
          physical_counts=completed,core_balanced_waves=core_wave,swap_balanced_waves=swap_wave,
          physical_steps=sum(v['steps']for g in groups.values()for v in g.values()),paid_plans=sum(v['calls']for g in groups.values()for v in g.values()),
-         verified_native_logs=receipts,summary=digest(OUT/'summary.json'),prefix=digest(OUT/'prefix.json'),registration=digest(OUT/'registration.json')))
-    print(OUT/'verified.json',completed,flush=True)
+         verified_native_logs=receipts,summary=digest(OUT/(mark+'summary.json')),prefix=digest(OUT/(mark+'prefix.json')),registration=digest(OUT/'registration.json')))
+    print(OUT/(mark+'verified.json'),completed,flush=True)
 
 
 if __name__=='__main__':
-    grade()
+    p=argparse.ArgumentParser();p.add_argument('--core-only',action='store_true');grade(p.parse_args().core_only)
