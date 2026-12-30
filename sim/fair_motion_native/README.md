@@ -36,6 +36,8 @@ With the HDD study root in `NATIVE`, open `$NATIVE/reader/report.html` for the i
 
 The two donated-clock checks answer different questions. `donor_support.py` reports the number of paid requests beyond the source episode, then evaluates both recipients at the same horizon over which the donor clock was actually observed. `boundary_phase.py` locates the first distinct request relative to named finger contact, grasp, held lift and the first post-pulse camera. `pulse_twins.py` compares all three real paths for the same-scene, opposite-sign treatment, while `shift_sensitivity.py` preserves camera, token, state and control differences at native reset and before displacement.
 
+`pulse_response.py` pairs opposing pulse directions within one live actor, task, layout and fit. Its post-hoc readout measures the first changed observation, mixed state, query and applied command separately. The primary study keeps every physical outcome. The paired onset analysis additionally requires exact pre-pulse cameras, state, actions and schedules. `pulse_camera_figure.py` photographs a fixed-ID-hash example at its actual camera timestamps.
+
 After collections have stopped and the source and target directories are stable, the following command revalidates every raw file, rebuilds the figures and task table, tests the local camera reader in Chromium, and produces a portable ZIP with per-file SHA-256. The independent audit reads the original native reference only to fit the historical pilot's display coordinates. The full raw arrays remain in the HDD native study folder.
 
 ```bash

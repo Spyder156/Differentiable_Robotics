@@ -142,6 +142,36 @@ def matched_backbones(root):
             'The separate 56-pixel compact actors saw eight times as many training windows at 2,400 updates.</p>')
 
 
+def pulse_response_summary(root):
+    path=root/'physical_pulse_response.json'
+    figure=root/'reader/figures/opposite_physical_pulse.png'
+    if not path.is_file() or not figure.is_file():
+        return ''
+    methods=json.loads(path.read_text())['cohorts'].get('stress/9600',{})
+    if any(methods.get(m,{}).get('all_fits',{}).get('paired_pulses')!=36 for m in ['turn','direct']):
+        return ''
+    signed=methods['turn']['all_fits']
+    direct=methods['direct']['all_fits']
+    return ('<h2>Did seeing the disturbance change the next query?</h2>'
+            '<p>Two runs of the same actor start together and receive opposite target shifts after tick 22. '
+            'The first possible visual response is at tick 23. This post-hoc check uses all six task identities, '
+            'two layouts and three fits. It measures timing before differences in earlier commands can explain a changed query.</p>'
+            '<a href="figures/opposite_physical_pulse.pdf"><img loading="lazy" src="figures/opposite_physical_pulse.png" '
+            'alt="Actual synchronized wrist and exterior images before and after opposite physical displacements"></a>'
+            f'<p>All {signed["strict"]} signed-turn pairs had identical recorded pre-shift inputs and commands. '
+            f'The first changed camera altered their measured 96-D state in {signed["immediate_changed_state"]}/{signed["strict"]}. '
+            f'The query decision changed immediately in {signed["immediate_changed_query"]}/{signed["strict"]}. '
+            f'{signed["eligible_in_both_on_first_observation"]} pairs could make a free choice at that instant. '
+            f'The clocks eventually diverged on {signed["different_query_in_common_time"]}/{signed["strict"]}. The median lag '
+            f'among these pairs was {signed["median_ticks_to_first_different_query_among_changed"]/20:.2f} seconds. '
+            f'In {signed["query_at_or_before_first_action_divergence"]} pairs their previously applied commands were still '
+            'identical when the timing first diverged.</p>'
+            f'<p>The direct scalar had {direct["strict"]}/{direct["paired_pulses"]} exact pre-shift pairs. Its represented state changed immediately in '
+            f'{direct["immediate_changed_state"]}, and its clock responded immediately in {direct["immediate_changed_query"]}. '
+            'The page retains all official outcomes, including the pair with a pre-shift mismatch. An image-sensitive path '
+            'can therefore coexist with a clock that often keeps the current plan.</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
 
@@ -156,6 +186,7 @@ def report(root):
       '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
     body.append(physical_calibration(root))
     body.append(displacement_films(root))
+    body.append(pulse_response_summary(root))
     body.append(budget_summary(root))
     body.append(matched_backbones(root))
     groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Independent matched-cost 9/39 replication','rate_replication/final/9600',['turn.live__turn.donor','turn.live__direct.live','turn.live__fixed.live']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
