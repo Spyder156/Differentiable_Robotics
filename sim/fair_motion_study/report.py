@@ -16,6 +16,17 @@ def markdown(root):
          "The robot encodes exterior and wrist images with gripper state, past commands and the instruction. A causal mixer uses that history to update an embedding trajectory. A geometric clock can request a new ordered action sequence when the trajectory turns. A direct gate learns the same request from the current contextual state. A fixed policy requests it after a set number of controls.","",
          "A goal is an official LIBERO terminal success. A start is one instruction, initialization and training seed or sampler draw. At 20 Hz, a fixed 10-tick interval is half a second. Each panel uses paired starts. The same-motor donor runs the recipient's own action decoder at intervals chosen on the other layout of the same task.","",
          "Updated "+datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")+". The goal columns count individual episodes. The difference column gives each instruction equal weight, averaging its paired starts first. Intervals resample instructions. Incomplete panels show their actual matched count.",""]
+    if (root/"tape_replication/verified.json").is_file():
+        out.extend(["## Findings at a glance", "",
+                    "| Evidence | What the robot actually did |", "|---|---|",
+                    "| 🟢 Learned interval order | The original signed motor reached 110/240 goals at its own boundaries and 92/240 after rotating its own interval sequence. Both spent about 7.3 planning calls per 100 controls. |",
+                    "| 🟡 Equal planning budgets | With thresholds fixed from separate source scenes, geometry and fixed ten tied at 44/60 familiar starts and tied again at 49/60 on fresh layouts. |",
+                    "| 🔴 Transfer of disturbance-specific timing | The discovery gain over opposite-displacement timing (34/72 versus 29/72) became 26/72 versus 26/72 on fresh layouts and 15/72 versus 18/72 on additional instructions. |",
+                    "| 🟢 Predicting action consequences | On 240 matched starts the anticipating geometric policy solved 69 goals, versus 55 with sensory prediction loss removed and 50 with actions hidden from the sensory predictor. |",
+                    "| 🔴 Upstream architecture comparison | At 38,400 updates, stock reached 51/240 goals, history with fixed timing 14/240, and geometry 12/240. Feeding back the geometric policy’s own commands more than doubled its expert-trajectory arm error. |", ""])
+        repaired=read("feedback_repair/verified.json").get("arms",{})
+        if repaired:
+            out.extend([f'The fresh physical test of measured motion instead of issued commands reached **{repaired["motion_turn_live"]["goals"]}/120** with geometric timing, versus **{repaired["command_turn_live"]["goals"]}/120** with issued-command history and **{repaired["stock_matched_live"]["goals"]}/120** for stock with the matched action loss. The complete ten-arm table appears below.', ""])
     optical=read("contact/optical_summary.json")
     demonstration=read("demonstrations/summary.json")
     if optical:
