@@ -53,7 +53,11 @@ def wait(p):
 
 def main():
     ROOT.mkdir(parents=True,exist_ok=True);code=source_code();snap=ROOT/'source';snap.mkdir(exist_ok=True)
-    for k,v in code.items():write(snap/k,v)
+    if (ROOT/'registration.json').exists():
+        original=json.loads((ROOT/'registration.json').read_text());code={k:(snap/k).read_bytes()for k in original['code']}
+        assert all(hashlib.sha256(v).hexdigest()==original['code'][k]for k,v in code.items())
+    else:
+        for k,v in code.items():write(snap/k,v)
     write(ROOT/'protocol.json',(HERE/'curvature_credit.json').read_bytes());seal(ROOT/'registration.json',dict(protocol=sha(ROOT/'protocol.json'),code={k:sha(snap/k)for k in code}))
     subprocess.run(REMOTE+[f'mkdir -p {REMOTE_DIR} && tar -xf - -C {REMOTE_DIR}'],input=pack(code),check=True)
     release=CREDIT/'source/release';wait(release/'verified.json');receipt=json.loads((release/'verified.json').read_text());assert receipt['configured']==receipt['pairs']==270

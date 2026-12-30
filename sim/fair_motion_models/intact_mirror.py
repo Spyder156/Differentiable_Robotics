@@ -14,6 +14,7 @@ def verify(path):
 
 
 def release(tag,sha):
+    if tag=='direct_11_2400'and (ROOT/'hold_ack_at_direct_11_2400').exists():return
     assert len(sha)==64 and all(c in '0123456789abcdef'for c in sha)
     subprocess.run(REMOTE+[f'echo {sha} > {DIRECTORY}/intact_archived_{tag}'],check=True)
 
