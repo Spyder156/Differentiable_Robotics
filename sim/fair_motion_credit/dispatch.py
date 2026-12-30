@@ -41,7 +41,11 @@ def deploy(a):
         original=root/('source_cases.json' if a.phase=='source' else 'heldout_cases.json')
         rows=json.loads(original.read_text())
         if a.wave:rows=[r for r in rows if r['wave']<=a.wave]
-        if a.phase=='heldout':assert (root/'models/weights_lock.json').exists(),'Fit and select the native-return clocks before test'
+        if a.phase=='heldout':
+            assert (root/'models/weights_lock.json').exists(),'Fit and select the native-return clocks before test'
+            if (root/'fullstep/registration.json').exists():
+                import time
+                while not (root/'fullstep/models/weights_lock.json').exists():time.sleep(5)
         record(out/'roster.json',rows,True)
     code={'collect.py':(REPO/'sim/fair_motion_credit/collect.py').read_bytes(),
           'pixel_model.py':(REPO/'sim/fair_motion_models/model.py').read_bytes(),

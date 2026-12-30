@@ -49,14 +49,9 @@ def prepare(out):
     with (models/'fit.log').open('ab',buffering=0)as log,subprocess.Popen(SSH+[f'cd {remote} && PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u fullstep_remote.py {REMOTE}/motor_{parent[:16]}.pt'],
         stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
         packet=pack(inputs);proc.stdin.write(struct.pack('>Q',len(packet)));proc.stdin.write(packet);proc.stdin.flush()
-        # Producer acknowledges each output before reading the next 2MB weight. Send remaining input on a separate channel thread.
-        import threading
-        def write():
-            for p in raw.values():
-                data=p.read_bytes();proc.stdin.write(struct.pack('>Q',len(data)));proc.stdin.write(data)
-            proc.stdin.flush()
-        # No asynchronous writes may interleave receipts with raw weights; pass all bytes up front to remote memory.
-        write()
+        for path in raw.values():
+            data=path.read_bytes();proc.stdin.write(struct.pack('>Q',len(data)));proc.stdin.write(data)
+        proc.stdin.flush()
         receive(proc,models,{n+s for n in raw for s in ('.json','.pt')})
     docs={k:json.loads((models/(k+'.json')).read_text())for k in ('full_direct','full_turn')}
     record(models/'weights_lock.json',dict(registration=digest(out/'registration.json'),source=digest(src/'weights_lock.json'),parent=parent,
