@@ -70,6 +70,14 @@ def markdown(root):
                 ("Consistent / redrawn overlapping noise, fixed","consistent vs redrawn noise / fixed_live"),
                 ("Correction / continuation-only, geometry","visited vs demonstration labels / turn_live"),
                 ("Correction / continuation-only, fixed","visited vs demonstration labels / fixed_live")]])
+    if (root/"slip/registration.json").is_file():
+        section("Does seeing a disturbed grasp change the right action boundary?",
+                "All forty spatial and object starts are enrolled. After a goal object rises 25 mm in a confirmed grasp, the simulator briefly reduces friction and exerts a finite sideways force. The control uses the same policy’s actual clean-scene replan times until its clean run ends. From then on both use the live clock. The policy sees its usual images and proprioception. Each comparison keeps its own motor, starting scene and disturbance sign.",
+                [("Live geometry / its own clean timing","Lift disturbance / turn vs own clean timing","nominal"),
+                 ("Live direct gate / its own clean timing","Lift disturbance / direct vs own clean timing","nominal"),
+                 ("Live geometry / fixed 8","Lift disturbance / turn vs fixed","nominal")])
+        if (root/"slip/verified.json").is_file():
+            out.extend(["[Verified physical release, reacquisition and force history for every start](../slip/verified.json)",""])
     fork=read("credit/heldout/grade.json")
     if fork and "full_turn/source_calibrated" in fork["scores"]:
         scores=fork["scores"]

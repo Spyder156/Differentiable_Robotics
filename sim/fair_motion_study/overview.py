@@ -103,6 +103,10 @@ def build(root):
         for tag,label in (("stock_live","Stock fixed 8"),("mixed_fixed_live","Mixed fixed 8"),("direct_live","Direct learned gate"),("turn_donor","Other layout’s timing")):
             add(f"Upstream OpenPI miniature · {step:,} updates · "+label,classic(path,"","_turn_live"),classic(path,"","_"+tag),["Geometric timing",label])
     t=root/"teacher/target"
+    slip=root/"slip/target"
+    for mode in ("turn","direct"):
+        add("After a verified lift · "+mode+" timing",classic(slip,"","_"+mode+"_live"),classic(slip,"","_"+mode+"_borrowed"),
+            ["Live timing on disturbed scene","Own clean-scene timing"],[c["id"] for c in spec["final"]["cases"] if c["suite"] in ("object","spatial")])
     for other,label in (("donor","Other layout’s timing"),("fixed","Fixed 8"),("direct","Direct learned gate")):
         add("Released π0.5 with outcome-trained timing · "+label,classic(t,"","_turn"),classic(t,"","_"+other),["Geometric timing",label])
     pilot=native/"pilot/trials"

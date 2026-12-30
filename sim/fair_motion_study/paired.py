@@ -126,6 +126,11 @@ def build(root):
         compare("released binary reward / "+tag,(11,),
                 lambda c,s:(root/"binary/true/target"/(c["id"]+"_"+tag+".npz"),root/"binary/masked/target"/(c["id"]+"_"+tag+".npz")))
     def teacher(c,tag):return root/"teacher/target"/(c["id"]+"_"+tag+".npz")
+    def slip(c,tag):return root/"slip/target"/(c["id"]+"_"+tag+".npz")
+    for m in ("turn","direct"):
+        compare("Lift disturbance / "+m+" vs own clean timing",(11,),lambda c,s:(slip(c,m+"_live"),slip(c,m+"_borrowed")),nominal)
+    for tag in ("fixed","direct"):
+        compare("Lift disturbance / turn vs "+tag,(11,),lambda c,s:(slip(c,"turn_live"),slip(c,tag+"_live")),nominal)
     for other in ("donor","fixed","direct"):
         compare("pi05 + timing / turn vs "+other,(11,),lambda c,s:(teacher(c,"turn"),teacher(c,other)))
     compare("pi05 / fixed8 reproducibility across controllers",(11,),lambda c,s:(teacher(c,"fixed"),released(c,s,8)))
