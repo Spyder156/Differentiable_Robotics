@@ -1,0 +1,38 @@
+{
+  "purpose": "Independent untouched-layout replication; no result on layout 13 or 47 may be used to change any study setting.",
+  "roster": {
+    "layouts": [
+      13,
+      47
+    ],
+    "task_indices": [
+      0,
+      4
+    ],
+    "suites": [
+      "spatial",
+      "object",
+      "goal",
+      "10"
+    ],
+    "conditions": "Nominal detached physics, seed0 reset and native task horizon as main protocol. All sixteen starts included."
+  },
+  "primary": {
+    "model": "Intact 12-block end-to-end 112px dual-camera INERTIA, seed 11, exactly 2400 optimizer updates. Freeze full fixed/direct/signed model weights and source-only thresholds before the first reserved rollout. No model selection from layouts 18/34.",
+    "runs": [
+      "trained fixed10",
+      "direct learned gate",
+      "signed learned turn",
+      "same signed motor and reciprocal same-task opposite-layout duration tape"
+    ],
+    "primary_contrast": "Signed live vs same-motor donor terminal success. Report both-versus-neither, paired gains and losses, costs, task-cluster uncertainty, same-initial and pre-divergence audit. Direct and fixed contextualize control/motor quality.",
+    "eligibility": "All three weights and calibration contain source-only updates and have verified hashes. Run even when source scores are weak if time permits. No transfer of private weights outside original host."
+  },
+  "outcome_credit": {
+    "roster": "Same 16 starts, seven treatments as registered separately by credit team. All source-only weights and selected thresholds must be frozen before accessing 13/47; no cross-treatment target-informed updates.",
+    "primary_contrast": "True new on-policy terminal advantage versus identical masked-advantage update, for both direct and geometric treatments. Paired native goals and paid decisions."
+  },
+  "integrity": "Each team can seal its weights independently; both protocols are now defined. Begin only following shared freeze or explicit documented withdrawal of an unfinished branch; prioritize the already enrolled main panel. At cutoff label missing treatments and return partial coverage.",
+  "registered_utc": "2026-12-30T11:52Z"
+}
+
