@@ -108,6 +108,16 @@ def markdown(root):
             [(mode+" timing · full / "+label,"Anticipation "+mode+" vs "+target,"nominal")
              for mode in ("turn","direct","fixed") for target,label in (("flow","plain flow"),
                 ("anticipation_controls/no_sensor_loss","zero sensor-loss weight"),("anticipation_controls/no_action_input","action-blind sensory predictor"))])
+    latency = read("anticipation/latency.json")
+    if latency:
+        out.extend(["## Does requesting fewer plans make the controller faster?", "",
+                    "We timed four recorded validation episodes at batch one on an RTX 4090. A fixed clock can buffer raw frames and read them only at a known boundary. Adaptive clocks inspect observations between boundaries. Times include camera encoding, mixing and motor sampling. They exclude physics, image capture, resizing and network transfer.", "",
+                    "| Anticipating policy | Milliseconds per control |", "|---|---:|"])
+        for label, mode, rule in (("Fixed, read at boundaries","fixed","lazy_fixed"), ("Fixed, read every tick","fixed","dense"), ("Direct, read every tick","direct","dense"), ("Geometric, read every tick","turn","dense")):
+            runs = latency[mode][rule]
+            ms = sum(r["wall_ms"]*r["ticks"] for r in runs) / sum(r["ticks"] for r in runs)
+            out.append(f'| {label} | {ms:.2f} |')
+        out.extend(["", f'The two fixed implementations differed by at most {latency["fixed"]["implementation_error"]["maximum"]:.5f} in commanded action across these four tapes.', "", "[Per-tape and per-component timings](../anticipation/latency.json)", ""])
     section("Did timing respond to the actual object movement?",
             "The anticipating policy predicts how its camera and robot observations will evolve during an action chunk. After a 30 mm displacement, we compare its live clock with its own schedule from another layout, and with schedules from this exact layout when the object stayed put or moved the other way. Clean and opposite tapes return to live decisions once their observed recording ends. These same-layout controls were added after inspecting the earlier six-instruction disturbance comparison.",
             [("Geometric / other layout", "anticipation 9600 / turn vs turn_donor", "shift"),
