@@ -77,7 +77,7 @@ def create(root,group,a,b,expected,label):
 
 
 def build(root):
-    experiments=[('pilot','reward_fixed_turn_11_live','reward_fixed_turn_11_donor',16,'Historical shared motor'),('final/9600','turn_11_live','turn_11_donor',80,'Live turn and other-layout clock'),('stress/9600','turn_11_live','turn_11_opposite',24,'Opposite physical target displacement'),('native_rate/final/9600','turn_11_live','turn_11_donor',80,'Cost-calibrated turn and donor'),('rate_replication/final/9600','turn_11_live','turn_11_donor',80,'Unseen layout replication'),('literal/final/9600','magnitude_11_live','magnitude_stop_11_live',16,'Literal curvature gradient'),('reserve/final/2400','turn_11_live','turn_11_donor',16,'Full-width camera replication')]
+    experiments=[('pilot','reward_fixed_turn_11_live','reward_fixed_turn_11_donor',16,'Historical shared motor'),('final/9600','turn_11_live','turn_11_donor',80,'Live turn and other-layout clock'),('stress/9600','turn_11_live','turn_11_donor',24,'Displaced target with live and donated timing'),('stress/9600','turn_11_live','turn_11_at10',24,'Displaced target with live and periodic timing'),('stress/9600','turn_11_live','turn_11_opposite',24,'Opposite physical target displacement'),('native_rate/final/9600','turn_11_live','turn_11_donor',80,'Cost-calibrated turn and donor'),('rate_replication/final/9600','turn_11_live','turn_11_donor',80,'Unseen layout replication'),('literal/final/9600','magnitude_11_live','magnitude_stop_11_live',16,'Literal curvature gradient'),('reserve/final/2400','turn_11_live','turn_11_donor',16,'Full-width camera replication')]
     rows=[]
     for args in experiments:rows.extend(create(root,*args))
     folder=root/'reader/films';folder.mkdir(parents=True,exist_ok=True)
