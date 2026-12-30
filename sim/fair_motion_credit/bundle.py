@@ -19,7 +19,7 @@ from check_bundle import browser,LocalHandler,PIXELS,extract
 def run(final=False):
     base=ROOT/'reader'
     if final:
-        for p in ('native/verified.json','heldout/grade.json','fullstep/summary.json','onpolicy/models/weights_lock.json'):
+        for p in ('native/verified.json','heldout/grade.json','fullstep/summary.json','onpolicy/models/weights_lock.json','onpolicy/confirmation/summary.json','fullstep/duration/summary.json'):
             assert (ROOT/p).is_file(),p
     stem='native-credit-reader' if final else 'native-credit-progress'
     output=ROOT/(stem+'.zip');tmp=ROOT/(stem+'.part.zip')

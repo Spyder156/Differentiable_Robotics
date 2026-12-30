@@ -22,8 +22,13 @@ def crop_pair(root,folder,row,assets):
     tapes=[];traces=[]
     for arm in ('now','wait'):
         with np.load(root/folder/'branches'/(row['id']+'_'+arm+'.npz')) as z:
-            tapes.append((z['film_front'],z['film_wrist']))
-            times=z['film_ticks'];last=z['launch'];actions=z['a']
+            if folder=='onpolicy':
+                tapes.append((z['front_film'],z['wrist_film']))
+                times=z['frames']
+            else:
+                tapes.append((z['film_front'],z['film_wrist']))
+                times=z['film_ticks']
+            last=z['launch'];actions=z['a']
             sample=np.asarray([0,*last.tolist(),*times.tolist(),int(z['fork']),int(z['delay'])])
             sample=np.unique(sample[(sample>=0)&(sample<len(actions))])
             traces.append(dict(ticks=times.tolist(),queries=last.tolist(),selected_ticks=sample.tolist(),
@@ -50,6 +55,30 @@ def build(root):
         if (release/'mechanism.json').is_file():mechanism[group]=json.loads((release/'mechanism.json').read_text())['summary']
         for row in json.loads((release/'cases.json').read_text()):
             pair.append(crop_pair(root,group,row,assets))
+    onpolicy={}
+    paired=root/'onpolicy/release/verified.json'
+    if paired.exists():
+        release=paired.parent
+        onpolicy=json.loads(paired.read_text())
+        rows=json.loads((release/'cases.json').read_text())
+        def summarize(values):
+            goals=np.array([v['goals'] for v in values])
+            return dict(n=len(values),strict=sum(v['eligible'] for v in values),
+                        now=int(goals[:,0].sum()),wait=int(goals[:,1].sum()),
+                        now_only=int((goals[:,0]>goals[:,1]).sum()),later_only=int((goals[:,0]<goals[:,1]).sum()))
+        stats['onpolicy']={k:summarize(rs) for k,rs in [('all',rows),('fit',[r for r in rows if r['split']=='fit']),
+                            ('validation',[r for r in rows if r['split']=='validation'])] if rs}
+        pair.extend(crop_pair(root,'onpolicy',row,assets) for row in rows)
+    onfits={}
+    onmodel=root/'onpolicy/models'
+    if (onmodel/'weights_lock.json').exists():
+        sealed=json.loads((onmodel/'weights_lock.json').read_text())
+        for name in sealed['checkpoints']:
+            row=json.loads((onmodel/(name+'.json')).read_text())
+            onfits[name]={k:row[k] for k in ('selected','seed','mode','treatment','stream','rank','informative_new')}
+    def finished(folder):
+        path=root/folder/'summary.json'
+        return json.loads(path.read_text()) if path.is_file() else {}
     locked=root/'models/decisions.json'
     if locked.exists() and 'heldout'in stats:
         table=json.loads(locked.read_text())
@@ -71,7 +100,7 @@ def build(root):
         selected=('always_now','always_defer','joint_binary_direct_11/at_rate','joint_binary_turn_11/at_rate',
                   'joint_binary_direct_11/hash_same_count','joint_binary_turn_11/hash_same_count','full_direct/source_calibrated','full_turn/source_calibrated')
         one={k:doc['scores'][k] for k in selected if k in doc['scores']}
-    data=dict(one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
+    data=dict(onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
