@@ -222,14 +222,14 @@ def clock_order(root):
             f'Live timing achieved {rotation["gain"]} unique goals and lost {rotation["loss"]} others, a difference of {rotation["delta_pp"]:+.1f} '
             f'percentage points (95% task-cluster interval {low:+.1f} to {high:+.1f}). This diagnostic requires an earlier completed '
             'live rollout from the very same start.</p>'
-            f'<p>Borrowing a separate layout’s schedule is a stronger timing reference. A short donor can run out before its recipient; '
-            f'cycling the donor’s completed intervals gives the counts in the table. Ending both recipients while the donor’s actual timing '
+            f'<p>A separate layout supplies an independent same-task clock. When a short donor ends before its recipient, '
+            f'we cycle the donor’s completed intervals to obtain the counts in the table. Ending both recipients while the donor’s actual timing '
             f'is still observed gives {overlap["future_live"]["success"]}/240 live versus {overlap["future_donor"]["success"]}/240 borrowed '
             f'(95% task-cluster interval for the difference {overlap["task_cluster_95_pp"][0]:+.1f} to {overlap["task_cluster_95_pp"][1]:+.1f} points).</p>')
 
 
 def decorate(title,body):
-    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}nav{margin:22px 0;padding:14px 0;border-block:1px solid #bdcac1}details{border-bottom:1px solid #bdcac1}summary{padding:12px 0;cursor:pointer;font-weight:600}section{scroll-margin-top:20px}</style><main>'''+body+'</main></html>'
 
 
 def report(root):
@@ -240,19 +240,27 @@ def report(root):
       '<li>The mixer combines visual regions with action and instruction context. A directed-turn readout compares two normalized recent tangents on the plan-conditioned 96-D path. A free scalar head has the same task inputs and an alternative readout. The literal-angle readout triggers on the size of the turn across all 96 coordinates. It has no learned projection or additive age bias. The mixer still sees the remaining plan and its age, so it can learn a time-dependent trajectory. The original image network can itself learn from action training.</li>',
       '<li>A clock requests a new ordered 20-command plan 3–20 ticks after its last request. Between requests the robot takes the next command previously predicted. At every donor-controlled cut it predicts a genuinely new plan from the current recipient scene. Each pair shares the official scene start.</li>',
       '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
-    body.append(physical_calibration(root))
-    body.append(clock_order(root))
-    body.append(displacement_films(root))
-    body.append(pulse_response_summary(root))
-    body.append(budget_summary(root))
-    body.append(withheld_goal_progress(root))
-    body.append(matched_backbones(root))
+    sections=[('cost','Matched planning costs',physical_calibration),('timing','Live versus borrowed timing',clock_order),
+              ('films','Displacement films',displacement_films),('response','Camera response',pulse_response_summary),
+              ('query-limit','Planning limits',budget_summary),('held-out','Progress on unseen tasks',withheld_goal_progress),
+              ('camera-width','Camera width',matched_backbones)]
+    navigation=[]
+    for anchor,label,render in sections:
+        content=render(root)
+        if content:
+            navigation.append(f'<a href="#{anchor}">{escape(label)}</a>')
+            body.append(f'<section id="{anchor}">{content}</section>')
+    navigation.append('<a href="#cohorts">Detailed results by experiment</a>')
+    body.insert(2,'<nav aria-label="Study findings" class="links">'+' '.join(navigation)+'</nav>')
     groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Independent matched-cost 9/39 replication','rate_replication/final/9600',['turn.live__turn.donor','turn.live__direct.live','turn.live__fixed.live']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
     groups.extend([('Full-width camera under physical displacement','intact/stress/2400',['turn.live__direct.live','turn.live__turn.donor']),
                    ('Exploratory physical displacement at source-calibrated rates','native_rate/stress/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.opposite'])])
+    body.append('<h2 id="cohorts">Detailed results by experiment</h2>')
     for title,group,comp in groups:
         if not (root/group/'scores.json').exists():continue
-        body+=['<h2>'+title+'</h2><div class="wide">',full_grid(root,group,comp),'</div>']
+        anchor=group.replace('/','-')
+        body+=[f'<details id="cohort-{anchor}"><summary>{escape(title)}</summary><div class="wide">',
+               full_grid(root,group,comp),'</div></details>']
     body+=['<h2>What the controls answer</h2><ul><li><b>Borrowed timing</b> preserves the trained motor, instruction and exposure. The recipient runs on its own live images. A difference in paid queries can still occur when a policy succeeds earlier or the recipient outlasts its donor.</li>',
       '<li><b>Physical source-rate matching</b> uses six source-validation instructions at layout 7 to choose one threshold per actor. Selection sees only consumed ticks and queries. The frozen thresholds are independently checked on source layout 26 and deployed on 18/34. Equal-mean query curves in the interactive reader use a separate prespecified abort-at-cap intervention.</li>',
       '<li><b>Displacement</b> moves one actual named free object 30 mm along either world-y direction after the action for tick 22 is chosen. The first changed camera can arrive at tick 23. Closed-loop same-layout opposite-pulse controls receive the duration tape observed for the opposite displacement. Every case counts, including no-touch and failed cases.</li>',

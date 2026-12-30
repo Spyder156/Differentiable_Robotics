@@ -106,7 +106,7 @@ def report(root):
                 recipient_ticks_after_donor_ended=sum(r['recipient_ticks_after_donor_ended'] for r in cases), per_case=cases)
         by_actor=defaultdict(list)
         for name,cases in rows.items():
-            model,seed,schedule=name.rsplit('_',2)
+            model,_,schedule=name.rsplit('_',2)
             by_actor[(model,schedule)].extend(cases)
         for (model,schedule),cases in by_actor.items():
             pooled[str(group.relative_to(root))+'/'+model+'_'+schedule]=capped_summary(cases)
