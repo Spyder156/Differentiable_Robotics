@@ -1,0 +1,9 @@
+{
+  "registered_utc": "2026-12-30T13:37Z",
+  "question": "Does a fourfold training budget change the conclusion in an authentic miniature OpenPI pi05 model? The balanced 2,400-update comparison had a floor. Supplemental extension registered before any higher-budget model existed; preserve every result regardless of sign.",
+  "training": "All five original arms, seeds 11,22,33, same architecture, training split, common initial state, batch sequence, masks, optimizer and losses. Resume actual 2,400-update optimizer states, replay through 9,600 updates and verify byte-identical 9,600 parameters, initialization hash and draw-chain hash. Retain 19,200 and 38,400 checkpoints. No validation- or target-selected stopping, tuning or warm start.",
+  "evaluation": "At 19,200 report one balanced 16-start miniature panel for all five arms on seed11. At 38,400 evaluate all seven standard and same-motor treatments, all 80 nominal and 24 physically shifted cases, on every available registered seed. Original native evaluations keep priority. Report all completed pairs, source imitation metrics, active updates and actual paid decoder queries.",
+  "primary": "38,400 signed vs equally trained stock and vs history-matched fixed8; signed vs direct and vs its own reciprocal schedule distinguish timing from history, additional losses and motor quality. Both original 9,600 study and supplemental 38,400 outcomes reported. No inference about foundation training from extrapolated curves.",
+  "deadline": "Continue on the existing public pi-mini worker only; archive and retire by 17:53 UTC."
+}
+
