@@ -40,6 +40,9 @@ def cohort(root):
         check=[dict(c,id=c['id'].replace('_i07_','_i26_'))for c in six];reg('native_rate/source_check/9600',m,11,'live',check)
     reg('stress/9600','turn',11,'opposite',stress)
     for m,c in [('turn','live'),('direct','live'),('turn','donor')]:reg('native_rate/final/9600',m,11,c,all80)
+    if (root/'shift_rate_protocol.json').exists():
+        for m,c in [('direct','live'),('turn','live'),('turn','donor'),('turn','opposite')]:
+            reg('native_rate/stress/9600',m,11,c,stress)
     if (root/'cost_confirmation.json').exists():
         subjects=json.loads((root/'cost_confirmation.json').read_text())['cases']
         for m,c in [('fixed','live'),('direct','live'),('turn','live'),('turn','donor')]:reg('rate_replication/final/9600',m,11,c,subjects)
