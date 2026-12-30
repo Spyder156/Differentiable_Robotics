@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 import numpy as np
 from PIL import Image
 from protocol import ROOT,record
@@ -19,10 +20,11 @@ def sheet(path,tapes):
 
 
 def crop_pair(root,folder,row,assets):
+    label=folder.replace('/','-')
     tapes=[];traces=[]
     for arm in ('now','wait'):
         with np.load(root/folder/'branches'/(row['id']+'_'+arm+'.npz')) as z:
-            if folder=='onpolicy':
+            if folder in ('onpolicy','mature/source'):
                 tapes.append((z['front_film'],z['wrist_film']))
                 times=z['frames']
             else:
@@ -35,8 +37,8 @@ def crop_pair(root,folder,row,assets):
                 xyz_mm=((z['q'][:,:3]-z['q'][0,:3])*1000).round().astype(int).tolist(),
                 jaw=actions[:,-1].astype(int).tolist(),clauses=z['clauses'][-1].astype(int).tolist()))
             title=str(z['task_name'])
-    key=folder+'_'+row['id']+'.jpg';size=sheet(assets/key,tapes)
-    return dict(id=row['id'],scene=row['scene'],split=row['split'],title=title,source=folder,
+    key=label+'_'+row['id']+'.jpg';size=sheet(assets/key,tapes)
+    return dict(id=row['id'],scene=row['scene'],split=row['split'],title=title,source=label,
                 stratum=row['stratum'],exact=row['exact'],diffs=row['diffs'],fork=row['fork'],delay=row['later'],
                 steps=row['steps'],goals=row['goals'],calls=row['calls'],views=traces,size=size,image='frames/'+key)
 
@@ -56,19 +58,23 @@ def build(root):
         for row in json.loads((release/'cases.json').read_text()):
             pair.append(crop_pair(root,group,row,assets))
     onpolicy={}
-    paired=root/'onpolicy/release/verified.json'
-    if paired.exists():
+    mature_source={}
+    for folder in ('onpolicy','mature/source'):
+        paired=root/folder/'release/verified.json'
+        if not paired.is_file():continue
         release=paired.parent
-        onpolicy=json.loads(paired.read_text())
+        meta=json.loads(paired.read_text())
+        if folder=='onpolicy':onpolicy=meta
+        else:mature_source=meta
         rows=json.loads((release/'cases.json').read_text())
         def summarize(values):
             goals=np.array([v['goals'] for v in values])
             return dict(n=len(values),strict=sum(v['eligible'] for v in values),
                         now=int(goals[:,0].sum()),wait=int(goals[:,1].sum()),
                         now_only=int((goals[:,0]>goals[:,1]).sum()),later_only=int((goals[:,0]<goals[:,1]).sum()))
-        stats['onpolicy']={k:summarize(rs) for k,rs in [('all',rows),('fit',[r for r in rows if r['split']=='fit']),
+        stats[folder.replace('/','-')]={k:summarize(rs) for k,rs in [('all',rows),('fit',[r for r in rows if r['split']=='fit']),
                             ('validation',[r for r in rows if r['split']=='validation'])] if rs}
-        pair.extend(crop_pair(root,'onpolicy',row,assets) for row in rows)
+        pair.extend(crop_pair(root,folder,row,assets) for row in rows)
     onfits={}
     onmodel=root/'onpolicy/models'
     if (onmodel/'weights_lock.json').exists():
@@ -111,7 +117,19 @@ def build(root):
     parity=root/'native/independent_anchor.json'
     comparison=json.loads(parity.read_text()) if parity.exists() else {}
     occupancy=comparison.get('strict_fork_age_support',{})
-    data=dict(mature=finished("mature"),mature_gallery=mature_gallery,reserved=reserved,exposure=comparison.get('training_exposure',{}),occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
+    receipt_folder=dest/'receipts';receipt_folder.mkdir(exist_ok=True)
+    receipts={}
+    for relative in ('source/release/verified.json','heldout/release/verified.json','native/verified.json',
+          'native/independent_anchor.json','onpolicy/release/verified.json','onpolicy/models/weights_lock.json',
+          'onpolicy/confirmation/summary.json','fullstep/summary.json','fullstep/duration/summary.json',
+          'mature/registration.json','mature/source/release/verified.json','mature/source_comparison.json',
+          'mature/fits/weights_lock.json','mature/native/deployment_lock.json','mature/verified.json'):
+        source=root/relative
+        if source.exists():
+            name=relative.replace('/','_')
+            shutil.copyfile(source,receipt_folder/name)
+            receipts[relative]='receipts/'+name
+    data=dict(receipts=receipts,mature_source=mature_source,mature=finished("mature"),mature_gallery=mature_gallery,reserved=reserved,exposure=comparison.get('training_exposure',{}),occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
