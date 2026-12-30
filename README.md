@@ -2,6 +2,8 @@
 
 This project asks whether a robot can learn a smooth visual representation whose changes in direction identify when it is worth choosing a new action plan. The original tokenizer encodes third-person video, represents a segment by its displacement in embedding space, and decodes actions from the current state and the remaining displacement.
 
+Open the [motion-based action tokenization project page](http://127.0.0.1:8855/project/) on the research workstation for the architecture, controlled results and synchronized OpenPI replays. The [portable project bundle](/media/raghav/HardDrive1/ActionTokenisation/fair_motion/motion-tokenization-project.zip) includes the page, figures and six Rerun recordings.
+
 Read the [visual geometry and action timing results](paper/VISUAL_GEOMETRY_FINDINGS.md). On the research workstation, open the [interactive study](/media/raghav/HardDrive1/ActionTokenisation/dec28-study.html) or its [one-page internal brief](/media/raghav/HardDrive1/ActionTokenisation/dec28-brief.pdf). To inspect the same rollouts on another computer, extract the [offline study](/media/raghav/HardDrive1/ActionTokenisation/dec28-study-offline.zip) and open `dec28-study.html`.
 
 Open the [December 26 interactive pipeline review](/media/raghav/HardDrive1/ActionTokenisation/pipeline-review.html) on the research workstation for a stepwise architecture, physical lift replay, embedding explorer and benchmark results.
