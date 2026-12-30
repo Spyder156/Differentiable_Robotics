@@ -3,6 +3,8 @@ from datetime import datetime,timezone
 import json
 from pathlib import Path
 
+import learning_curve
+
 
 def markdown(root):
     overview=root/"overview"
@@ -69,6 +71,18 @@ def markdown(root):
                 ("geometry / stock","turn_live","stock_live"),("mixed-fixed / stock-matched","mixed_fixed_live","stock_matched_live"),
                 ("geometry / mixed-fixed","turn_live","mixed_fixed_live"),("geometry / direct","turn_live","direct_live"),
                 ("geometry / borrowed timing","turn_live","turn_donor")]])
+    mini = root / "pi_mini"
+    if (mini / "extended_fit.complete").is_file():
+        learning_curve.write(mini)
+        curves = read("pi_mini/learning_curve.json")["panels"]
+        if (mini / "learning_curve.pdf").is_file():
+            out.extend(["### What did four times the training buy?", "",
+                        "Every row below requires all five arms at both training budgets on the very same physical starts. The full figure also follows a balanced seed across five checkpoints and shows error on source demonstrations separately.", "",
+                        "| Model | Paired starts | Goals at 9,600 updates | Goals at 38,400 updates |", "|---|---:|---:|---:|"])
+            curve = curves["full"]
+            for mode, label in zip(learning_curve.MODES, learning_curve.LABELS):
+                out.append(f'| {label} | {curve["n"]}/{curve["expected"]} | {curve["rows"]["9600"][mode]["goals"]} | {curve["rows"]["38400"][mode]["goals"]} |')
+            out.extend(["", "[Training curves on matched scenes](../pi_mini/learning_curve.pdf) · [Every checkpoint and enrolled start](../pi_mini/learning_curve.json) · [Upstream sampler parity](../pi_mini/parity.json) · [Loss and gradient parity](../pi_mini/loss_parity.json)", ""])
     section("What happens on the released π0.5 motor?",
             "The released checkpoint stays fixed in every row. The new observers read the released spatial features, task, robot state and held plan. The first two fixed schedules share randomness at common physical launch times. The same starting scenes make this a practical benchmark; the released motor and our miniature have different pretraining histories.",
             [("Every 8 / every 10, nominal","pi05 / fixed8 vs fixed10","nominal"),("Every 8 / every 10, displaced","pi05 / fixed8 vs fixed10","shift"),
@@ -129,6 +143,22 @@ def markdown(root):
                     f"At {first['rows']} verified decision points we ran both futures from the same observed history. Moving the replan earlier changed the terminal goal on {first['informative']} of them. Always choosing earlier solved {first['earlier']} and always waiting solved {first['delayed']}. With advance knowledge of both outcomes the ceiling was {first['upper']}.",
                     "",f"The fully trained geometric rule achieved {scores['full_turn/source_calibrated']['eligible']['goals']} goals and the fully trained direct rule achieved {scores['full_direct/source_calibrated']['eligible']['goals']}. The evaluation changes one decision per fork. Of the 215 eligible decisions, 168 occurred after the ten-tick interval used by the parent policy. These trials measure the value of a deliberately extended plan. Separate deployments measure repeated decisions under each clock’s own behaviour.",
                     "", "[Fork outcomes and all source-selected controls](../credit/heldout/grade.json) · [Synchronized whole-task recordings](../credit/reader/live/index.html)",""])
+    fresh = read("credit/onpolicy/confirmation/summary.json")
+    exposure = read("credit/training_exposure.json").get("stages", {})
+    if fresh.get("complete") == 112 and exposure:
+        out.extend(["## What did binary task reward actually teach?", "",
+                    "We cloned a simulator state, requested a new plan in one branch and kept the old plan in the other. A different final outcome gives the optimizer a preference between the two decisions. Repeating one such example adds optimizer updates. It adds no new physical experience.", "",
+                    "| Source of training states | Distinct informative forks | Starting scenes represented | Instructions represented |", "|---|---:|---:|---:|"])
+        for k, label in (("middle_single_fork", "Initial intervention collection"), ("middle_own_visits", "After adding visits from the learned policies")):
+            e = exposure[k]
+            out.append(f'| {label} | {e["informative_available"]} | {e["informative_starting_scenes"]} | {e["informative_instructions"]} |')
+        out.extend(["", "On sixteen fresh starting scenes (layouts 13 and 47), all policies shared the same frozen motor trained for 2,400 updates. True and masked refer to the added on-policy outcome signal. Each variant used its source-selected checkpoint. The true geometric arm selected the original checkpoint before any additional updates.", "",
+                    "| Timing rule | Initial | Added true goal information | Added goal information masked |", "|---|---:|---:|---:|"])
+        for k, label in (("direct", "Direct"), ("turn", "Geometric")):
+            goals = [fresh["arms"][prefix+k]["goals"] for prefix in ("initial_", "new_return_", "masked_")]
+            out.append(f'| {label} | {goals[0]}/16 | {goals[1]}/16 | {goals[2]}/16 |')
+        out.extend(["", f'A fixed ten-tick clock with the same motor solved {fresh["arms"]["fixed10"]["goals"]}/16. The paired outcomes establish how sparse the reward information was in this experiment. A second experiment fixes the motor at 9,600 training updates and uses a new layout.', "",
+                    "[Every optimizer-exposure count](../credit/training_exposure.json) · [All seven reserved treatments](../credit/onpolicy/confirmation/summary.json) · [Mature motor experiment](../credit/mature/registration.json)", ""])
     crossed=read("demonstrations/quota_cross/summary.json")
     if crossed:
         arms=crossed["results"]["unseen"]["arms"]
