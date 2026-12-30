@@ -1,0 +1,67 @@
+"""Assemble a self-contained scientific summary of the actually completed native cohorts."""
+import argparse
+from collections import defaultdict
+from datetime import datetime,timezone
+from html import escape
+import json
+from pathlib import Path
+
+from audit import write
+from panels import status
+from statistics import arm
+
+
+def pool(tags,mode,clock,kind='all'):
+    rows=[x[kind]for k,x in tags.items() if arm(k)[::2]==(mode,clock) and x[kind].get('n',0)]
+    n=sum(r['n']for r in rows)
+    if not n:return '—'
+    successes=sum(r['goals']for r in rows);steps=sum(r['steps']for r in rows);calls=sum(r['queries']for r in rows)
+    return f'{successes}/{n} · {100*calls/steps:.2f}'
+
+
+def full_grid(root,group,cases):
+    path=root/group/'scores.json'
+    if not path.exists():return '<p>Awaiting verified physical results.</p>'
+    z=json.loads(path.read_text());tags=z['tags'];out=['<table><thead><tr><th>Trained policy and deployed clock</th><th>All</th><th>Familiar short</th><th>Withheld long</th></tr></thead><tbody>']
+    names={'conventional':'Conventional chunk ACT','fixed':'Shared-trunk fixed','direct':'Direct scalar','turn':'Directed turn','magnitude':'Literal turn magnitude','magnitude_stop':'Literal magnitude, stopped cut gradient','reward_fixed_direct':'Outcome-trained scalar, shared motor','reward_fixed_turn':'Outcome-trained turn, shared motor'}
+    clocks={'live':'live','at6':'periodic 6 inside each 20-tick block','at10':'periodic 10','donor':'other layout','rotated':'rotated own durations','opposite':'opposite displacement','source_mean':'source mean interval','source_shuffle':'shuffled source intervals'}
+    for m,c in sorted({arm(t)[::2]for t in tags}):
+        out.append('<tr><th>'+escape(names.get(m,m)+' · '+clocks[c])+'</th>'+''.join('<td>'+pool(tags,m,c,k)+'</td>' for k in ('all','familiar','long'))+'</tr>')
+    out.append('</tbody></table>');out.append(f'<p>{z["completed"]:,} verified physical trajectories, {z["physical_controls"]:,} applied controls, {z["actual_queries"]:,} actual plan requests. Each numeric cell gives official goals/attempts, then paid requests per 100 controls. Seed/start attempts share task identities.</p>')
+    for comp in cases:
+        r=z.get('pairs',{}).get(comp,{}).get('pooled');
+        if not r:continue
+        ci=r['task_cluster_95_pp'];name=comp.replace('__',' versus ').replace('.',' ')
+        line=f'{escape(name)}. In {r["n"]} paired starts across {r["tasks"]} task identities, only the first policy achieved the goal in {r["gain"]}, only the second in {r["loss"]}. Paired difference {r["delta_pp"]:+.1f} percentage points (95% task-cluster interval {ci[0]:+.1f} to {ci[1]:+.1f}).'
+        if 'lineage' in r:line+=f' Both initial physics/cameras and the entire sensor/action history through the first distinct query agree in {r["lineage"]["strict"]}/{r["n"]} pairs.'
+        out.append('<p class="finding">'+line+'</p>')
+    return ''.join(out)
+
+
+def decorate(title,body):
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
+
+
+def report(root):
+    cover=status(root);reg=json.loads((root/'protocol.json').read_text());body=['<h1>Motion-based action timing in a physical control loop</h1>',
+      '<p>A robot can represent its recent interaction as a continuous path in a learned state space. This study asks whether a change of direction on that path identifies a moment when predicting a new action plan helps the actual task.</p>',
+      '<p class="links"><a href="index.html">Inspect paired exterior/wrist rollouts and rotate the representations</a><a href="figures/pipeline.pdf">Download the architecture figure</a></p><img src="figures/pipeline.png" alt="Measured architecture and decision">',
+      '<h2>What changes in this experiment</h2><ol><li>At each native 50-ms tick, the robot receives synchronized exterior and wrist images, real hand and jaw measurements, its last applied 7-D command and the instruction. Only observed images enter the causal mixer. Disturbed-object identity and goal completion are logged for scoring.</li>',
+      '<li>The mixer combines visual regions with action and instruction context. A directed-turn readout compares two normalized recent tangents on the plan-conditioned 96-D path. A free scalar head has the same task inputs and an alternative readout. The literal-angle ablation removes learned direction and elapsed-age prior. The original image network can itself learn from action training.</li>',
+      '<li>A clock requests a new ordered 20-command plan 3–20 ticks after its last request. Between requests the robot takes the next command previously predicted. At every donor-controlled cut it predicts a genuinely new plan from the current recipient scene. Each pair shares the official scene start.</li>',
+      '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
+    groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
+    for title,group,comp in groups:
+        if not (root/group/'scores.json').exists():continue
+        body+=['<h2>'+title+'</h2><div class="wide">',full_grid(root,group,comp),'</div>']
+    body+=['<h2>What the controls answer</h2><ul><li><b>Borrowed timing</b> preserves the trained motor, instruction and exposure. The recipient runs on its own live images. A difference in paid queries can still occur when a policy succeeds earlier or the recipient outlasts its donor.</li>',
+      '<li><b>Physical source-rate matching</b> uses six source-validation instructions at layout 7 to choose one threshold per actor. Selection sees only consumed ticks and queries. The frozen thresholds are independently checked on source layout 26 and deployed on 18/34. Equal-mean query curves in the interactive reader use a separate prespecified abort-at-cap intervention.</li>',
+      '<li><b>Displacement</b> moves one actual named free object 30 mm along either world-y direction after the action for tick 22 is chosen. The first changed camera can arrive at tick 23. Closed-loop same-layout opposite-pulse controls receive the duration tape observed for the opposite displacement. Every case counts, including no-touch and failed cases.</li>',
+      '<li><b>Projection</b> is for the reader. The policy computes a cut in its native high-dimensional coordinates. Three display PCs can distort turn angles. Each 4×4 feature-color panel maps three source-calibrated principal coordinates of the 32-D regional tokens to RGB; colors from independent fits need not identify the same concept.</li></ul>',
+      '<h2>Evidence and scope</h2><p>Reported task success uses LIBERO’s terminal clauses. Named-target acquisition is independently recorded as a real bilateral grasp and held height gain above 25 mm. Rendering artifacts, incomplete optional stages and any paired-prefix mismatch remain auditable.</p>',
+      f'<p class="meta">Native evidence ledger updated {escape(cover["updated_utc"])}. Across predefined weighted, pilot and auxiliary stages, {cover["completed_registered"]:,} of {cover["registered"]:,} enrolled paths have a trace. The finite threshold-search source cases are reported separately. Full per-episode SHA-256 receipts and raw arrays remain in the adjacent native study folder.</p>']
+    dest=root/'reader'/'report.html';tmp=dest.with_suffix('.part');tmp.write_text(decorate('Motion-based action timing in a physical control loop',''.join(body)));tmp.replace(dest)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);report(p.parse_args().root)
