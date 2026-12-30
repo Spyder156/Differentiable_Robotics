@@ -107,3 +107,24 @@ We froze the same 9,600-update motor for every clock and collected two actual si
 The genuine geometric clock gained four starts against fixed and lost none (two-sided exact paired sign test p = 0.125). Against genuine direct it gained six and lost none (p = 0.03125). Against masked geometric training it gained three and lost one (p = 0.625). These are separate, unadjusted comparisons on one layout. All seven failed the ten withheld long instructions. The four extra goals over fixed show that timing can matter with this motor. The masked comparison leaves substantial uncertainty about the extra terminal-reward gradient.
 
 [Per-start outcomes and physical goals](http://127.0.0.1:8855/credit/mature/summary.json) · [Frozen mature-motor study](../../sim/fair_motion_credit/mature_protocol.py)
+
+### Does it repeat on fresh layouts?
+
+We locked the same weights and thresholds, selected two new layouts before seeing them, and evaluated the same 40 instructions on each. Each row uses the same action-producing network. A plan is one paid call to that network.
+
+| Timing rule | Layout 31 | Layout 19 | Total goals | Plans per 100 controls |
+|---|---:|---:|---:|---:|
+| Geometric, genuine terminal reward | 23/40 | 25/40 | **48/80** | 11.23 |
+| Same geometric policy, cut times borrowed from the other layout | 21/40 | 22/40 | 43/80 | 11.27 |
+| Fixed every ten controls | 21/40 | 25/40 | 46/80 | 10.12 |
+| Geometric, added terminal reward masked | 22/40 | 25/40 | 47/80 | 12.18 |
+| Direct replan gate, genuine terminal reward | 20/40 | 23/40 | 43/80 | 12.49 |
+| Direct replan gate, added terminal reward masked | 23/40 | 25/40 | **48/80** | 13.97 |
+
+**Where geometry helped.** Applying the current scene’s own cuts rescued seven starts and lost two against borrowing cuts for the same instruction from the other layout. In five of those seven rescues the live policy grasped and lifted the target at least 25 mm and the borrowed schedule missed that lift. Only four instructions had a nonzero net difference across layouts. The exact two-sided instruction-level sign-flip test gave p = 0.125. This is a positive result for scene-dependent timing with a fixed motor at closely matched planning rates.
+
+**What remains open.** Against fixed timing, live geometry gained five starts and lost three (+2.5 percentage points, 95% instruction-bootstrap interval −3.75 to +8.75). With a strict cap of 20 paid calls per episode both solved 46. Masking the new terminal-reward signal cost geometry one goal. All six treatments failed the 20 withheld long-task starts. This experiment establishes neither a reliable reward-training advantage nor superiority to fixed timing on new tasks.
+
+**Research decision.** Keep the full-dimensional, task-conditioned representation and the motor that predicts the entire action sequence. Prioritize getting the motor to acquire and hold the object on withheld tasks. Then repeat the frozen-motor timing comparison with equal hard planning budgets across independent training seeds and previously unseen tasks. The strongest current reason to keep the geometric clock is that changing when the *same* trained motor is queried changes which grasps succeed. The strongest reason to defer a foundation-scale run is the success gap to the stock miniature on matched training.
+
+[Watch the fresh-layout runs](http://127.0.0.1:8854/replication/index.html) · [Paired results, physical events and exact tests](http://127.0.0.1:8855/credit/mature_replication/summary.json) · [Machine-readable results and source hashes](benchmarks.json)

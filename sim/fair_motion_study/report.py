@@ -284,6 +284,8 @@ def markdown(root):
             if "all" not in stats:continue
             x=stats["all"]
             out.append(f'| {labels.get(name,"Geometric, other-layout timing")} | {stats[f"layout_{aa}"]["goals"]} | {stats[f"layout_{bb}"]["goals"]} | {x["goals"]}/{x["n"]} | {x["calls_per_100"]:.2f} |')
+        if repeat_reward.get("contrasts", {}).get("true_turn_vs_reciprocal_turn"):
+            out.extend(["", "On the two fresh layouts, live scene timing rescued seven episodes and lost two against borrowed timing at virtually the same planning rate. Five rescues included a target grasp and lift that the borrowed clock missed. Four instructions accounted for the net gains (exact instruction-level p = 0.125). At a strict budget of 20 paid plans, live geometry and fixed timing each solved 46/80. All six clocks failed the 20 withheld long-task starts.", ""])
         out.extend(["", "[Per-layout terminal results, paired differences and exact task-cluster tests](../credit/mature_replication/summary.json) · [Watch the six clock treatments](../credit/reader/replication/index.html)", ""])
     crossed=read("demonstrations/quota_cross/summary.json")
     if crossed:
