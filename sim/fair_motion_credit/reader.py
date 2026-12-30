@@ -76,6 +76,9 @@ def build(root):
         for name in sealed['checkpoints']:
             row=json.loads((onmodel/(name+'.json')).read_text())
             onfits[name]={k:row[k] for k in ('selected','seed','mode','treatment','stream','rank','informative_new')}
+            grad=row['pure_new_gradient']
+            onfits[name]['new_rgb_parameter_l2']=grad['param_l2']['image']
+            onfits[name]['new_mixer_parameter_l2']=grad['param_l2']['mixer']
     def finished(folder):
         path=root/folder/'summary.json'
         return json.loads(path.read_text()) if path.is_file() else {}

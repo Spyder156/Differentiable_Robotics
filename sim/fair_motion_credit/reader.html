@@ -50,7 +50,7 @@ if(S.onpolicy?.support){
   $('onpolicy').hidden=false;const v=S.onpolicy;
   $('oncoverage').textContent=v.strict+' of '+v.enrolled+' paired interventions had identical histories through a reached decision. '+v.balanced+' remained when both originating clocks had to contribute on the same scene. The source experiments applied '+v.applied.toLocaleString()+' controls and issued '+v.calls.toLocaleString()+' plans.';
   table('ontable',['Source split / clock','Paired forks','Earlier only','Later only','Goals earlier / later'],Object.entries(v.support).map(([k,r])=>[k,r.n,r.early_only,r.wait_only,r.early+' / '+r.wait]));
-  if(Object.keys(S.onfits).length) table('onfit',['Observer','Fit seed','New goal credit','Selected updates','Informative new fit pairs'],Object.values(S.onfits).map(r=>[r.mode,r.seed,r.treatment==='masked'?'Masked':'Measured',r.selected,r.informative_new]));
+  if(Object.keys(S.onfits).length) table('onfit',['Observer','Fit seed','New goal credit','Selected updates','Informative new fit pairs','New reward gradient: camera / mixer'],Object.values(S.onfits).map(r=>[r.mode,r.seed,r.treatment==='masked'?'Masked':'Measured',r.selected,r.informative_new,r.new_rgb_parameter_l2.toPrecision(2)+' / '+r.new_mixer_parameter_l2.toPrecision(2)]));
 }
 if(S.confirmation?.comparisons){
   $('confirmation').hidden=false;const comparison=S.confirmation.comparisons;
