@@ -1,0 +1,65 @@
+"""Score true fork endpoints with instruction-paired uncertainty and both complete and enrolled support."""
+import hashlib
+import json
+import numpy as np
+from protocol import ROOT,digest,record
+
+
+def interval(delta,labels):
+    labels,ix=np.unique(labels,return_inverse=True);n=len(labels)
+    if not n:return None
+    total=np.bincount(ix,weights=delta);counts=np.bincount(ix)
+    draw=np.random.default_rng(64801).integers(0,n,(5000,n))
+    return (100*np.quantile(total[draw].sum(1)/counts[draw].sum(1),[.025,.975])).tolist()
+
+
+def score(rows,choices):
+    groups={k:[] for k in ('eligible','all','familiar','long','uniform','disagreement','pulse')}
+    for r in rows:
+        if not r['exact']:continue
+        if r['eligible']:
+            groups['eligible'].append(r)
+        groups['all'].append(r);groups[r['stratum']].append(r);groups['long' if r['suite']=='10' else 'familiar'].append(r)
+    results={}
+    for k,rs in groups.items():
+        if not rs:continue
+        choice=np.array([choices.get(r['id'],False) for r in rs],bool)
+        goals=np.array([r['goals'] for r in rs]);now,later=goals.T
+        chosen=np.where(choice,now,later);delta=chosen-later
+        calls=np.asarray([r['calls'] for r in rs]);steps=np.array([r['steps'] for r in rs])
+        label=[f"{r['suite']}/{r['task']}" for r in rs];ix=np.arange(len(rs))
+        results[k]=dict(rows=len(rs),instructions=len(set(label)),goals=int(chosen.sum()),earlier=int(now.sum()),delayed=int(later.sum()),
+            upper=int(goals.max(1).sum()),informative=int((now!=later).sum()),picked_earlier=int(choice.sum()),gains=int((delta>0).sum()),
+            losses=int((delta<0).sum()),difference_pp=100*float(delta.mean()),difference_pp_interval=interval(delta,label),
+            queries=int(calls[ix,(~choice).astype(int)].sum()),controls=int(steps[ix,(~choice).astype(int)].sum()))
+    return results
+
+
+def grade():
+    source=json.loads((ROOT/'source/release/cases.json').read_text())
+    rows=json.loads((ROOT/'heldout/release/cases.json').read_text())
+    d=json.loads((ROOT/'models/decisions.json').read_text())
+    assert set(d['ids'])=={r['id'] for r in rows if r['eligible']}
+    assert not ({s['scene'] for s in source}&{r['scene'] for r in rows})
+    rules={'always_now':dict.fromkeys(d['ids'],True),'always_defer':{}}
+    for name,stats in d['methods'].items():
+        for key in ('at_zero','at_rate'):
+            chosen=dict(zip(d['ids'],stats[key]));rules[name+'/'+key]=chosen
+            if key=='at_rate':
+                order=sorted(d['ids'],key=lambda c:hashlib.sha256(('native-return-matched-budget/'+name+'/'+c).encode()).hexdigest())
+                rules[name+'/hash_same_count']={i:True for i in order[:sum(chosen.values())]}
+    choices={m:score(rows,v) for m,v in rules.items()}
+    comps={}
+    for seed in (11,22,33):
+        for kind in ('unified_binary','joint_binary','joint_speed','readout_binary'):
+            for k in ('at_zero','at_rate'):
+                a=rules[f'{kind}_turn_{seed}/{k}'];b=rules[f'{kind}_direct_{seed}/{k}']
+                res={}
+                for group,used in [('all',[r for r in rows if r['exact']]),('long',[r for r in rows if r['exact'] and r['suite']=='10'])]:
+                    val=[r['goals'][int(not a.get(r['id'],False))]-r['goals'][int(not b.get(r['id'],False))] for r in used]
+                    res[group]=dict(n=len(used),gains=val.count(1),losses=val.count(-1),difference_pp=100*float(np.mean(val)),
+                        interval=interval(val,[f"{r['suite']}/{r['task']}" for r in used]))
+                comps[f'{kind}_{seed}/{k}']=res
+    record(ROOT/'heldout/grade.json',dict(enrolled=len(rows),strict_sensored=len(d['ids']),exact=sum(r['exact'] for r in rows),
+        test_release=digest(ROOT/'heldout/release/verified.json'),decisions=digest(ROOT/'models/decision_lock.json'),scores=choices,comparisons=comps))
+if __name__=='__main__':grade()

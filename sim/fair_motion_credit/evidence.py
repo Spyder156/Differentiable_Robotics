@@ -86,6 +86,8 @@ def export(a):
     transport={r['name']:r for r in (json.loads(l) for l in (folder/'transport.jsonl').read_text().splitlines())}
     release=a.phase!='heldout' or a.release
     if a.phase=='heldout' and release:
+        external=a.root.parent/'curvature_credit/heldout/decision_lock.json'
+        assert external.is_file(),'Wait for the independently trained immutable-cutter sensor-only decision lock'
         for name in ('decisions.json','decision_lock.json'):assert (a.root/'models'/name).is_file()
         assert json.loads((a.root/'models/decision_lock.json').read_text())['choices']==digest(a.root/'models/decisions.json')
     complete=[r for r in rows if all((folder/'branches'/(r['id']+'_'+k+'.npz')).exists() for k in ('now','wait'))]
