@@ -64,7 +64,7 @@ def markdown(root):
              ("Full 12-layer INERTIA / direct","intact 2400 / turn vs direct_11_live","nominal"),
              ("Literal bend with / without timing gradients","literal 9600 / magnitude vs magnitude_stop_11_live","nominal")])
     section("Head-to-head in the upstream π0.5 miniature",
-            "All five arms start from identical weights and see identical sampled controls. The motor uses upstream SigLIP and the π0.5 Gemma/AdaRMSNorm action expert. Width, input resolution and training exposure are miniature. Stock uses the current observation and standard flow objective. Stock-matched receives the extra ordered-action loss. Mixed-fixed adds the same causal history token used by the adaptive clocks.",
+            "All five arms start from identical weights and see identical sampled controls. The motor uses upstream SigLIP and the π0.5 Gemma/AdaRMSNorm action expert. Stock uses the current observation and standard flow objective. Stock-matched receives the extra ordered-action loss. Mixed-fixed adds the same causal history token used by the adaptive clocks. The supplemental fourfold budget starts at each arm’s exact 9,600-update weights, with a common optimizer restart and an unchanged sample sequence.",
             [(str(step)+" updates, "+label,f"upstream mini {step} / {a} vs {b}","nominal") for step in (2400,9600,19200,38400) for label,a,b in [
                 ("geometry / stock","turn_live","stock_live"),("mixed-fixed / stock-matched","mixed_fixed_live","stock_matched_live"),
                 ("geometry / mixed-fixed","turn_live","mixed_fixed_live"),("geometry / direct","turn_live","direct_live"),

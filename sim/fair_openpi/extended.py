@@ -10,7 +10,7 @@ if __name__=="__main__":
     bank=Bank()
     for seed in (11,22,33):
         for mode in MODES:
-            fit(bank,seed,mode,(9600,19200,38400),verify_previous=True)
+            fit(bank,seed,mode,(19200,38400),stage_parent=9600)
     digest=sha256((ROOT/"extended_protocol.json").read_bytes()).hexdigest()
     (ROOT/"extended_fit.complete").write_text(digest+"\n")
 

@@ -126,7 +126,7 @@ def calibrate(params,bank,infer,decision,mode):
                 jaw_accuracy=float(np.mean(jaw)),true_action_rows=len(absolute))
 
 
-def fit(bank,seed,mode,caps,verify_previous=False):
+def fit(bank,seed,mode,caps,stage_parent=None):
     folder=ROOT/"runs"/f"{mode}_{seed}";folder.mkdir(parents=True,exist_ok=True)
     if all((folder/f"step{k}.json").is_file() for k in caps):return
     model=factory(seed,mode);graph,params,rest=nnx.split(model,nnx.Param,...)
@@ -137,15 +137,29 @@ def fit(bank,seed,mode,caps,verify_previous=False):
     update,infer,decision=functions(graph,rest,tx)
     gen=np.random.default_rng(8701*seed)
     start=time.monotonic();stats={};signature=bytes(32);first=0
-    restart=folder/"optimizer.npz"
-    if restart.exists():
-        with np.load(restart) as saved:
+    source_restart=folder/"optimizer.npz"
+    restart=folder/"extended_optimizer.npz" if stage_parent else source_restart
+    from_disk=restart if restart.exists() else source_restart
+    if from_disk.exists():
+        with np.load(from_disk) as saved:
             first=int(saved["step"]);prior=folder/f"step{first}.msgpack"
             params=unpack(prior.read_bytes(),params)
             leaves,tree=jax.tree_util.tree_flatten(opt)
             opt=jax.tree_util.tree_unflatten(tree,[jnp.asarray(saved[f"v{i}"]) for i in range(len(leaves))])
             center=jnp.asarray(saved["center"]);gen.bit_generator.state=json.loads(str(saved["rng"]))
             signature=bytes.fromhex(str(saved["draw_sha"]));stats=json.loads(str(saved["stats"]))
+    if stage_parent is not None and first<stage_parent:
+        parent=json.loads((folder/f"step{stage_parent}.json").read_text())
+        raw=(folder/f"step{stage_parent}.msgpack").read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==parent["sha256"] and parent["initial_sha"]==initial
+        for _ in range(first,stage_parent):
+            batch=bank.batch(gen,B)
+            signature=hashlib.sha256(signature+batch[1][:,0,:7].tobytes()+batch[-1].tobytes()).digest()
+        assert signature.hex()==parent["draw_sha"]
+        params=unpack(raw,params);opt=tx.init(params);center=jnp.zeros(H);first=stage_parent
+        stats=parent["records"]
+        (folder/"extended_parent.json").write_text(json.dumps(dict(steps=first,sha256=parent["sha256"],
+            draw_sha=signature.hex(),optimizer="fresh AdamW moments",age_center="zeros"))+"\n")
     for step in range(first+1,max(caps)+1):
         batch=bank.batch(gen,B)
         # This fingerprint tracks actual replay windows and sample noise without hashing images repeatedly.
@@ -160,10 +174,6 @@ def fit(bank,seed,mode,caps,verify_previous=False):
         if record.exists():
             old=json.loads(record.read_text())
             assert old["draw_sha"]==signature.hex() and old["initial_sha"]==initial
-            if verify_previous:
-                replay=hashlib.sha256(pack(params)).hexdigest()
-                assert replay==old["sha256"],(mode,seed,step,replay,old["sha256"])
-                (folder/f"continuation{step}.json").write_text(json.dumps(dict(sha256=replay,draw_sha=signature.hex()))+"\n")
             continue
         cal=calibrate(params,bank,infer,decision,mode)
         raw=pack(params);path=folder/f"step{step}.msgpack";tmp=path.with_suffix(".part")

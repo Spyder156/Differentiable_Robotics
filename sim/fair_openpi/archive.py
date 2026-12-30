@@ -20,14 +20,14 @@ def pull(final=False):
     ssh=["ssh","-T","-o","BatchMode=yes","-o","ConnectTimeout=10","-o","ServerAliveInterval=15",
          "-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(WORKER/"known_hosts"),
          "-i",str(Path.home()/".runpod/ssh/runpodctl-ssh-key"),"-p",port]
-    subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--exclude=*.part","--exclude=optimizer.npz",
+    subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--exclude=*.part","--exclude=*optimizer.npz",
                     "--include=/runs/***","--include=/native/***","--include=/*.json","--include=/*.log","--include=/*.complete",
                     "--include=/data.ready","--exclude=*","-e",shlex.join(ssh),f"root@{host}:/workspace/fair_openpi/",str(ROOT)+"/"],
                    check=True,timeout=450)
     done=all((ROOT/name).exists() for name in ("fit.complete","native.complete","extended_fit.complete","extended_native.complete"))
     if done or final:
         lines=subprocess.check_output([*ssh,"root@"+host,
-            "cd /workspace/fair_openpi && find runs native -type f \\( -name '*.msgpack' -o -name 'step*.json' -o -name '*.npz' \\) ! -name optimizer.npz -exec sha256sum {} +"],text=True,timeout=300).splitlines()
+            "cd /workspace/fair_openpi && find runs native -type f \\( -name '*.msgpack' -o -name 'step*.json' -o -name 'extended_parent.json' -o -name '*.npz' \\) ! -name '*optimizer.npz' -exec sha256sum {} +"],text=True,timeout=300).splitlines()
         for line in lines:
             expected,name=line.split(maxsplit=1)
             if Path(name).is_absolute() or ".." in Path(name).parts:raise ValueError(name)
