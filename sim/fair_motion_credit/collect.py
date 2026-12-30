@@ -60,10 +60,6 @@ class Motor:
         return self.actor.native(self.actor.forecasts(h[:,-1]))[0].cpu().numpy().copy()
 
 
-def echo(r,k):
-    return {key:np.asarray(v) for key,v in r.items() if key!=k}
-
-
 def divergence(held,age,proposal):
     past=held[age:age+3]
     new=proposal[:len(past)]
@@ -131,13 +127,13 @@ def run(env,case,arm,motor,spec,collect_tape=False):
     metrics=yield 'end_metrics',None
     clauses=np.asarray(metrics['fields']['clauses'],bool)
     goal=int(obs.get('success',False));assert goal==int(clauses[-1].all())
-    result={**{k:np.asarray(v) for k,v in trace.items()},**sample,clauses=clauses,grasp=np.asarray(metrics['fields']['grasp']),
+    result=dict(**{k:np.asarray(v) for k,v in trace.items()},**sample,clauses=clauses,grasp=np.asarray(metrics['fields']['grasp']),
             rise=np.asarray(metrics['fields']['rise']),target_indices=np.asarray(metrics['terminals'],int),
             task_name=instruction,end_physics=end,actor=motor.weight,protocol=spec,case=case['id'],scene=case['scene'],
             suite=case['suite'],task=case['task'],layout=case['layout'],stratum=case['stratum'],arm=arm,reason=reason,
             goal=goal,steps=t,horizon=horizon,fork=-1 if fork is None else fork,delay=-1 if delay is None else delay,
             fast_goal=goal*(1.-.25*t/horizon),shadow_count=len(trace['shadow_ticks']),issued_count=len(trace['launch']),
-            unique_decoder_forwards=len(set(trace['shadow_ticks'])|set(trace['launch']))}
+            unique_decoder_forwards=len(set(trace['shadow_ticks'])|set(trace['launch'])))
     if collect_tape:
         result.update(tape_front=np.stack(tape_front),tape_wrist=np.stack(tape_wrist),tape_language=lang)
     return result
