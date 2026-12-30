@@ -33,7 +33,7 @@ def share_source_slot():
            reason='fitter released GPU' if released.is_file() else 'bounded slot expired'))
 
 
-def collect(width,port,out=None,parent=None,donor_paths=None,extra=None,entry='onpolicy_collect.py',remote_name='onpolicy'):
+def collect(width,port,out=None,parent=None,donor_paths=None,extra=None,entry='onpolicy_collect.py',remote_name='onpolicy',limit_seconds=None):
     out=ROOT/'onpolicy' if out is None else out
     roster=json.loads((out/'source_cases.json').read_text());lock=out/'collection_lock.json'
     if parent is None:
@@ -57,7 +57,8 @@ def collect(width,port,out=None,parent=None,donor_paths=None,extra=None,entry='o
     remote=REMOTE+'/'+remote_name;command(f'mkdir -p {remote} && tar -xf - -C {remote}',input=pack(code))
     allowed={'branches/'+j['case']['id']+'_'+j['arm']+'.npz' for j in pending}
     (out/'branches').mkdir(exist_ok=True)
-    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {remote} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u {entry} --inputs {INPUTS} --parent {REMOTE}/motor_{parent[:16]}.pt --width {width} --port {port}'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as proc:
+    timeout='' if limit_seconds is None else f'timeout -k 2 {max(1,int(limit_seconds))} '
+    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {remote} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && {timeout}python -u {entry} --inputs {INPUTS} --parent {REMOTE}/motor_{parent[:16]}.pt --width {width} --port {port}'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as proc:
         proc.stdin.write((json.dumps(config)+'\n').encode())
         for k,h in models.items():
             p=donor_paths[k];assert digest(p)==h

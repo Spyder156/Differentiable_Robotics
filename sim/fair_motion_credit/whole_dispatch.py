@@ -71,10 +71,11 @@ def run(a):
     return True
 
 
-def transfer(out,weightsdir,sub,lock,models,fixed,pending,width,port):
+def transfer(out,weightsdir,sub,lock,models,fixed,pending,width,port,limit_seconds=None):
     permitted={j['tag']+'/'+j['case']['id']+'.npz' for j in pending}
     cfg=dict(jobs=pending,lock=digest(lock),models=models)
-    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {sub} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u whole.py --width {width} --port {port} --inputs {INPUTS} --parent {REMOTE}/motor_{fixed[:16]}.pt'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as p:
+    timeout='' if limit_seconds is None else f'timeout -k 2 {max(1,int(limit_seconds))} '
+    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {sub} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && {timeout}python -u whole.py --width {width} --port {port} --inputs {INPUTS} --parent {REMOTE}/motor_{fixed[:16]}.pt'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as p:
         p.stdin.write((json.dumps(cfg)+'\n').encode())
         for name,h in models.items():
             path=weightsdir/(name+'.pt');assert digest(path)==h
