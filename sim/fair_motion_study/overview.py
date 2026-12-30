@@ -1,0 +1,115 @@
+"""Build a self-contained, offline comparison from paired native rollout files."""
+import argparse
+import base64
+from collections import defaultdict
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+
+def outcome(path):
+    with np.load(path) as z:
+        return int(z["success"])
+
+
+def sampled(array):
+    return np.asarray(array).astype(float).round(4).tolist()
+
+
+def replay(path):
+    with np.load(path) as z:
+        native="launch" in z
+        f,w=(z["rgb"],z["wrist_rgb"]) if native else (z["front"],z["wrist"])
+        ticks=z["frames"].tolist()
+        columns=8;step=128;side=64
+        sheet=Image.new("RGB",(columns*step,side*((len(ticks)+columns-1)//columns)))
+        for i,(left,right) in enumerate(zip(f,w)):
+            x=(i%columns)*step;y=(i//columns)*side
+            for dx,view in ((0,left),(side,right)):
+                sheet.paste(Image.fromarray(view).resize((side,side),Image.Resampling.LANCZOS),(x+dx,y))
+        packed=io.BytesIO()
+        sheet.save(packed,"JPEG",quality=86,subsampling=0)
+        cuts=z["launch" if native else ("starts" if "starts" in z else "start")].tolist()
+        action=z["a" if "a" in z else "action"]
+        score=z["scores"] if "scores" in z else []
+        return dict(file=path.name,task=str(z["task_name" if native else "instruction"]),
+                    goal=int(z["success"]),steps=len(action),frames=ticks,cuts=cuts,
+                    gripper=sampled(action[:,-1]),finger=sampled(z["q"][:,-2:]),
+                    motion=sampled(action[:,:3]),score=[round(float(v),4) if np.isfinite(v) else None for v in score],
+                    image="data:image/jpeg;base64,"+base64.b64encode(packed.getvalue()).decode())
+
+
+def family(path,name,cases,first,second,all_cases):
+    row={"name":name,"pairs":[],"n":0,"counts":[0,0],"steps":[0,0],"paid":[0,0],"discordant":[0,0],"selection":""}
+    eligible=[]
+    for case in cases:
+        paths=[pattern(case) for pattern in (first,second)]
+        if not all(p.is_file() for p in paths):continue
+        goals=[];counts=[];steps=[]
+        for p in paths:
+            with np.load(p) as z:
+                goals.append(int(z["success"]));steps.append(int(z["steps"]))
+                counts.append(len(z["launch" if "launch" in z else ("starts" if "starts" in z else "start")]))
+        row["n"]+=1
+        for i in (0,1):
+            row["counts"][i]+=goals[i];row["paid"][i]+=counts[i];row["steps"][i]+=steps[i]
+            row["discordant"][i]+=int(goals[i]>goals[1-i])
+        eligible.append((case,goals[0]-goals[1],goals[0],paths))
+    if not eligible:return None
+    # One alphabetically first example per outcome category, illustrated after enrollment.
+    chosen=set()
+    for category in ((1,1),(-1,0),(0,1),(0,0)):
+        found=next((v for v in eligible if v[1:3]==category),None)
+        if found:
+            case,delta,goal,files=found
+            row["pairs"].append(dict(case=case,streams=[replay(p) for p in files]))
+            chosen.add(case)
+    row["selection"]="First case by ID in each observed paired outcome category."
+    row["planned_cases"]=len(all_cases)
+    return row
+
+
+def build(root):
+    spec=json.loads((root/"native/protocol.json").read_text())
+    panel=sorted(c["id"] for c in spec["final"]["cases"])
+    families=[]
+    def add(name,a,b,labels,cases=panel):
+        row=family(root,name,sorted(cases),a,b,cases)
+        if row:
+            row["labels"]=labels;families.append(row)
+    def classic(path,folder,key):return lambda case: path/folder/(case+key+".npz")
+    public=root/"reference"
+    add("Released π0.5 · same motor",classic(public,"trials","_fixed8_draw11"),classic(public,"trials","_fixed10_draw11"),
+        ["Every 8 ticks","Every 10 ticks"])
+    for slug,title in (("flow","Conditional flow from scratch"),("anticipation","Action-conditioned sensory prediction")):
+        path=root/slug/"native/step9600_seed11"
+        for other,suffix in (("Same motor, other layout’s timing","turn_donor"),("Direct learned gate","direct_live"),("Fixed 10, jointly trained","fixed_live")):
+            add(title+" · "+other,classic(path,"","_turn_live"),classic(path,"","_"+suffix),["Geometric timing",other])
+    native=root/"native"
+    for folder,title in (("final/9600","INERTIA miniature"),("intact/final/2400","Full-width INERTIA")):
+        path=native/folder/"trials"
+        for tag,label in (("turn_11_donor","Same motor, other layout’s timing"),("direct_11_live","Direct learned gate"),("fixed_11_live","Fixed 10, jointly trained")):
+            add(title+" · "+label,classic(path,"turn_11_live",""),classic(path,tag,""),["Geometric timing",label])
+    t=root/"teacher/target"
+    for other,label in (("donor","Other layout’s timing"),("fixed","Fixed 8"),("direct","Direct learned gate")):
+        add("Released π0.5 with outcome-trained timing · "+label,classic(t,"","_turn"),classic(t,"","_"+other),["Geometric timing",label])
+    pilot=native/"pilot/trials"
+    cases=[p.stem for p in (pilot/"reward_fixed_turn_11_live").glob("*.npz")]
+    add("Earlier geometric pilot · paired timing control",classic(pilot,"reward_fixed_turn_11_live",""),classic(pilot,"reward_fixed_turn_11_donor",""),
+        ["Geometric timing","Same motor, other layout’s timing"],cases)
+    payload=json.dumps(families,separators=(",",":"),ensure_ascii=False).replace("</","<\\/")
+    out=root/"overview";out.mkdir(exist_ok=True)
+    page=Path(__file__).with_name("overview.html").read_text().replace("__ROLLOUT_DATA__",payload)
+    tmp=out/"index.part";tmp.write_text(page);tmp.replace(out/"index.html")
+    summary=[{k:v for k,v in f.items() if k!="pairs"} for f in families]
+    (out/"paired.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False)+"\n")
+    print([(f["name"],f["n"],f["counts"]) for f in families])
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser();parser.add_argument("root",type=Path)
+    build(parser.parse_args().root)
+
