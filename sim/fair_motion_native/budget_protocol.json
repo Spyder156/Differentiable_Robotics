@@ -1,0 +1,13 @@
+{
+  "common_mean_calls": [
+    4,
+    8,
+    12,
+    16,
+    20
+  ],
+  "caps": "Abort when the earned policy requests a query beyond the integer limit K. All earlier native actions and observations equal those of the actually executed uncapped policy. A task that has not succeeded before this cutoff is scored 0. Thus paid=min(K,actual calls), success=achieved goal and actual calls<=K.",
+  "equal_means": "For each available common case cohort estimate the cost and success under all integer caps. At each common expected expenditure of 4,8,12,16,20 actual calls per episode, interpolate between adjacent integer limits. This corresponds to randomizing an episode's cap before reset, independently of its instruction, outcome, geometry and observations. It compares exactly equal empirical expected calls; the mixture fraction is a secondary descriptive target-distribution estimate, not tuned or deployed as a source-calibrated policy.",
+  "bootstrap": "Resample whole instructions 5000 times, retaining all of their common initializations, physical signs and trained seeds. Recompute both interpolations in every resample. A requested budget above a policy's mean uncapped calls is outside support; report number of supported bootstrap replicates.",
+  "sample": "Same matched cases, seeds, scenario and checkpoint across comparisons; different suite horizons only compared within same case cohort. Raw official uncapped goals and paid requests are the primary outcome."
+}
