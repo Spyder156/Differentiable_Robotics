@@ -32,6 +32,12 @@ def score(rows,choices):
             upper=int(goals.max(1).sum()),informative=int((now!=later).sum()),picked_earlier=int(choice.sum()),gains=int((delta>0).sum()),
             losses=int((delta<0).sum()),difference_pp=100*float(delta.mean()),difference_pp_interval=interval(delta,label),
             queries=int(calls[ix,(~choice).astype(int)].sum()),controls=int(steps[ix,(~choice).astype(int)].sum()))
+    unknown=[r for r in rows if not r['exact']]
+    if 'all' in results:
+        known=results['all']['goals'];results['enrolled_bounds']=dict(enrolled=len(rows),strict_pair_or_common_goal=len(rows)-len(unknown),
+            unknown_decision=len(unknown),known_successes=known,low=known+sum(min(r['goals'])for r in unknown),
+            high=known+sum(max(r['goals'])for r in unknown),unknown_with_equal_endpoints=sum(len(set(r['goals']))==1 for r in unknown),
+            interpretation='Bounds over the two observed marginal futures for mismatched pairs. They make no same-state causal assumption on those cases.')
     return results
 
 
