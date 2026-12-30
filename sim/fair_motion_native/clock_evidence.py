@@ -15,14 +15,16 @@ def sequence(path):
     with np.load(path) as t:
         n=int(t['steps']);ticks=t['launch'];age=np.arange(n)-ticks[np.maximum(0,np.searchsorted(ticks,np.arange(n),side='left')-1)]
         eligible=(age>=MIN_AGE)&(age<MAX_AGE);candidates=np.flatnonzero(eligible)
-        if 'candidate_tick' not in t or not np.array_equal(t['candidate_tick'],candidates):return None
+        if 'candidate_tick' in t:
+            if not np.array_equal(t['candidate_tick'],candidates):return None
+        elif len(candidates):return None
         election=np.isin(candidates,ticks);ids=t['terminals'].astype(int)
         # rows of native measurements index observations 0..n inclusive; an election at t sees those at t.
         contacts=t['grasp'][:n,ids].any(axis=1) if len(ids) else np.zeros(n,dtype=bool)
         closing=t['prev'][:,6]>0;grip_change=np.r_[False,closing[1:]!=closing[:-1]]
         contact_on=np.r_[False,contacts[1:]&~contacts[:-1]]
         def recent(flag):return np.convolve(flag.astype(int),np.ones(4,dtype=int),'full')[:n][candidates]>0
-        return dict(age=age[candidates],y=election,score=t['scores'][candidates],threshold=t['candidate_threshold'],
+        return dict(age=age[candidates],y=election,score=t['scores'][candidates],threshold=t['candidate_threshold'] if len(candidates) else np.asarray([]),
             recently_gripper=recent(grip_change),recently_contact=recent(contact_on),physical_target=bool(len(ids)),
             forced=int(np.sum(age[ticks]==MAX_AGE)),paid=len(ticks),n=n,task=(str(t['suite']),int(t['task'])))
 
