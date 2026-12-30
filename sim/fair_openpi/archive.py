@@ -1,0 +1,54 @@
+"""Archive the public OpenPI miniature, check producer hashes and release only its own worker."""
+from datetime import datetime,timezone
+import hashlib
+import json
+from pathlib import Path
+import shlex
+import subprocess
+import time
+
+from audit import audit
+
+ROOT=Path("/media/raghav/HardDrive1/ActionTokenisation/fair_motion/pi_mini")
+WORKER=ROOT.parent/"workers/pi-mini"
+TOOL=["python3","sim/fair_motion_study/worker.py"]
+STOP=datetime.fromisoformat("2026-12-30T17:51:00+00:00")
+
+
+def pull(final=False):
+    host,port=subprocess.check_output(TOOL+["address","pi-mini"],text=True,timeout=65).split()
+    ssh=["ssh","-T","-o","BatchMode=yes","-o","ConnectTimeout=10","-o","ServerAliveInterval=15",
+         "-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(WORKER/"known_hosts"),
+         "-i",str(Path.home()/".runpod/ssh/runpodctl-ssh-key"),"-p",port]
+    subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--exclude=*.part","--exclude=optimizer.npz",
+                    "--include=/runs/***","--include=/native/***","--include=/*.json","--include=/*.log","--include=/*.complete",
+                    "--include=/data.ready","--exclude=*","-e",shlex.join(ssh),f"root@{host}:/workspace/fair_openpi/",str(ROOT)+"/"],
+                   check=True,timeout=450)
+    done=all((ROOT/name).exists() for name in ("fit.complete","native.complete"))
+    if done or final:
+        lines=subprocess.check_output([*ssh,"root@"+host,
+            "cd /workspace/fair_openpi && find runs native -type f \\( -name '*.msgpack' -o -name 'step*.json' -o -name '*.npz' \\) ! -name optimizer.npz -exec sha256sum {} +"],text=True,timeout=300).splitlines()
+        for line in lines:
+            expected,name=line.split(maxsplit=1)
+            if Path(name).is_absolute() or ".." in Path(name).parts:raise ValueError(name)
+            with (ROOT/name).open("rb") as st:
+                if hashlib.file_digest(st,"sha256").hexdigest()!=expected:raise ValueError(name)
+        audit(ROOT)
+        (ROOT/"producer.sha256").write_text("\n".join(lines)+"\n")
+        (ROOT/"delivery.json").write_text(json.dumps(dict(files=len(lines),complete=done,utc=datetime.now(timezone.utc).isoformat()))+"\n")
+    return done
+
+
+def main():
+    while datetime.now(timezone.utc)<STOP:
+        try:
+            if pull():break
+        except Exception as exc:print(datetime.now(timezone.utc).isoformat(),repr(exc),flush=True)
+        time.sleep(45)
+    if not (ROOT/"delivery.json").exists():
+        try:pull(final=True)
+        except Exception as exc:print("Deadline snapshot",repr(exc),flush=True)
+    subprocess.run(TOOL+["retire","pi-mini"],check=True)
+
+if __name__=="__main__":main()
+
