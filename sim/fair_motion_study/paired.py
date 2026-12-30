@@ -97,6 +97,16 @@ def build(root):
             compare(f"Anticipation displacement / {mode} vs {arm} tape", (11,22,33),
                     lambda c,s:(flow(c,s,"anticipation",mode+"_live",9600),flow(c,s,"disturbance_tapes",mode+"_"+arm,9600)),
                     spec["stress"]["cases"])
+    prospective = root / "tape_replication/tape_replication.json"
+    if prospective.exists():
+        scenes = json.loads(prospective.read_text())["scenes"]
+        for group in ("replication", "additional_instructions"):
+            new_cases = [dict(**scene, id=f"{scene['suite']}_t{scene['task']:02d}_i{scene['init']:02d}_{tag}", dy=dy)
+                         for scene in scenes if scene["group"] == group for tag,dy in (("yneg",-.03),("ypos",.03))]
+            for a,b in (("turn_live","turn_opposite"),("direct_live","direct_opposite"),("turn_live","turn_clean"),
+                        ("direct_live","direct_clean"),("turn_live","turn_at10"),("turn_live","direct_live"),("turn_live","fixed_live")):
+                compare(f"Prospective disturbance {group} / {a} vs {b}", (11,22,33),
+                        lambda c,s:(flow(c,s,"tape_replication",a,9600),flow(c,s,"tape_replication",b,9600)), new_cases)
     def small(c,s,stage,tag):
         cohort="stress" if c["dy"] else "final"
         return root/"native"/cohort/str(stage)/"trials"/tag.replace("#",str(s))/(c["id"]+".npz")

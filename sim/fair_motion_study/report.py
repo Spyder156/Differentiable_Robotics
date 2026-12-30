@@ -125,6 +125,17 @@ def markdown(root):
              ("Geometric / direct gate", "anticipation 9600 / turn vs direct_live", "shift")]+
             [(mode+" / "+arm+" scene", f"Anticipation displacement / {mode} vs {arm} tape", "shift")
              for mode in ("turn", "direct") for arm in ("clean", "opposite")])
+    if (root/"tape_replication/tape_replication.json").is_file():
+        section("Does the disturbance result repeat on new scenes?",
+                "The original live geometric clock solved five more of 72 displaced scenes than the same motor following timing from the opposite displacement. We froze all nine model weights, instructions, layouts and comparisons before entering layouts 2 and 45. Six instructions repeat the original displacement test and six are additional instructions from the same training suites. Each row enrolls 72 starts across three training seeds.",
+                [(label+" · "+condition, f"Prospective disturbance {group} / {a} vs {b}", "shift")
+                 for group, label in (("replication","Original instructions"),("additional_instructions","Additional instructions"))
+                 for condition,a,b in (("geometry / own opposite timing","turn_live","turn_opposite"),
+                                       ("direct / own opposite timing","direct_live","direct_opposite"),
+                                       ("geometry / own clean timing","turn_live","turn_clean"),
+                                       ("geometry / same motor fixed 10","turn_live","turn_at10"),
+                                       ("geometry / direct","turn_live","direct_live"))])
+        out.extend(["[Frozen registration](../tape_replication/tape_replication.json) · [Discovery timing and cue verification](../disturbance_tapes/verified.json)", ""])
     handoff=read("correction/handoff_audit.json")
     if handoff:
         base=handoff["raw"]

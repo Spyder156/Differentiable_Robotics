@@ -1,0 +1,171 @@
+{
+  "registered_utc": "2026-12-30T15:10Z",
+  "purpose": "Prospective replication after five live-only goals over incorrect-displacement timing in the original 72 tests. No simulation of the new enrollment before this lock.",
+  "scenes": [
+    {
+      "suite": "goal",
+      "task": 4,
+      "init": 2,
+      "group": "replication"
+    },
+    {
+      "suite": "spatial",
+      "task": 4,
+      "init": 45,
+      "group": "replication"
+    },
+    {
+      "suite": "goal",
+      "task": 2,
+      "init": 2,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "object",
+      "task": 0,
+      "init": 2,
+      "group": "replication"
+    },
+    {
+      "suite": "spatial",
+      "task": 0,
+      "init": 2,
+      "group": "replication"
+    },
+    {
+      "suite": "spatial",
+      "task": 3,
+      "init": 45,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "goal",
+      "task": 1,
+      "init": 45,
+      "group": "replication"
+    },
+    {
+      "suite": "object",
+      "task": 3,
+      "init": 45,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "spatial",
+      "task": 3,
+      "init": 2,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "spatial",
+      "task": 2,
+      "init": 45,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "goal",
+      "task": 3,
+      "init": 45,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "object",
+      "task": 2,
+      "init": 2,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "goal",
+      "task": 4,
+      "init": 45,
+      "group": "replication"
+    },
+    {
+      "suite": "goal",
+      "task": 2,
+      "init": 45,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "spatial",
+      "task": 4,
+      "init": 2,
+      "group": "replication"
+    },
+    {
+      "suite": "object",
+      "task": 4,
+      "init": 2,
+      "group": "replication"
+    },
+    {
+      "suite": "object",
+      "task": 2,
+      "init": 45,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "spatial",
+      "task": 0,
+      "init": 45,
+      "group": "replication"
+    },
+    {
+      "suite": "goal",
+      "task": 3,
+      "init": 2,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "spatial",
+      "task": 2,
+      "init": 2,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "object",
+      "task": 4,
+      "init": 45,
+      "group": "replication"
+    },
+    {
+      "suite": "object",
+      "task": 3,
+      "init": 2,
+      "group": "additional_instructions"
+    },
+    {
+      "suite": "object",
+      "task": 0,
+      "init": 45,
+      "group": "replication"
+    },
+    {
+      "suite": "goal",
+      "task": 1,
+      "init": 2,
+      "group": "replication"
+    }
+  ],
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "scope": "Two new layouts 2 and 45 for the original six instructions. Six additional instructions are task indices 2 and 3 in each of the same three suites, chosen without consulting their scores. They are new to this disturbance test, but their ordinary demonstrations were available for training. Report groups separately. Every enrolled named-object operation is 30 mm world y, hidden, at the same physical tick. No checkpoint, parameter, budget, rule, task or threshold selection after enrollment.",
+  "primary": "Within each group: signed live minus its own opposite-displacement schedule, 72 paired goal outcomes. Companion comparison: the same contrast for direct, and the difference of these paired effects across the two clocks. Task-bootstrap uncertainty, per-seed gain and loss and exact pre-cue subset. Repeat in new instructions; report results by group even if negative.",
+  "secondary": "Own clean schedule, same signed motor fixed 10, independently trained fixed 10, and directly trained live gate. Report realized queries, prefix integrity and length of donor support. From end of actual observed schedule use the live clock. Fresh common physical noise by clock tick; every reset uses official simulator states. No new training. Same case+seed demand and simulated physics for every contrast.",
+  "source": "Original 721841-parameter ordered sensor-prediction family only; 9600 updates, thresholds from source data.",
+  "weights": {
+    "fixed_11": "937b4b1d73f07528bde801b502bd0f31650716af72f9e8a9b90d2fa09da96823",
+    "fixed_22": "b1bd42f5ab06077c02ad0bd30f90d7da7d3b02d17c337435b25f165a0c54c330",
+    "fixed_33": "90d0215d8cc5ee043e8867d7edeb161b716681ab508465b525eb0f321065623a",
+    "turn_11": "47fc282539de49b4d74d3daa655baa3bbd39a4987b7fa7cf22f6c2c838d2b321",
+    "turn_22": "56d6e3998e335f1e0eb1cfb6f8b31f30cf7143bbdd5caabbefef0caee266dc38",
+    "turn_33": "c6b9a34184706f658cf93561fc909c1f8f605bbe5f3d9fd855ce58d72bf9f2f7",
+    "direct_11": "ed3aa85e1db9bedf481a456a3b43770314a3876b0f2e087c89decee9fba8504d",
+    "direct_22": "5dd2cf50efdf0ce9aeb0192993797b6ff1acbb787fe277004db89dbd7869aa59",
+    "direct_33": "86a3760ef243c62f2d1004fc6a0fd4d7805c477f79b17102ce7174da8c07b0ec"
+  },
+  "audit": "24 instruction-layout pairs x 3 seeds x 18 deployments = 1296 real trajectories. 144 source tapes with no displacement and 1152 displaced runs. Enrollment order fixed by scene metadata hash. If deadline cuts short, report completed counts. Fixed hard deadline and worker unchanged."
+}
