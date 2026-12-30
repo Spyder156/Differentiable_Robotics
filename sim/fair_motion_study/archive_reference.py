@@ -20,7 +20,7 @@ def sync(verified=False):
          "-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(worker/"known_hosts"),
          "-i",str(Path.home()/".runpod/ssh/runpodctl-ssh-key"),"-p",port]
     subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--include=/trials/","--include=/trials/*.npz",
-                    "--include=/protocol.json","--include=/complete","--include=/*.log","--exclude=*","-e",shlex.join(ssh),
+                    "--include=/protocol.json","--include=/goal_replay_*.jsonl","--include=/complete","--include=/*.log","--exclude=*","-e",shlex.join(ssh),
                     f"root@{host}:{remote}/",str(root)+"/"],check=True,timeout=200)
     study=root.parent/"teacher"
     if study.is_dir():
