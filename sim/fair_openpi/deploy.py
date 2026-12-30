@@ -127,7 +127,7 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule):
         tmp.replace(path);print("saved",path.name,flush=True)
 
 
-def main():
+def main(shard=0,workers=1):
     while not (ROOT/"normalization.json").exists():time.sleep(5)
     enc=Encoded(json.loads((ROOT/"normalization.json").read_text()));protocol=json.loads((ROOT/"native_protocol.json").read_text())
     policies={};lanes=4
@@ -138,9 +138,12 @@ def main():
             for split in (("final","stress") if scope=="full" else ("final",)):
                 cases=protocol[split]["cases"]
                 if scope=="balanced":cases=[c for c in cases if c["task"] in (0,4)]
+                groups=list(dict.fromkeys((c["suite"],c["task"],c["disturbance"]) for c in cases))
+                owned=set(groups[shard::workers])
+                cases=[c for c in cases if (c["suite"],c["task"],c["disturbance"]) in owned]
                 server=ROOT/("sim_server.py" if split=="final" else "stress_server.py");envs=[]
                 try:
-                    envs=[Sim(29600+i,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(ROOT/f"engine{i}.log")) for i in range(lanes)]
+                    envs=[Sim(29600+16*shard+i,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(ROOT/f"engine{shard}_{i}.log")) for i in range(lanes)]
                     with ThreadPoolExecutor(lanes) as executor:
                         schedule=[(m,"live") for m in MODES]+([("turn","at8"),("turn","donor")] if step>=2400 else [])
                         for mode,rule in schedule:
@@ -162,8 +165,9 @@ def main():
                                 run_batch(p,enc,envs,executor,todo[lo:lo+lanes],out,rule)
                 finally:
                     for env in envs:env.close()
-    (ROOT/"native.complete").touch()
+    (ROOT/f"shard{shard}.complete").touch()
 
 if __name__=="__main__":
-    os.environ["BASE_SIM_SERVER"]=str(ROOT/"sim_server.py");main()
+    import sys
+    os.environ["BASE_SIM_SERVER"]=str(ROOT/"sim_server.py");main(*map(int,sys.argv[1:]))
 
