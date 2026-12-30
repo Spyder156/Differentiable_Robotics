@@ -12,6 +12,7 @@ from brief import report
 from films import build as film_gallery
 from donor_support import report as donor_support
 from boundary_phase import report as boundary_phase
+from task_table import build as task_table
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
 from stress_audit import run as audit_shifts
@@ -39,6 +40,7 @@ def run(root, reference, until):
         boundary_phase(root)
         calibrated_contrasts(root)
         report(root)
+        task_table(root)
         film_gallery(root)
         if time.time()>=until:break
         time.sleep(min(90,until-time.time()))

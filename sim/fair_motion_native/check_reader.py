@@ -49,8 +49,27 @@ def verify(root):
             expression("$('cameraMode').value='overlay';$('variable').value='state';draw();true")
             image=call('Page.captureScreenshot',format='png');(root/'reader/viewer_preview.png').write_bytes(base64.b64decode(image['data']))
             assert not [e for e in events if e.get('method')=='Runtime.exceptionThrown'],events[-3:]
-            return dict(passed=True,physical_case=expression('c.value'),first_different_query=int(expression('scr.value')),
+            result=dict(passed=True,physical_case=expression('c.value'),first_different_query=int(expression('scr.value')),
                 camera_overlay_changed_real_pixels=True,threshold_triplet_present=True,independent_policy=expression('visible[1].tag'))
+            call('Page.navigate',url=(root/'reader/tasks.html').absolute().as_uri())
+            for _ in range(60):
+                if expression("document.querySelectorAll('#body tr').length")>0:break
+                time.sleep(.1)
+            assert expression("document.querySelectorAll('#body tr').length")==40
+            expression("stage.value='native_rate/final/9600';choose();suite.value='goal';render()")
+            result['per_instruction_rows']=expression("document.querySelectorAll('#body tr').length")
+            assert result['per_instruction_rows']==10
+            marks=expression("document.querySelectorAll('#body a.mark').length")
+            assert marks==60,marks
+            selected=expression("document.querySelector('#body a.mark').getAttribute('href')")
+            args=selected.split('#',1)[1].split('|')
+            call('Page.navigate',url=(root/'reader/index.html').absolute().as_uri()+'#'+'|'.join(args))
+            for _ in range(80):
+                if expression("document.querySelector('#case')?.value||''")==args[1]:break
+                time.sleep(.1)
+            assert expression('c.value')==args[1]
+            result['task_table_verified_camera_case']=args[1]
+            return result
         finally:
             proc.terminate();proc.wait(timeout=10)
 

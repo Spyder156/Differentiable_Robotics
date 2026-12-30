@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every native task and start</title><style>
+body{margin:0;background:#f7f5ed;color:#20362d;font:16px/1.45 system-ui,sans-serif}main{margin:32px auto;padding:0 20px;max-width:1480px}h1{font:clamp(32px,4vw,52px)/1.04 Georgia,serif;margin:25px 0 12px}p{max-width:80ch}a{color:#086150}label{display:grid;gap:3px;font-size:13px}select{font:inherit;padding:6px;border:1px solid #9ca99c;background:#fffdf6;color:inherit;border-radius:3px}.filters{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:7px;text-align:left;border-bottom:1px solid #bfc9bf;vertical-align:top}thead th{vertical-align:bottom;background:#e4e9dc}th:first-child{min-width:235px;max-width:340px}th small{display:block;color:#587064;font-weight:400}.dots{display:flex;flex-wrap:wrap;gap:4px;min-width:50px}.mark{display:inline-grid;place-content:center;width:19px;height:19px;border-radius:3px;text-decoration:none;color:#fff;font:bold 12px/1 system-ui}.yes{background:#116853}.no{background:#aa4d35}.sub{color:#52665b}
+</style><main><a href="report.html">Scientific report</a><h1>Every task and start</h1>
+<p>Each mark is one robot reset and one completed physical rollout. Select a mark to watch that robot and a second policy on the same start. The hover text gives the layout, training seed, number of new plans and native controls.</p>
+<div class="filters"><label>Experiment<select id="stage"></select></label><label>Policy fit<select id="seed"></select></label><label>Task suite<select id="suite"></select></label></div>
+<p id="count" class="sub"></p><p><span class="mark yes">✓</span> Official goal satisfied &nbsp; <span class="mark no">×</span> Horizon reached</p>
+<div class="wrap"><table><thead id="labels"></thead><tbody id="body"></tbody></table></div></main><script>
+const db=/* DATA */;
+const node=id=>document.getElementById(id), stage=node('stage'),seed=node('seed'),suite=node('suite');
+function options(control,values,selected){control.replaceChildren(...values.map(x=>new Option(x,x,false,selected===x)))}
+function make(tag,txt){const n=document.createElement(tag);n.textContent=txt;return n}
+const stages=Object.keys(db.tables).filter(s=>!(s.includes('/search/')||s.startsWith('qualification/')));
+options(stage,stages,stages.includes('final/9600')?'final/9600':stages[0]);
+function choose(){const rows=db.tables[stage.value];const seeds=['all',...new Set(rows.map(r=>String(r[3])))];const suites=['all',...new Set(rows.map(r=>r[0].split(' / ')[0]))];options(seed,seeds,seeds.includes(seed.value)?seed.value:'all');options(suite,suites,suites.includes(suite.value)?suite.value:'all');render()}
+function render(){const list=(db.tables[stage.value]||[]).filter(r=>(seed.value==='all'||String(r[3])===seed.value)&&(suite.value==='all'||r[0].startsWith(suite.value+' / ')));
+ const methods=[...new Set(list.map(r=>r[4]+' · '+r[5]))].sort(),tasks=[...new Set(list.map(r=>r[0]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const allByCase=new Map();for(const row of list){const k=row[1]+'#'+row[3];if(!allByCase.has(k))allByCase.set(k,[]);allByCase.get(k).push(row)}
+ const head=make('tr','');head.append(make('th','Instruction'));for(const method of methods)head.append(make('th',method));node('labels').replaceChildren(head);node('body').replaceChildren();
+ for(const task of tasks){const line=make('tr',''),caption=make('th',db.names[task]);caption.append(make('small',task));line.append(caption);
+ for(const method of methods){const box=make('td',''),dots=make('div','');dots.className='dots';
+ for(const r of list.filter(v=>v[0]===task&&v[4]+' · '+v[5]===method).sort((a,b)=>a[1].localeCompare(b[1])||a[3]-b[3])){
+ const mark=make('a',r[6]?'✓':'×');mark.className='mark '+(r[6]?'yes':'no');const cmp=allByCase.get(r[1]+'#'+r[3]);const order=[r[4]+'_'+r[3]+'_'+(r[5]==='live'?'donor':'live'),'turn_'+r[3]+'_live','direct_'+r[3]+'_live','fixed_'+r[3]+'_live'];const other=order.find(tag=>tag!==r[2]&&cmp.some(q=>q[2]===tag))||cmp.find(q=>q[2]!==r[2])?.[2]||r[2];mark.href='index.html#'+[stage.value,r[1],r[2],other].map(encodeURIComponent).join('|');mark.title=r[1]+' · seed '+r[3]+' · '+r[7]+' plans, '+r[8]+' controls · target grasp '+(r[9]?'yes':'no')+', held lift '+(r[10]?'yes':'no');mark.setAttribute('aria-label',mark.title);dots.append(mark)}
+ box.append(dots);line.append(box)}node('body').append(line)}
+ node('count').textContent=list.length+' scored physical episodes across '+tasks.length+' instructions. Empty cells are awaiting a verified result or belong to an arm outside this experiment.'}
+stage.onchange=choose;seed.onchange=render;suite.onchange=render;if(stages.length)choose();
+</script></html>
