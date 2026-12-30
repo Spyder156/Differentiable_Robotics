@@ -30,7 +30,7 @@ def flatten(x,trail=()):
 
 
 def main():
-    bank=Bank();batch=bank.batch(np.random.default_rng(72119),8)
+    bank=Bank();batch=jax.tree.map(jnp.asarray,bank.batch(np.random.default_rng(72119),8))
     out={}
     for mode in MODES:
         file=ROOT/"runs"/f"{mode}_11"/"step2400.msgpack"
