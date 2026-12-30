@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 from latent import fit
-from camera_media import cameras, save_pages
+from camera_media import native_views, save_pages
 
 
 CASES = [
@@ -28,20 +28,35 @@ def trace(run, mean, components):
 def publish_camera(root, media, path, run, hero=None):
     steps, cuts = int(run["steps"]), run["start"]
     assert cuts[0] == 0 and np.all(np.diff(cuts) > 0) and cuts[-1] < steps
-    with cameras(root, path, run) as (frames, front, wrist, provenance):
-        assert frames[0] == 0 and frames[-1] == steps and np.all(np.diff(frames) > 0)
-        pages = save_pages(media, path.stem, front, wrist)
+    frames, front, wrist = run["frames"], run["front"], run["wrist"]
+    assert frames[0] == 0 and frames[-1] == steps and np.all(np.diff(frames) > 0)
+    assert front.shape == wrist.shape == (len(frames), 64, 64, 3)
+    views = {}
+    pages = save_pages(media, path.stem, front, wrist)
+    with native_views(root, path, run) as native:
+        for key, (ticks, rgb) in native.items():
+            views[key] = {**save_pages(media,path.stem+"-"+key,rgb), "frames":ticks.tolist()}
         if hero:
-            index = int(np.flatnonzero(frames == hero["tick"])[0])
-            for key, rgb in (("front", front), ("wrist", wrist)):
-                Image.fromarray(rgb[index]).save(media / f"hero-{key}.webp", lossless=True)
-            hero.update(provenance)
-        return {
-            "goal": bool(run["success"]), "steps": steps, "cuts": cuts.tolist(),
-            "frames": frames.tolist(), **pages, "camera": provenance,
-            "checkpoint": str(run["model_sha"]), "source": path.name,
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-        }
+            hero["nativeWidths"] = {}
+            for key, preview in (("front", front), ("wrist", wrist)):
+                ticks, pixels = native.get(key, ([], []))
+                matched = np.flatnonzero(np.asarray(ticks) == hero["tick"])
+                if len(matched):
+                    image = pixels[matched[0]]
+                else:
+                    image = preview[np.flatnonzero(frames == hero["tick"])[0]]
+                hero["nativeWidths"][key] = image.shape[0]
+                Image.fromarray(image).save(media / f"hero-{key}.webp", lossless=True)
+            hero["nativeWidth"] = min(hero["nativeWidths"].values())
+    return {
+        "goal": bool(run["success"]), "steps": steps, "cuts": cuts.tolist(),
+        "frames": frames.tolist(), **pages, "eyes": views,
+        "camera": {"source": "Archived 64 × 64 RGB samples", "cadence":"Every 6 controls and terminal",
+                   "nativeWidth":64, "verifiedWidth":256,
+                   "verification":"Each 256 × 256 image matched the original complete RGB SHA-256 at that control."},
+        "checkpoint": str(run["model_sha"]), "source":path.name,
+        "sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
 
 
 def collect(root):

@@ -110,79 +110,83 @@ function updateHero(){
   byId("hero-task").textContent=capitalize(row.title);
   byId("hero-tick").textContent="Control "+data.hero.tick+" · "+data.hero.nativeWidth+" × "+data.hero.nativeWidth+" camera frames";
 }
-function imagePage(key, page, prefetch = false) {
-  const policy = current[key], cache = pictures[key];
-  if (cache.has(page)) return cache.get(page);
-  const url = (policy.atlases || [policy.atlas])[page];
-  if (!url) return null;
-  const image = new Image(), request = epoch;
-  cache.set(page, image);
-  image.onload = () => {
-    if (epoch !== request) return;
-    const index = Math.max(0,lastBefore(policy.frames,Math.min(frame,policy.steps)));
-    if (page === Math.floor(index / (policy.pageSize || policy.frames.length))) camera(key);
-  };
-  image.onerror = () => {
-    if (epoch === request && !prefetch) byId("status-"+key).textContent = "Camera page unavailable";
-  };
-  image.src = url;
-  return image;
+function imagePage(key,path) {
+  const cache=pictures[key];
+  if(cache.has(path))return cache.get(path);
+  const im=new Image(),request=epoch;
+  cache.set(path,im);
+  im.onload=im.onerror=()=>{if(epoch===request)camera(key);};
+  im.src=path;
+  return im;
+}
+
+function eyeAt(key,eye,tick){
+  const p=current[key],i=Math.max(0,lastBefore(p.frames,Math.min(tick,p.steps)));
+  let src=p,j=i,views=2,which=eye==="front"?0:1;
+  const high=p.eyes?.[eye],hi=high ? lastBefore(high.frames,Math.min(tick,p.steps)) : -1;
+  if(hi>=0 && high.frames[hi]>=p.frames[i]){src=high;j=hi;views=1;which=0;}
+  const per=src.pageSize||src.frames.length,offset=j%per;
+  const path=(src.atlases||[src.atlas])[Math.floor(j/per)];
+  return {tick:src.frames[j],width:src.tile,path,image:imagePage(key,path),
+    x:((offset%src.cols)*views+which)*src.tile,y:Math.floor(offset/src.cols)*src.tile};
 }
 
 function camera(key) {
-  const p = current[key], j = Math.max(0,lastBefore(p.frames,Math.min(frame,p.steps)));
-  const pageSize = p.pageSize || p.frames.length, page = Math.floor(j/pageSize);
-  const offset = j % pageSize, cv = byId("cam-"+key), ctx = cv.getContext("2d");
-  const image = imagePage(key,page);
-  const ready = image?.complete && image.naturalWidth > 0;
-  if (ready) {
-    ctx.drawImage(image,(offset%p.cols)*p.tile*2,Math.floor(offset/p.cols)*p.tile,
-                  2*p.tile,p.tile,0,0,2*p.tile,p.tile);
-  } else {
-    ctx.clearRect(0,0,cv.width,cv.height);
-  }
-  byId("save-"+key).disabled = !ready;
-  if (offset >= pageSize-5) imagePage(key,page+1,true);
-  for (const index of pictures[key].keys()) {
-    if (Math.abs(index-page)>1) pictures[key].delete(index);
+  const p=current[key],cv=byId("cam-"+key),ctx=cv.getContext("2d"),span=cv.width/2;
+  const selected=["front","wrist"].map(eye=>eyeAt(key,eye,frame));
+  ctx.clearRect(0,0,cv.width,cv.height);
+  selected.forEach((view,i)=>{
+    const ready=view.image.complete && view.image.naturalWidth>0;
+    byId("save-"+key+(i?"-wrist":"")).disabled=!ready;
+    if(ready){
+      const size=nativeSize?view.width:span,pad=(span-size)/2;
+      ctx.drawImage(view.image,view.x,view.y,view.width,view.width,
+                    i*span+pad,pad,size,size);
+    }
+  });
+  if(pictures[key].size>12){
+    const paths=new Set(selected.map(v=>v.path));
+    for(const path of pictures[key].keys()){
+      if(!paths.has(path))pictures[key].delete(path);
+      if(pictures[key].size<=8)break;
+    }
   }
   const ix=Math.max(0,lastBefore(p.cuts,Math.min(frame,p.steps-1)));
   const finished=frame>=p.steps;
-  byId("status-"+key).textContent = !ready ? (image?.complete?"Camera page unavailable":"Loading camera frame…") :
-    finished ? (p.goal?"Goal reached":"Timed out")+" · "+p.steps+" controls" :
-    "Image "+p.frames[j]+" · plan "+(ix+1);
+  byId("status-"+key).textContent=finished ? (p.goal?"Goal reached":"Timed out")+" · "+p.steps+" controls" :
+    "Control "+frame+" · plan "+(ix+1);
+  const s=selected.map((v,i)=>(i?"Wrist":"Exterior")+" "+v.width+" px · t"+v.tick);
+  byId("source-"+key).textContent=s.join("   /   ");
+  byId("source-"+key).title="256 px images match original full-frame hashes. Archived 64 px images were sampled every six controls and at the terminal state.";
 }
 
-function cameraSize() {
-  for (const key of ["ours","stock"]) {
-    const p = current[key], cv = byId("cam-"+key);
-    cv.style.maxWidth = nativeSize ? p.tile*2+"px" : "100%";
-    cv.style.margin = "0 auto";
-    const labels = cv.parentElement.querySelector(".cview");
-    if (labels) {labels.style.maxWidth=cv.style.maxWidth;labels.style.margin="0 auto";}
-    const button = byId("size-"+key);
-    button.textContent = nativeSize ? "Fit panel" : "Native size";
-    button.setAttribute("aria-label", nativeSize ? "Enlarge camera images to fit both panels" :
-      "Show camera images at their recorded pixel size");
+function cameraSize(){
+  for(const key of ["ours","stock"]){
+    const cv=byId("cam-"+key);
+    cv.style.maxWidth=nativeSize?cv.width+"px":"100%";
+    cv.style.margin="0 auto";
+    const labels=cv.parentElement.querySelector(".cview");
+    if(labels){labels.style.maxWidth=cv.style.maxWidth;labels.style.margin="0 auto";}
+    const button=byId("size-"+key);
+    button.textContent=nativeSize?"Fit panel":"Native size";
+    button.setAttribute("aria-label",nativeSize?"Enlarge camera images to fit both panels":"View each camera at its native pixel size");
   }
 }
 
-function saveCamera(key) {
-  const cv = byId("cam-"+key), policy = current[key];
-  const tick = policy.frames[Math.max(0,lastBefore(policy.frames,Math.min(frame,policy.steps)))];
-  try {
-    cv.toBlob(blob => {
-      if (!blob) return;
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = current.id+"-"+key+"-control-"+tick+".png";
-      link.click(); setTimeout(() => URL.revokeObjectURL(link.href),30000);
+function saveCamera(key,eye){
+  const v=eyeAt(key,eye,frame),cv=document.createElement("canvas");
+  cv.width=cv.height=v.width;
+  cv.getContext("2d").drawImage(v.image,v.x,v.y,v.width,v.width,0,0,v.width,v.width);
+  const basename=current.id+"-"+key+"-"+eye+"-t"+v.tick;
+  try{
+    cv.toBlob(blob=>{
+      if(!blob)return;
+      const link=document.createElement("a");
+      link.href=URL.createObjectURL(blob);link.download=basename+".png";
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     },"image/png");
-  } catch {
-    // Local-file browser security may restrict canvas export; offer the source page.
-    const frameIndex = policy.frames.indexOf(tick);
-    const atlas = (policy.atlases || [policy.atlas])[Math.floor(frameIndex/(policy.pageSize||policy.frames.length))];
-    const link = document.createElement("a"); link.href=atlas; link.download=atlas.split("/").pop(); link.click();
+  }catch{
+    const link=document.createElement("a");link.href=v.path;link.download=v.path.split("/").pop();link.click();
   }
 }
 function render(){
@@ -202,7 +206,9 @@ function chooseCase(i){
   byId("cohort").textContent="Seed "+current.seed+" · Layout 27 · 43,200 updates · Stock uses the matched action loss";
   byId("geom-meta").textContent="Four shared principal components capture "+(100*current.explained.reduce((a,b)=>a+b,0)).toFixed(1)+"% of contextual-state variance across 40 recorded geometric rollouts.";
   for(const key of ["ours","stock"]){
-    const cv=byId("cam-"+key),v=current[key];cv.width=v.tile*2;cv.height=v.tile;
+    const cv=byId("cam-"+key),v=current[key];
+    const size=Math.max(v.tile,...Object.values(v.eyes||{}).map(eye=>eye.tile));
+    cv.width=size*2;cv.height=size;
     pictures[key]=new Map();
     const meta=v.camera || {nativeWidth:64,source:"Archived camera samples",cadence:"Every 6 controls and terminal"};
     byId("source-"+key).textContent=meta.nativeWidth+" × "+meta.nativeWidth+" per camera · "+meta.cadence;
@@ -220,12 +226,16 @@ for(const key of ["ours","stock"]){
   const description=document.createElement("small");description.id="source-"+key;
   description.style.cssText="opacity:.82;font-size:.68rem;flex:1 0 100%";
   const size=document.createElement("button");size.type="button";size.id="size-"+key;
-  size.onclick=()=>{nativeSize=!nativeSize;cameraSize();};
-  const save=document.createElement("button");save.type="button";save.id="save-"+key;save.textContent="Save frame";
-  save.setAttribute("aria-label","Download the displayed exterior and wrist camera pair as a native-size PNG");
-  save.onclick=()=>saveCamera(key);
-  for (const button of [size,save]) button.style.cssText="font-size:.69rem;padding:.1rem .4rem;border:1px solid #91aaa3;border-radius:3px;background:transparent;color:inherit";
-  tools.append(description,size,save);node.append(tools);
+  size.onclick=()=>{nativeSize=!nativeSize;cameraSize();render();};
+  const saveButtons=["front","wrist"].map(eye=>{
+    const button=document.createElement("button");
+    button.type="button";button.id="save-"+key+(eye==="front"?"":"-wrist");
+    button.textContent=eye==="front"?"Save exterior":"Save wrist";
+    button.setAttribute("aria-label","Download the displayed "+eye+" camera at native resolution");
+    button.onclick=()=>saveCamera(key,eye);return button;
+  });
+  for(const button of [size,...saveButtons])button.style.cssText="font-size:.69rem;padding:.1rem .4rem;border:1px solid #91aaa3;border-radius:3px;background:transparent;color:inherit";
+  tools.append(description,size,...saveButtons);node.append(tools);
   byId("pair").append(node);
 }
 cases.forEach((v,i)=>byId("episode").add(new Option(capitalize(v.title)+" · "+v.outcome,String(i))));
@@ -250,7 +260,13 @@ byId("filters").onclick=e=>{const bt=e.target.closest("[data-filter]");if(!bt)re
 byId("filters").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===bt)));
 document.querySelectorAll(".evidence").forEach(d=>d.hidden=bt.dataset.filter!=="all" && !d.classList.contains(bt.dataset.filter));};
 if(location.protocol==="file:")document.querySelectorAll(".http-viewer").forEach(a=>a.hidden=true);
-const requested=new URLSearchParams(location.search).get("case");
-chooseCase(Math.max(0,cases.findIndex(c=>c.id===requested)));updateHero();
+const params=new URLSearchParams(location.search),requested=params.get("case");
+chooseCase(Math.max(0,cases.findIndex(c=>c.id===requested)));
+const requestedTick=Number(params.get("tick"));
+if(params.has("tick") && Number.isFinite(requestedTick)){
+  frame=clamp(Math.trunc(requestedTick),0,current.steps);
+  render();
+}
+updateHero();
 let resizing;
 window.addEventListener("resize",()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(()=>{updateHero();render();});});
