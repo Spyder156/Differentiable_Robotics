@@ -62,7 +62,7 @@ def main(lane, lanes):
         model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu")["weights"])
         models[key] = (model, receipt)
     env = Sim(29564+lane, venv="/opt/aktok_recovery_sim/venv/bin/python",
-              server=str(SOURCE/"stress_server.py"), log=str(OUT/f"engine{lane}.log"))
+              server=str(OUT/"stress_server.py"), log=str(OUT/f"engine{lane}.log"))
     try:
         for scene in REGISTERED["scenes"][lane::lanes]:
             cases = {s:case(scene, s) for s in (-1, 0, 1)}
