@@ -50,7 +50,7 @@ class Policy:
         assert self.receipt["sha256"]==hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run_batch(policy,encoder,envs,executor,cases,out,rule):
+def run_batch(policy,encoder,envs,executor,cases,out,rule,measured=None,variant=None):
     def reset(args):
         env,c=args;obs=env.fresh_reset(c["suite"],c["task"],c["init"])
         initial=[env.fingerprint(),*(sha(obs[k]) for k in ("img","wrist","state"))]
@@ -62,6 +62,7 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule):
     tags=[("start","plans","a","q","signatures","frames","front","wrist","latent","scores") for _ in cases]
     records=[{key:[] for key in keys} for keys in tags]
     histories=[deque(maxlen=2*T-1) for _ in cases];alive=np.ones(n,bool)
+    previous_pose=[None]*n
     prev=np.zeros((n,7),"f");held=np.zeros((n,H,32),"f");issued=np.zeros((n,H,7),"f")
     origin=np.zeros(n,np.int32);tapes=[];links=[]
     for c in cases:
@@ -86,6 +87,11 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule):
         args=[]
         for j,i in enumerate(active):
             q=encoder.scaled(obs[i]["state"],"q");p=encoder.scaled(prev[i],"a")
+            if measured is not None:
+                current=obs[i]["state"]
+                prior=current if previous_pose[i] is None else previous_pose[i]
+                p=measured(current,prior)
+                previous_pose[i]=current.copy()
             ids,mask=encoder.prompt(tasks[i],q)
             item=(eye[j],q,p,ids,mask);hist=histories[i];hist.append(item)
             rows=([hist[0]]*(2*T-1-len(hist))+list(hist))[::2]
@@ -118,11 +124,11 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule):
         r=records[i];move=None
         if c["dy"]:
             envs[i]._send(dict(cmd="shift_receipt"));move=envs[i]._recv()
-        path=out/f"{c['id']}_{policy.mode}_{rule}.npz";tmp=path.with_suffix(".part")
+        path=out/f"{c['id']}_{variant or policy.mode}_{rule}.npz";tmp=path.with_suffix(".part")
         r["latent"]=np.array(r["latent"],dtype=np.float16)
         with tmp.open("wb") as f:
             np.savez_compressed(f,**r,case=json.dumps(c),initial=first[i],instruction=tasks[i],mode=policy.mode,
-                                rule=rule,success=bool(obs[i].get("done")),steps=len(r["a"]),donor_intervals=tapes[i],
+                                rule=rule,variant=variant or policy.mode,success=bool(obs[i].get("done")),steps=len(r["a"]),donor_intervals=tapes[i],
                                 donor_sha=links[i],model_sha=policy.receipt["sha256"],movement=json.dumps(move))
         tmp.replace(path);print("saved",path.name,flush=True)
 
