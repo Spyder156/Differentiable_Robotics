@@ -104,6 +104,8 @@ def grade(out):
             result[t+'_vs_'+cmp][k]=comparison(grouped[t],grouped[cmp],ids)
     record(out/'summary.json',dict(complete=112,lock=lock,arms={k:profile(list(rs.values()))for k,rs in grouped.items()},comparisons=result,
         evidence=digest(out/'transport.jsonl')))
+    from reserved_equivalence import audit
+    audit(out)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--ready',action='store_true');p.add_argument('--authorized-checksum');p.add_argument('--authorize-only');p.add_argument('--grade',action='store_true')
