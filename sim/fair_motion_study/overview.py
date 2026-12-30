@@ -89,6 +89,11 @@ def build(root):
         for other,suffix in (("Same motor, other layout’s timing","turn_donor"),("Direct learned gate","direct_live"),("Fixed 10, jointly trained","fixed_live")):
             add(title+" · "+other,classic(path,"","_turn_live"),classic(path,"","_"+suffix),["Geometric timing",other])
     native=root/"native"
+    stress=sorted(c["id"] for c in spec["stress"]["cases"])
+    shifted=native/"stress/9600/trials"
+    for tag,label in (("turn_11_donor","Other layout’s timing"),("turn_11_at10","Same motor at fixed 10"),("direct_11_live","Direct learned gate")):
+        add("Displaced object · INERTIA miniature · "+label,classic(shifted,"turn_11_live",""),classic(shifted,tag,""),
+            ["Live geometric timing",label],stress)
     for folder,title in (("final/9600","INERTIA miniature"),("intact/final/2400","Full-width INERTIA")):
         path=native/folder/"trials"
         for tag,label in (("turn_11_donor","Same motor, other layout’s timing"),("direct_11_live","Direct learned gate"),("fixed_11_live","Fixed 10, jointly trained")):
