@@ -97,8 +97,9 @@ def build(root):
     full_live=build_live(root,full=True)
     from pipeline import build as build_pipeline
     build_pipeline(root)
-    from confirmation_reader import build as build_confirmation
+    from confirmation_reader import build as build_confirmation,build_mature
     reserved=build_confirmation(root)
+    mature_gallery=build_mature(root)
     genuine=root/'fullstep/summary.json'
     full_results=json.loads(genuine.read_text()) if genuine.exists() else {}
     gradefile=root/'heldout/grade.json';one={}
@@ -110,7 +111,7 @@ def build(root):
     parity=root/'native/independent_anchor.json'
     comparison=json.loads(parity.read_text()) if parity.exists() else {}
     occupancy=comparison.get('strict_fork_age_support',{})
-    data=dict(reserved=reserved,exposure=comparison.get('training_exposure',{}),occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
+    data=dict(mature=finished("mature"),mature_gallery=mature_gallery,reserved=reserved,exposure=comparison.get('training_exposure',{}),occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
