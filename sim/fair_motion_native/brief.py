@@ -38,6 +38,35 @@ def full_grid(root,group,cases):
     return ''.join(out)
 
 
+def physical_calibration(root):
+    path=root/'native_rate/comparison/cost_contrasts.json'
+    if not path.is_file():
+        return ''
+    contrasts=json.loads(path.read_text())['paired']
+    names=('calibrated_turn.live__calibrated_direct.live','calibrated_turn.live__original_fixed.live')
+    if not all(contrasts.get(name,{}).get('all',{}).get('n')==80 for name in names):
+        return ''
+    cross,reference=(contrasts[name] for name in names)
+    familiar=cross['familiar']
+    cells=[familiar['a'],familiar['b'],reference['familiar']['b']]
+    rows=''.join(f'<tr><th>{label}</th><td>{item["goals"]}/{item["n"]}</td><td>{item["calls_per_100"]:.2f}</td></tr>'
+                 for label,item in zip(('Directed turn','Direct scalar','Fixed ten'),cells))
+    ci=familiar['task_cluster_95_pp'];before=contrasts['calibrated_turn.live__original_turn.live']['all']
+    return (f'<h2>What changes when the robot pays for each new plan?</h2>'
+            f'<p>Changing only the threshold on the trained geometric policy moved whole-task success from '
+            f'{before["b"]["goals"]}/80 to {before["a"]["goals"]}/80. Six source instructions determined the threshold. '
+            f'The two test layouts and all task outcomes were withheld from that choice.</p>'
+            f'<table><thead><tr><th>Seed 11 policy</th><th>Familiar goals completed</th><th>Queries per 100 controls</th></tr></thead><tbody>{rows}</tbody></table>'
+            f'<p>The directed turn uniquely solved {familiar["gain"]} familiar starts and the scalar uniquely solved '
+            f'{familiar["loss"]}. Their paired difference was {familiar["delta_pp"]:+.1f} percentage points '
+            f'(95% task-cluster interval {ci[0]:+.1f} to {ci[1]:+.1f}). Under closely matched familiar-task costs, '
+            f'this sample supports comparable completion rates across the three policies.</p>'
+            f'<p>Each adaptive policy solved {cross["long"]["a"]["goals"]} of 20 withheld long starts. Their timing '
+            f'changed under transfer. The directed policy requested {cross["long"]["a"]["calls_per_100"]:.2f} plans '
+            f'per 100 controls and the scalar requested {cross["long"]["b"]["calls_per_100"]:.2f}. '
+            f'This separates the loss of motor competence from the drift in replanning cost.</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
 
@@ -50,6 +79,7 @@ def report(root):
       '<li>The mixer combines visual regions with action and instruction context. A directed-turn readout compares two normalized recent tangents on the plan-conditioned 96-D path. A free scalar head has the same task inputs and an alternative readout. The literal-angle ablation removes learned direction and elapsed-age prior. The original image network can itself learn from action training.</li>',
       '<li>A clock requests a new ordered 20-command plan 3–20 ticks after its last request. Between requests the robot takes the next command previously predicted. At every donor-controlled cut it predicts a genuinely new plan from the current recipient scene. Each pair shares the official scene start.</li>',
       '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
+    body.append(physical_calibration(root))
     groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Independent matched-cost 9/39 replication','rate_replication/final/9600',['turn.live__turn.donor','turn.live__direct.live','turn.live__fixed.live']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
     for title,group,comp in groups:
         if not (root/group/'scores.json').exists():continue
