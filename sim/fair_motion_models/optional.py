@@ -11,7 +11,7 @@ def optional_lane():
         while True:
             try:available=int(subprocess.check_output(REMOTE+[command]).strip())
             except (subprocess.CalledProcessError,ValueError):available=0
-            if available>4_100_000_000:break
+            if available>4_100_000_000 and not (BASE/'priority_restart.pending').exists():break
             print('Waiting for simulator working-set reserve',available,flush=True);time.sleep(35)
         try:yield
         finally:fcntl.flock(lock,fcntl.LOCK_UN)
