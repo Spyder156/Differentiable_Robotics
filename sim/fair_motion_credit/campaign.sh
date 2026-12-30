@@ -9,6 +9,8 @@ wait_for() { while [[ ! -f "$1" ]]; do sleep 20; done; }
 retry() { for try in 1 2 3; do if "$@"; then return 0; fi; sleep 10; done; return 1; }
 wait_for "$r/source/release/verified.json"
 if [[ ! -f "$r/models/weights_lock.json" ]]; then retry "$py" -u sim/fair_motion_credit/fit_dispatch.py; fi
+# The supplementary fixed-magnitude fit uses the same private card briefly during the four-engine handoff.
+wait_for "$h/curvature_credit/model_lock.json"
 if [[ ! -f "$r/heldout/observed/verified.json" ]]; then
     retry "$py" -u sim/fair_motion_credit/dispatch.py --phase heldout --weights "$h/models/fixed_11_2400.pt"
     "$py" -u sim/fair_motion_credit/evidence.py --phase heldout --complete
