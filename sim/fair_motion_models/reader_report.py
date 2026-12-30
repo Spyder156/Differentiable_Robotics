@@ -9,7 +9,7 @@ H=BASE/'reader';S=Path(__file__).parent
 
 
 def build():
-    H.mkdir(exist_ok=True);training=[];modes=('fixed','direct','turn','conventional','magnitude','magnitude_stop');order=[('Miniature',BASE/'models',modes[:4],(600,2400,9600)),('Fixed cutter',BASE/'curvature/models',modes[-2:],(9600,)),('Intact INERTIA',BASE/'intact/models',modes[:3],(600,2400))]
+    H.mkdir(exist_ok=True);training=[];modes=('fixed','direct','turn','conventional','magnitude','magnitude_stop');order=[('Miniature',BASE/'models',modes[:4],(600,2400,9600)),('Fixed cutter',BASE/'curvature/models',modes[-2:],(9600,)),('Intact INERTIA',BASE/'intact/models',modes[:3],(600,2400)),('Width-64 matched 112 px',BASE/'bridge/models',modes[:3],(600,2400))]
     for fam,root,ms,budgets in order:
         for n in budgets:
             for m in ms:
@@ -29,7 +29,13 @@ def build():
         def counts(m,sp):
             d=s[m]['splits'][sp]['pair'];return f"{d['higher']}/{d['n']}"+ (f" (+{d['tied']} tied)"if d['tied']else'')
         contact.append(dict(name=f.parent.name,layout=counts('vision','newlayout'),excluded=counts('vision','newtask'),fingers=counts('fingers','newtask')))
-    obj=dict(training=training,placement=place,contact=contact);write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
+    terminal=None;credit=BASE/'curvature_credit';receipt=credit/'model_lock.json'
+    if receipt.exists():
+        lock=json.loads(receipt.read_text());fits=[json.loads((credit/'models'/f'angle_{s}.json').read_text())for s in(11,22,33)];sample=fits[0]
+        terminal=dict(fit=sample['fit'],validation=sample['validation'],source_discordant=sample['fit_nonconstant'],validation_discordant=sample['history'][0]['validation']['informative'],selected=[r['selected']for r in fits],unique=len(set(lock['weights'].values())),grad=sample['gradient'],trace=[dict(step=a['step'],source=a['fit']['expected'],validation=a['validation']['expected'])for a in sample['history']]);outcome=credit/'report.json'
+        if outcome.exists():
+            r=json.loads(outcome.read_text());terminal['heldout']={key:r['results']['angle_mean']['rate']['native'][key]for key in ('eligible','all','familiar','long') if key in r['results']['angle_mean']['rate']['native']}
+    obj=dict(training=training,placement=place,contact=contact,terminal=terminal);write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
     if not(H/'episode_data.js').exists():write(H/'episode_data.js',b'window.FAIR_MOTION_EXAMPLES = null;\n')
     for filename in ('reader.js','reader.html','contact_view.js'):
         write(H/('index.html'if filename=='reader.html'else filename),(S/filename).read_bytes())
