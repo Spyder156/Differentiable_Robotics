@@ -61,7 +61,7 @@ if (report.optical?.newtask) {
 
 if (report.credit_placement) {
   const d=report.credit_placement;
-  note('placement', 'What does training the mixer contribute to boundary placement? For each actor, compare its own clock to a shuffle of its own exact interval lengths. Allowing action loss to reach the ordinary-angle cutter improved this placement effect by '+Math.abs(d.effect).toFixed(5)+' arm MAE relative to blocking the gradient. The paired difference (credited minus detached) was '+d.effect.toFixed(5)+' ['+d.task_interval.map(x=>x.toFixed(5)).join(', ')+']. All '+d.lower_instructions+' excluded instructions favored the credited version on this expert replay.');
+  note('placement', 'What does training the mixer contribute to boundary placement? For each actor, compare its own clock to the mean of eight hash-seeded permutations of its own exact interval lengths. Allowing action loss to reach the ordinary-angle cutter improved this placement effect by '+Math.abs(d.effect).toFixed(5)+' arm MAE relative to blocking the gradient. The paired difference (credited minus detached) was '+d.effect.toFixed(5)+' ['+d.task_interval.map(x=>x.toFixed(5)).join(', ')+']. All '+d.lower_instructions+' excluded instructions favored the credited version on this expert replay.');
 }
 
 if (report.capacity_native?.length) {
