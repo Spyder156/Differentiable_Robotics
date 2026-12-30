@@ -39,7 +39,22 @@ def sync(verified=False):
         (root/"verified.json").write_text(json.dumps(dict(files=result["completed"],panels=result["panels"],
                 prefixes=result["prefixes"],verified_utc=datetime.now(timezone.utc).isoformat()),indent=2))
         verified=True
-    return verified and (not study.is_dir() or (study/"finished").exists())
+    if not verified or not (study/"finished").exists():
+        return False
+    manifest=study/"teacher_hashes.sha256"
+    lines=manifest.read_text().splitlines()
+    for line in lines:
+        expected,filename=line.split(maxsplit=1)
+        path=Path(filename)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError(filename)
+        with (study/path).open("rb") as stream:
+            if hashlib.file_digest(stream,"sha256").hexdigest()!=expected:
+                raise ValueError("Teacher checksum mismatch "+filename)
+    result=json.loads((study/"target_audit.json").read_text())
+    assert sum(t["n"] for t in result["tables"].values())+len(result["unavailable"])==416
+    (study/"delivery.json").write_text(json.dumps(dict(files=len(lines),utc=datetime.now(timezone.utc).isoformat()))+"\n")
+    return True
 
 
 def run():
