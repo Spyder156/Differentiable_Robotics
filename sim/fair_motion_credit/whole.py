@@ -48,7 +48,7 @@ def trials(obs,case,motor,clock,language,recipe,pattern,tag,cfg):
     return dict(**{k:np.asarray(v) for k,v in d.items()},**g['fields'],task_name=instruction,**case,study=tag,
                 start=np.asarray(start),end=np.asarray(end),goals=json.dumps(g['goals']),objects=np.asarray(g['objects'],str),
                 terminals=np.asarray(g['terminals'],int),success=goal,steps=n,issued=len(d['launch']),
-                threshold=float(clock.threshold) if clock is not None else 0,lock=cfg['lock'],donor=json.dumps(pattern))
+                threshold=float(clock.threshold) if clock is not None else 0,lock=cfg['lock'],duration_donor=json.dumps(pattern))
 
 
 def run(a):
