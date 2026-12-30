@@ -11,18 +11,17 @@ TAGS=('fixed10','joint_binary_direct_11','joint_binary_turn_11')
 def build(root,full=False):
     native=root/'native';out=root/('reader/complete-updates' if full else 'reader/live');out.mkdir(exist_ok=True)
     tags=('fixed10','full_direct','full_turn') if full else TAGS
-    def paths(tag):return root/'fullstep/native' if full and tag!='fixed10' else native
+    def trial_directory(tag):return root/'fullstep/native' if full and tag!='fixed10' else native
     episodes=[];spec={}
     for tag in tags[1:]:
         p=(root/'fullstep' if full else root)/'models'/(tag+'.json')
         if not p.is_file():return 0
         with p.open() as f:spec[tag]=json.load(f)['display_source_pca']
-    paths=sorted((native/'fixed10').glob('*.npz'))
-    for f in paths:
-        if not all((paths(t)/t/f.name).is_file() for t in tags):continue
+    for f in sorted((native/'fixed10').glob('*.npz')):
+        if not all((trial_directory(t)/t/f.name).is_file() for t in tags):continue
         tapes=[];recs=[]
         for tag in tags:
-            with np.load(paths(tag)/tag/f.name) as z:
+            with np.load(trial_directory(tag)/tag/f.name) as z:
                 tapes.append((z['front'],z['wrist']))
                 n=int(z['steps']);ct=z['candidate_ticks'];r=dict(ticks=z['frames'].tolist(),steps=n,goal=int(z['success']),launch=z['launch'].tolist(),ct=ct.tolist(),qz=(1000*(z['q'][:,2]-z['q'][0,2])).round().astype(int).tolist(),grip=z['a'][:,-1].astype(int).tolist())
                 if tag in spec and len(ct):
