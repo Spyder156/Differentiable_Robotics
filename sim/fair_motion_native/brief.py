@@ -92,6 +92,56 @@ def budget_summary(root):
             'describe that hypothetical stopping rule. Source-calibrated unrestricted runs appear separately.</p>')
 
 
+def displacement_films(root):
+    films=root/'reader/films'
+    receipt=films/'stress-9600__turn_11_live__turn_11_donor.json'
+    if not receipt.is_file():
+        return ''
+    records=json.loads(receipt.read_text())
+    chosen=[]
+    for wanted in ([True,False],[False,True]):
+        example=next((r for r in records['examples'] if r['goals']==wanted),None)
+        if not example:
+            continue
+        name=escape(example['filename'],quote=True)
+        outcome='The live clock completes this task.' if wanted[0] else 'The borrowed clock completes this task.'
+        chosen.append(f'<figure><a href="films/{name}"><img loading="lazy" src="films/{name}" alt="Two matched physical robot trajectories with exterior and wrist cameras"></a>'
+                      f'<figcaption><b>{outcome}</b> {escape(example["task"])}. The two clocks requested '
+                      f'{example["paid"][0]} and {example["paid"][1]} plans. <code>{escape(example["id"])}</code></figcaption></figure>')
+    if not chosen:
+        return ''
+    counts=records['outcome_categories']
+    return ('<h2>What happens after the target moves?</h2><p>At 1.10 seconds the simulator shifts the real target '
+            '30 mm sideways. Both robots receive images from their own scene and run the same trained motor. The left robot chooses '
+            'when to replan. The right robot follows query times recorded on a different initial layout of the same task. '
+            'The green marks show when the robot actually bought a new plan.</p>'
+            +''.join(chosen)+f'<p>Across all {records["cases"]} seed-11 trials, only the live clock succeeded on '
+            f'{counts["only_first"]}, only the borrowed clock on {counts["only_second"]}, both on {counts["both"]} '
+            f'and neither on {counts["neither"]}. The films are selected by a fixed case-ID hash within each outcome, '
+            'so they illustrate both ways a changed schedule can affect the physical task.</p>')
+
+
+def matched_backbones(root):
+    path=root/'backbone_comparison/matched16.json'
+    if not path.is_file():
+        return ''
+    result=json.loads(path.read_text())
+    rows=[]
+    for mode,label in [('fixed','Fixed ten'),('direct','Direct scalar'),('turn','Directed turn')]:
+        pair=result['comparison'][mode]
+        rows.append('<tr><th>'+label+'</th>'+''.join(
+            f'<td>{arm["goals"]}/{arm["n"]}</td><td>{arm["lifted"]}</td>'
+            for arm in [pair['a'],pair['b']])+'</tr>')
+    return ('<h2>Does a larger visual encoder help at the same training exposure?</h2>'
+            '<p>The same 112-pixel camera images, 4,800 sampled demonstration windows, optimizer schedule and motor initialization '
+            'were used with a 12-block full-width encoder and a 2-block narrow encoder. Each acted on the same 16 physical starts. '
+            'A target lift requires a genuine bilateral grasp and 25 mm of height gain. A full goal also requires the task’s other clauses.</p>'
+            '<table><thead><tr><th>Clock</th><th>Full encoder goals</th><th>Full lifts</th>'
+            '<th>Narrow encoder goals</th><th>Narrow lifts</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>'
+            '<p>The small number of lifts limits what this physical comparison establishes about timing. '
+            'The separate 56-pixel compact actors saw eight times as many training windows at 2,400 updates.</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
 
@@ -105,8 +155,12 @@ def report(root):
       '<li>A clock requests a new ordered 20-command plan 3–20 ticks after its last request. Between requests the robot takes the next command previously predicted. At every donor-controlled cut it predicts a genuinely new plan from the current recipient scene. Each pair shares the official scene start.</li>',
       '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
     body.append(physical_calibration(root))
+    body.append(displacement_films(root))
     body.append(budget_summary(root))
+    body.append(matched_backbones(root))
     groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Independent matched-cost 9/39 replication','rate_replication/final/9600',['turn.live__turn.donor','turn.live__direct.live','turn.live__fixed.live']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
+    groups.extend([('Full-width camera under physical displacement','intact/stress/2400',['turn.live__direct.live','turn.live__turn.donor']),
+                   ('Exploratory physical displacement at source-calibrated rates','native_rate/stress/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.opposite'])])
     for title,group,comp in groups:
         if not (root/group/'scores.json').exists():continue
         body+=['<h2>'+title+'</h2><div class="wide">',full_grid(root,group,comp),'</div>']
