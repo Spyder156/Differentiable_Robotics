@@ -1,0 +1,10 @@
+{
+  "purpose": "Does full original unsliced INERTIA initialization support capable free-running action timing when both cameras and the motor train jointly?",
+  "source": "All 1183 ordinary train source episodes, 30 familiar instructions; held familiar validation 131 episodes. Original v1c representation previously saw all 1314 familiar demos. No LIBERO-10 gradient examples.",
+  "actors": ["fixed", "direct", "turn"], "seeds": [11,22,33], "nested_updates": [600,2400], "batch": 2,
+  "camera": "Genuine independent original parquet image decode to PIL bicubic 112x112 per view. Exact original v1c DINOv2-base weights, all 12 transformer blocks and both CLS256/spatial128 heads trainable. Eighth-by-eighth patches average-pooled to four-by-four. Learned full-coordinate readout to 17x32 per view. No truncated backpropagation through images or temporal frames.",
+  "motor": "Same 96-coordinate, 8-tick causal attention, 12 observed states and 20 ordered proposals as compact model. Fixed every ten or independent free direct/signed decision from age 3-19, forced at 20, only episode start forced by wall time.",
+  "optimization": "Common per-seed initialization and minibatch schedule. AdamW, 2e-6 backbone, 3e-5 original heads, 4e-4 learned projection and shared policy. Grad norm 3, weight decay .0003. Source-only empirical plan cost; expected ordered imitation and expected query price; no primary fork outcomes.",
+  "calibration": "All 131 validation source episodes, same threshold search and held-plan traces as compact. Family signed after every arm has common source schedule and adjusted pixel parameters. No adjustment on target.",
+  "native": "Register balanced native validation and test controls with simulator agent. Report exact roster/success, executed call rate and actual native elapsed time. This is a separately registered scale and source-example budget from compact."
+}
