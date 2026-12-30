@@ -1,0 +1,14 @@
+{
+  "registered_utc": "2026-12-30T14:03Z",
+  "scope": "Mechanism follow-up to the prespecified phase-complete anticipation family, after partial simulator outcomes indicated a difference from plain flow. All controls below registered before fitting new weights. No new pods.",
+  "question": "At the same episode phases, sensors and motor, does credit for predicting future observations help? Does the ordered action input to that predictor matter?",
+  "shared": "Use exactly the anticipation training code, 721841-parameter networks, all real source phases, same three model seeds, 9600 updates, same data and noise draw order, optimizer, source cutoff calibration, both cameras and 20 predicted controls. The direct gate and geometric readout both still see the actual held actions. No sim hidden state or object masks.",
+  "arms": [
+    "Previously registered full action-conditioned sensory loss, all three timing rules.",
+    "Same architecture, data phases and online prediction discrepancy but zero future-sensor loss coefficient; the action/boundary objectives can train the features.",
+    "Same nonzero sensor loss and target but replace only the seven controls input to the auxiliary dynamics predictor by normalized zeros. Launch state and learned time positions remain available. The motor and the explicit held-plan input to both timing rules remain intact."
+  ],
+  "evaluation": "3 conditions (one already run) × fixed10/direct/signed × three seeds, same full 80 nominal starts at 18/34. Primary effect for each timing rule: whole goals for full minus each control, paired within instruction/layout/seed; companion analyses pooled cost, held-out long suite and each training seed. Whole-family baseline with different phase sampling reported separately. Supplementary, shares the discovery test cohort. No performance-based stopping or replacing seeds.",
+  "deadline": "Only the existing flow worker. Initial and correction trials retain priority. Verify and archive everything completed at hard cutoff."
+}
+
