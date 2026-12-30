@@ -9,6 +9,7 @@ import time
 from audit import index, write
 from graphics import build
 from statistics import evaluate
+from stress_audit import run as audit_shifts
 
 
 def run(root, reference, until):
@@ -26,6 +27,7 @@ def run(root, reference, until):
             evaluate(folder,root,logs,True)
             build(root,reference,name)
             print(name,total,flush=True)
+        audit_shifts(root)
         if time.time()>=until:break
         time.sleep(min(90,until-time.time()))
 
