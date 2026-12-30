@@ -132,6 +132,8 @@ def fit_stage():
         assert len(fits)==4 and len({v['source_order']for v in fits})==1
     for n,v in docs.items():
         assert v['sha256']==digest(out/(n+'.pt'))
+        if 'selected_state_sha' in v:
+            assert v['selected_state_sha']==digest(out/(n+'.selected.pt'))
         if n.startswith('masked'):
             assert not any(v['raw_reward_gradient']['param_l2'].values())
     record(out/'weights_lock.json',dict(source=digest(lock),parent=parent['fixed'],weights={n:d['sha256']for n,d in docs.items()},
@@ -182,7 +184,7 @@ def grade():
     for row in roster:
         tag=row['tag'];c=row['case'];k=tag+'/'+c['id']+'.npz';p=out/k;cases[c['id']]=row['wave']
         if not p.exists():continue
-        y=trace(p,row,lock);assert y['pub']==stream[k]['sha']
+        y=trace(p,row,lock);assert y['pub']==stream[k]['sha'] and p.stat().st_size==stream[k]['size']
         groups[tag][c['id']]=y
     level=0
     for wave in range(1,6):
@@ -205,6 +207,35 @@ def grade():
     record(root/'summary.json',dict(registered=280,completed_paths=sum(len(v)for v in groups.values()),balanced_wave=level,matched_starts=len(ids),
           arms={t:profile([g[i] for i in ids])for t,g in groups.items()} if ids else {},contrasts=contrasts,
           rollout_receipt=digest(out/'transport.jsonl'),source_hash=digest(root/'source/release/verified.json'),weight_hash=digest(root/'fits/weights_lock.json')))
+    weights=json.loads((root/'fits/weights_lock.json').read_text())
+    public={}
+    for name,sha in weights['weights'].items():
+        receipt=root/'fits'/(name+'.json')
+        assert digest(receipt)==weights['receipts'][name]
+        v=json.loads(receipt.read_text())
+        assert digest(root/'fits'/(name+'.pt'))==sha==v['sha256']
+        if 'selected_state_sha' in v:
+            assert v['selected_state_sha']==digest(root/'fits'/(name+'.selected.pt'))
+        public[name]=dict(used=v['used_updates'],selected=v.get('validation_selected'),
+                          maximum_parameter_change=v.get('maximum_initial_parameter_change'),
+                          source_order=v.get('source_order'),threshold=v.get('rate',{}).get('threshold',v.get('threshold')),
+                          initial_state=v['warm_state'],pre_calibration_state=v.get('before_rate_state'),
+                          mixed_rank=v.get('mixed_rank'),gradient=v.get('raw_reward_gradient'))
+    counts={name:len(table)for name,table in groups.items()}
+    assert sum(counts.values())==len(stream) and len(contrasts) in (0,13)
+    complete=(len(ids)==40 and all(n==40 for n in counts.values()))
+    same_start=sum(len({tuple(g[k]['start'])for g in groups.values()})==1 for k in ids)
+    src=json.loads((root/'source/release/verified.json').read_text())
+    receipts={p:digest(root/p)for p in ('registration.json','source/transport.jsonl','source/release/verified.json',
+          'source_comparison.json','fits/input_lock.json','fits/weights_lock.json','native/deployment_lock.json',
+          'native/transport.jsonl','summary.json')}
+    record(root/'verified.json',dict(complete=complete,registered_source_trajectories=360,
+          source_trajectories=2*src['enrolled'],source_strict_forks=src['strict'],source_balanced_forks=src['balanced'],
+          source_applied_controls=src['applied'],source_paid_plans=src['calls'],source_groups=src['support'],
+          registered_target_trajectories=280,actual_target_by_condition=counts,balanced_starts=len(ids),
+          identical_resets_all_seven=same_start,all_actual_target_controls=sum(v['steps']for g in groups.values()for v in g.values()),
+          all_paid_target_plans=sum(v['calls']for g in groups.values()for v in g.values()),model_choices=public,
+          source_fits=12,source_initializations=2,action_motors=1,receipts=receipts))
     print(root/'summary.json',len(ids),'balanced starts',flush=True)
 
 
