@@ -16,6 +16,7 @@ def build(root):
     limits={k:dict(selected_updates=60)for k in CORE if k!='fixed10'}
     desc='Six return-clock comparisons share one frozen action motor. The two new layouts were selected before any reset. The schedule exchange applies the other layout’s recorded query intervals for the same instruction while the motor acts on the present view. A marker counts each real paid query.'
     if not swapped:desc='Five policies with frozen weights and thresholds run on both new layouts. All use the same action motor.'
+    donors=read(study/'swap_mapping.json') if swapped else {}
     return build_films(study/'native',root/'reader/replication',jobs,treatments,summary['matched_core_starts'],limits,
-               dict(names=names,initial=['true_turn',SWAP if swapped else 'fixed10'],headline='Can the same signed policy repeat its advantage on two new layouts?',description=desc),
+               dict(names=names,donors=donors,initial=['true_turn',SWAP if swapped else 'fixed10'],headline='Can the same signed policy repeat its advantage on two new layouts?',description=desc),
                by_tag={SWAP:study/'swap'} if swapped else None)
