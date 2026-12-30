@@ -160,6 +160,16 @@ def markdown(root):
                                        ("geometry / same motor fixed 10","turn_live","turn_at10"),
                                        ("geometry / direct","turn_live","direct_live"))])
         out.extend(["[Frozen registration](../tape_replication/tape_replication.json) · [Discovery timing and cue verification](../disturbance_tapes/verified.json)", ""])
+    repeat = read("tape_replication/verified.json").get("groups", {})
+    if repeat:
+        original, additional = [repeat[g]["turn/opposite"] for g in ("replication", "additional_instructions")]
+        out.extend([f'The five-goal discovery advantage failed its prospective replication. On the original instructions with new layouts, live timing rescued {original["only_live"]} runs and lost {original["only_replay"]}. On the additional instructions it rescued {additional["only_live"]} and lost {additional["only_replay"]}. These comparisons test whether this scene’s exact clock adds value to the same robot, with the same motor, reacting to the actual images at each request.', "",
+                    "[Verified outcomes and prefix integrity for the complete replication](../tape_replication/verified.json) · [View the new-layout rollouts](index.html?study=Opposite%20displacement%20%C2%B7%20Fresh%20layouts)", ""])
+        images = [("displacement-replication-gain", "A live-only win on a new layout"),
+                  ("displacement-replication-loss", "A borrowed-timing-only win on a new layout")]
+        for name,label in images:
+            if (overview/(name+".pdf")).is_file():
+                out.extend([f'[{label}]({name}.pdf)', ""])
     handoff=read("correction/handoff_audit.json")
     if handoff:
         base=handoff["raw"]
