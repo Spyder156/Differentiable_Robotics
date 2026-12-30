@@ -94,6 +94,14 @@ def build(root):
                      ("original_threshold",root/"native/final/9600/trials/turn_11_live")):
         compare("native-calibrated INERTIA / turn vs "+tag,(11,),
                 lambda c,s:(online/"turn_11_live"/(c["id"]+".npz"),path/(c["id"]+".npz")),nominal)
+    for name,folder,roster,key in (
+        ("Independent calibrated INERTIA","rate_replication/final/9600","cost_confirmation.json","cases"),
+        ("Reserved full-width INERTIA","reserve/final/2400","reserve/weights_lock.json","case_rows")):
+        reg=root/"native"/roster
+        if not reg.is_file():continue
+        enrolled=json.loads(reg.read_text())[key];data=root/"native"/folder/"trials"
+        for tag in ("turn_11_donor","fixed_11_live","direct_11_live"):
+            compare(name+" / turn vs "+tag,(11,),lambda c,s:(data/"turn_11_live"/(c["id"]+".npz"),data/tag/(c["id"]+".npz")),enrolled)
     for variant in ("demo","visited"):
         for tag in ("fixed_live","direct_live","turn_donor"):
             compare(f"correction {variant} / turn vs {tag}",(11,),

@@ -32,7 +32,10 @@ def markdown(root):
              ("Recalibrated geometry / direct, familiar tasks","native-calibrated INERTIA / turn vs direct","familiar"),
              ("Recalibrated geometry / fixed 10, long suite","native-calibrated INERTIA / turn vs fixed10","withheld_in_miniature"),
              ("Same geometric motor, new / original threshold","native-calibrated INERTIA / turn vs original_threshold","nominal"),
-             ("Recalibrated geometry / borrowed timing","native-calibrated INERTIA / turn vs same_motor_donor","nominal")])
+             ("Recalibrated geometry / borrowed timing","native-calibrated INERTIA / turn vs same_motor_donor","nominal"),
+             ("Layouts 9 and 39, recalibrated geometry / borrowed","Independent calibrated INERTIA / turn vs turn_11_donor","nominal"),
+             ("Layouts 9 and 39, recalibrated geometry / fixed 10","Independent calibrated INERTIA / turn vs fixed_11_live","nominal"),
+             ("Layouts 13 and 47, full-width geometry / borrowed","Reserved full-width INERTIA / turn vs turn_11_donor","nominal")])
     section("Does the particular timing help?",
             "Here the signed motor stays fixed while its live decisions, a periodic schedule or a recorded schedule control when it is called. Displacement tests move a named object by 30 mm before observation 23. Other-layout schedules can diverge before the displacement. If the donor finishes first, its recorded gap sequence repeats. The linked coverage audit truncates both arms to the observed donor support.",
             [(label,"INERTIA 9600 / turn vs "+tag,part) for label,tag,part in [
@@ -67,6 +70,25 @@ def markdown(root):
                 ("Consistent / redrawn overlapping noise, fixed","consistent vs redrawn noise / fixed_live"),
                 ("Correction / continuation-only, geometry","visited vs demonstration labels / turn_live"),
                 ("Correction / continuation-only, fixed","visited vs demonstration labels / fixed_live")]])
+    fork=read("credit/heldout/grade.json")
+    if fork and "full_turn/source_calibrated" in fork["scores"]:
+        scores=fork["scores"]
+        first=scores["always_now"]["eligible"]
+        out.extend(["## Can one boundary change the whole task?","",
+                    f"At {first['rows']} verified decision points we ran both futures from the same observed history. Moving the replan earlier changed the terminal goal on {first['informative']} of them. Always choosing earlier solved {first['earlier']} and always waiting solved {first['delayed']}. With advance knowledge of both outcomes the ceiling was {first['upper']}.",
+                    "",f"The fully trained geometric rule achieved {scores['full_turn/source_calibrated']['eligible']['goals']} goals and the fully trained direct rule achieved {scores['full_direct/source_calibrated']['eligible']['goals']}. The evaluation changes one decision per fork. Of the 215 eligible decisions, 168 occurred after the ten-tick interval used by the parent policy. These trials measure the value of a deliberately extended plan. Separate deployments measure repeated decisions under each clock’s own behaviour.",
+                    "", "[Fork outcomes and all source-selected controls](../credit/heldout/grade.json) · [Synchronized whole-task recordings](../credit/reader/live/index.html)",""])
+    crossed=read("demonstrations/quota_cross/summary.json")
+    if crossed:
+        arms=crossed["results"]["unseen"]["arms"]
+        out.extend(["## Does learned timing transfer on expert trajectories?","",
+                    "These forty demonstrations span ten excluded instructions. Each clock receives the same motor’s outstanding plan and the same observed frames, with nearly equal total calls. The metric is mean absolute error on the expert’s six arm commands. Lower is better.","",
+                    "| Action decoder | Fixed 10 | Direct timing | Geometric timing |","|---|---:|---:|---:|"])
+        for mode,label in (("direct","Trained with direct timing"),("turn","Trained with geometric timing")):
+            keys=["fixed/"+mode,"recipient/direct/"+mode,"recipient/turn/"+mode]
+            out.append("| "+label+" | "+" | ".join(f'{arms[k]["task_mean"]["arm"]:.5f}' for k in keys)+" |")
+        out.extend(["","Both adaptive clocks reduce error relative to fixed timing on both motors. Their crossed differences are small. This test measures imitation on recorded observations. Closed-loop goals are reported above.",
+                    "", "[All three seeds, paired intervals and exact launch counts](../demonstrations/quota_cross/summary.json)",""])
     out.extend(["## Inspect the underlying experiment","","- [Side-by-side filmed robot and its requested cuts](index.html)",
                 "- [Per-start table](paired_trials.csv) and [all paired comparisons](paired_summary.json)",
                 "- [Temporal representation, camera features and physical grasp outcomes](../reader/index.html)",
