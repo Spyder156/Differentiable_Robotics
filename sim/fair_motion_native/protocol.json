@@ -1,0 +1,1324 @@
+{
+  "endpoints": "Official final native clauses. Acquisitions use true bilateral native grasp + height gain >25 mm for a named target. Paired cluster uncertainty resamples task identities; preserve both starts and all matched seeds. Mark actual physical eligibility, sensor equality and actuator histories through the first distinct elected time. All terminal failures count.",
+  "environment": {
+    "cam": [
+      256,
+      256
+    ],
+    "horizons": {
+      "10": 520,
+      "goal": 300,
+      "object": 280,
+      "spatial": 220
+    },
+    "hz": 20,
+    "pose": "Native official init states. For every arm reconstruct environment under Python, NumPy and environment seed0. Ten settling no-ops with open jaw. Rotate exterior and eye-in-hand by 180 degrees once. Command XYZ plus axis-angle are clipped to \u00b11, jaw uses native \u22121=open, +1=close."
+  },
+  "final": {
+    "cases": [
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t00_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t00_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t00_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t00_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t00_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t00_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t00_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t00_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t00_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t00_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t00_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t00_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t00_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t00_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t00_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t00_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t04_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t04_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t04_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t04_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t04_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t04_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t04_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t04_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t04_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t04_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t04_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t04_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t04_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t04_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t04_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t04_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t02_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t02_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t02_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t02_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t02_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t02_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t02_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t02_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t02_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t02_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t02_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t02_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t02_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t02_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t02_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t02_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 2
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t06_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t06_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t06_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t06_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t06_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t06_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t06_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t06_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t06_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t06_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t06_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t06_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t06_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t06_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t06_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t06_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 6
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t08_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t08_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t08_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t08_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t08_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t08_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t08_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t08_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t08_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t08_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t08_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t08_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t08_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t08_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t08_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t08_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 8
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t01_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t01_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t01_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t01_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t01_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t01_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t01_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t01_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t01_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t01_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t01_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t01_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t01_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t01_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t01_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t01_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 1
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t03_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t03_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t03_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t03_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t03_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t03_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t03_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t03_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t03_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t03_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t03_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t03_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t03_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t03_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t03_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t03_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 3
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t05_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t05_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t05_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t05_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t05_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t05_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t05_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t05_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t05_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t05_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t05_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t05_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t05_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t05_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t05_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t05_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 5
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t07_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t07_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t07_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t07_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t07_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t07_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t07_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t07_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t07_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t07_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t07_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t07_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t07_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t07_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t07_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t07_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 7
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t09_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t09_i18_nominal",
+        "init": 18,
+        "suite": "spatial",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t09_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t09_i34_nominal",
+        "init": 34,
+        "suite": "spatial",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t09_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t09_i18_nominal",
+        "init": 18,
+        "suite": "object",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t09_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t09_i34_nominal",
+        "init": 34,
+        "suite": "object",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t09_i34_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t09_i18_nominal",
+        "init": 18,
+        "suite": "goal",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t09_i18_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t09_i34_nominal",
+        "init": 34,
+        "suite": "goal",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t09_i34_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t09_i18_nominal",
+        "init": 18,
+        "suite": "10",
+        "task": 9
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t09_i18_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t09_i34_nominal",
+        "init": 34,
+        "suite": "10",
+        "task": 9
+      }
+    ],
+    "coverage": "Fresh to these newly fitted policies, not new simulators. Both start IDs have appeared in other historical projects. No target endpoint will tune a model or threshold. All arms, seeds and timing rules must be immutable from source before inspecting final outcomes.",
+    "donor": "Reciprocal exchange of complete temporal intervals recorded on the other prespecified layout of the same instruction, physical perturbation direction, training seed and checkpoint. First command t=0 is always a paid query. Repeat the observed completed interval sequence cyclically when the donor terminates first. Never reuse donor frames/actions/embeddings. Shorter terminal tails excluded from interval construction; report donor length and extrapolation. Donor is an offline diagnostic, not a deployable clairvoyant expert.",
+    "fairness": "Free native clocks use only elapsed age since last real query; 3..20 controls, initial query at 0, no forced periodic reset. Calibrate each threshold on source validation for interval10 and disclose target drift; chronological paired at-risk ticks and before either arm terminates overlap. Fixed streams emit at ten. In finite terminated episodes rates may differ; report raw calls and common-time counts. Separately trace exact phase-shuffle and rate-standardized reward analyses rather than claiming a fixed per-episode quota.",
+    "models": [
+      "conventional",
+      "fixed",
+      "direct",
+      "turn"
+    ],
+    "primary": "Seed11 all 40 subjects and both scene starts for every comparison. Independently fitted seeds22 then33 replicate in fixed order. All modes see the same synchronized dual camera observations, gripper, executed commands and instruction; both adaptive models have the same motor and clock capacity within the new model family. The shared-checkpoint live/donor comparison intervenes on timing only. Total active decoder queries and paid queries per 100 steps measured on every case.",
+    "rotated": "Own completed duration sequence, cyclically moved by halfway through its length (at least one) before replay; preserve full-cycle calls/control exactly. Schedule-only oracle for the same original start. The own tape is solely used for this explicit offline duration-histogram control. Real native returns.",
+    "schedules": {
+      "conventional": [
+        "live"
+      ],
+      "direct": [
+        "live",
+        "donor",
+        "at10"
+      ],
+      "fixed": [
+        "live"
+      ],
+      "turn": [
+        "live",
+        "donor",
+        "at10",
+        "rotated"
+      ]
+    },
+    "seeds": [
+      11,
+      22,
+      33
+    ]
+  },
+  "pilot": {
+    "cases": [
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t00_i41_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t00_i08_nominal",
+        "init": 8,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t00_i08_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t00_i41_nominal",
+        "init": 41,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t00_i41_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t00_i08_nominal",
+        "init": 8,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t00_i08_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t00_i41_nominal",
+        "init": 41,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t00_i41_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t00_i08_nominal",
+        "init": 8,
+        "suite": "goal",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t00_i08_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t00_i41_nominal",
+        "init": 41,
+        "suite": "goal",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t00_i41_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t00_i08_nominal",
+        "init": 8,
+        "suite": "10",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t00_i08_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t00_i41_nominal",
+        "init": 41,
+        "suite": "10",
+        "task": 0
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t04_i41_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t04_i08_nominal",
+        "init": 8,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "spatial_t04_i08_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "spatial_t04_i41_nominal",
+        "init": 41,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t04_i41_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t04_i08_nominal",
+        "init": 8,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "object_t04_i08_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "object_t04_i41_nominal",
+        "init": 41,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t04_i41_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t04_i08_nominal",
+        "init": 8,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "goal_t04_i08_nominal",
+        "dy": 0.0,
+        "exposure": "familiar",
+        "id": "goal_t04_i41_nominal",
+        "init": 41,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t04_i41_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t04_i08_nominal",
+        "init": 8,
+        "suite": "10",
+        "task": 4
+      },
+      {
+        "disturbance": "nominal",
+        "donor": "10_t04_i08_nominal",
+        "dy": 0.0,
+        "exposure": "withheld_long",
+        "id": "10_t04_i41_nominal",
+        "init": 41,
+        "suite": "10",
+        "task": 4
+      }
+    ],
+    "models": [
+      "reward_fixed_turn",
+      "reward_fixed_direct"
+    ],
+    "purpose": "Previously fitted two-camera source-return heads on a common action motor; source chopper has exactly two launches per complete 20 actions. Fixed 6/10 shared across readouts because motor is byte identical. Layouts 8/41 are new to this actor comparison but can have historical LIBERO exposure.",
+    "schedules": [
+      "live",
+      "donor",
+      "at6",
+      "at10"
+    ],
+    "seeds": [
+      11
+    ]
+  },
+  "split": {
+    "final": [
+      18,
+      34
+    ],
+    "historical_development": [
+      8,
+      41
+    ],
+    "native_train": [
+      17,
+      36
+    ],
+    "native_validation": [
+      7
+    ]
+  },
+  "stress": {
+    "cases": [
+      {
+        "disturbance": "yneg",
+        "donor": "spatial_t00_i34_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "spatial_t00_i18_yneg",
+        "init": 18,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "spatial_t00_i34_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "spatial_t00_i18_ypos",
+        "init": 18,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "spatial_t00_i18_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "spatial_t00_i34_yneg",
+        "init": 34,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "spatial_t00_i18_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "spatial_t00_i34_ypos",
+        "init": 34,
+        "suite": "spatial",
+        "task": 0
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "object_t00_i34_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "object_t00_i18_yneg",
+        "init": 18,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "object_t00_i34_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "object_t00_i18_ypos",
+        "init": 18,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "object_t00_i18_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "object_t00_i34_yneg",
+        "init": 34,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "object_t00_i18_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "object_t00_i34_ypos",
+        "init": 34,
+        "suite": "object",
+        "task": 0
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "spatial_t04_i34_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "spatial_t04_i18_yneg",
+        "init": 18,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "spatial_t04_i34_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "spatial_t04_i18_ypos",
+        "init": 18,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "spatial_t04_i18_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "spatial_t04_i34_yneg",
+        "init": 34,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "spatial_t04_i18_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "spatial_t04_i34_ypos",
+        "init": 34,
+        "suite": "spatial",
+        "task": 4
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "object_t04_i34_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "object_t04_i18_yneg",
+        "init": 18,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "object_t04_i34_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "object_t04_i18_ypos",
+        "init": 18,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "object_t04_i18_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "object_t04_i34_yneg",
+        "init": 34,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "object_t04_i18_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "object_t04_i34_ypos",
+        "init": 34,
+        "suite": "object",
+        "task": 4
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "goal_t04_i34_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "goal_t04_i18_yneg",
+        "init": 18,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "goal_t04_i34_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "goal_t04_i18_ypos",
+        "init": 18,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "goal_t04_i18_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "goal_t04_i34_yneg",
+        "init": 34,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "goal_t04_i18_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "goal_t04_i34_ypos",
+        "init": 34,
+        "suite": "goal",
+        "task": 4
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "goal_t01_i34_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "goal_t01_i18_yneg",
+        "init": 18,
+        "suite": "goal",
+        "task": 1
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "goal_t01_i34_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "goal_t01_i18_ypos",
+        "init": 18,
+        "suite": "goal",
+        "task": 1
+      },
+      {
+        "disturbance": "yneg",
+        "donor": "goal_t01_i18_yneg",
+        "dy": -0.03,
+        "exposure": "familiar",
+        "id": "goal_t01_i34_yneg",
+        "init": 34,
+        "suite": "goal",
+        "task": 1
+      },
+      {
+        "disturbance": "ypos",
+        "donor": "goal_t01_i18_ypos",
+        "dy": 0.03,
+        "exposure": "familiar",
+        "id": "goal_t01_i34_ypos",
+        "init": 34,
+        "suite": "goal",
+        "task": 1
+      }
+    ],
+    "models": [
+      "conventional",
+      "fixed",
+      "direct",
+      "turn"
+    ],
+    "schedules": {
+      "conventional": [
+        "live"
+      ],
+      "direct": [
+        "live",
+        "donor"
+      ],
+      "fixed": [
+        "live"
+      ],
+      "turn": [
+        "live",
+        "donor",
+        "at10"
+      ]
+    },
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "timing": "Immediately after each policy commits control22 and before the native step producing observation23, translate the named free object by exactly \u00b130 mm world y, retaining orientation/velocity; no shift labels, ground-truth object id, physics state or goal flags reach any policy. Match each perturbed prefix to its own nominal trajectory. Six source-suite manipulations with one named object; all two layouts and directions are kept. All 3 seeds if throughput permits, with seed11 first."
+  }
+}
