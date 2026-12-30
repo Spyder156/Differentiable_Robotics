@@ -23,6 +23,7 @@ def collect(width,port):
     record(lock,dict(weights=models,motor=parent,inputs=digest(out/'registration.json'),code={k:hashlib.sha256(v).hexdigest() for k,v in code.items()}),True)
     done={p.stem for p in (out/'branches').glob('*.npz')}
     pending=[dict(case=c,arm=a) for c in roster for a in ('now','wait') if c['id']+'_'+a not in done]
+    pending=pending[:80]
     if not pending:return
     config=dict(jobs=pending,weights=models,lock=digest(lock))
     remote=REMOTE+'/onpolicy';command(f'mkdir -p {remote} && tar -xf - -C {remote}',input=pack(code))
@@ -43,6 +44,7 @@ def collect(width,port):
             with (out/'transport.jsonl').open('a') as journal:journal.write(json.dumps(meta)+'\n')
             proc.stdin.write((meta['sha']+'\n').encode());proc.stdin.flush();allowed.remove(key)
         assert proc.wait()==0 and not allowed
+    return True
 
 
 def validate(z,case,arm,lock):
@@ -114,5 +116,6 @@ def verify():
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840)
     p.add_argument('--verify-only',action='store_true');args=p.parse_args()
-    if not args.verify_only:collect(args.width,args.port)
+    if not args.verify_only:
+        while collect(args.width,args.port):pass
     verify()

@@ -83,6 +83,8 @@ def deploy(a):
     print(f'{a.phase} starts {len(rows)}, remaining {2*len(rows)-len(complete)} native paths.{fake}',flush=True)
     args=['python','-u','collect.py','--weights',parent,'--sha256',sha,'--protocol','protocol.json','--roster','roster.json',
           '--resume',owned+'/resume.json','--port',str(a.port),'--width',str(a.width)]
+    recycle=a.phase=='heldout' and 2*len(rows)-len(complete)>96
+    if recycle:args+=['--max-cases','48']
     with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[prefix+shlex.join(args)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as native:
         try:
             while header:=native.stdout.readline():
@@ -105,9 +107,12 @@ def deploy(a):
                 native.stdin.write((item['sha']+'\n').encode());native.stdin.flush()
         finally:native.stdin.close()
         if native.wait():raise RuntimeError('Native worker stopped; inspect '+str(out/'native.log'))
-    assert len(list((out/'branches').glob('*.npz')))==2*len(rows)
+    total=len(list((out/'branches').glob('*.npz')))
+    assert total==(len(complete)+96 if recycle else 2*len(rows))
+    return recycle
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--phase',choices=('smoke','source','heldout'),required=True)
     p.add_argument('--root',type=Path,default=ROOT);p.add_argument('--weights',type=Path);p.add_argument('--wave',type=int)
-    p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);deploy(p.parse_args())
+    p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);args=p.parse_args()
+    while deploy(args):pass
