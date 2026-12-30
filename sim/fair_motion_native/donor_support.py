@@ -80,6 +80,7 @@ def inspect(group, path):
 
 def report(root):
     records = {}
+    pooled = {}
     for folder in sorted(root.rglob('trials')):
         rows = defaultdict(list)
         group = folder.parent
@@ -103,9 +104,15 @@ def report(root):
                 all_queries=sum(r['actual_queries'] for r in cases),
                 supported_native_horizon=capped_summary(cases),cases_entirely_covered=len(covered), covered_goal_count=sum(r['success'] for r in covered),
                 recipient_ticks_after_donor_ended=sum(r['recipient_ticks_after_donor_ended'] for r in cases), per_case=cases)
+        by_actor=defaultdict(list)
+        for name,cases in rows.items():
+            model,seed,schedule=name.rsplit('_',2)
+            by_actor[(model,schedule)].extend(cases)
+        for (model,schedule),cases in by_actor.items():
+            pooled[str(group.relative_to(root))+'/'+model+'_'+schedule]=capped_summary(cases)
     write(root/'donor_coverage.json',dict(
         interpretation='The donor supplies recorded complete durations and the recipient cycles them if necessary. The final partially observed duration can produce a time difference even before the donor episode ends. The overlap metric uses all actual recorded donor launches until either episode terminates. The supported native horizon uses only the opposite-layout donor: stop both recipient policies before the first clock disagreement with a real donor observation or at donor termination. The official target clauses, paid queries and controls are scored at that identical exogenous cutoff. Other coverage groups condition on recipient termination and are descriptive.',
-        cohorts=records))
+        cohorts=records,all_fits=pooled))
 
 
 if __name__=='__main__':

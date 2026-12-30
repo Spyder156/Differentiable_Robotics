@@ -196,6 +196,38 @@ def withheld_goal_progress(root):
             'The fixed actor placed a bowl inside the cabinet on one start and left the cabinet open. The full task required both conditions.</p>')
 
 
+def clock_order(root):
+    path=root/'final/9600/scores.json'
+    coverage=root/'donor_coverage.json'
+    if not path.is_file() or not coverage.is_file():
+        return ''
+    pairs=json.loads(path.read_text())['pairs']
+    comparisons=[pairs.get('turn.live__turn.'+clock,{}).get('pooled',{}) for clock in ['donor','rotated','at10']]
+    if any(pair.get('n')!=240 for pair in comparisons):
+        return ''
+    donor,rotation,periodic=comparisons
+    overlap=json.loads(coverage.read_text()).get('all_fits',{}).get('final/9600/turn_donor',{})
+    if overlap.get('n')!=240:
+        return ''
+    treatments=[('Live geometric clock',donor['a']),('Clock from another layout of the same task',donor['b']),
+                ('Own durations shifted in order',rotation['b']),('New plan every ten controls',periodic['b'])]
+    rows=''.join(f'<tr><th>{k}</th><td>{v["goals"]}/240</td><td>{v["calls_per_100"]:.2f}</td></tr>' for k,v in treatments)
+    low,high=rotation['task_cluster_95_pp']
+    return ('<h2>Does the order of the action chunks matter?</h2>'
+            '<p>We kept the trained action generator and physical start fixed, then changed its query clock. At every request, '
+            'the very same motor predicted fresh commands from its own current images. Counts include all three fits and both layouts.</p>'
+            '<table><thead><tr><th>Clock driving the geometric motor</th><th>Whole goals</th><th>Queries per 100 controls</th></tr></thead><tbody>'
+            +rows+'</tbody></table>'
+            f'<p>Rotating the complete duration list from the same episode preserves the available lengths and moves their order by half a cycle. '
+            f'Live timing achieved {rotation["gain"]} unique goals and lost {rotation["loss"]} others, a difference of {rotation["delta_pp"]:+.1f} '
+            f'percentage points (95% task-cluster interval {low:+.1f} to {high:+.1f}). This diagnostic requires an earlier completed '
+            'live rollout from the very same start.</p>'
+            f'<p>Borrowing a separate layout’s schedule is a stronger timing reference. A short donor can run out before its recipient; '
+            f'cycling the donor’s completed intervals gives the counts in the table. Ending both recipients while the donor’s actual timing '
+            f'is still observed gives {overlap["future_live"]["success"]}/240 live versus {overlap["future_donor"]["success"]}/240 borrowed '
+            f'(95% task-cluster interval for the difference {overlap["task_cluster_95_pp"][0]:+.1f} to {overlap["task_cluster_95_pp"][1]:+.1f} points).</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
 
@@ -209,6 +241,7 @@ def report(root):
       '<li>A clock requests a new ordered 20-command plan 3–20 ticks after its last request. Between requests the robot takes the next command previously predicted. At every donor-controlled cut it predicts a genuinely new plan from the current recipient scene. Each pair shares the official scene start.</li>',
       '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
     body.append(physical_calibration(root))
+    body.append(clock_order(root))
     body.append(displacement_films(root))
     body.append(pulse_response_summary(root))
     body.append(budget_summary(root))
