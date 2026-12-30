@@ -35,6 +35,19 @@ def markdown(root):
         lo,hi=strongest["task_interval"]
         out.extend(["",f'Allowing the gradient improved this placement effect on {strongest["lower_instructions"]}/10 held-out instructions. The mean difference was {strongest["effect"]:.5f} in arm error (task-bootstrap 95% interval {lo:.5f} to {hi:.5f}). All three training seeds are included. The robot receives recorded expert observations in this test. The autonomous same-motor comparison appears below.',
                     "","[See the precise 96-dimensional bend at every cut](../reader/bend/episode_58.pdf) · [Per-task replay results](../demonstrations/summary.json)",""])
+    literal_cross = read("demonstrations/literal_cross/summary.json")
+    if literal_cross:
+        test = literal_cross["splits"]["unseen"]
+        fixed = test["recipients"]["fixed"]
+        out.extend(["### Do those cuts carry useful information to a different action decoder?", "",
+                    f'We froze an independently trained fixed-timing decoder and gave it the cut schedules from the two ordinary-angle models. On each of {test["episodes"]} held demonstrations we also tested 64 permutations of the exact intervals from each schedule. All methods saw the same recorded observations.', "",
+                    "| Schedule sent to the independent decoder | True cut order, arm error | Shuffled order, arm error |", "|---|---:|---:|"])
+        for mode,label in (("magnitude","Downstream action credit"),("magnitude_stop","Cut gradient stopped")):
+            r = fixed["clocks"][mode]["metrics"]["arm"]
+            out.append(f'| {label} | {r["own"]:.5f} | {r["permutation"]:.5f} |')
+        eff = fixed["credited_minus_stopped_placement"]["arm"]
+        out.extend(["",f'The placement effect improved on {sum(v<0 for v in eff["by_task"])}/{len(eff["by_task"])} held instructions. The interaction was {eff["estimate"]:.5f} (95% task interval {eff["task_interval"][0]:.5f} to {eff["task_interval"][1]:.5f}). This is a retrospective action-imitation test with prerecorded timing. Autonomous scores follow.', "",
+                    "[All recipient motors and placements](../demonstrations/literal_cross/summary.json)", ""])
     def section(title,description,rows):
         out.extend(["## "+title,"",description,"","| Physical comparison | Starts | Goals A / B | Only A / only B | Decoder calls per 100 controls A / B | Difference in percentage points [task bootstrap 95%] |","|---|---:|---:|---:|---:|---:|"])
         written=0
@@ -57,6 +70,12 @@ def markdown(root):
              ("Layouts 9 and 39, recalibrated geometry / borrowed","Independent calibrated INERTIA / turn vs turn_11_donor","nominal"),
              ("Layouts 9 and 39, recalibrated geometry / fixed 10","Independent calibrated INERTIA / turn vs fixed_11_live","nominal"),
              ("Layouts 13 and 47, full-width geometry / borrowed","Reserved full-width INERTIA / turn vs turn_11_donor","nominal")])
+    progress=read("native/native_goal_progress.json").get("cohorts",{}).get("final/9600",{}).get("policies",{})
+    if "turn" in progress:
+        long=progress["turn"]["withheld_long"]
+        out.extend(["### Where do the long instructions fail?", "",
+                    f'Across {long["n"]} starts on the ten withheld instructions, the signed controller touched the requested object on {long["touched_target"]}, lifted it on {long["lifted_target"]}, and newly fulfilled a goal predicate on {long["new_clause_ever"]}. The failure often occurs before grasp acquisition. The corresponding fixed controller touched {progress["fixed"]["withheld_long"]["touched_target"]} and lifted {progress["fixed"]["withheld_long"]["lifted_target"]}. All these physical measurements are used only for evaluation.', "",
+                    "[Per-control contact and native task predicates](../native/native_goal_progress.json)", ""])
     section("Does the particular timing help?",
             "Here the signed motor stays fixed while its live decisions, a periodic schedule or a recorded schedule control when it is called. Displacement tests move a named object by 30 mm before observation 23. Other-layout schedules can diverge before the displacement. If the donor finishes first, its recorded gap sequence repeats. The linked coverage audit truncates both arms to the observed donor support.",
             [(label,"INERTIA 9600 / turn vs "+tag,part) for label,tag,part in [
