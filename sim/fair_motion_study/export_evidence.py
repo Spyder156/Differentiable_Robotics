@@ -32,7 +32,7 @@ def export(root, dest):
         "hand_off":"correction/handoff_audit.json", "cut_training":"credit/training_exposure.json",
         "weak_motor_reward":"credit/onpolicy/confirmation/summary.json", "mature_motor_reward":"credit/mature/summary.json",
         "released_calendar":"calendar/audit.json", "cost":"anticipation/latency.json",
-        "response_lag":"native/physical_pulse_response.json","paired":"overview/paired_summary.json"}
+        "mature_replication":"credit/mature_replication/summary.json","response_lag":"native/physical_pulse_response.json","paired":"overview/paired_summary.json"}
     for name, rel in src.items():
         if (root/rel).is_file():
             data["sources"][name]=dict(relative_to_study_archive=rel,sha256=sha(root/rel))
@@ -53,6 +53,10 @@ def export(root, dest):
         if (root/src[key]).is_file():
             arms=read(src[key]).get("arms",{})
             data[key]={k:{f:v[f] for f in ("n","goals","calls","steps","calls_per_100") if f in v} for k,v in arms.items()}
+    if (root/src["mature_replication"]).is_file():
+        repeat=read(src["mature_replication"])
+        data["mature_replication"]={k:{s:{f:v[f] for f in ("n","goals","steps","calls","calls_per_100")} for s,v in split.items()}
+                                    for k,split in repeat["arms"].items()}
     data["producer_deliveries"]={}
     for study in ("flow","anticipation","overlap","correction","anticipation_controls","disturbance_tapes",
                   "tape_replication","teacher","reference","calendar","slip","binary","pi_mini","feedback_repair"):

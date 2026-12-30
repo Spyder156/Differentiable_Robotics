@@ -271,6 +271,20 @@ def markdown(root):
             out.append(f'| {label} | {v["goals"]} | {v["calls"]:,} | {v["calls_per_100"]:.2f} |')
         out.extend(["","The geometric clock rescued four starts against fixed and lost none. Only four starts were discordant (two-sided exact paired sign test p = 0.125). Against the outcome-trained direct gate it rescued six and lost none (p = 0.03125). Against masked geometric training it rescued three and lost one (p = 0.625). These exploratory pairwise tests have no multiplicity adjustment. All seven arms scored zero on the ten withheld long instructions.", "",
                     "[All terminal outcomes and physical stages](../credit/mature/summary.json) · [Independent verification](../credit/mature/verified.json)", ""])
+    repeat_reward=read("credit/mature_replication/summary.json")
+    if repeat_reward.get("matched_core_starts")==80:
+        aa,bb=repeat_reward["layouts"]
+        out.extend(["### Does the outcome-trained clock repeat on two fresh layouts?", "",
+                    "After the layout-33 result, we froze the same checkpoints and thresholds. The two fresh layouts were selected before either was rendered. The final arm runs the same geometric motor with its own instruction’s timing from the other layout. Every arm sees the current cameras whenever it requests an action plan.", "",
+                    f"| Timing | Layout {aa}, goals / 40 | Layout {bb}, goals / 40 | Combined | Paid calls per 100 controls |",
+                    "|---|---:|---:|---:|---:|"])
+        labels={"fixed10":"Fixed ten","true_turn":"Outcome-trained geometric","masked_turn":"Geometric, added goal signal masked",
+                "true_direct":"Outcome-trained direct","masked_direct":"Direct, added goal signal masked"}
+        for name,stats in repeat_reward["arms"].items():
+            if "all" not in stats:continue
+            x=stats["all"]
+            out.append(f'| {labels.get(name,"Geometric, other-layout timing")} | {stats[f"layout_{aa}"]["goals"]} | {stats[f"layout_{bb}"]["goals"]} | {x["goals"]}/{x["n"]} | {x["calls_per_100"]:.2f} |')
+        out.extend(["", "[Per-layout terminal results, paired differences and exact task-cluster tests](../credit/mature_replication/summary.json) · [Watch the six clock treatments](../credit/reader/replication/index.html)", ""])
     crossed=read("demonstrations/quota_cross/summary.json")
     if crossed:
         arms=crossed["results"]["unseen"]["arms"]
