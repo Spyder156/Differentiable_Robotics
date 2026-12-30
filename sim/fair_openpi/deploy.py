@@ -127,12 +127,14 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule):
         tmp.replace(path);print("saved",path.name,flush=True)
 
 
-def main(shard=0,workers=1):
+def main(shard=0,workers=1,extended=0):
     while not (ROOT/"normalization.json").exists():time.sleep(5)
     enc=Encoded(json.loads((ROOT/"normalization.json").read_text()));protocol=json.loads((ROOT/"native_protocol.json").read_text())
     policies={};lanes=4
     for seed in (11,22,33):
         stages=[(600,"balanced"),(2400,"nominal"),(9600,"full")] if seed==11 else [(9600,"balanced"),(9600,"full")]
+        if extended:
+            stages=([(19200,"balanced")] if seed==11 else [])+[(38400,"full")]
         for step,scope in stages:
             out=ROOT/"native"/f"step{step}_seed{seed}";out.mkdir(parents=True,exist_ok=True)
             for split in (("final","stress") if scope=="full" else ("final",)):
@@ -143,7 +145,7 @@ def main(shard=0,workers=1):
                 cases=[c for c in cases if (c["suite"],c["task"],c["disturbance"]) in owned]
                 server=ROOT/("sim_server.py" if split=="final" else "stress_server.py");envs=[]
                 try:
-                    envs=[Sim(29600+16*shard+i,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(ROOT/f"engine{shard}_{i}.log")) for i in range(lanes)]
+                    envs=[Sim(29600+100*extended+16*shard+i,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(ROOT/f"engine{extended}_{shard}_{i}.log")) for i in range(lanes)]
                     with ThreadPoolExecutor(lanes) as executor:
                         schedule=[(m,"live") for m in MODES]+([("turn","at8"),("turn","donor")] if step>=2400 else [])
                         for mode,rule in schedule:
@@ -165,7 +167,8 @@ def main(shard=0,workers=1):
                                 run_batch(p,enc,envs,executor,todo[lo:lo+lanes],out,rule)
                 finally:
                     for env in envs:env.close()
-    (ROOT/f"shard{shard}.complete").touch()
+    marker="extended_shard" if extended else "shard"
+    (ROOT/f"{marker}{shard}.complete").touch()
 
 if __name__=="__main__":
     import sys

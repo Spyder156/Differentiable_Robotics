@@ -108,7 +108,7 @@ def build(root):
         path=root/"correction"/arm/"native/step13200_seed11"
         for tag,label in (("turn_donor","Other layout’s timing"),("fixed_live","Fixed 10"),("direct_live","Direct learned gate")):
             add("Flow with "+arm+" labels · "+label,classic(path,"","_turn_live"),classic(path,"","_"+tag),["Geometric timing",label])
-    for step in (2400,9600):
+    for step in (2400,9600,38400):
         path=root/"pi_mini/native"/f"step{step}_seed11"
         for tag,label in (("stock_live","Stock fixed 8"),("mixed_fixed_live","Mixed fixed 8"),("direct_live","Direct learned gate"),("turn_donor","Other layout’s timing")):
             add(f"Upstream OpenPI miniature · {step:,} updates · "+label,classic(path,"","_turn_live"),classic(path,"","_"+tag),["Geometric timing",label])

@@ -116,7 +116,7 @@ def build(root):
     for dt in (8,10):
         compare("released consistent vs redrawn noise / fixed"+str(dt),(11,),
                 lambda c,s:(root/"overlap_reference/trials"/f"{c['id']}_fixed{dt}_draw11.npz",released(c,s,dt)))
-    for step in (600,2400,9600):
+    for step in (600,2400,9600,19200,38400):
         for a,b in (("turn_live","stock_live"),("turn_live","stock_matched_live"),("turn_live","mixed_fixed_live"),
                     ("turn_live","direct_live"),("turn_live","turn_at8"),("turn_live","turn_donor"),
                     ("mixed_fixed_live","stock_matched_live")):

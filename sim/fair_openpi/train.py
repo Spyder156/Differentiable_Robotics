@@ -126,7 +126,7 @@ def calibrate(params,bank,infer,decision,mode):
                 jaw_accuracy=float(np.mean(jaw)),true_action_rows=len(absolute))
 
 
-def fit(bank,seed,mode,caps):
+def fit(bank,seed,mode,caps,verify_previous=False):
     folder=ROOT/"runs"/f"{mode}_{seed}";folder.mkdir(parents=True,exist_ok=True)
     if all((folder/f"step{k}.json").is_file() for k in caps):return
     model=factory(seed,mode);graph,params,rest=nnx.split(model,nnx.Param,...)
@@ -160,6 +160,10 @@ def fit(bank,seed,mode,caps):
         if record.exists():
             old=json.loads(record.read_text())
             assert old["draw_sha"]==signature.hex() and old["initial_sha"]==initial
+            if verify_previous:
+                replay=hashlib.sha256(pack(params)).hexdigest()
+                assert replay==old["sha256"],(mode,seed,step,replay,old["sha256"])
+                (folder/f"continuation{step}.json").write_text(json.dumps(dict(sha256=replay,draw_sha=signature.hex()))+"\n")
             continue
         cal=calibrate(params,bank,infer,decision,mode)
         raw=pack(params);path=folder/f"step{step}.msgpack";tmp=path.with_suffix(".part")
@@ -167,7 +171,7 @@ def fit(bank,seed,mode,caps):
         evidence=dict(mode=mode,seed=seed,steps=step,batch=B,initial_sha=initial,draw_sha=signature.hex(),
                       sha256=hashlib.sha256(raw).hexdigest(),parameters=counter,source=cal,records=stats,
                       seconds=time.monotonic()-start)
-        if step<9600:
+        if step<9600 or step<max(caps):
             arrays={f"v{i}":np.asarray(x) for i,x in enumerate(jax.tree_util.tree_leaves(opt))}
             with restart.with_suffix(".part").open("wb") as stream:
                 np.savez(stream,**arrays,step=step,center=np.asarray(center),rng=json.dumps(gen.bit_generator.state),

@@ -24,7 +24,7 @@ def pull(final=False):
                     "--include=/runs/***","--include=/native/***","--include=/*.json","--include=/*.log","--include=/*.complete",
                     "--include=/data.ready","--exclude=*","-e",shlex.join(ssh),f"root@{host}:/workspace/fair_openpi/",str(ROOT)+"/"],
                    check=True,timeout=450)
-    done=all((ROOT/name).exists() for name in ("fit.complete","native.complete"))
+    done=all((ROOT/name).exists() for name in ("fit.complete","native.complete","extended_fit.complete","extended_native.complete"))
     if done or final:
         lines=subprocess.check_output([*ssh,"root@"+host,
             "cd /workspace/fair_openpi && find runs native -type f \\( -name '*.msgpack' -o -name 'step*.json' -o -name '*.npz' \\) ! -name optimizer.npz -exec sha256sum {} +"],text=True,timeout=300).splitlines()
