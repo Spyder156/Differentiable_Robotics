@@ -119,4 +119,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--phase',choices=('smoke','source','heldout'),required=True)
     p.add_argument('--root',type=Path,default=ROOT);p.add_argument('--weights',type=Path);p.add_argument('--wave',type=int)
     p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);args=p.parse_args()
-    while deploy(args):pass
+    if args.phase=='heldout':
+        from resume import native_loop
+        native_loop(deploy,args,args.root/args.phase)
+    else:
+        while deploy(args):pass

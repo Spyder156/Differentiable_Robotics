@@ -117,5 +117,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840)
     p.add_argument('--verify-only',action='store_true');args=p.parse_args()
     if not args.verify_only:
-        while collect(args.width,args.port):pass
+        from resume import native_loop
+        native_loop(lambda opt:collect(opt.width,opt.port),args,ROOT/'onpolicy')
     verify()

@@ -82,8 +82,9 @@ def transfer(out,weightsdir,sub,lock,models,fixed,pending,width,port):
         assert p.wait()==0 and not permitted
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--stage',choices=('all','seed11','remaining'),default='all');p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);args=p.parse_args()
-    while run(args):pass
+    from resume import native_loop
+    native_loop(run,args,ROOT/'native')
     if args.stage=='seed11' and (ROOT/'fullstep/registration.json').is_file():
         from fullstep_native import run as full_run,analyze
-        while full_run(ROOT/'fullstep',args.width,args.port):pass
+        native_loop(lambda opt:full_run(ROOT/'fullstep',opt.width,opt.port),args,ROOT/'fullstep/native')
         analyze(ROOT/'fullstep')
