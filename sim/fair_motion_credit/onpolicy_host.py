@@ -13,6 +13,26 @@ from dispatch import ROOT,REMOTE,INPUTS,REPO,SSH,command,pack
 from protocol import digest,record
 
 
+def share_source_slot():
+    """Leave the three source physics engines closed during a bounded shared-device fit."""
+    import time
+    out=ROOT/'onpolicy'
+    request=out/'memory_handoff.request.json'
+    if not request.is_file():
+        return
+    opened=out/'memory_handoff.open.json'
+    if not opened.exists():
+        record(opened,dict(unix=time.time(),request=digest(request)),True)
+    start=json.loads(opened.read_text())['unix']
+    duration=int(json.loads(request.read_text())['maximum_seconds'])
+    assert 0<=duration<=1080
+    released=out/'memory_handoff.released.json'
+    while not released.exists() and time.time()<start+duration:
+        time.sleep(3)
+    record(out/'memory_handoff.closed.json',dict(seconds=round(time.time()-start,1),
+           reason='fitter released GPU' if released.is_file() else 'bounded slot expired'))
+
+
 def collect(width,port):
     out=ROOT/'onpolicy';roster=json.loads((out/'source_cases.json').read_text());lock=out/'collection_lock.json'
     original=json.loads((ROOT/'models/weights_lock.json').read_text())
@@ -143,6 +163,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--width',type=int,default=3);p.add_argument('--port',type=int,default=27840)
     p.add_argument('--verify-only',action='store_true');args=p.parse_args()
     if not args.verify_only:
+        share_source_slot()
         from resume import native_loop
         native_loop(lambda opt:collect(opt.width,opt.port),args,ROOT/'onpolicy')
     verify()
