@@ -126,7 +126,7 @@ def build(root):
     inspect_content(root)
     clocks=json.loads((root/'clock_content.json').read_text())['policies']
     for relative in ('clock_content.json','training_exposure.json','source/release/verified.json','heldout/release/verified.json','native/verified.json',
-          'native/independent_anchor.json','onpolicy/release/verified.json','onpolicy/models/weights_lock.json',
+          'native/independent_anchor.json','native/selected_readout.json','native/equivalent.json','onpolicy/release/verified.json','onpolicy/models/weights_lock.json',
           'onpolicy/confirmation/summary.json','fullstep/summary.json','fullstep/duration/summary.json',
           'mature/registration.json','mature/source/release/verified.json','mature/source_comparison.json',
           'mature/fits/weights_lock.json','mature/native/deployment_lock.json','mature/verified.json'):

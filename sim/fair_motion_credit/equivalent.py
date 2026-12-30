@@ -55,5 +55,16 @@ def audit():
     record(dest/'equivalent.json',dict(registered_fits=len(hashes),distinct_conservative_signatures=len(groups),
         interpretation='Exact complete observer parameter tensors, buffers, source-deployment threshold, mode and shared-vs-separate action motor. Replicates with equal signatures are treated as numerical/physical repeats, not independent fitted behaviors.',
         groups=dict(groups),primary_seed_replays=counts))
+    if (dest/'verified.json').is_file():
+        from whole_grade import trace,comparison
+        cfg=json.loads((dest/'roster.json').read_text());lock=digest(dest/'deployment_lock.json')
+        names=['joint_binary_turn_11','readout_binary_turn_11','fixed10']
+        data={n:{} for n in names}
+        for r in cfg:
+            tag=r['tag'];key=r['case']['id']
+            if tag in data:data[tag][key]=trace(dest/tag/(key+'.npz'),r,lock)
+        ids=sorted(data['fixed10'])
+        contrasts={n:comparison(data[names[1]],data[n],ids)for n in (names[0],names[2])}
+        record(dest/'selected_readout.json',dict(source_fit=digest(models/(names[1]+'.json')),grade=digest(dest/'verified.json'),contrasts=contrasts))
     print('24 selected fits,',len(groups),'distinct conservative executable signatures')
 if __name__=='__main__':audit()
