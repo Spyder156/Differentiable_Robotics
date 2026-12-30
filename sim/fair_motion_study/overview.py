@@ -16,8 +16,18 @@ def sampled(array):
 def replay(path):
     with np.load(path) as z:
         native="launch" in z
-        f,w=(z["rgb"],z["wrist_rgb"]) if native else (z["front"],z["wrist"])
-        ticks=z["frames"].tolist()
+        event=None
+        if "views" in z:
+            frames=z["views"]
+            ticks=sorted(set(range(0,len(frames),6))|{len(frames)-1})
+            f,w=frames[ticks,0],frames[ticks,1]
+            if "_" in str(z["branch"]):event=dict(tick=64,label="Controller handoff")
+        else:
+            f,w=(z["rgb"],z["wrist_rgb"]) if native else (z["front"],z["wrist"])
+            ticks=z["frames"].tolist()
+        if "physics" in z:
+            pulse=json.loads(str(z["physics"]))["trigger"]
+            if pulse is not None:event=dict(tick=pulse,label="Force starts")
         columns=8;step=128;side=64
         sheet=Image.new("RGB",(columns*step,side*((len(ticks)+columns-1)//columns)))
         for i,(left,right) in enumerate(zip(f,w)):
@@ -30,7 +40,7 @@ def replay(path):
         action=z["a" if "a" in z else "action"]
         score=z["scores"] if "scores" in z else []
         return dict(file=path.name,task=str(z["task_name" if native else "instruction"]),
-                    goal=int(z["success"]),steps=len(action),frames=ticks,cuts=cuts,
+                    goal=int(z["success"]),steps=len(action),frames=ticks,cuts=cuts,event=event,
                     gripper=sampled(action[:,-1]),finger=sampled(z["q"][:,-2:]),
                     motion=sampled(action[:,:3]),score=[round(float(v),4) if np.isfinite(v) else None for v in score],
                     image="data:image/jpeg;base64,"+base64.b64encode(packed.getvalue()).decode())
@@ -103,6 +113,12 @@ def build(root):
         for tag,label in (("stock_live","Stock fixed 8"),("mixed_fixed_live","Mixed fixed 8"),("direct_live","Direct learned gate"),("turn_donor","Other layout’s timing")):
             add(f"Upstream OpenPI miniature · {step:,} updates · "+label,classic(path,"","_turn_live"),classic(path,"","_"+tag),["Geometric timing",label])
     t=root/"teacher/target"
+    handoff=root/"correction/source"
+    handoff_cases=[f"{suite}_t{task:02d}_i07" for suite in ("spatial","object","goal") for task in range(10)]
+    for first,last,label in (("mini","teacher","Miniature to released"),("teacher","mini","Released to miniature")):
+        hybrid=first+"_"+last
+        add("Motor exchange at tick 64 · "+label,classic(handoff,"","_"+hybrid),classic(handoff,"","_"+first),
+            [label,("Miniature throughout" if first=="mini" else "Released throughout")],handoff_cases)
     slip=root/"slip/target"
     for mode in ("turn","direct"):
         add("After a verified lift · "+mode+" timing",classic(slip,"","_"+mode+"_live"),classic(slip,"","_"+mode+"_borrowed"),

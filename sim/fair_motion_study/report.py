@@ -70,6 +70,18 @@ def markdown(root):
                 ("Consistent / redrawn overlapping noise, fixed","consistent vs redrawn noise / fixed_live"),
                 ("Correction / continuation-only, geometry","visited vs demonstration labels / turn_live"),
                 ("Correction / continuation-only, fixed","visited vs demonstration labels / fixed_live")]])
+    handoff=read("correction/handoff_audit.json")
+    if handoff:
+        base=handoff["raw"]
+        out.extend(["## Can a stronger controller recover the miniature’s own states?","",
+                    "On thirty source-validation scenes we switched controllers after 64 commands (3.2 seconds). Each handoff inherits the robot and objects exactly where the first controller left them. Each controller then uses its own normal timing.","",
+                    "| First 64 controls | Remaining controls | Completed tasks |","|---|---|---:|"])
+        for tag,first,last in (("mini","Small flow policy","Small flow policy"),("mini_teacher","Small flow policy","Released π0.5"),
+                               ("teacher_mini","Released π0.5","Small flow policy"),("teacher","Released π0.5","Released π0.5")):
+            entry=base["validation/"+tag];out.append(f'| {first} | {last} | {entry["goals"]}/{entry["n"]} |')
+        forward=handoff["groups"]["validation/mini_teacher"];back=handoff["groups"]["validation/teacher_mini"]
+        out.extend(["",f'Among the {forward["exact_inputs"]} miniature starts with identical pre-handoff images, robot states and commands, handing off to the released controller rescued {forward["gained"]} and cost {forward["lost"]}. Handing off in the opposite direction cost {back["lost"]} and rescued {back["gained"]} on {back["exact_inputs"]} exact starts. These are the source validation layouts. Separate tests on layouts 18 and 34 measure the effect of training on expert corrections.',
+                    "","[All four trajectories and strict prefix checks](../correction/handoff_audit.json)",""])
     if (root/"slip/registration.json").is_file():
         section("Does seeing a disturbed grasp change the right action boundary?",
                 "All forty spatial and object starts are enrolled. After a goal object rises 25 mm in a confirmed grasp, the simulator briefly reduces friction and exerts a finite sideways force. The control uses the same policy’s actual clean-scene replan times until its clean run ends. From then on both use the live clock. The policy sees its usual images and proprioception. Each comparison keeps its own motor, starting scene and disturbance sign.",
