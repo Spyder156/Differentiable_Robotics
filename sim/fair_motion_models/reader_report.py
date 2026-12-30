@@ -46,7 +46,19 @@ def build():
     if paired.exists():
         val=json.loads(paired.read_text())['results']['unseen'];quota=dict(episodes=val['episodes'],tasks=len(val['tasks']),rows={k:{'arm':r['task_mean']['arm'],'jaw':r['task_mean']['jaw'],'calls':r['calls_by_seed']}for k,r in val['arms'].items()},effects=val['paired'],maximum_call_difference=val['largest_per_episode_call_difference'])
     bend=bool((H/'bend/verified.json').exists())
-    obj=dict(training=training,placement=place,contact=contact,terminal=terminal,quota=quota,bend=bend,credit_placement=all_scores['placement_interaction'].get('9600_unseen'),**populate());write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
+    literal_path = BASE/'demonstrations/literal_cross/summary.json'
+    literal_cross = None
+    if literal_path.is_file():
+        holdout = json.loads(literal_path.read_text())['splits']['unseen']
+        literal_cross = []
+        for recipient in ('fixed', 'magnitude', 'magnitude_stop'):
+            result = holdout['recipients'][recipient]
+            costs = [result['clocks'][clock]['metrics']['arm'] for clock in ('magnitude', 'magnitude_stop')]
+            contrast = result['credited_minus_stopped_placement']['arm']
+            literal_cross.append(dict(recipient=recipient, own=[c['own'] for c in costs],
+                                     shuffled=[c['permutation'] for c in costs], difference=contrast['estimate'],
+                                     interval=contrast['task_interval'], lower=sum(x<0 for x in contrast['by_task'])))
+    obj=dict(training=training,placement=place,contact=contact,terminal=terminal,quota=quota,bend=bend,literal_cross=literal_cross,credit_placement=all_scores['placement_interaction'].get('9600_unseen'),**populate());write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
     if not(H/'episode_data.js').exists():write(H/'episode_data.js',b'window.FAIR_MOTION_EXAMPLES = null;\n')
     for filename in ('reader.js','reader.html','contact_view.js','optical_view.js'):
         write(H/('index.html'if filename=='reader.html'else filename),(S/filename).read_bytes())

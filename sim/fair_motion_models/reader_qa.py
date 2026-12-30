@@ -67,6 +67,13 @@ def run():
                     evaluate("document.querySelector('#optical-replay').scrollIntoView({block:'center'})");time.sleep(.25);shot('optical_browser.png')
                 else:
                     optical_controls=[]
+                if evaluate("Boolean(window.FAIR_MOTION_REPORT.literal_cross)"):
+                    assert evaluate("""(()=>{
+                        const contents=document.getElementById('placement');
+                        const table=[...contents.querySelectorAll('table')].find(t=>t.textContent.includes('Motor receiving the cuts'));
+                        return table?.rows.length===4 && table.rows[1].textContent.includes('10/10') &&
+                               !!contents.querySelector('a[href="../demonstrations/literal_cross/summary.json"]');
+                    })()""")
                 status=dict(optical_scrub=optical_controls,local_url=page.as_uri(),browser_product=call('Browser.getVersion',{})['product'],contact_scrub=rows,embedding_exercised=example,training_table_rows=evaluate("document.querySelectorAll('#results tr').length"));write(reader/'browser_verified.json',(json.dumps(status,indent=2)+'\n').encode());ws.close()
             finally:
                 child.terminate();child.wait(timeout=10)

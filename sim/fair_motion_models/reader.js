@@ -69,3 +69,16 @@ if (report.capacity_native?.length) {
     r.family==='intact'?'All 12 blocks':'Two narrow blocks',names[r.mode],r.solved+'/16',r.familiar+'/12',r.excluded+'/4',(100*r.calls/r.ticks).toFixed(2)
   ]));
 }
+
+if (report.literal_cross) {
+  const recipients = {fixed:'Independently trained fixed10', magnitude:'Trained with cut credit', magnitude_stop:'Trained with cut gradient blocked'};
+  el('placement').append(make('h3','Do the learned cut times transfer to a different motor?'));
+  note('placement','We froze each sequence of cut times, handed it to three trained motors, and compared it with 64 deterministic rearrangements of the same intervals. Each rearrangement retains the exact number of calls, the completed gap lengths and the final partial interval. The gap lengths and call counts can differ between the credited and blocked clocks.');
+  table('placement',['Motor receiving the cuts','Credited clock MAE: actual / shuffled','Blocked clock MAE: actual / shuffled','Difference in placement effect [95% task interval]','Tasks favoring credit'],report.literal_cross.map(row=>[
+    recipients[row.recipient],row.own[0].toFixed(5)+' / '+row.shuffled[0].toFixed(5),
+    row.own[1].toFixed(5)+' / '+row.shuffled[1].toFixed(5),
+    row.difference.toFixed(5)+' ['+row.interval.map(x=>x.toFixed(5)).join(', ')+']',row.lower+'/10'
+  ]));
+  note('placement','The independent fixed10 motor learned under periodic replanning and received both clocks after training. The paired placement effect favored action credit on all ten excluded instructions. This retrospective replay uses the measured expert state and previous expert action on 40 demonstrations, three fit seeds and 10,933 controls per seed. Physical evaluation of the credited motor on a separate 16-start panel gave 9 successes with its own clock, 9 with a clock from a different start and 10 with fixed10.');
+  const link=make('a','Per-task scores, call counts and 64 permutations');link.href='../demonstrations/literal_cross/summary.json';el('placement').append(link);
+}
