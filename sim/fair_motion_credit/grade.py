@@ -83,6 +83,11 @@ def grade():
         order=sorted(range(len(d['ids'])),key=lambda j:(-h['scores'][j],d['ids'][j]))
         rules[alias+'/at_zero']=dict(zip(d['ids'],h['at_zero']))
         rules[alias+'/same_count_as_selected']={d['ids'][i]:True for i in order[:count]}
+    full=ROOT/'fullstep/models'
+    if (full/'decision_lock.json').exists():
+        assert digest(full/'decisions.json')==json.loads((full/'decision_lock.json').read_text())['choices']
+        calibrated=json.loads((full/'decisions.json').read_text());assert calibrated['ids']==d['ids']
+        for name,h in calibrated['models'].items():rules[name+'/source_calibrated']=dict(zip(d['ids'],h['choice']))
     choices={m:score(rows,v) for m,v in rules.items()}
     comps={}
     for seed in (11,22,33):
