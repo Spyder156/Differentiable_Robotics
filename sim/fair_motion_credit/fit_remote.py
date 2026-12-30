@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import resource
 from pathlib import Path
 import struct
 import sys
@@ -49,7 +50,9 @@ def receive():
 
 def fit(weights):
     torch.manual_seed(11);torch.set_num_threads(1);torch.set_float32_matmul_precision('highest')
-    data=receive();cfg=data['configuration.json'];base=torch.load(weights,map_location='cpu',weights_only=True)['state']
+    print('Source packet arriving',flush=True)
+    data=receive();print('Source packet loaded; peak process RSS MiB',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,flush=True)
+    cfg=data['configuration.json'];base=torch.load(weights,map_location='cpu',weights_only=True)['state']
     parent=PixelActor('fixed').cuda().eval()
     parent.load_state_dict(base)
     measured=Dataset(data['sensor.npz'],data['rewards.npz'])
@@ -68,6 +71,9 @@ def fit(weights):
                     meta['singleton_rate_validation']=streaming_check(parent,model,recipe,tapes,plans)
                 meta.update(native_parent=cfg['parent'],source_receipt=cfg['source_receipt'],rate=rate,
                             seconds=time.monotonic()-start,source_protocol=cfg['protocol'])
+                meta['peak_process_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
+                meta['gpu_peak_allocated_mib']=torch.cuda.max_memory_allocated()/2**20
+                print('Complete',name,'seconds',round(meta['seconds'],1),'peak allocated MiB',round(meta['gpu_peak_allocated_mib']),flush=True)
                 meta['sha256']=send(name+'.pt',checkpoint(model.state_dict(),mode,recipe,seed))
                 meta['final240_unrated_sha256']=send(name+'.final240.pt',checkpoint(final,mode,recipe,seed))
                 send(name+'.json',(json.dumps(meta,sort_keys=True,allow_nan=False)+'\n').encode())
