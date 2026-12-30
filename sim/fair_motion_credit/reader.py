@@ -65,7 +65,13 @@ def build(root):
     full_live=build_live(root,full=True)
     genuine=root/'fullstep/summary.json'
     full_results=json.loads(genuine.read_text()) if genuine.exists() else {}
-    data=dict(full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
+    gradefile=root/'heldout/grade.json';one={}
+    if gradefile.exists():
+        doc=json.loads(gradefile.read_text())
+        selected=('always_now','always_defer','joint_binary_direct_11/at_rate','joint_binary_turn_11/at_rate',
+                  'joint_binary_direct_11/hash_same_count','joint_binary_turn_11/hash_same_count','full_direct/source_calibrated','full_turn/source_calibrated')
+        one={k:doc['scores'][k] for k in selected if k in doc['scores']}
+    data=dict(one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
