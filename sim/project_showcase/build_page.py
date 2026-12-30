@@ -64,11 +64,21 @@ def package(target):
     output = target.parent / "motion-tokenization-project.zip"
     stage = output.with_suffix(".partial")
     with zipfile.ZipFile(stage, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for name in ["index.html", "design.css", "viewer.js", "figures", "media", "recordings", "evidence"]:
+        manifest = target / "media/replays.json"
+        replays = json.loads(manifest.read_text())
+        assets = {manifest, target / replays["hero"]["front"], target / replays["hero"]["wrist"]}
+        for case in replays["cases"]:
+            for stream in (case["ours"], case["stock"]):
+                for view in (stream, *stream.get("eyes", {}).values()):
+                    assets.update(target / path for path in view.get("atlases", [view["atlas"]]))
+        for name in ["index.html", "design.css", "viewer.js", "figures", "recordings", "evidence"]:
             item = target / name
-            for path in sorted(item.rglob("*") if item.is_dir() else [item]):
-                if path.is_file():
-                    archive.write(path, path.relative_to(target))
+            if item.is_dir():
+                assets.update(p for p in item.rglob("*") if p.is_file())
+            else:
+                assets.add(item)
+        for path in sorted(assets):
+            archive.write(path, path.relative_to(target))
     with zipfile.ZipFile(stage) as archive:
         error = archive.testzip()
         if error:
