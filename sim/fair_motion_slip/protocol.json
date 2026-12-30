@@ -1,0 +1,18 @@
+{
+  "registered_utc": "2026-12-30T13:17Z",
+  "purpose": "Exploratory same-scene test of feedback-specific timing after a physically achieved lift. Motivated by the pre-displacement differences on the earlier between-layout test. No target slip outcome used for design.",
+  "cases": "All 40 nominal spatial and object suite starts: 10 instructions each, layouts 18 and 34. Keep attempts that never lift or never drop. Previously studied unperturbed layouts; new intervention. No 13/47 access.",
+  "policy": "Use the already frozen official pi05_libero, draw 11, and source-selected direct (step0) and geometric (step300) observers/thresholds. Both run continuously from reset. Inputs are exactly identical to their previous nominal runs. No observer receives force, contact, pose, timing of intervention or condition.",
+  "physics": "At first observation with a named goal subject in measured bilateral finger grasp and at least 25 mm above its initial height, lower friction on the target's collision geoms and gripper fingers to 2% of original for six 20 Hz controls. Apply a world-y force equal to body mass times 4.9 m/s² for the first four controls; direction positive on layout 18 and negative on 34. Restore all friction and force. No position or velocity edits. Measure actual loss of contact and drop; an applied force alone does not establish a failed grasp.",
+  "arms": [
+    "Turn on disturbed scene",
+    "The same turn-trained policy running its own clean-scene query timestamps until its clean counterpart terminated, then ordinary live turn timing",
+    "Direct on disturbed scene",
+    "The same direct policy running its own clean-scene query timestamps until clean termination then ordinary direct timing",
+    "Fixed8 on disturbed scene"
+  ],
+  "primary": "Disturbed live versus its own unperturbed twin's schedule on the SAME task, initial state, stochastic motor and force, up to native task horizon. Report all pairs, exact pre-force prefix against each other and nominal controls, realized paid calls, actual grasp release, losses and gains, task-cluster intervals. Report direct and fixed controls. Each mechanism can encounter a different first lift under natural execution; for causal timing attribution use within-mechanism paired comparison.",
+  "mechanics": "The comparison restores live timing after the donor trajectory ends, so variable-length unrecorded schedule tails are never recycled. Controller has no access to sim-only labels. Donor cut override and support bound exist only in the laboratory timing control.",
+  "deadline": "Pending on prior released studies, use same public worker within existing 17:55UTC lease. Feasibility checked on source layout7; numerical perturbation settings frozen here."
+}
+
