@@ -83,6 +83,9 @@ def summary(rows):
 def export(a):
     folder=a.root/a.phase
     rows=json.loads((folder/'roster.json').read_text());lock=json.loads((folder/'source_lock.json').read_text())
+    if getattr(a,'progress',None):
+        assert a.phase=='source' and 1<=a.progress<=5
+        rows=[r for r in rows if r['wave']<=a.progress]
     transport={r['name']:r for r in (json.loads(l) for l in (folder/'transport.jsonl').read_text().splitlines())}
     release=a.phase!='heldout' or a.release
     if a.phase=='heldout' and release:
@@ -116,7 +119,8 @@ def export(a):
         if release and r['split']=='validation' and r['stratum']=='uniform':
             with np.load(files[0]) as z:assert len(z['tape_front'])==len(z['a'])==len(z['tape_wrist'])
             film.append(dict(id=r['id'],file=str(files[0].relative_to(a.root)),sha256=digest(files[0]),steps=paths[0]['steps']))
-    directory=folder/('release' if release else 'observed');directory.mkdir(exist_ok=True)
+    directory=folder/('release' if release else 'observed') if not getattr(a,'progress',None) else folder/'checkpoints'/f'wave{a.progress}'
+    directory.mkdir(parents=True,exist_ok=True)
     receipt=directory/'verified.json'
     if a.complete and receipt.exists():
         old=json.loads(receipt.read_text());assert old['pairs']==len(result)
@@ -138,4 +142,4 @@ def export(a):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=ROOT);p.add_argument('--phase',choices=('source','smoke','heldout'),required=True)
-    p.add_argument('--complete',action='store_true');p.add_argument('--release',action='store_true');export(p.parse_args())
+    p.add_argument('--progress',type=int);p.add_argument('--complete',action='store_true');p.add_argument('--release',action='store_true');export(p.parse_args())
