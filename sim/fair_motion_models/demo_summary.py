@@ -39,7 +39,29 @@ def summarize_family(modes):
                 if ka not in by or kb not in by:continue
                 tasks=sorted(by[ka]);d=np.array([by[ka][t]['own_arm']-by[kb][t]['own_arm']for t in tasks]);ix=np.random.default_rng(419).integers(len(d),size=(6000,len(d)))
                 comparisons[f'{a}_minus_{b}_{n}_{split}']=dict(mean=float(d.mean()),task_interval=np.percentile(d[ix].mean(1),[2.5,97.5]).tolist(),lower_error_tasks=int((d<0).sum()),tasks=len(d))
-    return dict(arms=out,paired=comparisons,task_detail=by)
+    interactions = {}
+    for split in ('unseen', 'validation'):
+        for n in (600, 2400, 9600):
+            names = [f'{mode}_{n}_{split}' for mode in ('magnitude', 'magnitude_stop')]
+            if not all(name in by for name in names):
+                continue
+            credited, stopped = (by[name] for name in names)
+            tasks = sorted(credited)
+            assert tasks == sorted(stopped)
+            difference = np.array([
+                (credited[t]['own_arm'] - credited[t]['same_gaps_arm']) -
+                (stopped[t]['own_arm'] - stopped[t]['same_gaps_arm'])
+                for t in tasks
+            ])
+            draw = np.random.default_rng(6584).integers(len(tasks),size=(10000,len(tasks)))
+            interactions[f'{n}_{split}'] = dict(
+                effect=float(difference.mean()),
+                definition='(Credited own minus its interval permutation) minus (stopped own minus its interval permutation); expert arm MAE, lower favors credited timing.',
+                task_interval=np.quantile(difference[draw].mean(axis=1),[.025,.975]).tolist(),
+                lower_instructions=int((difference<0).sum()),
+                by_task={str(t):float(v) for t,v in zip(tasks,difference)}
+            )
+    return dict(arms=out,paired=comparisons,task_detail=by,placement_interaction=interactions)
 
 if __name__=='__main__':
     r=summarize_family(('fixed','turn','direct','conventional','magnitude','magnitude_stop'));write(H/'summary.json',(json.dumps(r,allow_nan=False,indent=2)+'\n').encode())

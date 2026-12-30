@@ -58,3 +58,8 @@ if (report.optical?.newtask) {
   const r = report.optical.newtask, ci = r.paired.task.interval_pp;
   el('optical-detail').textContent = 'Across four held instructions, four controls moved exterior regional features farther than the optical shift on ' + r.v1c + '/' + r.n + ' episodes for INERTIA and ' + r.dino + '/' + r.n + ' for released DINO. The paired difference was ' + r.paired.percentage_points.toFixed(1) + ' percentage points [95% instruction interval ' + ci.map(x => x.toFixed(1)).join(', ') + ']. All four instruction differences favored INERTIA. Exterior regional effective rank was ' + r.rank_v1c.toFixed(1) + ' for INERTIA and ' + r.rank_dino.toFixed(1) + ' for DINO on these same final frames.';
 }
+
+if (report.credit_placement) {
+  const d=report.credit_placement;
+  note('placement', 'What does training the mixer contribute to boundary placement? For each actor, compare its own clock to a shuffle of its own exact interval lengths. Allowing action loss to reach the ordinary-angle cutter improved this placement effect by '+Math.abs(d.effect).toFixed(5)+' arm MAE relative to blocking the gradient. The paired difference (credited minus detached) was '+d.effect.toFixed(5)+' ['+d.task_interval.map(x=>x.toFixed(5)).join(', ')+']. All '+d.lower_instructions+' excluded instructions favored the credited version on this expert replay.');
+}
