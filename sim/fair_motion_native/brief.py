@@ -67,6 +67,31 @@ def physical_calibration(root):
             f'This separates the loss of motor competence from the drift in replanning cost.</p>')
 
 
+def budget_summary(root):
+    path=root/'final/9600/scores.json'
+    if not path.is_file():
+        return ''
+    scores=json.loads(path.read_text())['pairs']
+    if not all(k in scores and scores[k]['pooled']['n']==240 for k in ('turn.live__fixed.live','direct.live__fixed.live')):
+        return ''
+    signed=scores['turn.live__fixed.live']['pooled']['equal_mean_paid_queries']
+    direct=scores['direct.live__fixed.live']['pooled']['equal_mean_paid_queries']
+    rows=[]
+    for budget in ('4','8','12','16','20'):
+        if not (signed[budget]['in_support'] and direct[budget]['in_support']):
+            continue
+        values=[signed[budget]['a']['success'],direct[budget]['a']['success'],signed[budget]['b']['success']]
+        rows.append('<tr><th>'+budget+'</th>'+''.join(f'<td>{v*100:.1f}%</td>' for v in values)+'</tr>')
+    return ('<h2>When the planner has a query limit</h2><p>Suppose an episode ends when the policy asks for a new '
+            'plan beyond its allowance. Every action up to that request was physically executed. The table compares '
+            'official goal completion at equal expected planner expenditure over 240 matched starts per policy.</p>'
+            '<table><thead><tr><th>Mean paid queries</th><th>Directed turn</th><th>Direct scalar</th><th>Fixed ten</th></tr></thead><tbody>'+
+            ''.join(rows)+'</tbody></table><p>At eight queries, the adaptive policies can execute longer plans and reach '
+            'more goals before exhausting their allowance. With sixteen queries, the fixed schedule completes more goals. '
+            'Each displayed budget mixes adjacent integer limits using the observed target distribution. Rates here '
+            'describe that hypothetical stopping rule. Source-calibrated unrestricted runs appear separately.</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
 
@@ -80,6 +105,7 @@ def report(root):
       '<li>A clock requests a new ordered 20-command plan 3–20 ticks after its last request. Between requests the robot takes the next command previously predicted. At every donor-controlled cut it predicts a genuinely new plan from the current recipient scene. Each pair shares the official scene start.</li>',
       '<li>The 30 familiar instructions span spatial, object and goal suites. Ten additional tasks from LIBERO-10 are withheld from action fitting. Their longer-horizon composition and unseen instructions vary together. Two official initial states per task (18 and 34) give 80 nominal states. Underlying pretrained camera data can have historical robot-image exposure.</li></ol>']
     body.append(physical_calibration(root))
+    body.append(budget_summary(root))
     groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Independent matched-cost 9/39 replication','rate_replication/final/9600',['turn.live__turn.donor','turn.live__direct.live','turn.live__fixed.live']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
     for title,group,comp in groups:
         if not (root/group/'scores.json').exists():continue
