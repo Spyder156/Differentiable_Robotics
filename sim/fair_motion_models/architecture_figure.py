@@ -33,7 +33,7 @@ def fig():
         for col in range(4):
             v=(row+col)%4;ax.add_patch(Rectangle((3.45+col*.22,5.03-row*.22),.19,.19,facecolor=('#81b7ac','#b0d2c8','#4c988b','#d2e4de')[v],ec='white',lw=.3))
     ax.add_patch(Rectangle((4.52,4.70),.35,.35,facecolor='#35648b'));text(5.0,4.91,'CLS',9,color=BLUE)
-    text(3.40,5.83,'Shared weights across views',9.3,color=SOFT);text(3.40,3.95,'16 spatial cells + 1 global',10);text(3.40,3.59,'32 coordinates per token',10);text(3.40,3.32,'Gradients reach camera pixels¹',8.6,color=TEAL)
+    text(3.40,5.83,'Shared weights across views',9.3,color=SOFT);text(3.40,3.95,'16 spatial cells + 1 global',10);text(3.40,3.59,'32 coordinates per token',10);text(3.40,3.32,'Camera learns from action loss',8.6,color=TEAL)
     text(6.39,5.86,'Instruction + measured state',9.4,color=SOFT);text(6.39,5.53,'+ previous applied command',9.4,color=SOFT)
     for t in range(5):
         ax.add_patch(Rectangle((6.45+t*.41,4.71),.28,.34,facecolor=('#cadae7','#acc3d6','#8aaac1','#648da8','#35648b')[t],edgecolor='none'))
@@ -53,7 +53,7 @@ def fig():
         if n>=4:text(x+n*scale/2,1.71,str(n),9.2,ha='center',color='white'if j%2==0 else INK,weight='bold')
     for step in range(0,91,10):text(x0+step*scale,1.23,str(step),8.6,color=SOFT,ha='center')
     text(.66,.91,'Each rectangle is one actual plan. The number is its executed length; the final segment ends with the recording.',9.6,color=SOFT)
-    text(.43,.34,'¹ The image intensities are observed inputs. The learned camera parameters receive gradients. The real-goal experiments train a separate return path from simulator outcomes.',9,color=SOFT)
+    text(.43,.34,'The block diagram shows learned timing. The matched periodic and direct-readout controls share the observed inputs and training windows. Separate source-fork trials supply native task rewards.',9,color=SOFT)
     f.savefig(OUT/'architecture.pdf',bbox_inches='tight',pad_inches=.04);f.savefig(OUT/'architecture.png',dpi=170,bbox_inches='tight',pad_inches=.04);plt.close(f)
 
 if __name__=='__main__':fig()

@@ -68,6 +68,8 @@ def main():
     assert len(source_files)==33
     seal(ROOT/'source_lock.json',dict(source=sha(release/'verified.json'),registration=sha(ROOT/'registration.json'),files={k:hashlib.sha256(v).hexdigest()for k,v in source_files.items()}))
     if not (ROOT/'model_lock.json').exists():
+        # The independent native-credit experiment owns the first source fitting slot.
+        wait(CREDIT/'models/weights_lock.json')
         run('fit',source_files,weights_dir,[n+suffix for n in tags for suffix in ('.pt','.json')]);seal(ROOT/'model_lock.json',dict(source=sha(ROOT/'source_lock.json'),weights={n:sha(weights_dir/(n+'.pt'))for n in tags},fit={n:sha(weights_dir/(n+'.json'))for n in tags}))
     del source_files
     observed=CREDIT/'heldout/observed';wait(observed/'verified.json');target=ROOT/'heldout';choices=target/'decision_lock.json'
