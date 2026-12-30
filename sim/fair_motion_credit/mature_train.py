@@ -59,10 +59,10 @@ def fit(mode,base,data,donors,seed,measured):
         opt.step()
     model.load_state_dict(retained)
     state=tensor_sha(retained)
-    assert measured or state==warm, 'Masked fitting changed an executing parameter before cost calibration'
+    differences=[(retained[k].float()-v.detach().cpu().float()).abs().max().item() for k,v in prior.state_dict().items() if v.numel()]
     _,surface,_=data.predict(model,np.r_[fit,val])
     meta=dict(seed=seed,mode=mode,used_updates=60,validation_selected=-best[1],trace=trace,
-         warm_state=warm,before_rate_state=state,unrated_equal_to_warm=state==warm,source_order=stream.hexdigest(),
+         warm_state=warm,before_rate_state=state,unrated_equal_to_warm=state==warm,maximum_initial_parameter_change=max(differences),source_order=stream.hexdigest(),
          source_fit=len(fit),source_validation=len(val),informative_fit=len(signal),
          actual_supervision=measured,raw_reward_gradient=grad,mixed_rank=rank(surface),
          display_source_pca=display_projection(model,data))

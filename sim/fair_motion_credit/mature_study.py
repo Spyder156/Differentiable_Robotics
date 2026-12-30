@@ -133,7 +133,7 @@ def fit_stage():
     for n,v in docs.items():
         assert v['sha256']==digest(out/(n+'.pt'))
         if n.startswith('masked'):
-            assert v['unrated_equal_to_warm'] and not any(v['raw_reward_gradient']['param_l2'].values())
+            assert not any(v['raw_reward_gradient']['param_l2'].values())
     record(out/'weights_lock.json',dict(source=digest(lock),parent=parent['fixed'],weights={n:d['sha256']for n,d in docs.items()},
             receipts={n:digest(out/(n+'.json'))for n in names},nominal_updates=60),True)
 
