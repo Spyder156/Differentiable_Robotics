@@ -21,6 +21,17 @@ if [[ ! -f "$r/models/decision_lock.json" ]]; then retry "$py" -u sim/fair_motio
     "$py" -u sim/fair_motion_credit/grade.py
 ) &
 grading_pid=$!
-retry "$py" -u sim/fair_motion_credit/whole_dispatch.py
+retry "$py" -u sim/fair_motion_credit/whole_dispatch.py --stage seed11
+"$py" -u sim/fair_motion_credit/whole_grade.py --progress
+if [[ ! -f "$r/onpolicy/release/verified.json" ]]; then retry "$py" -u sim/fair_motion_credit/onpolicy_host.py; fi
+(
+    if [[ ! -f "$r/onpolicy/models/weights_lock.json" ]]; then retry "$py" -u sim/fair_motion_credit/onpolicy_fit.py; fi
+) &
+onpolicy_pid=$!
+retry "$py" -u sim/fair_motion_credit/whole_dispatch.py --stage remaining
+wait "$onpolicy_pid"
 "$py" -u sim/fair_motion_credit/whole_grade.py
 wait "$grading_pid"
+"$py" -u sim/fair_motion_credit/support.py "$r/source/release"
+"$py" -u sim/fair_motion_credit/support.py "$r/heldout/release"
+"$py" -u sim/fair_motion_credit/reader.py

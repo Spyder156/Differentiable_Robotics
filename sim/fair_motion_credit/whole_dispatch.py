@@ -51,7 +51,9 @@ def run(a):
     sub=REMOTE+'/whole';command(f'mkdir -p {sub} && tar -xf - -C {sub}',input=pack(code))
     known={str(p.relative_to(out)) for p in out.glob('*/*.npz')}
     def key(j):return j['tag']+'/'+j['case']['id']+'.npz'
-    pending=[j for j in shape if key(j) not in known]
+    primary11={'fixed10','joint_binary_turn_11','joint_binary_direct_11'}
+    roster=[j for j in shape if a.stage=='all' or ((j['tag'] in primary11)==(a.stage=='seed11'))]
+    pending=[j for j in roster if key(j) not in known]
     permitted={key(j) for j in pending}
     if not pending:return
     cfg=dict(jobs=pending,lock=digest(lock),models=models)
@@ -73,4 +75,4 @@ def run(a):
             p.stdin.write((msg['sha']+'\n').encode());p.stdin.flush();permitted.remove(key)
         assert p.wait()==0 and not permitted
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--stage',choices=('all','seed11','remaining'),default='all');p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);run(p.parse_args())
