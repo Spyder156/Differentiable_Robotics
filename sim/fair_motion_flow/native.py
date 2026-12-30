@@ -36,7 +36,7 @@ def pixels(image):
 
 
 @torch.inference_mode()
-def execute(model,env,case,rule,intervals):
+def execute(model,env,case,rule,intervals,noise_fn=innovation):
     device=next(model.parameters()).device
     obs=env.fresh_reset(case["suite"],case["task"],case["init"])
     instruction,horizon=obs["task"],obs["max_steps"]
@@ -74,7 +74,7 @@ def execute(model,env,case,rule,intervals):
             scores.append(score)
             if call:
                 before=time.monotonic()
-                noise=innovation(case,tick,device)
+                noise=noise_fn(case,tick,device)
                 launch_state=h[:,-1].clone()
                 active=model.physical(model.forecast(launch_state,noise,4))
                 p=active[0].float().cpu().numpy()
@@ -94,7 +94,7 @@ def execute(model,env,case,rule,intervals):
                 latencies=latencies,movement=json.dumps(movement),donor_intervals=intervals or [])
 
 
-def run(lane,lanes,until,seed,scope,model_type=Expert,port_base=28710):
+def run(lane,lanes,until,seed,scope,model_type=Expert,port_base=28710,noise_fn=innovation):
     torch.set_num_threads(1)
     torch.set_float32_matmul_precision("high")
     protocol=json.loads((ROOT/"native_protocol.json").read_text())
@@ -132,7 +132,7 @@ def run(lane,lanes,until,seed,scope,model_type=Expert,port_base=28710):
                                 (out/(path.stem+".unavailable")).write_text(c["donor"]);continue
                             assert min(intervals)>=MIN_AGE and max(intervals)<=H
                             donor=sha(dp)
-                        result=execute(models[mode],env,c,rule,intervals)
+                        result=execute(models[mode],env,c,rule,intervals,noise_fn)
                         with path.with_suffix(".part").open("wb") as dst:
                             np.savez_compressed(dst,**result,model_sha=hashes[mode],donor_sha=donor)
                         path.with_suffix(".part").replace(path)

@@ -1,0 +1,9 @@
+{
+  "question": "Does redrawing the starting noise on overlapping action horizons create a training-to-deployment mismatch for geometric timing?",
+  "observed_implementation": "In the original clock loss, noise for the old forecast at time a+j is exactly the same as the fresh forecast's j. In the native flow evaluator, each newly launched length-20 plan draws a separate noise tensor keyed by its launch time. This comparison tests the importance of that difference with unchanged trained weights.",
+  "change": "Build a single iid Gaussian field indexed by absolute physical action time within the episode. Tile the original noise vectors at multiples of the model horizon. At any launch take the contiguous future window. The original and new schedulers have byte-identical noise at time 0 and all whole-horizon boundaries. Every individual plan has the same marginal noise distribution. No averaging of commands, no predicted future images, no change to cut rule, checkpoint or threshold.",
+  "eligibility": "Original jointly fit flow seed11 9600, fixed10/direct/signed; same-signed motor donor and fixed10. Full 80 nominal +24 previously registered target starts, existing independently drawn reference arms. All flags explicitly exploratory after seeing early original-arm outcomes. No 9/39 or 13/47 access.",
+  "test": "Official physical goals, paired gains/losses, applied controls,calls; compare matched scheduled old-suffix vs fresh-prefix disagreement and actual applied command jump at renewal. Each is a descriptive secondary quantity. Also run the same sampler test at fixed8 and fixed10 on released pi0.5 (draw11); native released fixed10 is an exact sampler-identity control because its action horizon is 10. No model selection against the target.",
+  "privacy": "Use only public components resident on each original dedicated worker. No cross-worker transfer of private model weights or observations."
+}
+
