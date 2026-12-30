@@ -40,6 +40,8 @@ def tick(root):
     live["anticipation_controls"]=dict(weights=count(root/"anticipation_controls","*/runs/*/step9600.pt"),
                                        trajectories=count(root/"anticipation_controls","*/native/*/*.npz"))
     live["released"]=read(root/"reference/verified.json")
+    for study in ("disturbance_tapes", "tape_replication", "feedback_repair"):
+        live[study] = dict(trajectories=count(root/study/"native","*/*.npz"), audited=(root/study/"verified.json").is_file())
     live["teacher"]=dict(source_branches=count(root/"teacher/source","*_wait.npz")+count(root/"teacher/source","*_now.npz"),
                          learned_weights=count(root/"teacher","*.pt"),target=count(root/"teacher/target","*.npz"),
                          delivered=(root/"teacher/delivery.json").exists())
