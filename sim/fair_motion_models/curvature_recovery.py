@@ -24,11 +24,17 @@ def main():
         if p.with_suffix('.json').exists():continue
         assert not (H/'models'/('family_'+p.stem.split('_')[-2]+'_'+p.stem.split('_')[-1]+'.json')).exists()
         dest=H/'aborted_before_receipt'/p.name;dest.parent.mkdir(exist_ok=True);unsigned.append(dict(name=p.name,digest=sha(p)));p.rename(dest)
+    subprocess.run(['systemctl','--user','restart','fair-motion-curvature-mirror'],check=True)
     old['unsealed_before_interruption']=unsigned;b=json.dumps(old,separators=(',',':')).encode();write(H/'source_resume_manifest.json',b);subprocess.run(REMOTE+[f'cat > {D}/curvature_resume_manifest.json'],input=b,check=True)
     # Wait for actually released memory before building the smaller bank; priority learning has no dependency on its own optical audit.
     from optional import optional_lane
     with optional_lane():
-        subprocess.run(REMOTE+[f'cd {D} && (nohup python -u curvature_resume.py > curvature_resume.log 2>&1 < /dev/null &)'],check=True)
+        subprocess.run(REMOTE+[f'cd {D} && mkfifo -m 600 curvature_prior_fifo && (nohup python -u curvature_resume.py > curvature_resume.log 2>&1 < curvature_prior_fifo &)'],check=True)
+        with subprocess.Popen(REMOTE+[f'cd {D} && cat > curvature_prior_fifo'],stdin=subprocess.PIPE)as stream:
+            for k in sorted(x for x in old['hashes']if x.endswith('.pt')):
+                raw=(H/k).read_bytes();stream.stdin.write(len(raw).to_bytes(8,'little'));stream.stdin.write(raw)
+            stream.stdin.close();assert stream.wait()==0
+        subprocess.run(REMOTE+[f'cd {D} && python -c "import os,stat; p=\"curvature_prior_fifo\";assert stat.S_ISFIFO(os.stat(p).st_mode);os.unlink(p)"'],check=False)
         for _ in range(120):
             test=subprocess.run(REMOTE+[f"cd {D} && python -c \"import json,storage;storage.SOCKET='/tmp/fair_motion_curvature_v1.sock';assert 'compressed_source.json' in json.loads(storage.get('list'))\""],capture_output=True)
             if not test.returncode:break
