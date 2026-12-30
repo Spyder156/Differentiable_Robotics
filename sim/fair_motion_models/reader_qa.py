@@ -48,7 +48,26 @@ def run():
                 if example:
                     before=evaluate("document.getElementById('tick').value");evaluate("document.getElementById('next').click()");assert before!=evaluate("document.getElementById('tick').value")
                     evaluate("document.getElementById('stage').selectedIndex=1;document.getElementById('stage').dispatchEvent(new Event('change'));document.getElementById('trajectory').scrollIntoView({block:'center'})");time.sleep(.25);shot('episode_browser.png')
-                status=dict(local_url=page.as_uri(),browser_product=call('Browser.getVersion',{})['product'],contact_scrub=rows,embedding_exercised=example,training_table_rows=evaluate("document.querySelectorAll('#results tr').length"));write(reader/'browser_verified.json',(json.dumps(status,indent=2)+'\n').encode());ws.close()
+                optical = evaluate("Boolean(window.OPTICAL_CASE)")
+                if optical:
+                    assert evaluate("document.querySelectorAll('#optical-replay select').length") == 2
+                    optical_controls = evaluate("""(async()=>{
+                      const c=document.querySelector('#optical-replay'),s=c.querySelector('input'),camera=c.querySelector('select');
+                      const frames=[];
+                      for(const j of [0,4,5]){
+                        s.value=j;s.dispatchEvent(new Event('input'));
+                        await c.querySelector('img').decode();
+                        frames.push([c.querySelector('img').getAttribute('src'),c.querySelector('h3').textContent]);
+                      }
+                      camera.value='wrist';camera.dispatchEvent(new Event('change'));
+                      await c.querySelector('img').decode();frames.push([c.querySelector('img').getAttribute('src'),c.querySelector('h3').textContent]);
+                      return frames;
+                    })()""")
+                    assert len({pair[0] for pair in optical_controls})==4
+                    evaluate("document.querySelector('#optical-replay').scrollIntoView({block:'center'})");time.sleep(.25);shot('optical_browser.png')
+                else:
+                    optical_controls=[]
+                status=dict(optical_scrub=optical_controls,local_url=page.as_uri(),browser_product=call('Browser.getVersion',{})['product'],contact_scrub=rows,embedding_exercised=example,training_table_rows=evaluate("document.querySelectorAll('#results tr').length"));write(reader/'browser_verified.json',(json.dumps(status,indent=2)+'\n').encode());ws.close()
             finally:
                 child.terminate();child.wait(timeout=10)
 

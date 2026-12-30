@@ -35,7 +35,7 @@
       ctx.fillStyle='rgb('+Math.round(242-208*frac)+','+Math.round(249-119*frac)+','+Math.round(245-132*frac)+')';
       ctx.fillRect(x,y,64,64);ctx.strokeStyle='white';ctx.strokeRect(x,y,64,64);
     });
-    text.textContent='Measured hand displacement '+record.eef_mm[at].toFixed(1)+' mm from the first shown frame. Across the four physical controls, regional feature distance was '+data.physical.toFixed(3)+'; shifting the final frame alone gave '+data.jitter.toFixed(3)+'. The map compares controls '+record.ticks[0]+' and '+record.ticks[4]+'. Darker cells indicate greater feature change; saturation is the 95th percentile of the source camera’s regional distances.';
+    text.textContent='Measured hand displacement '+record.eef_mm[at].toFixed(1)+' mm from the first shown frame. Across the four physical controls, regional feature distance was '+data.physical.toFixed(3)+'. Shifting the final frame alone gave '+data.jitter.toFixed(3)+'. The map compares controls '+record.ticks[0]+' and '+record.ticks[4]+'. Darker cells indicate greater feature change. Saturation is the 95th percentile of the source camera’s regional distances.';
   }
   render();
 })();
