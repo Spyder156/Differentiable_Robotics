@@ -18,7 +18,7 @@ from sim_client import Sim
 def trials(obs,case,motor,clock,language,recipe,pattern,tag,cfg):
     p=PixelPolicy(motor,'cuda') if clock is None else ReturnPolicy(motor,clock,recipe)
     start=[(yield 'fingerprint',None),array_hash(obs['img']),array_hash(obs['wrist']),array_hash(obs['state'])]
-    prev=np.zeros(7,'f');lang=language[clean(obs['task'])];next_tick=0
+    instruction=obs['task'];prev=np.zeros(7,'f');lang=language[clean(instruction)];next_tick=0
     d={k:[] for k in ('a','prev','q','front_hash','wrist_hash','launch','proposal','pre_age','age','utility','state','frames','front','wrist')}
     limits=int(obs['max_steps'])
     for t in range(limits):
@@ -42,7 +42,7 @@ def trials(obs,case,motor,clock,language,recipe,pattern,tag,cfg):
     end=[(yield 'fingerprint',None),array_hash(obs['img']),array_hash(obs['wrist']),array_hash(obs['state'])]
     g=yield 'end_metrics',None
     goal=int(obs.get('success',False));assert goal==int(np.asarray(g['fields']['clauses'])[-1].all())
-    return dict(**{k:np.asarray(v) for k,v in d.items()},**g['fields'],task_name=obs['task'],**case,study=tag,
+    return dict(**{k:np.asarray(v) for k,v in d.items()},**g['fields'],task_name=instruction,**case,study=tag,
                 start=np.asarray(start),end=np.asarray(end),goals=json.dumps(g['goals']),objects=np.asarray(g['objects'],str),
                 terminals=np.asarray(g['terminals'],int),success=goal,steps=n,issued=len(d['launch']),
                 threshold=float(clock.threshold) if clock is not None else 0,lock=cfg['lock'],donor=json.dumps(pattern))
