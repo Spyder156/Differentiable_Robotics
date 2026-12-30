@@ -35,7 +35,7 @@ def pack(root,destination,full):
         if p.is_file() and not p.name.endswith(('.part','.audit-part')):files.append((p,str(p.relative_to(root))))
     for p in sorted(root.rglob('*.json')):
         q=p.relative_to(root)
-        if 'reader' in q.parts or any(x in q.parts for x in ('paired_audit','audits','tapes','pulse_checks','donor_support')):continue
+        if 'reader' in q.parts or any(x in q.parts for x in ('paired_audit','audits','tapes','pulse_checks','donor_support','boundary_phase')):continue
         if p.is_file():files.append((p,str(Path('evidence')/q)))
     for p in sorted(root.rglob('transfers_*.jsonl')):files.append((p,str(Path('evidence')/p.relative_to(root))))
     directory=Path(__file__).parent

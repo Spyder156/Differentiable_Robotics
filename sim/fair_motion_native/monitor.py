@@ -11,6 +11,7 @@ from graphics import build
 from brief import report
 from films import build as film_gallery
 from donor_support import report as donor_support
+from boundary_phase import report as boundary_phase
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
 from stress_audit import run as audit_shifts
@@ -35,6 +36,7 @@ def run(root, reference, until):
         audit_shifts(root)
         shift_sensitivity(root)
         donor_support(root)
+        boundary_phase(root)
         calibrated_contrasts(root)
         report(root)
         film_gallery(root)
