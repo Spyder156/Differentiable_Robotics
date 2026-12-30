@@ -71,6 +71,12 @@ def grade():
             if key=='at_rate':
                 order=sorted(d['ids'],key=lambda c:hashlib.sha256(('native-return-matched-budget/'+name+'/'+c).encode()).hexdigest())
                 rules[name+'/hash_same_count']={i:True for i in order[:sum(chosen.values())]}
+    for alias,h in d.get('unselected_full_update',{}).items():
+        n=alias.removesuffix('.final240')
+        count=sum(rules[n+'/at_rate'].values())
+        order=sorted(range(len(d['ids'])),key=lambda j:(-h['scores'][j],d['ids'][j]))
+        rules[alias+'/at_zero']=dict(zip(d['ids'],h['at_zero']))
+        rules[alias+'/same_count_as_selected']={d['ids'][i]:True for i in order[:count]}
     choices={m:score(rows,v) for m,v in rules.items()}
     comps={}
     for seed in (11,22,33):

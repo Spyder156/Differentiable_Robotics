@@ -1,0 +1,4 @@
+{
+  "scope": "The original trained checkpoint selection and first-stage whole-episode policies are unchanged. This supplementary one-fork check was locked after four source waves, before any source fit, validation checkpoint selection, or held-out physics. It applies the originally retained full 240 updates to all six primary joint_binary direct/turn seed checkpoints.",
+  "threshold": "Predict and seal actual raw score and zero-cutoff choices on the same held-out sensor histories, and compare a source-selected model's realized count of earlier choices with the same count of highest terminal-step logits for its own matched mode and fit seed. Ranking matching uses only sensors, never outcomes; it describes a finite test cohort and is not a deployable free-running threshold. Leave the terminal-step model without T=240 source-rate calibration. Report separately from native scored selected clocks."
+}
