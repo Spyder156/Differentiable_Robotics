@@ -172,6 +172,30 @@ def pulse_response_summary(root):
             'can therefore coexist with a clock that often keeps the current plan.</p>')
 
 
+def withheld_goal_progress(root):
+    path=root/'native_goal_progress.json'
+    if not path.is_file():
+        return ''
+    cohort=json.loads(path.read_text())['cohorts'].get('final/9600',{})
+    summary=cohort.get('policies',{})
+    modes=[('conventional','Conventional ACT'),('fixed','Fixed ten'),('direct','Direct scalar'),('turn','Directed turn')]
+    if any(summary.get(m,{}).get('withheld_long',{}).get('n')!=60 for m,_ in modes):
+        return ''
+    rows=[]
+    for mode,label in modes:
+        data=summary[mode]['withheld_long']
+        rows.append('<tr><th>'+label+'</th>'+''.join(f'<td>{data[key]}/{data["n"]}</td>' for key in
+                    ('touched_target','lifted_target','new_clause_ever','goal'))+'</tr>')
+    return ('<h2>How far did the motors get on unseen long instructions?</h2>'
+            '<p>All ten held-out instructions specify at least one free object. We scored finger contact, a bilateral target grasp '
+            'with 25 mm of lift, and each official goal predicate on every simulator tick. A predicate such as “bowl inside the cabinet” '
+            'counts as new only if it was false at reset. These outcome measurements stay outside the policy.</p>'
+            '<table><thead><tr><th>Policy</th><th>Touches target</th><th>Holds target above 25 mm</th><th>Meets any new predicate</th>'
+            '<th>Whole goal</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>'
+            '<p>Each row contains three fits, two layouts and ten instructions. Most failures occur before physical acquisition. '
+            'The fixed actor placed a bowl inside the cabinet on one start and left the cabinet open. The full task required both conditions.</p>')
+
+
 def decorate(title,body):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'''</title><style>body{margin:0;background:#f6f4eb;color:#203731;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:35px auto;padding:0 22px 60px}h1,h2,h3{font-family:Georgia,serif;line-height:1.1;font-weight:500}h1{font-size:clamp(36px,5vw,62px);margin-bottom:14px}h2{font-size:29px;margin:38px 0 11px}p{max-width:86ch}li{margin-bottom:.6em}a{color:#006357}img{max-width:100%;background:white}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #bec9bf}table th{font-weight:560}.finding{border-left:3px solid #7b998c;padding-left:14px}.meta{color:#5a675e}.links{display:flex;gap:1.2em;flex-wrap:wrap}.wide{overflow:auto}summary{cursor:pointer;font-weight:600}</style><main>'''+body+'</main></html>'
 
@@ -188,6 +212,7 @@ def report(root):
     body.append(displacement_films(root))
     body.append(pulse_response_summary(root))
     body.append(budget_summary(root))
+    body.append(withheld_goal_progress(root))
     body.append(matched_backbones(root))
     groups=[('Historical shared-motor clock', 'pilot',['reward_fixed_turn.live__reward_fixed_turn.donor','reward_fixed_turn.live__reward_fixed_direct.live']),('Mature compact actors','final/9600',['turn.live__direct.live','turn.live__turn.donor','turn.live__turn.at10','turn.live__turn.source_mean']),('Physical target displacement','stress/9600',['turn.live__turn.donor','turn.live__turn.opposite','turn.live__direct.live']),('Online physical calibration','native_rate/final/9600',['turn.live__direct.live','turn.live__turn.donor']),('Independent matched-cost 9/39 replication','rate_replication/final/9600',['turn.live__turn.donor','turn.live__direct.live','turn.live__fixed.live']),('Full-width 112-pixel camera','intact/final/2400',['turn.live__direct.live','turn.live__turn.donor']),('Fixed curvature magnitude and its training credit','literal/final/9600',['magnitude.live__magnitude_stop.live','magnitude.live__magnitude.donor']),('112-pixel compressed-backbone bridge','bridge/final/2400',['turn.live__direct.live']),('Sealed independent layout replication','reserve/final/2400',['turn.live__turn.donor']),('Earlier compact training exposures','final/600',[]),('Intermediate compact exposure','final/2400',[])]
     groups.extend([('Full-width camera under physical displacement','intact/stress/2400',['turn.live__direct.live','turn.live__turn.donor']),
