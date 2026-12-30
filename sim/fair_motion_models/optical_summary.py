@@ -60,6 +60,15 @@ def main():
             feature = z[:, :, view, slice(1,None) if region else slice(0,1)].reshape(len(z), 3, -1)
             motion = np.linalg.norm(feature[:, 2] - feature[:, 1], axis=1)
             optical = jitter[:, 2, view, region]
+            # Per-coordinate float16 rounding can move the archived motion endpoints. The triangle
+            # inequality bounds any resulting distance error using the larger adjacent half-ULP.
+            round_radius = np.zeros(len(z), dtype=np.float32)
+            for t in (1, 2):
+                half = feature[:, t].astype(np.float16)
+                lower = np.nextafter(half, np.float16(-np.inf)).astype(np.float32)
+                upper = np.nextafter(half, np.float16(np.inf)).astype(np.float32)
+                tolerance = 0.5 * np.maximum(feature[:, t] - lower, upper - feature[:, t])
+                round_radius += np.linalg.norm(tolerance, axis=1)
             binary = (motion > optical).astype(float)
             raw[method, name] = (binary, float(motion[chosen]), float(optical[chosen]))
             for split in SPLITS:
@@ -73,6 +82,9 @@ def main():
                 assert abs(binary[sel].mean() - receipt["jitter"][split][ref]["probability_real_exceeds_shift"]) < 1e-10
                 item[method] = dict(n=int(sel.sum()), higher=int(binary[sel].sum()), task_detail=task_result,
                                     higher_fraction=float(binary[sel].mean()), task_interval=boot(binary[sel], tasks[sel]),
+                                    ties_possible_from_fp16_archive=int((np.abs(motion[sel]-optical[sel]) <= round_radius[sel]).sum()),
+                                    guaranteed_higher_with_unrounded_motion=int((motion[sel]-round_radius[sel] > optical[sel]).sum()),
+                                    possible_higher_with_unrounded_motion=int((motion[sel]+round_radius[sel] > optical[sel]).sum()),
                                     effective_rank_within_last_frame=effective_rank(feature[sel, 2]),
                                     effective_rank_of_four_tick_displacements=effective_rank(feature[sel, 2]-feature[sel, 1]))
     for split in SPLITS:
