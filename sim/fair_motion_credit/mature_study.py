@@ -122,8 +122,15 @@ def fit_stage():
     inputs['config.json']=json.dumps(dict(resume=done,inputs=digest(lock))).encode()
     remote=REMOTE+'/mature_fit'
     files={n:(root/'producer'/n).read_bytes()for n in ('mature_train.py','onpolicy_train.py','fit_remote.py','calibrate.py','learning.py','pixel_model.py','prior_actor.py','runtime.py')}
+    entry=Path(__file__).with_name('mature_fit_entry.py')
+    files[entry.name]=entry.read_bytes()
+    shim=out/'runtime_compatibility.json'
+    record(shim,dict(original_code=digest(root/'producer/code_lock.json'),shim=hashlib.sha256(files[entry.name]).hexdigest(),
+                source_helper_sha=digest(root/'producer/learning.py'),original_error='ImportError: display_projection is named source_display_projection in the preregistered source helper.',
+                change='Bind one alternate name to the exact same existing source-only PCA function before importing the frozen fit. The sealed acquisition, optimizer, model, threshold selection and target roster remain byte-identical.',
+                support_at_repair=dict(source_paths=360,trained_models=0,target_paths=0)),True)
     command(f'mkdir -p {remote} && tar -xf - -C {remote}',input=pack(files))
-    with(out/'fit.log').open('ab',buffering=0)as log,subprocess.Popen(SSH+[f'cd {remote} && PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u mature_train.py {REMOTE}/motor_{parent["fixed"][:16]}.pt'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
+    with(out/'fit.log').open('ab',buffering=0)as log,subprocess.Popen(SSH+[f'cd {remote} && PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -u mature_fit_entry.py {REMOTE}/motor_{parent["fixed"][:16]}.pt'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
         payload=pack(inputs);proc.stdin.write(struct.pack('>Q',len(payload)));proc.stdin.write(payload);proc.stdin.flush()
         receive(proc,out,{n+x for n in names for x in ('.json','.pt','.selected.pt')})
     docs={n:json.loads((out/(n+'.json')).read_text()) for n in names}
@@ -137,7 +144,7 @@ def fit_stage():
         if n.startswith('masked'):
             assert not any(v['raw_reward_gradient']['param_l2'].values())
     record(out/'weights_lock.json',dict(source=digest(lock),parent=parent['fixed'],weights={n:d['sha256']for n,d in docs.items()},
-            receipts={n:digest(out/(n+'.json'))for n in names},nominal_updates=60),True)
+            receipts={n:digest(out/(n+'.json'))for n in names},runtime_compatibility=digest(shim),nominal_updates=60),True)
 
 
 def test_setup():
