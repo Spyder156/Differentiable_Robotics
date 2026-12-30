@@ -17,10 +17,15 @@ PY
 # Drain completed/active episodes at the published boundary, then launch fresh contexts.
 # Registry, case order, model, sensor path and acknowledged result digests stay identical.
 while (( $(date +%s) < until )); do
+  active_width=$width
+  if [[ -f "$out/worker_width" ]]; then
+    read -r active_width < "$out/worker_width"
+    [[ "$active_width" =~ ^[1-9][0-9]*$ ]] && (( active_width <= width ))
+  fi
   now=$(date +%s)
   batch_end=$((now + 600))
   if (( batch_end > until )); then batch_end=$until; fi
-  /usr/bin/python3 -u sim/fair_motion_native/transport.py --name free --study campaign --remote /tmp/aktok_fair_motion_main --out "$out" --identity "$key" --host "$host" --ssh-port "$port" --native-port 27810 --width "$width" --until "$batch_end"
+  /usr/bin/python3 -u sim/fair_motion_native/transport.py --name free --study campaign --remote /tmp/aktok_fair_motion_main --out "$out" --identity "$key" --host "$host" --ssh-port "$port" --native-port 27810 --width "$active_width" --until "$batch_end"
   now=$(date +%s)
   if (( now < batch_end || batch_end == until )); then break; fi
 done
