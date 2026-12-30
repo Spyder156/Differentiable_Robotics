@@ -36,7 +36,16 @@ def audit():
                 with np.load(original) as a,np.load(twin) as b:
                     n=min(len(a['a']),len(b['a']))
                     different=np.flatnonzero(np.any(a['a'][:n]!=b['a'][:n],axis=1))
-                    entries.append(dict(id=str(a['id']),steps=[len(a['a']),len(b['a'])],goals=[int(a['success']),int(b['success'])],
+                    diagnostic={}
+                    if len(different):
+                        for k in ('front_hash','wrist_hash','q','a'):
+                            aa,bb=a[k][:n],b[k][:n]
+                            at=np.flatnonzero((aa!=bb).reshape(n,-1).any(1))
+                            diagnostic[k]=int(at[0]) if len(at) else None
+                        diagnostic['maximum_overlapping_action_difference']=float(np.abs(a['a'][:n]-b['a'][:n]).max())
+                        calls=sorted(set(a['launch'].tolist())^set(b['launch'].tolist()))
+                        diagnostic['first_query_difference']=calls[0] if calls else None
+                    entries.append(dict(id=str(a['id']),first_differences=diagnostic,steps=[len(a['a']),len(b['a'])],goals=[int(a['success']),int(b['success'])],
                         first_action_difference=int(different[0]) if len(different) else None,all_applied_exact=np.array_equal(a['a'],b['a']),
                         same_reset=np.array_equal(a['start'],b['start']),same_query_schedule=np.array_equal(a['launch'],b['launch'])))
             if entries:
