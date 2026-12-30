@@ -14,6 +14,7 @@ from donor_support import report as donor_support
 from boundary_phase import report as boundary_phase
 from task_table import build as task_table
 from pulse_twins import report as pulse_twins
+from pulse_response import run as pulse_response
 from backbone_contrast import run as backbone_contrast
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
@@ -41,6 +42,7 @@ def run(root, reference, until):
         donor_support(root)
         boundary_phase(root)
         pulse_twins(root)
+        pulse_response(root)
         backbone_contrast(root)
         calibrated_contrasts(root)
         report(root)
