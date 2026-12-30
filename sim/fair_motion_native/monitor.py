@@ -13,6 +13,7 @@ from films import build as film_gallery
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
 from stress_audit import run as audit_shifts
+from shift_sensitivity import evaluate as shift_sensitivity
 
 
 def run(root, reference, until):
@@ -31,6 +32,7 @@ def run(root, reference, until):
             build(root,reference,name)
             print(name,total,flush=True)
         audit_shifts(root)
+        shift_sensitivity(root)
         calibrated_contrasts(root)
         report(root)
         film_gallery(root)
