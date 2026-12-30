@@ -261,6 +261,16 @@ def markdown(root):
             out.append(f'| {label} | {goals[0]}/16 | {goals[1]}/16 | {goals[2]}/16 |')
         out.extend(["", f'A fixed ten-tick clock with the same motor solved {fresh["arms"]["fixed10"]["goals"]}/16. The paired outcomes establish how sparse the reward information was in this experiment. A second experiment fixes the motor at 9,600 training updates and uses a new layout.', "",
                     "[Every optimizer-exposure count](../credit/training_exposure.json) · [All seven reserved treatments](../credit/onpolicy/confirmation/summary.json) · [Mature motor experiment](../credit/mature/registration.json)", ""])
+    mature=read("credit/mature/summary.json")
+    if mature.get("matched_starts")==40:
+        out.extend(["## What changes when every clock gets a competent action motor?", "",
+                    "All seven arms used the same frozen motor trained for 9,600 updates. We collected real paired futures on independent source scenes and compared asking for a fresh plan immediately with waiting. Eighteen source fitting interventions changed the eventual binary goal. True and masked training used the same pairs and 60 optimizer updates. The native test ran these prespecified 60-update checkpoints. A separate source-only selection would have chosen zero updates for both genuine clocks.", "",
+                    "| Timing over the same motor at layout 33 | Goals / 40 | Paid plans | Calls per 100 controls |","|---|---:|---:|---:|"])
+        for key,label in (("fixed10","Fixed ten"),("warm_direct","Initial direct"),("masked_direct","Direct with added goal signal masked"),("true_direct","Outcome-trained direct"),("warm_turn","Initial geometric"),("masked_turn","Geometry with added goal signal masked"),("true_turn","Outcome-trained geometry")):
+            v=mature["arms"][key]
+            out.append(f'| {label} | {v["goals"]} | {v["calls"]:,} | {v["calls_per_100"]:.2f} |')
+        out.extend(["","The geometric clock rescued four starts against fixed and lost none. Only four starts were discordant (two-sided exact paired sign test p = 0.125). Against the outcome-trained direct gate it rescued six and lost none (p = 0.03125). Against masked geometric training it rescued three and lost one (p = 0.625). These exploratory pairwise tests have no multiplicity adjustment. All seven arms scored zero on the ten withheld long instructions.", "",
+                    "[All terminal outcomes and physical stages](../credit/mature/summary.json) · [Independent verification](../credit/mature/verified.json)", ""])
     crossed=read("demonstrations/quota_cross/summary.json")
     if crossed:
         arms=crossed["results"]["unseen"]["arms"]

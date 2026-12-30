@@ -69,3 +69,22 @@ Most of the gap had opened by the time the history token was added to a fixed cl
 
 [Training curves on matched scenes](http://127.0.0.1:8855/pi_mini/learning_curve.pdf) · [Stock equivalence check](../../sim/fair_openpi/parity.py) · [Feedback study design](../../sim/fair_openpi/measured_feedback.json)
 
+
+
+## Terminal reward on a shared, competent action motor
+
+We froze the same 9,600-update motor for every clock and collected two actual simulator futures for each source intervention. Eighteen of the 114 fitting interventions on matched histories ended in different goal outcomes. True and masked treatments shared the samples, initialization and 60 optimizer updates. The experiment specified testing step 60 before the new layout was opened. Independent source validation selected the initial clock in both genuine arms.
+
+| New layout 33, 40 starts | Goals | Paid plans | Calls per 100 controls |
+|---|---:|---:|---:|
+| Fixed ten | 22 | 998 | 10.12 |
+| Warm geometric | 20 | 769 | 7.67 |
+| Geometric, added reward masked | 24 | 1,101 | 11.66 |
+| Geometric, genuine reward | **26** | 1,025 | 10.86 |
+| Warm direct | 15 | 785 | 7.28 |
+| Direct, added reward masked | 20 | 1,465 | 14.49 |
+| Direct, genuine reward | 20 | 1,219 | 12.09 |
+
+The genuine geometric clock gained four starts against fixed and lost none (two-sided exact paired sign test p = 0.125). Against genuine direct it gained six and lost none (p = 0.03125). Against masked geometric training it gained three and lost one (p = 0.625). These are separate, unadjusted comparisons on one layout. All seven failed the ten withheld long instructions. The four extra goals over fixed show that timing can matter with this motor. The masked comparison leaves substantial uncertainty about the extra terminal-reward gradient.
+
+[Per-start outcomes and physical goals](http://127.0.0.1:8855/credit/mature/summary.json) · [Frozen mature-motor study](../../sim/fair_motion_credit/mature_protocol.py)
