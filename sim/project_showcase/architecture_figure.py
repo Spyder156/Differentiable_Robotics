@@ -67,20 +67,20 @@ def write_svg(p, dest, bounds=None):
     ET.ElementTree(node).write(dest,encoding="utf-8",xml_declaration=True)
 
 
-def render_files(svg):
+def render_files(svg, width=W, height=H):
     import gi
     gi.require_version("Rsvg","2.0")
     from gi.repository import Rsvg
     import cairo
     loader=Rsvg.Handle.new_from_file(str(svg))
-    v=Rsvg.Rectangle(); v.x=0; v.y=0; v.width=W; v.height=H
+    v=Rsvg.Rectangle(); v.x=0; v.y=0; v.width=width; v.height=height
     for kind in ("pdf","png"):
         if kind=="pdf":
             scale=.72
-            surface=cairo.PDFSurface(str(svg.with_suffix(".pdf")),W*scale,H*scale)
+            surface=cairo.PDFSurface(str(svg.with_suffix(".pdf")),width*scale,height*scale)
         else:
             scale=1.7
-            surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,round(W*scale),round(H*scale))
+            surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,round(width*scale),round(height*scale))
         cr=cairo.Context(surface); cr.scale(scale,scale); loader.render_document(cr,v)
         if kind=="png": surface.write_to_png(str(svg.with_suffix(".png")))
         surface.finish()
