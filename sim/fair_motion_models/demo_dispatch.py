@@ -42,6 +42,8 @@ def run(family):
     seal(H/(family+'_lock.json'),dict(weights=rows,protocol=sha(H/'protocol.json'),source_code={k:sha(S/k)for k in ('demo_metrics.py','demo_remote.py','demo_dispatch.py')}))
     todo=[r for r in rows if not(H/(r['name']+'.json')).exists()]
     if todo:
+        from contact_dispatch import reserve
+        reserve()
         with (H/(family+'.log')).open('ab',buffering=0)as log,subprocess.Popen(REMOTE+[f'cd {REMOTE_DIR} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u demo_remote.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as job:
             send(job,json.dumps(todo).encode());receive(job,'roster.json')
             for r,p in zip(todo,paths):send(job,p.read_bytes());receive(job,r['name']+'.json')

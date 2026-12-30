@@ -39,10 +39,7 @@ def summarize_family(modes):
                 if ka not in by or kb not in by:continue
                 tasks=sorted(by[ka]);d=np.array([by[ka][t]['own_arm']-by[kb][t]['own_arm']for t in tasks]);ix=np.random.default_rng(419).integers(len(d),size=(6000,len(d)))
                 comparisons[f'{a}_minus_{b}_{n}_{split}']=dict(mean=float(d.mean()),task_interval=np.percentile(d[ix].mean(1),[2.5,97.5]).tolist(),lower_error_tasks=int((d<0).sum()),tasks=len(d))
-    return dict(arms=out,paired=compares(comparisons),task_detail=by)
-
-
-def compares(x):return x
+    return dict(arms=out,paired=comparisons,task_detail=by)
 
 if __name__=='__main__':
     r=summarize_family(('fixed','turn','direct','conventional','magnitude','magnitude_stop'));write(H/'summary.json',(json.dumps(r,allow_nan=False,indent=2)+'\n').encode())
