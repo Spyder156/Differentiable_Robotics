@@ -80,7 +80,7 @@ def build(root):
                     lambda c,s:(small(c,s,step,"turn_#_live"),small(c,s,step,compared)))
     for family,step,turn,others in (
         ("intact",2400,"turn",("fixed_11_live","direct_11_live","turn_11_donor","turn_11_at10")),
-        ("literal",9600,"learned_curvature",("stopped_curvature_11_live",))):
+        ("literal",9600,"magnitude",("magnitude_stop_11_live","magnitude_11_donor","magnitude_11_at10"))):
         def family_path(c, tag):
             cohort="stress" if c["dy"] else "final"
             return root/"native"/family/cohort/str(step)/"trials"/tag/(c["id"]+".npz")
