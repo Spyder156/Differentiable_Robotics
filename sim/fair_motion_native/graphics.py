@@ -129,6 +129,17 @@ def encode(top,group,row,basis):
         out.write_text("window.NATIVE_TAPES["+json.dumps(g+"|"+tag+"|"+case)+"]="+json.dumps(doc,separators=(",",":"),allow_nan=False)+";\n")
 
 
+def paired_view(r):
+    if not r:return {}
+    keep=("n","tasks","seeds","gain","loss","delta_pp","task_cluster_95_pp","same_checkpoint","all_start_hashes_equal")
+    doc={k:r[k]for k in keep}
+    for side in ("a","b"):doc[side]={k:r[side][k]for k in ("n","goals","queries","calls_per_100","mean_calls")}
+    if "lineage" in r:doc["strict"]=r["lineage"]["strict"]
+    if "equal_mean_paid_queries" in r:
+        doc["budgets"]={k:({"a":v["a"]["success"],"b":v["b"]["success"],"delta_pp":v["delta_pp"],"ci":v["task_cluster_95_pp"]} if v["in_support"] else None) for k,v in r["equal_mean_paid_queries"].items()}
+    return doc
+
+
 def build(root,reference=None,only=None):
     reader=root/"reader";reader.mkdir(exist_ok=True);catalog={}
     for path in sorted(root.rglob("scores.json")):
@@ -145,7 +156,7 @@ def build(root,reference=None,only=None):
             encode(root,group,row,basis)
             available.add(tag);cases.setdefault(row["id"],[]).append(tag)
         catalog[rel]=dict(cases={k:sorted(v) for k,v in cases.items()},tags=sorted(available),
-              summary={t:r["all"] for t,r in result["tags"].items()},pairs={k:v.get("pooled",{}) for k,v in result["pairs"].items()},
+              summary={t:r["all"] for t,r in result["tags"].items()},pairs={k:{label:paired_view(rec)for label,rec in v.items()}for k,v in result["pairs"].items()},
               completed=result["completed"])
     files=reader/"catalog.js"
     if only and files.exists():
