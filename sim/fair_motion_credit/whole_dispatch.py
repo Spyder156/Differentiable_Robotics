@@ -56,11 +56,17 @@ def run(a):
     pending=[j for j in roster if key(j) not in known][:80]
     permitted={key(j) for j in pending}
     if not pending:return
+    transfer(out,root/'models',sub,lock,models,fixed,pending,a.width,a.port)
+    return True
+
+
+def transfer(out,weightsdir,sub,lock,models,fixed,pending,width,port):
+    permitted={j['tag']+'/'+j['case']['id']+'.npz' for j in pending}
     cfg=dict(jobs=pending,lock=digest(lock),models=models)
-    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {sub} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u whole.py --width {a.width} --port {a.port} --inputs {INPUTS} --parent {REMOTE}/motor_{fixed[:16]}.pt'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as p:
+    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {sub} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u whole.py --width {width} --port {port} --inputs {INPUTS} --parent {REMOTE}/motor_{fixed[:16]}.pt'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as p:
         p.stdin.write((json.dumps(cfg)+'\n').encode())
         for name,h in models.items():
-            path=root/'models'/(name+'.pt');assert digest(path)==h
+            path=weightsdir/(name+'.pt');assert digest(path)==h
             p.stdin.write(struct.pack('>Q',path.stat().st_size));p.stdin.write(path.read_bytes())
         p.stdin.flush()
         while line:=p.stdout.readline():
@@ -74,7 +80,10 @@ def run(a):
             with (out/'transport.jsonl').open('a') as logbook:logbook.write(json.dumps(msg)+'\n')
             p.stdin.write((msg['sha']+'\n').encode());p.stdin.flush();permitted.remove(key)
         assert p.wait()==0 and not permitted
-    return True
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--stage',choices=('all','seed11','remaining'),default='all');p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840);args=p.parse_args()
     while run(args):pass
+    if args.stage=='seed11' and (ROOT/'fullstep/registration.json').is_file():
+        from fullstep_native import run as full_run,analyze
+        while full_run(ROOT/'fullstep',args.width,args.port):pass
+        analyze(ROOT/'fullstep')
