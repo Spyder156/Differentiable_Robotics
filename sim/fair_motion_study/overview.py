@@ -104,10 +104,10 @@ def build(root):
             add(title+" · "+other,classic(path,"","_turn_live"),classic(path,"","_"+suffix),["Geometric timing",other])
     native=root/"native"
     stress=sorted(c["id"] for c in spec["stress"]["cases"])
-    def by_seed(folder, tag):
+    def by_seed(folder, tag, steps=9600):
         def locate(key):
             seed,case=key.split(" / ",1)
-            return folder/"native"/f"step9600_seed{seed}"/f"{case}_{tag}.npz"
+            return folder/"native"/f"step{steps}_seed{seed}"/f"{case}_{tag}.npz"
         return locate
     def physical_pairs(slug, title, cases, live_source):
         keys=[f"{seed} / {case}" for seed in (11,22,33) for case in cases]
@@ -120,6 +120,13 @@ def build(root):
         for group,label in (("replication","Fresh layouts"),("additional_instructions","Additional instructions")):
             cases=[f"{c['suite']}_t{c['task']:02d}_i{c['init']:02d}_{tag}" for c in enrolled if c["group"]==group for tag in ("yneg","ypos")]
             physical_pairs("tape_replication","Opposite displacement · "+label,cases,replication)
+    repair=root/"feedback_repair"
+    if (repair/"measured_feedback.json").is_file():
+        keys=[f"{seed} / {c['suite']}_t{c['task']:02d}_i27_nominal"
+              for seed in (11,22,33) for c in spec["final"]["cases"] if c["init"]==18]
+        for other,label in (("command_turn_live","Issued-command history"),("stock_matched_live","Stock with matched action loss")):
+            add("Upstream model on layout 27 · "+label,
+                by_seed(repair,"motion_turn_live",43200),by_seed(repair,other,43200),["Measured motion, geometric timing",label],keys)
     shifted=native/"stress/9600/trials"
     for tag,label in (("turn_11_donor","Other layout’s timing"),("turn_11_at10","Same motor at fixed 10"),("direct_11_live","Direct learned gate")):
         add("Displaced object · INERTIA miniature · "+label,classic(shifted,"turn_11_live",""),classic(shifted,tag,""),
