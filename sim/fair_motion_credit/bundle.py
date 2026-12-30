@@ -1,0 +1,62 @@
+"""Build and inspect the disconnected native credit report, including actual camera pixel checks."""
+import argparse
+from functools import partial
+from http.server import ThreadingHTTPServer
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from threading import Thread
+import time
+from zipfile import ZipFile,ZIP_DEFLATED
+from protocol import ROOT,digest,record
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'artifacts/overnight_physics'))
+from check_bundle import browser,LocalHandler,PIXELS,extract
+
+
+def run(final=False):
+    base=ROOT/'reader'
+    if final:
+        for p in ('native/verified.json','heldout/grade.json','fullstep/summary.json','onpolicy/models/weights_lock.json'):
+            assert (ROOT/p).is_file(),p
+    stem='native-credit-reader' if final else 'native-credit-progress'
+    output=ROOT/(stem+'.zip');tmp=ROOT/(stem+'.part.zip')
+    with ZipFile(tmp,'w',compression=ZIP_DEFLATED,compresslevel=6)as z:
+        for p in sorted(base.rglob('*')):
+            if p.is_file():z.write(p,p.relative_to(base))
+    tmp.replace(output)
+    with tempfile.TemporaryDirectory(dir=ROOT,prefix='reader-qa-')as td,tempfile.TemporaryDirectory(dir='/dev/shm',prefix='native-credit-')as profile:
+        root=Path(td);extract(output,root)
+        source=(root/'data.js').read_text().strip().removeprefix('const experiment = ').removesuffix(';');data=json.loads(source)
+        assert all((root/r['image']).is_file()for r in data['pairs'])
+        subprocess.run(['rerun','rrd','verify',str(root/'recordings/native-return.rrd')],check=True)
+        server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(root)))
+        th=Thread(target=server.serve_forever,daemon=True);th.start();url=f'http://127.0.0.1:{server.server_port}/'
+        inspected=[]
+        try:
+            with browser(Path(profile))as c:
+                c.go((root/'index.html').as_uri());assert c.evaluate('experiment.pairs.length')==len(data['pairs'])
+                c.go(url+'index.html')
+                for population in data['stats']:
+                    for group in ('early','late'):
+                        result=c.evaluate("""(async()=>{"""+PIXELS+"""const s=document.getElementById('split'),k=document.getElementById('kind');s.value="""+json.dumps(population)+""";k.value="""+json.dumps(group)+""";updateCases();if(!cur)return null;await img.decode();document.getElementById('time').value=Math.min(cur.steps[0],cur.steps[1],Math.max(0,cur.delay+20));draw();return {id:cur.id,hashes:Array.from(document.querySelectorAll('#images canvas'),photo),label:document.querySelector('#photo').textContent}})()""")
+                        if result:inspected.append(result)
+                for page in ['live','complete-updates']:
+                    if not(root/page/'index.html').is_file():continue
+                    c.go(url+page+'/index.html')
+                    n=c.evaluate('trials.length');assert n>0
+                    for i in sorted({0,n-1}):
+                        result=c.evaluate("""(async()=>{"""+PIXELS+"""document.querySelector('#case').value="""+str(i)+""";select();await im.decode();document.querySelector('#time').value=Math.min(50,Math.max(...ep.arms.map(r=>r.steps)));draw();return {id:ep.id,hashes:Array.from(document.querySelectorAll('.pair canvas'),photo),panels:Array.from(document.querySelectorAll('.result'),r=>r.textContent)}})()""")
+                        inspected.append(dict(page=page,**result))
+                assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
+                external=[u for u in c.requests if u.startswith(('http:','https:')) and not u.startswith(url)]
+                assert not external,external
+        finally:server.shutdown();th.join()
+    record(ROOT/(stem+'.qa.json'),dict(archive=digest(output),bytes=output.stat().st_size,stage='complete' if final else 'progress',
+        physical_pairs=len(data['pairs']),primary_live_cases=data.get('live',0),genuine_live_cases=data.get('full_live',0),
+        camera_checks=inspected,chromium_errors=[],external_assets=[]))
+    print(output,output.stat().st_size,len(inspected),'paired browser inspections')
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--final',action='store_true');run(p.parse_args().final)
