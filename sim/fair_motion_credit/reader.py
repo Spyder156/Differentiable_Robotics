@@ -1,0 +1,68 @@
+"""Build an offline native film reader from verified counterfactuals and full robot rollouts."""
+import argparse
+import json
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from protocol import ROOT,record
+
+
+def sheet(path,tapes):
+    width=max(len(f) for f,w in tapes);h,w=tapes[0][0].shape[1:3]
+    canvas=Image.new('RGB',(width*w,2*len(tapes)*h))
+    for row,views in enumerate(tapes):
+        for cam,frames in enumerate(views):
+            for i,im in enumerate(frames):
+                canvas.paste(Image.fromarray(im),(i*w,(2*row+cam)*h))
+    canvas.save(path,quality=88)
+    return [w,h]
+
+
+def crop_pair(root,folder,row,assets):
+    tapes=[];traces=[]
+    for arm in ('now','wait'):
+        with np.load(root/folder/'branches'/(row['id']+'_'+arm+'.npz')) as z:
+            tapes.append((z['film_front'],z['film_wrist']))
+            times=z['film_ticks'];last=z['launch'];actions=z['a']
+            sample=np.asarray([0,*last.tolist(),*times.tolist(),int(z['fork']),int(z['delay'])])
+            sample=np.unique(sample[(sample>=0)&(sample<len(actions))])
+            traces.append(dict(ticks=times.tolist(),queries=last.tolist(),selected_ticks=sample.tolist(),
+                xyz_mm=((z['q'][:,:3]-z['q'][0,:3])*1000).round().astype(int).tolist(),
+                jaw=actions[:,-1].astype(int).tolist(),clauses=z['clauses'][-1].astype(int).tolist()))
+            title=str(z['task_name'])
+    key=folder+'_'+row['id']+'.jpg';size=sheet(assets/key,tapes)
+    return dict(id=row['id'],scene=row['scene'],split=row['split'],title=title,source=folder,
+                stratum=row['stratum'],exact=row['exact'],diffs=row['diffs'],fork=row['fork'],delay=row['later'],
+                steps=row['steps'],goals=row['goals'],calls=row['calls'],views=traces,size=size,image='frames/'+key)
+
+
+def build(root):
+    dest=root/'reader';assets=dest/'frames';assets.mkdir(exist_ok=True,parents=True)
+    pair=[];stats={};choices={}
+    for group in ('source','heldout'):
+        release=root/group/'release'
+        if not (release/'verified.json').exists():
+            ready=sorted((root/group/'checkpoints').glob('wave*/verified.json'))
+            if not ready:continue
+            release=ready[-1].parent
+        stats[group]=json.loads((release/'summary.json').read_text())
+        for row in json.loads((release/'cases.json').read_text()):
+            pair.append(crop_pair(root,group,row,assets))
+    locked=root/'models/decisions.json'
+    if locked.exists() and 'heldout'in stats:
+        table=json.loads(locked.read_text())
+        choices={m:{key:float(v['scores'][i]-v['threshold']) for i,key in enumerate(table['ids'])}
+            for m,v in table['methods'].items()}
+    grades=root/'native/summary.json';grades=grades if grades.exists() else root/'native/progress.json'
+    whole=json.loads(grades.read_text()) if grades.exists() else {}
+    models={r.stem:{k:v for k,v in json.loads(r.read_text()).items() if k in
+                    ('mode','recipe','seed','selected','fit_nonconstant','source_fit','source_validation','gradient','steps','rank_initial','rank_selected','common_motor_at_deployment')}
+            for r in sorted((root/'models').glob('*_*.json')) if r.stem.rsplit('_',1)[-1].isdigit()}
+    data=dict(pairs=pair,stats=stats,scores=choices,models=models,whole=whole)
+    # data.js works directly under file://, without browser fetch permissions.
+    (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
+    (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
+    print(dest/'index.html',len(pair),'verified paired movies',len(models),'fitted clocks')
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=ROOT);build(p.parse_args().root)
