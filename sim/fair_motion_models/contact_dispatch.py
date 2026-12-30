@@ -3,6 +3,7 @@ import gc,hashlib,io,json,subprocess,time
 from pathlib import Path
 import numpy as np
 from mirror import BASE,REMOTE,write
+from optional import optional_lane
 
 H=BASE/'contact';S=Path(__file__).parent.resolve();REMOTE_DIR='/tmp/fair_motion_models'
 
@@ -44,21 +45,11 @@ def packetize():
     info=dict(source=sha(H/'source_lock.json'),unique_frames=len(pixels),pca_source_image_ids=refs.tolist(),lookup=sha(folder/'lookup.npz'),chunks=chunks);seal(folder/'verified.json',info);return info
 
 
-def reserve():
-    # Read cgroup-v1 active reserve, keeping three GB for the concurrent native engines.
-    cmd="python -c \"from pathlib import Path as P; p=P('/sys/fs/cgroup/memory');stat=dict(v.split()for v in (p/'memory.stat').read_text().splitlines());print(int((p/'memory.limit_in_bytes').read_text())-int((p/'memory.usage_in_bytes').read_text())+int(stat['inactive_file']))\""
-    while True:
-        try:available=int(subprocess.check_output(REMOTE+[cmd]).strip())
-        except (subprocess.CalledProcessError,ValueError):available=0
-        if available>4_100_000_000:return
-        print('Waiting for protected original-worker reserve',available,flush=True);time.sleep(35)
-
-
 def extract(name,kind,weight,info):
     target=H/'encoders'/name;target.mkdir(exist_ok=True,parents=True);feature=target/'features.npz';folder=H/'packets';pch=[k for k,d in info['chunks']if k.startswith('pca')];ims=[k for k,d in info['chunks']if k.startswith('images')]
     if not feature.exists():
-        reserve();data_x=[];data_j=[]
-        with (target/'extract.log').open('ab',buffering=0)as log,subprocess.Popen(REMOTE+[f'cd {REMOTE_DIR} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u contact_extract.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
+        data_x=[];data_j=[]
+        with optional_lane(),(target/'extract.log').open('ab',buffering=0)as log,subprocess.Popen(REMOTE+[f'cd {REMOTE_DIR} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u contact_extract.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
             send(proc,json.dumps(dict(kind=kind,pca_chunks=len(pch),chunks=len(ims))).encode());
             if weight is not None:send(proc,weight.read_bytes())
             if kind.startswith('released_'):
@@ -77,8 +68,7 @@ def score(target):
     if (target/'complete.json').exists():return
     with np.load(H/'packets/lookup.npz')as q,np.load(target/'features.npz')as z,np.load(H/'labels.npz')as y:
         assert np.array_equal(y['id'],z['id'])and np.array_equal(q['id'],z['id']);v=archive(features=z['features'],jitter=z['jitter'],q=q['q'],**{k:y[k]for k in ('id','split','group','mode','task_name','hold')})
-    reserve()
-    with (target/'extract.log').open('ab',buffering=0)as log,subprocess.Popen(REMOTE+[f'cd {REMOTE_DIR} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u contact_score.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
+    with optional_lane(),(target/'extract.log').open('ab',buffering=0)as log,subprocess.Popen(REMOTE+[f'cd {REMOTE_DIR} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -u contact_score.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as proc:
         send(proc,v);write(target/'scores.json',recv(proc,'scores.json'));write(target/'utility.npz',recv(proc,'utility.npz'));assert proc.wait()==0
     seal(target/'complete.json',dict(features=sha(target/'features.npz'),scores=sha(target/'scores.json'),utility=sha(target/'utility.npz'),source=sha(H/'source_lock.json'),method=sha(target/'method.json')))
 
