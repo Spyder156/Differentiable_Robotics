@@ -38,11 +38,20 @@ def ready(out):
     base=json.loads((ROOT/'source/source_lock.json').read_text())['actor']
     assets={n:((old if n.startswith('initial')else new)/
         ((f"joint_binary_{n.split('_')[-1]}_11" if n.startswith('initial')else n+'_11')+'.pt')) for n in ARMS if n!='fixed10'}
+    thresholds={}
     for n,p in assets.items():
+        import torch
         assert digest(p)==(a['models']if n.startswith('initial')else b['checkpoints'])[p.stem]
+        report=p.with_suffix('.json')
+        meta=json.loads(report.read_text())
+        state=torch.load(p,map_location='cpu',weights_only=True)['state']
+        threshold=float(state['threshold'])
+        assert threshold==meta['rate']['threshold']
+        thresholds[n]=dict(threshold=threshold,selected_updates=meta['selected'],source_calls=meta['rate']['calls'],
+                           source_fixed_calls=meta['rate']['fixed10'],source_controls=meta['rate']['steps'],receipt=digest(report))
     code={n:(ROOT/'source/producer'/n).read_bytes()for n in ('pixel_model.py','prior_actor.py','collect.py')}
     for n in ('whole.py','runtime.py'):code[n]=Path(__file__).with_name(n).read_bytes()
-    lock=out/'ready.json';record(lock,dict(parent=base,assets={n:digest(p)for n,p in assets.items()},old_input=digest(old/'input_lock.json'),
+    lock=out/'ready.json';record(lock,dict(parent=base,assets={n:digest(p)for n,p in assets.items()},thresholds=thresholds,old_input=digest(old/'input_lock.json'),
         new_input=digest(new/'input_lock.json'),new_weights=digest(new/'weights_lock.json'),old_weights=digest(old/'weights_lock.json'),
         registration=digest(out/'registration.json'),code={n:hashlib.sha256(v).hexdigest()for n,v in code.items()}),True)
     print(lock,digest(lock),flush=True)
