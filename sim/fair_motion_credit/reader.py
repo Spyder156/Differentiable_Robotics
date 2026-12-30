@@ -120,7 +120,7 @@ def build(root):
     receipt_folder=dest/'receipts';receipt_folder.mkdir(exist_ok=True)
     receipts={}
     from training_exposure import run as tally_draws
-    tally_draws()
+    tally_draws(root)
     draws=json.loads((root/'training_exposure.json').read_text())['stages']
     for relative in ('training_exposure.json','source/release/verified.json','heldout/release/verified.json','native/verified.json',
           'native/independent_anchor.json','onpolicy/release/verified.json','onpolicy/models/weights_lock.json',

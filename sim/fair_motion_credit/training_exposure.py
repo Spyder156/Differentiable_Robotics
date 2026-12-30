@@ -19,14 +19,18 @@ def load(release):
     return selected,ids,donors,delta
 
 
-def scenarios():
-    base,ids,_,y=load(ROOT/'source/release')
-    yield 'middle_single_fork',[base],y,ids,ROOT/'models','joint_binary','stream'
-    extra,added,_,labels=load(ROOT/'onpolicy/release')
+def scenarios(root):
+    if not (root/'models/weights_lock.json').is_file():
+        return
+    base,ids,_,y=load(root/'source/release')
+    yield 'middle_single_fork',[base],y,ids,root/'models','joint_binary','stream'
+    if not (root/'onpolicy/models/weights_lock.json').is_file():
+        return
+    extra,added,_,labels=load(root/'onpolicy/release')
     # Previous and new observed examples use different collector IDs, including the donor identity.
     together=np.concatenate([np.char.add('initial/',ids),np.char.add('revisited/',added)])
-    yield 'middle_own_visits',[base,extra+len(ids)],np.r_[y,labels],together,ROOT/'onpolicy/models','new_return','stream'
-    folder=ROOT/'mature'
+    yield 'middle_own_visits',[base,extra+len(ids)],np.r_[y,labels],together,root/'onpolicy/models','new_return','stream'
+    folder=root/'mature'
     if (folder/'fits/weights_lock.json').is_file():
         fit,ids,donors,y=load(folder/'source/release')
         yield 'mature_own_visits',[fit[donors[fit]==d] for d in ('direct','turn')],y,ids,folder/'fits','true','source_order'
@@ -42,9 +46,9 @@ def summarize(draws,adv,ids):
                 repetitions_by_example={str(ids[i]):int(n) for i,n in zip(*np.unique(sampled,return_counts=True))})
 
 
-def run():
+def run(root=ROOT):
     out={}
-    for stage,groups,y,ids,folder,name,key in scenarios():
+    for stage,groups,y,ids,folder,name,key in scenarios(root):
         source=np.concatenate(groups);stage_results={}
         for seed in (11,22,33):
             rng=np.random.default_rng(seed);batch_size=24//len(groups)
@@ -61,7 +65,7 @@ def run():
                          informative_instructions=len({v.split('_i')[0] for v in informative}),
                          fitting_examples=len(source),informative_available=int((y[source]!=0).sum()),
                          earlier_only=int((y[source]>0).sum()),defer_only=int((y[source]<0).sum()),fits=stage_results)
-    record(ROOT/'training_exposure.json',dict(stages=out,
+    record(root/'training_exposure.json',dict(stages=out,
            meaning='Draws from samples with opposite whole-task goals can supply a terminal-reward derivative. Counts reconstruct the actual ordered optimizer stream and verify its full SHA against both fitted heads. Repeated draws of one physical fork remain one distinct intervention. Several interventions may share an instruction or starting scene. KL regularization and optimizer momentum can still change weights on a batch with equal terminal goals. Counts are before any label masking.'))
 
 
