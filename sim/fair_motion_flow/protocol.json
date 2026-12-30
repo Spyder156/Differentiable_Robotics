@@ -1,0 +1,47 @@
+{
+  "purpose": "Separately test signed timing with a fully trained miniature conditional flow action expert using the released LIBERO demonstrations.",
+  "source": {
+    "repo": "physical-intelligence/libero",
+    "revision": "a4336d589d589045d1c56423ffdf3b88a0e19b1f",
+    "train_episodes": 1183,
+    "validation_episodes": 131,
+    "withheld_tasks": "LIBERO-10",
+    "camera": "two RGB 64x64; this separate family starts all camera and motor weights from matched random initialization"
+  },
+  "architecture": {
+    "vision": "trainable dual-view spatial attention, shared convolutional encoder, 4x4 spatial grid, causal five-frame transformer",
+    "motor": "ordered 20 x 7 conditional flow transformer, train noise-to-action and integrate four Euler steps at deployment",
+    "gate": "direct vs signed full 96-dimensional change in direction with all remaining ordered commands vs periodic 10; free renewals at age 3..20"
+  },
+  "train": {
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "budgets": [
+      600,
+      2400,
+      9600
+    ],
+    "minibatch": 32,
+    "rate": "calibrate on one demonstration per represented validation instruction for mean paid calls equal to fixed 10; report deployed rates independently",
+    "credit": "shared stochastic flow + ordered execution error; both learned gates also compare benefit of a new forecast with a held forecast relative to same-age historical mean in training batches. This auxiliary family does not use simulator rewards in its initial fits."
+  },
+  "test": {
+    "layouts": [
+      18,
+      34
+    ],
+    "primary": "full native task completion",
+    "policy_seed": 8071,
+    "noise": "same tick and case across arms and nominal/signed shift",
+    "priorities": [
+      "seed 11 full 40 x 2 conventional fixed / direct / geometry / same-motor fixed / donor",
+      "other mature seeds same starts",
+      "lower budgets where capacity allows"
+    ],
+    "stress": "same six named-object tasks and signed displacements as primary study"
+  },
+  "limitations": "An independently trained miniature flow family; distinct initialization from the main INERTIA runs and from the released pi05 checkpoint."
+}
