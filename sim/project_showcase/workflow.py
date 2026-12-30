@@ -1,184 +1,255 @@
-"""Draw the online policy as a directed computation graph, with an explicit timing branch."""
+"""Illustrate the tensors, temporal attention, geometric readout and executed action queue."""
 import argparse
 import base64
+import hashlib
+import io
+import json
+import math
+import subprocess
 from html import escape
 from pathlib import Path
 
 from architecture_figure import render_files
 
-INK = "#183c37"
-MUTED = "#485f59"
-TEAL = "#207668"
-RUST = "#aa5135"
-LINE = "#617c72"
-PAPER = "#fdfcf7"
 STUDY = Path("/media/raghav/HardDrive1/ActionTokenisation/fair_motion")
+SOURCE = Path("feedback_repair/native/step43200_seed11/object_t06_i27_nominal_motion_turn_live.npz")
+TICK = 50
+INK, MUTED, GREEN, CORAL = "#163b38", "#47635f", "#167564", "#b95132"
+PAPER, PALE, GRID = "#fffdf7", "#e1eee7", "#a6bfb2"
 
 
-class Drawing:
+class Plate:
     def __init__(self, width, height):
-        self.parts = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img"><title>Online workflow for geometric action tokenization</title>',
-                      '<defs>']
-        for name, color in [('teal', TEAL), ('rust', RUST), ('line', LINE)]:
-            self.parts.append(f'<marker id="{name}" viewBox="0 0 9 8" refX="8.4" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 L9 4 L0 8 Z" fill="{color}"/></marker>')
+        self.parts = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img"><title>From visual patch embeddings to a geometric action boundary</title><defs>']
+        for name, color in [('green',GREEN),('coral',CORAL),('ink',INK)]:
+            self.parts.append(f'<marker id="{name}" viewBox="0 0 8 7" refX="7.2" refY="3.5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 3.5 L0 7 Z" fill="{color}"/></marker>')
         self.parts.append('</defs>')
-        self.box(0,0,width,height,PAPER,"none",0)
+        self.rect(0,0,width,height,PAPER)
 
-    def box(self,x,y,w,h,fill="#fffefa",stroke="#b5c6bb",radius=7):
-        self.parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>')
+    def rect(self,x,y,w,h,fill,stroke="none",radius=0):
+        self.parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{fill}" stroke="{stroke}"/>')
 
-    def text(self,x,y,s,size=16,color=INK,weight=400,align="start"):
-        self.parts.append(f'<text x="{x}" y="{y}" text-anchor="{align}" font-family="DejaVu Sans, sans-serif" font-size="{size}" font-weight="{weight}" fill="{color}">{escape(s)}</text>')
+    def text(self,x,y,s,size=15,color=INK,bold=False,anchor="start",serif=False):
+        family = "DejaVu Serif" if serif else "DejaVu Sans"
+        self.parts.append(f'<text x="{x}" y="{y}" font-family="{family}" font-size="{size}" font-weight="{700 if bold else 400}" fill="{color}" text-anchor="{anchor}">{escape(str(s))}</text>')
 
-    def line(self,path,name="line",arrow=True,dash=False):
-        colors={"teal":TEAL,"rust":RUST,"line":LINE}
-        marker=f' marker-end="url(#{name})"' if arrow else ''
-        dotted=' stroke-dasharray="5 5"' if dash else ''
-        self.parts.append(f'<path d="{path}" fill="none" stroke="{colors[name]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"{marker}{dotted}/>')
+    def path(self,d,color=GREEN,sw=2,arrow=None,fill="none",dash=""):
+        marker = f' marker-end="url(#{arrow})"' if arrow else ''
+        dashed = f' stroke-dasharray="{dash}"' if dash else ''
+        self.parts.append(f'<path d="{d}" stroke="{color}" stroke-width="{sw}" fill="{fill}" stroke-linejoin="round" stroke-linecap="round"{marker}{dashed}/>')
 
-    def image(self,path,x,y,w,h):
-        encoded=base64.b64encode(path.read_bytes()).decode()
-        self.parts.append(f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/webp;base64,{encoded}"/>')
+    def circle(self,x,y,r,fill,stroke="none",width=1):
+        self.parts.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{width}"/>')
+
+    def image(self,x,y,size,uri):
+        self.parts.append(f'<image x="{x}" y="{y}" width="{size}" height="{size}" xlink:href="{uri}"/>')
+
+    def start(self,x,y):
+        self.parts.append(f'<g transform="translate({x} {y})">')
+
+    def end(self):
+        self.parts.append("</g>")
 
     def save(self,path):
-        raw=("".join(self.parts)+"</svg>").encode()
-        path.write_bytes(raw)
-        return raw
+        path.write_text("".join(self.parts)+"</svg>")
 
 
-def workflow(root):
-    d=Drawing(1460,666)
-    d.text(34,49,"From observations to the next robot command",32,INK,700)
-    d.text(35,78,"Online forward pass  /  measured-motion OpenPI miniature",16,MUTED)
-    d.line("M35 97 H1426",arrow=False)
-    # The axes of the graph are data dependencies. Labels sit inside nodes or in dedicated channels.
-    d.box(34,136,192,200)
-    d.text(47,161,"1   Observe",19,INK,700)
-    for j,(key,label) in enumerate([("front","Exterior"),("wrist","Wrist")]):
-        x=47+84*j
-        d.image(root/"media"/f"hero-{key}.webp",x,176,76,76)
-        d.text(x,270,label,13,MUTED)
-    d.text(47,300,"Hand pose, measured",14)
-    d.text(47,320,"motion, finger aperture",14)
-    d.box(34,353,192,43,"#edf3e9")
-    d.text(48,380,"Task instruction",16)
-    d.box(266,153,194,165)
-    d.text(280,180,"2   Encode",19,INK,700)
-    for k in range(10):
-        for j in range(2):
-            d.box(281+k*14,195+j*11,10,8,("#9bbfb2","#c7dccf","#60968a")[(k+j)%3],"none",1)
-    d.text(280,244,"Camera patch tokens",15)
-    d.text(280,267,"read using the goal",15)
-    d.text(280,290,"and robot state",15)
-    d.line("M226 211 H265","teal")
-    d.line("M226 375 H249 V268 H265","teal")
-    d.box(498,153,195,165,"#eaf4ed","#639c8a")
-    d.text(512,180,"3   Mix in time",19,INK,700)
-    for j in range(5):
-        d.box(514+j*28,201,20,17,("#cedeD0" if j<4 else TEAL),"none",2)
-    d.text(512,245,"Causal attention",15)
-    d.text(512,267,"over five observations",15)
-    d.text(512,291,"Enriched state  hₜ",16,TEAL,700)
-    d.line("M460 231 H497","teal")
-    d.box(732,153,215,165,"#eaf4ed","#639c8a")
-    d.text(747,180,"4   Measure turn",19,INK,700)
-    d.text(747,213,"Three plan-conditioned",15)
-    d.text(747,235,"states → two tangents",15)
-    d.text(747,264,"Signed change in",15)
-    d.text(747,286,"direction + plan age",15)
-    d.line("M693 231 H731","teal")
-    d.box(734,354,211,43,"#f2f1e8")
-    d.text(839,381,"Queued actions + age",15,INK,400,"middle")
-    d.line("M839 353 V319","teal")
-    d.parts.append('<path d="M976 230 L1052 171 L1128 230 L1052 289 Z" fill="#f7ecd9" stroke="#b48351" stroke-width="1.8"/>')
-    d.text(1052,227,"New",16,INK,700,"middle")
-    d.text(1052,249,"plan?",16,INK,700,"middle")
-    d.line("M947 230 H975","teal")
-    d.line("M1128 230 H1157 V164 H1189","rust")
-    d.line("M1128 230 H1157 V303 H1189","teal")
-    d.text(1147,151,"YES",12,RUST,700)
-    d.text(1146,329,"NO",12,TEAL,700)
-    d.box(1191,115,225,102,"#f8ebe4","#c79277")
-    d.text(1205,141,"5a   Replan",18,RUST,700)
-    d.text(1205,168,"Motor reads hₜ + current",14)
-    d.text(1205,189,"inputs. Queue 10 actions.",14)
-    d.box(1191,261,225,84,"#eaf4ed","#639c8a")
-    d.text(1205,288,"5b   Continue",18,TEAL,700)
-    d.text(1205,315,"Keep the queued sequence.",14)
-    d.line("M1416 166 H1434 V373 H1304 V409","line")
-    d.line("M1304 345 V409","teal")
-    d.box(1164,411,250,64,"#1c4840","#1c4840")
-    d.text(1289,437,"6   Apply next action",17,"#ffffff",700,"middle")
-    d.text(1289,459,"One arm + gripper command",14,"#e5eee3",400,"middle")
-    d.line("M1164 443 H15 V232 H33","teal")
-    d.box(382,426,449,31,PAPER,"none",0)
-    d.text(606,447,"Next control tick  ·  observe the physical outcome",15,TEAL,700,"middle")
-    d.text(1052,328,"Threshold crossed,",13,MUTED,400,"middle")
-    d.text(1052,348,"deadline or empty queue",13,MUTED,400,"middle")
-    d.box(34,508,1382,123,"#f1f3eb","#c3ccbf")
-    d.text(52,536,"TRAINING SIGNAL",13,TEAL,700)
-    d.text(52,566,"Ordered action loss",16,INK,700)
-    d.text(52,593,"Supervise the sequence of expert commands.",14,MUTED)
-    d.line("M425 563 H486","teal",dash=True)
-    d.text(502,566,"Update the motor and representation",16,INK,700)
-    d.text(502,593,"Action credit can shape where the learned path turns.",14,MUTED)
-    d.line("M967 526 V613",arrow=False)
-    d.text(988,551,"Separate outcome-credit experiment",15,INK,700)
-    d.text(988,577,"With the motor frozen, compare goal outcomes",14,MUTED)
-    d.text(988,598,"after continuing versus requesting a fresh plan.",14,MUTED)
-    return d
+def load_example(root):
+    import numpy as np
+    from PIL import Image
+    with np.load(root/SOURCE) as run, np.load(root/"project_hd_source"/"feedback_repair"/SOURCE.parent.name/SOURCE.name) as hd:
+        images=[]
+        for axis,key in enumerate(("front","wrist")):
+            idx=int(np.flatnonzero(hd[key+"_frames"]==TICK)[0])
+            rgb=hd[key][idx]
+            assert hashlib.sha256(rgb.tobytes()).hexdigest()==str(run["signatures"][TICK,axis])
+            buf=io.BytesIO()
+            Image.fromarray(rgb).save(buf,format="PNG")
+            images.append("data:image/png;base64,"+base64.b64encode(buf.getvalue()).decode())
+        cuts=run["start"].tolist()
+        index=cuts.index(TICK)
+        queue=run["plans"][index]
+        used=cuts[index+1]-TICK
+        assert np.array_equal(queue[:used],run["a"][TICK:TICK+used])
+        clip=json.loads((root/"project/media/replays.json").read_text())
+        row=next(c for c in clip["cases"] if c["ours"]["source"]==SOURCE.name)
+        threshold=row["ours"]["threshold"]
+        assert row["ours"]["cutReasons"][index]=="geometric" and run["scores"][TICK]>threshold
+        return dict(images=images,h=run["latent"][TICK].tolist(),queue=queue.tolist(),
+                    cuts=cuts,index=index,used=used,score=float(run["scores"][TICK]),threshold=threshold)
 
 
-MOBILE = [
-    ("1   Observe","Exterior and wrist images, goal,","hand pose, motion and finger aperture."),
-    ("2   Encode","Read camera patches in the context","of the task and measured robot state."),
-    ("3   Mix in time","Causal attention over five observations","produces the enriched state hₜ."),
-    ("4   Measure the turn","Combine recent states with queued actions.","Read the signed tangent change and plan age."),
-]
+def signed_color(value,limit):
+    end=(25,116,96) if value>=0 else (188,82,49)
+    t=min(abs(value)/limit,1)**.65
+    return "#"+"".join(f"{round(a+(b-a)*t):02x}" for a,b in zip((247,245,231),end))
 
 
-def mobile():
-    d=Drawing(438,905)
-    d.text(15,34,"One control tick",25,INK,700)
-    for i,(title,a,b) in enumerate(MOBILE):
-        y=53+i*114
-        d.box(18,y,402,90,"#eaf4ed" if i>1 else "#fffefa")
-        d.text(31,y+27,title,18,INK,700)
-        d.text(31,y+52,a,15)
-        d.text(31,y+73,b,15)
-        d.line(f"M219 {y+90} v23","teal")
-    d.box(109,509,220,46,"#f7ecd9","#b48351")
-    d.text(219,538,"Request a new plan?",17,INK,700,"middle")
-    d.line("M173 555 V572 H116 V588","rust")
-    d.line("M266 555 V572 H323 V588","teal")
-    d.box(14,589,202,92,"#f8ebe4","#c79277")
-    d.box(230,589,194,92,"#eaf4ed","#639c8a")
-    d.text(26,617,"5a   Yes · Replan",17,RUST,700)
-    d.text(26,643,"Predict and queue ten",14)
-    d.text(26,664,"ordered actions.",14)
-    d.text(242,617,"5b   No · Continue",16,TEAL,700)
-    d.text(242,643,"Keep the remaining",14)
-    d.text(242,664,"sequence.",14)
-    d.line("M116 682 V703 H219 V723","rust")
-    d.line("M324 682 V703 H219 V723","teal")
-    d.box(33,724,370,84,"#1c4840","#1c4840")
-    d.text(218,753,"6   Apply the next command",19,"white",700,"middle")
-    d.text(218,780,"One arm + gripper action per control tick.",15,"#e5eee3",400,"middle")
-    d.text(18,846,"Repeat from step 1 with the new observation.",15,TEAL,700)
-    d.text(18,876,"An empty queue or plan deadline also triggers a replan.",13,MUTED)
-    return d
+def column(d,x,y,values,w=17,height=12,limit=1):
+    for j,v in enumerate(values):
+        d.rect(x,y+j*height,w,height-1,signed_color(v,limit),"#bbc8bb")
+    d.path(f"M{x-2} {y-2} h-3 v{len(values)*height+3} h3",MUTED,.9)
+    d.path(f"M{x+w+2} {y-2} h3 v{len(values)*height+3} h-3",MUTED,.9)
 
 
-def main(root):
-    folder=root/"figures"
-    folder.mkdir(parents=True,exist_ok=True)
-    workflow(root).save(folder/"workflow.svg")
-    render_files(folder/"workflow.svg",1460,666)
-    mobile().save(folder/"workflow-mobile.svg")
+def title(d,letter,name):
+    d.text(0,19,letter,16,GREEN,True)
+    d.text(31,20,name,23,INK,True)
+
+
+def inputs(d,ex):
+    title(d,"A","Encode the scene")
+    for x,uri,label in zip((0,122),ex["images"],("Exterior","Wrist")):
+        d.image(x,46,110,uri)
+        for k in (1,2,3):
+            at=k*27.5
+            d.path(f"M{x+at} 46 v110 M{x} {46+at} h110","#e1f1e5",.75)
+        d.text(x,178,label,14,MUTED)
+    d.path("M241 105 h33",GREEN,2,"green")
+    for j in range(3):
+        column(d,285+j*16,64+j*7,[math.sin(j*5+k*2) for k in range(6)],10,10)
+    d.text(305,178,"patches",13,MUTED,anchor="middle")
+    d.text(0,219,"“Pick up the butter and place it in the basket.”",14,INK,serif=True)
+    d.text(0,250,"Camera patches + goal + measured robot state",14,GREEN,True)
+    d.text(0,275,"Each camera contributes 16 patch vectors.",15)
+    d.text(0,297,"A goal- and state-conditioned readout",15)
+    d.text(0,319,"forms one observation vector per frame.",15)
+
+
+def mix(d,ex):
+    title(d,"B","Mix across time")
+    xs=[12,51,90,129,168]
+    for j,x in enumerate(xs):
+        # Input swatches depict vector structure. Pre-attention activations were not archived.
+        vals=[math.cos(.8*j+1.32*k) for k in range(7)]
+        column(d,x,84,vals,17,11)
+        d.text(x+9,183,["−8","−6","−4","−2","0"][j],12,MUTED,anchor="middle")
+        d.path(f"M{x+9} 79 Q{(x+192)/2:.1f} {19+j*8} 191 75",GRID,1.4)
+    d.path("M193 76 Q217 79 229 99",GREEN,2,"green")
+    d.text(91,204,"control offset",12,MUTED,anchor="middle")
+    h=ex["h"]
+    column(d,242,65,h[:4],57,20,2)
+    for j,value in enumerate(h[:4]):
+        d.text(270.5,80+j*20,f"{value:+.2f}",12,INK,True,"middle")
+    d.text(270.5,161,"⋮",19,MUTED,anchor="middle")
+    column(d,242,168,[h[-1]],57,20,2)
+    d.text(270.5,183,f"{h[-1]:+.2f}",12,INK,True,"middle")
+    d.text(270,47,"hₜ",21,GREEN,True,"middle",True)
+    d.text(270,209,"64 entries",12,MUTED,anchor="middle")
+    d.text(0,250,"Causal attention → enriched column vector",14,GREEN,True)
+    d.text(0,275,"Five observations contribute to the current",15)
+    d.text(0,297,"state. The numbered cells are recorded",15)
+    d.text(0,319,"values of hₜ at control 50.",15)
+
+
+def surface(u,v):
+    return (68+226*u-49*v,174-37*u-58*v-19*u*u+12*math.sin(2.7*u+v))
+
+
+def poly(points,close=False):
+    return "M"+" L".join(f"{x:.2f} {y:.2f}" for x,y in points)+(" Z" if close else "")
+
+
+def bend(d,ex):
+    title(d,"C","Read the latent turn")
+    for i in range(8):
+        for j in range(5):
+            u,v=i/8,j/5
+            quad=[surface(u,v),surface(u+1/8,v),surface(u+1/8,v+1/5),surface(u,v+1/5)]
+            d.path(poly(quad,True),"#b6cfc1",.8,fill=["#e1eee3","#d6e7dc","#e8f1e5"][((i//3)+j)%3])
+    zv=[surface(.09,.57),surface(.50,.15),surface(.83,.9)]
+    d.path(poly(zv[:2]),GREEN,4.4,"green")
+    d.path(poly(zv[1:]),CORAL,4.4,"coral")
+    for i,(x,y) in enumerate(zv):
+        d.circle(x,y,4.4,PAPER,CORAL if i==2 else GREEN,1.7)
+    for (x,y),label,offset in zip(zv,("z₁","z₂","z₃"),((-14,-10),(-3,23),(3,-13))):
+        d.text(x+offset[0],y+offset[1],label,18,INK,True,serif=True)
+    d.text(152,209,"Schematic projection",12,MUTED,anchor="middle")
+    d.text(0,250,"Queued actions condition the three states",14,GREEN,True)
+    d.text(0,275,"Compare successive unit tangents in 64D.",15)
+    d.text(0,297,"Their signed change and the plan’s age",15)
+    d.text(0,319,"set the score. The deadline also triggers a cut.",14)
+
+
+def actions(d,ex):
+    title(d,"D","Execute the chunk")
+    d.text(34,57,"10 future controls →",14,MUTED)
+    labels=["Δx","Δy","Δz","Rx","Ry","Rz","grip"]
+    for j,s in enumerate(labels):
+        d.text(29,86+j*13,s,12,MUTED,anchor="end")
+    queue=ex["queue"]
+    for i,action in enumerate(queue):
+        column(d,41+i*23,75,action,w=16,height=13)
+    end=41+(ex["used"]-1)*23+16
+    d.path(f"M40 176 v6 H{end} v-6",GREEN,2)
+    d.text((40+end)/2,203,"9 commands executed",14,GREEN,True,"middle")
+    d.text(0,250,"One column = one arm + gripper command",14,GREEN,True)
+    d.text(0,275,"Continue reads the next buffered column.",15)
+    d.text(0,297,"Replan replaces the queue using the",15)
+    d.text(0,319,"current visual tokens, instruction and hₜ.",15)
+
+
+def event(d,ex,mobile=False):
+    d.text(0,18,"Recorded boundary",20,INK,True)
+    d.text(0,47,"Control 50 · butter into basket",15,MUTED)
+    d.text(0,83,f'{ex["score"]:.3f}  >  {ex["threshold"]:.3f}',26,CORAL,True)
+    d.text(0,109,"turn score",13,MUTED)
+    d.text(124,109,"threshold",13,MUTED)
+    x0,y0,scale=(0,170,8.6) if mobile else (355,48,28)
+    cuts=ex["cuts"][ex["index"]-1:ex["index"]+4]
+    for j,(a,b) in enumerate(zip(cuts,cuts[1:])):
+        x=x0+(a-cuts[0])*scale
+        d.rect(x,y0,(b-a)*scale-2,24,[PALE,"#b85437","#458579",PALE][j])
+        d.text(x,y0-9,a,13,MUTED)
+    d.text(x0+(cuts[-1]-cuts[0])*scale,y0-9,cuts[-1],13,MUTED,anchor="end")
+    if mobile:
+        d.text(0,y0+49,"Replan at 59 replaces the final column.",14)
+    else:
+        d.text(x0,y0+52,"New queue at 50. The next replan at 59 replaces its final column.",14)
+        d.text(x0,y0+77,"After each command, the cameras and robot state supply the next observation.",14,MUTED)
+
+
+def make(root):
+    ex=load_example(root.parent)
+    figures=root/"figures"
+    figures.mkdir(exist_ok=True)
+    stages=[inputs,mix,bend,actions]
+    d=Plate(1540,735)
+    d.text(32,43,"How a learned turn becomes an action boundary",33,INK,True,serif=True)
+    d.text(33,74,"Measured-motion OpenPI miniature  /  LIBERO observation, mixed state and motor output at the same control",16,MUTED)
+    for i,(x,fn) in enumerate(zip([32,427,802,1190],stages)):
+        d.start(x,111);fn(d,ex);d.end()
+        if i<3:
+            d.path(f"M{x+340} 241 h30",INK,2,"ink")
+    d.path("M1490 447 v26 H18 V211 h10",GREEN,1.4,"green")
+    d.rect(522,456,498,30,PAPER)
+    d.text(771,477,"Apply one command  →  observe again  →  update hₜ",16,GREEN,True,"middle")
+    d.rect(0,503,1540,161,"#edf2e9")
+    d.start(34,524);event(d,ex);d.end()
+    d.text(34,695,"TRAINING",14,GREEN,True)
+    d.text(144,695,"Expert action sequence  →  ordered action loss  →  update the motor and mixed representation.",16)
+    d.text(144,720,"A separate frozen-motor experiment credits timing using paired goal outcomes after continuing or replanning.",14,MUTED)
+    d.save(figures/"workflow.svg")
+    subprocess.run(["/usr/bin/python3",__file__,"--render",str(figures/"workflow.svg")],check=True)
+    d=Plate(380,1816)
+    d.text(18,35,"One control, step by step",24,INK,True,serif=True)
+    for i,fn in enumerate(stages):
+        y=68+i*345
+        d.start(18,y);fn(d,ex);d.end()
+        if i<3:d.path(f"M350 {y+304} v29",GREEN,1.8,"green")
+    d.rect(0,1453,380,237,"#edf2e9")
+    d.start(18,1467);event(d,ex,True);d.end()
+    d.text(18,1721,"Training signal",17,GREEN,True)
+    d.text(18,1751,"Expert sequences supervise the motor and mixer.",14)
+    d.text(18,1775,"A separate frozen-motor experiment uses",14)
+    d.text(18,1796,"paired outcomes to credit timing.",14)
+    d.save(figures/"workflow-mobile.svg")
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--project",type=Path,default=STUDY/"project")
-    main(parser.parse_args().project)
-
+    parser.add_argument("--render",type=Path)
+    args=parser.parse_args()
+    if args.render:render_files(args.render,1540,735)
+    else:make(args.project)
