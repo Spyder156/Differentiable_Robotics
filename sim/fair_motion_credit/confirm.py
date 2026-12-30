@@ -100,3 +100,6 @@ if __name__=='__main__':
     if a.ready:ready(o)
     if a.authorized_checksum:launch(o,a.authorized_checksum,a.width,a.port);grade(o)
     if a.grade:grade(o)
+    if a.grade or a.authorized_checksum:
+        from prefix_audit import audit
+        audit(o)

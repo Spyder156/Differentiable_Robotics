@@ -94,6 +94,8 @@ def evaluate(progress=False):
     if not progress:record(out/'verified.json',dict(rows=len(cfg),controls=sum(r['steps'] for v in group.values() for r in v.values()),
         plans=sum(r['calls'] for v in group.values() for r in v.values()),transport=digest(out/'transport.jsonl'),
         summary=digest(dest),lock=lock))
+    from prefix_audit import audit
+    audit(out)
     print(dest)
 
 if __name__=='__main__':
