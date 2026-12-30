@@ -1,6 +1,7 @@
 """Build the four-panel scientific architecture plate from an archived OpenPI rollout."""
 import argparse
 import base64
+import hashlib
 import io
 import json
 import subprocess
@@ -111,7 +112,16 @@ def make(root, output):
     with np.load(root/SOURCE) as tape:
         ix=int(np.flatnonzero(tape["frames"]==48)[0])
         for x,key,title in [(36,"front","Exterior"),(183,"wrist","Wrist")]:
-            tag(p,"image",x=x,y=181,width=137,height=137,**{"{http://www.w3.org/1999/xlink}href":data_uri(tape[key][ix])})
+            frame = tape[key][ix]
+            hero = root / "project/media" / f"hero-{key}.webp"
+            if hero.is_file():
+                from PIL import Image
+                with Image.open(hero) as image:
+                    pixels = np.asarray(image.convert("RGB"))
+                expected = str(tape["signatures"][48, 0 if key == "front" else 1])
+                if hashlib.sha256(pixels.tobytes()).hexdigest() == expected:
+                    frame = pixels
+            tag(p,"image",x=x,y=181,width=137,height=137,**{"{http://www.w3.org/1999/xlink}href":data_uri(frame)})
             rect(p,x,181,137,137,"none",EDGE)
             label(p,x,341,title,18,weight=700)
         cuts=tape["start"].astype(int).tolist(); n=int(tape["steps"])
@@ -208,7 +218,7 @@ def make(root, output):
         write_svg(p,output/f"architecture-panel-{'abcd'[i]}.svg",(x-8,102,e-x+16,416))
     subprocess.run(["/usr/bin/python3",__file__,"--render",str(dest)],check=True)
     (output/"architecture-source.json").write_text(json.dumps({
-        "recording":str(SOURCE),"camera_control":48,"channels":["front","wrist"],
+        "recording":str(SOURCE),"camera_control":48,"camera_width":int(frame.shape[1]),"channels":["front","wrist"],
         "projection":"Illustration of a local latent path and its tangents. Surface is schematic.",
         "execution_controls":n,"launches":cuts,"architecture":"sim/fair_openpi/mini.py",
         "task":"pick up the butter and place it in the basket","training_seed":11},indent=2)+"\n")
