@@ -67,7 +67,7 @@ def execute(model,env,case,rule,intervals):
                 call=True
             else:
                 if age>=MIN_AGE and age<H and model.mode!="fixed":
-                    score=float(model.score(h,active,torch.tensor([age],device=device)))
+                    score=float(model.score(h,active,torch.tensor([age],device=device),launch_state))
                 if rule=="at10" or model.mode=="fixed":call=age==10
                 elif rule=="donor":call=age==intervals[(len(starts)-1)%len(intervals)]
                 else:call=age>=H or (age>=MIN_AGE and score>float(model.threshold))
@@ -75,7 +75,8 @@ def execute(model,env,case,rule,intervals):
             if call:
                 before=time.monotonic()
                 noise=innovation(case,tick,device)
-                active=model.physical(model.forecast(h[:,-1],noise,4))
+                launch_state=h[:,-1].clone()
+                active=model.physical(model.forecast(launch_state,noise,4))
                 p=active[0].float().cpu().numpy()
                 latencies.append(time.monotonic()-before)
                 assert p.shape==(H,7) and np.isfinite(p).all()
@@ -93,7 +94,7 @@ def execute(model,env,case,rule,intervals):
                 latencies=latencies,movement=json.dumps(movement),donor_intervals=intervals or [])
 
 
-def run(lane,lanes,until,seed,scope):
+def run(lane,lanes,until,seed,scope,model_type=Expert,port_base=28710):
     torch.set_num_threads(1)
     torch.set_float32_matmul_precision("high")
     protocol=json.loads((ROOT/"native_protocol.json").read_text())
@@ -104,7 +105,7 @@ def run(lane,lanes,until,seed,scope):
         p=ROOT/"runs"/f"{mode}_{seed}"/f"step{until}.pt"
         while not p.with_suffix(".json").is_file():time.sleep(7)
         ck=torch.load(p,weights_only=True,map_location="cpu")
-        model=Expert(mode).cuda();model.load_state_dict(ck["weights"]);models[mode]=model.eval()
+        model=model_type(mode).cuda();model.load_state_dict(ck["weights"]);models[mode]=model.eval()
         hashes[mode]=sha(p)
     for panel in panels:
         cases=protocol[panel]["cases"]
@@ -115,7 +116,7 @@ def run(lane,lanes,until,seed,scope):
         selected=[c for c in cases if (c["suite"],c["task"],c["disturbance"]) in active]
         if not selected:continue
         server=ROOT/("stress_server.py" if panel=="stress" else "sim_server.py")
-        env=Sim(28710+lane,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(out/f"env{lane}.log"))
+        env=Sim(port_base+lane,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(out/f"env{lane}.log"))
         try:
             for rule,modes in (("live",models),("at10",("turn",)),("donor",("turn","direct"))):
                 for c in selected:
