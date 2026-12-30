@@ -30,7 +30,23 @@ def summary(rows):
     gain=sum(r["goal_a"]>r["goal_b"] for r in rows)
     loss=sum(r["goal_a"]<r["goal_b"] for r in rows)
     task_mean,interval=task_effect(rows)
-    return dict(n=n,tasks=len({(r["suite"],r["task"]) for r in rows}),goals=[a,b],only=[gain,loss],
+    # Repeated runs on one instruction share its object and goal. Keep both axes visible.
+    per_seed = {}
+    task_deltas = defaultdict(int)
+    for r in rows:
+        seed = r["seed"]
+        entry = per_seed.setdefault(seed, dict(n=0, goals=[0, 0], only=[0, 0]))
+        entry["n"] += 1
+        entry["goals"][0] += r["goal_a"]
+        entry["goals"][1] += r["goal_b"]
+        difference = r["goal_a"] - r["goal_b"]
+        entry["only"][0] += int(difference > 0)
+        entry["only"][1] += int(difference < 0)
+        task_deltas[r["suite"], r["task"]] += difference
+    balance = dict(favor_a=sum(d > 0 for d in task_deltas.values()),
+                   tied=sum(d == 0 for d in task_deltas.values()),
+                   favor_b=sum(d < 0 for d in task_deltas.values()))
+    return dict(n=n,tasks=len(task_deltas),goals=[a,b],only=[gain,loss],by_seed=per_seed,instruction_balance=balance,
                 either=a+loss,neither=n-a-loss,delta_pp=round(100*(a-b)/n,2),task_mean_pp=task_mean,paired_task_interval_pp=interval,
                 pooled_steps=[sum(r["steps_"+j] for r in rows) for j in "ab"],
                 paid=[sum(r["calls_"+j] for r in rows) for j in "ab"],
