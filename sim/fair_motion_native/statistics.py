@@ -11,7 +11,7 @@ from budget import BUDGETS,rate
 
 
 def arm(tag):
-    match=re.fullmatch(r"(.+)_(11|22|33)_(live|donor|at6|at10|rotated|source_mean|source_shuffle)",tag)
+    match=re.fullmatch(r"(.+)_(11|22|33)_(live|donor|at6|at10|rotated|source_mean|source_shuffle|opposite)",tag)
     assert match,tag
     return match[1],int(match[2]),match[3]
 
@@ -108,7 +108,8 @@ def all_pairs(rows,pilot):
     candidates=[((a,"live"),(b,"live")),((a,"live"),("fixed","live")),((b,"live"),("fixed","live")),
                 (("fixed","live"),("conventional","live")),((a,"live"),("conventional","live"))]
     for m in (a,b):
-        candidates.extend([((m,"live"),(m,s)) for s in ("donor","at10","rotated","source_mean","source_shuffle")])
+        candidates.extend([((m,"live"),(m,s)) for s in ("donor","at10","rotated","source_mean","source_shuffle","opposite")])
+        candidates.extend([((m,"opposite"),(m,s))for s in ("donor","at10")])
         if pilot:candidates.extend([((m,"live"),(a,s))for s in ("at6","at10")])
     return list(dict.fromkeys(pair for pair in candidates if set(pair)<=arms))
 

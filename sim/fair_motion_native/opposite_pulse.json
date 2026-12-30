@@ -1,0 +1,9 @@
+{
+  "question": "Does the free 96-D directed-turn policy benefit from timing adapted to the sign of the actual target displacement on this very start?",
+  "frozen_before_displacement_results": true,
+  "model": "turn_11_9600, identical learned camera and motor as registered stress/9600/turn_11_live",
+  "recipient": "24 previously registered stress states: six instruction identities × layouts 18 and 34 × negative or positive 30 mm world-y pulse at control 22. Run all without regard to earlier endpoints.",
+  "intervention": "Precommit only the completed query durations taken by the seed11 live directed-turn model from same task and same initial state under the opposite signed pulse. Repeat cyclically if necessary. On the recipient recompute the full proposal at each prescribed cut from its own current images and state. Complete official terminal clauses, acquired named object, lifted named object and actual query count from native measurements.",
+  "contrast": "Pair with the registered live geometry, same-sign other-layout donor, and fixed10 treatment. Report four reset signatures, photos/robot q/applied commands through onset, first changed actual launch, paid query counts and all 24 successes and failures. Quantify exact-match subset. This within-layout timing control is independent of which policy succeeds.",
+  "scope": "One mature fitted seed on six short tasks only. Early stopping and tape cycling can make total paid queries differ; publish the exact paid-query budget curves with common supported range. No new source training or held-out model selection."
+}

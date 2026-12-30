@@ -67,8 +67,10 @@ def validate_one(group,p,sha,registry):
                     assert 5<=local[1]<=15
                     if clock in ("at6","at10"):assert local[1]==int(clock[2:])
         source_cycles=None;cycled_ticks=0
-        if clock in ("rotated","donor"):
+        if clock in ("rotated","donor","opposite"):
             expected_id=case if clock=="rotated" else str(f["donor"])
+            if clock=="opposite":
+                stem,sign=case.rsplit("_",1);expected_id=stem+("_yneg" if sign=="ypos" else "_ypos")
             assert source["id"]==expected_id
             mate=group/source["source"];assert mate.stem==expected_id
             # The original live tape is independently hashed once per group and checked below.
@@ -89,7 +91,7 @@ def validate_one(group,p,sha,registry):
                     assert np.array_equal(ticks,expected[:-1])
                     source_cycles=sum(ds)
                 assert int(donor["task"])==int(f["task"]) and str(donor["suite"])==str(f["suite"])
-                assert float(donor["dy"])==float(f["dy"])
+                assert float(donor["dy"])==(-1 if clock=="opposite" else 1)*float(f["dy"])
                 assert (int(donor["init"])!=int(f["init"]))==(clock=="donor")
             assert source["source_sha256"] and (not pilot or source["durations"]==(cuts[cuts%20!=0]%20).tolist())
             cycled_ticks=max(0,n-source_cycles)
