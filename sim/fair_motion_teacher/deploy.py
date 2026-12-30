@@ -31,7 +31,7 @@ def new_env(stress,port):
 
 
 def scene(c):
-    return f"{c['suite']}/{c['task']}/{c['init']}/11"
+    return f"{c['suite']}/{c['task']}/{c['init']}/{c.get('draw',11)}"
 
 
 @torch.inference_mode()

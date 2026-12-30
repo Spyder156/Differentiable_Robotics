@@ -90,6 +90,13 @@ def markdown(root):
                  ("Live geometry / fixed 8","Lift disturbance / turn vs fixed","nominal")])
         if (root/"slip/verified.json").is_file():
             out.extend(["[Verified physical release, reacquisition and force history for every start](../slip/verified.json)",""])
+    if (root/"calendar/registration.json").is_file():
+        section("Can a schedule from one scene transfer to another?",
+                "The released π0.5 motor solved all 80 earlier starts when given geometric replan times from a different layout of the same task. This motivated a prospective replication on layouts 15 and 42, with a new noise draw. All training, source-tape choices and controls were sealed before entering either layout. A rotated tape uses the same duration sequence starting at a different interval.",
+                [(name,"New layouts, released geometric tape vs "+tag,"nominal") for name,tag in (
+                    ("Transferred geometric timing / fixed 8","fixed8"),("Transferred geometric timing / fixed 10","fixed10"),
+                    ("Transferred geometric timing / rotated tape","rotated_turn"),("Transferred geometric timing / direct-gate tape","tape_direct"),
+                    ("Transferred geometric timing / live geometry","live_turn"))])
     fork=read("credit/heldout/grade.json")
     if fork and "full_turn/source_calibrated" in fork["scores"]:
         scores=fork["scores"]

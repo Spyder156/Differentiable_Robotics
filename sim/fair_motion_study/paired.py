@@ -133,6 +133,12 @@ def build(root):
         compare("Lift disturbance / turn vs "+tag,(11,),lambda c,s:(slip(c,"turn_live"),slip(c,tag+"_live")),nominal)
     for other in ("donor","fixed","direct"):
         compare("pi05 + timing / turn vs "+other,(11,),lambda c,s:(teacher(c,"turn"),teacher(c,other)))
+    calendar=root/"calendar/registration.json"
+    if calendar.is_file():
+        cases_new=json.loads(calendar.read_text())["cases"]
+        def calendar_path(c,tag):return root/"calendar/target"/(c["id"]+"_"+tag+".npz")
+        for tag in ("fixed8","fixed10","rotated_turn","tape_direct","live_direct","live_turn"):
+            compare("New layouts, released geometric tape vs "+tag,(33,),lambda c,s:(calendar_path(c,"tape_turn"),calendar_path(c,tag)),cases_new)
     compare("pi05 / fixed8 reproducibility across controllers",(11,),lambda c,s:(teacher(c,"fixed"),released(c,s,8)))
     compare("pi05 vs INERTIA / original matched layout",(11,),lambda c,s:(released(c,s,10),small(c,s,9600,"turn_#_live")))
     compare("pi05 vs flow / original matched layout",(11,),lambda c,s:(released(c,s,10),flow(c,s,"flow","turn_live",9600)))

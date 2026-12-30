@@ -36,6 +36,7 @@ def tick(root):
     live["binary_credit"]=dict(fits=(root/"binary/fits.json").is_file(),native=count(root/"binary","*/target/*.npz"))
     live["grasp_disturbance"]=dict(verified_source=(root/"slip/smoke.json").is_file(),
                                    trajectories=count(root/"slip/target","*.npz"),audited=(root/"slip/verified.json").is_file())
+    live["calendar_transfer"]=dict(sealed=(root/"calendar/registration.json").is_file(),trajectories=count(root/"calendar/target","*.npz"))
     live["released"]=read(root/"reference/verified.json")
     live["teacher"]=dict(source_branches=count(root/"teacher/source","*_wait.npz")+count(root/"teacher/source","*_now.npz"),
                          learned_weights=count(root/"teacher","*.pt"),target=count(root/"teacher/target","*.npz"),

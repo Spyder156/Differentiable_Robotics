@@ -22,7 +22,7 @@ def sync(verified=False):
     subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--include=/trials/","--include=/trials/*.npz",
                     "--include=/protocol.json","--include=/goal_replay_*.jsonl","--include=/complete","--include=/*.log","--exclude=*","-e",shlex.join(ssh),
                     f"root@{host}:{remote}/",str(root)+"/"],check=True,timeout=200)
-    studies={"teacher":"/workspace/fair_teacher","overlap_reference":"/workspace/fair_overlap_ref","binary":"/workspace/fair_binary","slip":"/workspace/fair_slip"}
+    studies={"teacher":"/workspace/fair_teacher","overlap_reference":"/workspace/fair_overlap_ref","binary":"/workspace/fair_binary","slip":"/workspace/fair_slip","calendar":"/workspace/fair_calendar"}
     for name,source in studies.items():
         dest=root.parent/name
         subprocess.run(["rsync","-rt","--delay-updates","--timeout=120","--exclude=*.part","--exclude=*.tmp",
@@ -62,9 +62,12 @@ def sync(verified=False):
             assert len(lines)==208
         elif name=="binary":
             assert len(list(dest.glob("*/target/*.npz")))==448
-        else:
+        elif name=="slip":
             assert len(list((dest/"target").glob("*.npz")))==320
             assert len(json.loads((dest/"verified.json").read_text())["rows"])==120
+        else:
+            assert len(list((dest/"target").glob("*.npz")))==560
+            assert json.loads((dest/"audit.json").read_text())["complete"]==80
         (dest/"delivery.json").write_text(json.dumps(dict(files=len(lines),utc=datetime.now(timezone.utc).isoformat()))+"\n")
     return True
 
