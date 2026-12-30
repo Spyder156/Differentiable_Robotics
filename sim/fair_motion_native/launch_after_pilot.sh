@@ -8,7 +8,7 @@ key=$4
 until=$5
 width=$6
 while systemctl --user is-active --quiet aktok-fair-native-pilot; do sleep 3; done
-python - "$out/pilot" <<'PY'
+/usr/bin/python3 - "$out/pilot" <<'PY'
 from pathlib import Path
 import sys
 p=Path(sys.argv[1]);assert len(list(p.glob("trials/*/*.npz")))==96
