@@ -103,6 +103,7 @@ def all_pairs(rows,pilot):
     arms={arm(r["tag"])[::2] for r in rows}
     if pilot:
         a,b="reward_fixed_turn","reward_fixed_direct"
+    elif any(mode=="magnitude" for mode,clock in arms):a,b="magnitude","magnitude_stop"
     else:a,b="turn","direct"
     candidates=[((a,"live"),(b,"live")),((a,"live"),("fixed","live")),((b,"live"),("fixed","live")),
                 (("fixed","live"),("conventional","live")),((a,"live"),("conventional","live"))]
