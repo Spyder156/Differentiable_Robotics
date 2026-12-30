@@ -58,12 +58,16 @@ The original five rescues spanned all three training seeds. The registered repli
 
 The practical reference was the released LIBERO π0.5 checkpoint. At fixed eight and fixed ten it solved **154/160** nominal runs at each cadence across two noise draws. Its pretraining and LIBERO exposure differ from those of our miniatures.
 
+On the first 80-start observer test the same released motor achieved 77 goals with live geometric timing, 78 with a live direct gate and 80 with geometric timing borrowed from another layout. We froze the tapes and tested an independent noise draw and two fresh layouts. Both fixed schedules scored **80/80**. Live geometry, live direct, transferred geometry, rotated geometry and transferred direct timing each scored **79/80**. The first perfect transferred schedule did not establish an advantage over regular replanning.
+
 The separate architecture experiment started all arms from identical random tensors in a 17.13M-parameter upstream OpenPI miniature. We checked its stock prefix, mask, flow loss, output-layer gradient and Euler sampler against the upstream implementation. All arms saw the same 1,183 training demonstrations from 30 instructions and the same sampled windows and noise. The 38,400-update extension started from the actual 9,600-update weights and reset optimizer moments identically in every arm.
 
 | Native goals, same 240 starts | Stock π0.5 | Stock + matched ordered-action loss | History + fixed eight | History + direct | History + geometry |
 |---|---:|---:|---:|---:|---:|
 | 9,600 updates | 9 | 14 | 0 | 3 | 0 |
 | 38,400 updates | 51 | 54 | 14 | 11 | 12 |
+
+Within the weaker geometric motor itself, live timing still beat timing borrowed from the other layout **12/240 versus 5/240** at almost identical cost (14.39 versus 14.40 calls per 100 controls). The paired gains and losses were nine and two. At fixed eight, that same motor scored 7/240. A useful schedule and a competitive end-to-end policy are separate results.
 
 Most of the gap had opened by the time the history token was added to a fixed clock. In a second measurement we kept the recorded cameras, measured state, instruction, noise and eight-tick cadence identical. We changed whether the mixer received the demonstrator’s past commands or its own previous predictions. Geometric arm error rose from **0.0665 to 0.1564**. Mixed-fixed rose from 0.0656 to 0.1404. Stock remained at 0.1030. The source replay isolates input dependence. The closed-loop test below uses measured physical motion in place of the issued-command stream.
 
