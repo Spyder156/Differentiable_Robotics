@@ -26,10 +26,13 @@ def build():
                 t=r['task_weighted'];d=r['own_minus_same_gaps_arm'];place.append(dict(mode=mode,tasks=r['tasks'],ticks=r['control_ticks'],own=t['own_arm'],placebo=t['same_gaps_arm'],diff=d['mean'],ci=d['task_interval'],own_rate=t['own_rate'],shuffle_rate=t['same_gaps_rate'],switches=r['expert_gripper_switches'],own_switch=t['own_switch_coverage'],shuffle_switch=t['same_gaps_switch_coverage'],best_combined=t['oracle_combined'],own_combined=t['own_combined'],shuffle_combined=t['same_gaps_combined']))
     contact=[]
     for f in sorted((BASE/'contact/encoders').glob('*/complete.json')):
-        s=json.loads((f.parent/'scores.json').read_text())['readout']
+        camera_scores=json.loads((f.parent/'scores.json').read_text());s=camera_scores['readout']
         def counts(m,sp):
             d=s[m]['splits'][sp]['pair'];return f"{d['higher']}/{d['n']}"+ (f" (+{d['tied']} tied)"if d['tied']else'')
-        contact.append(dict(name=f.parent.name,layout=counts('vision','newlayout'),excluded=counts('vision','newtask'),fingers=counts('fingers','newtask')))
+        optical=camera_scores['jitter']['newtask']
+        contact.append(dict(name=f.parent.name,layout=counts('vision','newlayout'),excluded=counts('vision','newtask'),fingers=counts('fingers','newtask'),
+                            exterior_motion=optical['exterior_patch_all']['probability_real_exceeds_shift'],
+                            wrist_motion=optical['wrist_patch_all']['probability_real_exceeds_shift']))
     terminal=None;credit=BASE/'curvature_credit';receipt=credit/'model_lock.json'
     if receipt.exists():
         lock=json.loads(receipt.read_text());fits=[json.loads((credit/'models'/f'angle_{s}.json').read_text())for s in(11,22,33)];sample=fits[0]
