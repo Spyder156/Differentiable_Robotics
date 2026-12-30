@@ -39,10 +39,13 @@ def fit_display(root,group,tag,reference):
     else:
         name=Path(group).parts
         qual=root.joinpath(*(name[:-2]+("qualification",name[-1]))) if len(name)>2 else root/"qualification"/name[-1]
+        if name[0]=="native_rate":qual=root/"native_rate"/"source_check"/"9600"
         if name[0]=="reserve":qual=root/"intact"/"qualification"/name[-1]
         folder=qual/"trials"/f"{mode}_{seed}_live"
         why="Display PCA fit on six designated source-validation instructions at layout7. It never enters the control rule."
         keys=("front_tokens","wrist_tokens","state")
+    if str(group).startswith("native_rate/"):
+        why="Display PCA fit on the six independent native source-check instructions at layout26 after threshold selection."
     if not folder or not folder.exists():return None
     files=sorted(folder.glob("*.npz"))
     expected=40 if str(group)=="pilot" else 6
