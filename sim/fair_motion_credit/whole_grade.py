@@ -80,7 +80,8 @@ def evaluate(progress=False):
     cases={};group={}
     for job in cfg:
         c=job['case'];cases[c['id']]=c;key=job['tag']+'/'+c['id']+'.npz';path=out/key
-        if not path.exists() and progress:continue
+        if progress and key not in known:continue
+        assert path.is_file(),str(path)
         row=trace(path,job,lock)
         assert known[key]['sha']==row['pub'] and known[key]['size']==path.stat().st_size
         group.setdefault(job['tag'],{})[c['id']]=row
