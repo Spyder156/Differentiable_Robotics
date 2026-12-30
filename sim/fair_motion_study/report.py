@@ -25,7 +25,7 @@ def markdown(root):
     strongest=demonstration.get("placement_interaction",{}).get("9600_unseen")
     if strongest:
         out.extend(["## Can the mixer learn where a fixed cutter should split?","",
-                    "The boundary is a fixed angle rule in the full 96-dimensional mixed space. In one training arm the action loss can change that space through the boundary decision. In the other, we stop that gradient. After training we replay each motor twice on the same 40 held-out demonstrations, using its own cuts or a deterministic permutation of its exact observed intervals.","",
+                    "The boundary is a fixed angle rule in the full 96-dimensional mixed space. In one training arm the action loss can change that space through the boundary decision. In the other, we stop that gradient. On the same forty held-out demonstrations we compare each motor’s own cuts with eight deterministic permutations of its exact intervals. Each permutation preserves the number of launches and the final partial chunk.","",
                     "| Training path | Expert arm error at learned cuts | Error after reordering identical intervals |","|---|---:|---:|"])
         for name,label in (("magnitude","Gradient through the cut"),("magnitude_stop","Cut gradient stopped")):
             arm=demonstration["arms"][name+"_9600_unseen"]["task_weighted"]
