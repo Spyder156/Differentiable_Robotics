@@ -72,6 +72,7 @@ def markdown(root):
                 "- [Temporal representation, camera features and physical grasp outcomes](../reader/index.html)",
                 "- [Recorded native films, including wins for both timing rules](../native/reader/films/index.html)",
                 "- [Donor horizon sensitivity](../native/donor_coverage.json) and [pre-perturbation comparison](../native/shift_sensitivity.json)",
+                "- [How far the same motor actually moves after the two clocks first disagree](first_change.json)",
                 "- [Measured terminal outcomes on paired physical counterfactuals](../credit/reader/index.html)",
                 "- [Unmodified released motor and every paid control](../reference/reference_scores.json)",
                 "- [Native task clauses replayed from the first half of the released benchmark](../reference/goal_replay_0.jsonl) and [second half](../reference/goal_replay_1.jsonl)",
