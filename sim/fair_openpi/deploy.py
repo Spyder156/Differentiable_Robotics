@@ -1,5 +1,6 @@
 """Batch sensing across independent physics engines and pay only for requested motor calls."""
 from collections import deque
+from contextlib import ExitStack
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -51,6 +52,16 @@ class Policy:
 
 
 def run_batch(policy,encoder,envs,executor,cases,out,rule,measured=None,variant=None):
+    filenames = [f"{c['id']}_{variant or policy.mode}_{rule}.npz" for c in cases]
+    with ExitStack() as resources:
+        captures = [None] * len(cases)
+        if os.environ.get("OPENPI_CAMERA_TAKES"):
+            from camera_capture import selected_captures
+            captures = selected_captures(out.name, filenames, resources)
+        _run_batch(policy, encoder, envs, executor, cases, out, rule, measured, variant, filenames, captures)
+
+
+def _run_batch(policy,encoder,envs,executor,cases,out,rule,measured,variant,filenames,captures):
     def reset(args):
         env,c=args;obs=env.fresh_reset(c["suite"],c["task"],c["init"])
         initial=[env.fingerprint(),*(sha(obs[k]) for k in ("img","wrist","state"))]
@@ -75,6 +86,8 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule,measured=None,variant=
     for t in range(max(horizons)+1):
         for i in np.flatnonzero(alive):
             r=records[i];o=obs[i]
+            if captures[i] is not None:
+                captures[i].append(o)
             r["q"].append(o["state"]);r["signatures"].append([sha(o[k]) for k in ("img","wrist","state")])
             done=bool(o.get("done")) or t==horizons[i]
             if t%6==0 or done:
@@ -124,13 +137,15 @@ def run_batch(policy,encoder,envs,executor,cases,out,rule,measured=None,variant=
         r=records[i];move=None
         if c["dy"]:
             envs[i]._send(dict(cmd="shift_receipt"));move=envs[i]._recv()
-        path=out/f"{c['id']}_{variant or policy.mode}_{rule}.npz";tmp=path.with_suffix(".part")
+        path=out/filenames[i];tmp=path.with_suffix(".part")
         r["latent"]=np.array(r["latent"],dtype=np.float16)
         with tmp.open("wb") as f:
             np.savez_compressed(f,**r,case=json.dumps(c),initial=first[i],instruction=tasks[i],mode=policy.mode,
                                 rule=rule,variant=variant or policy.mode,success=bool(obs[i].get("done")),steps=len(r["a"]),donor_intervals=tapes[i],
                                 donor_sha=links[i],model_sha=policy.receipt["sha256"],movement=json.dumps(move))
         tmp.replace(path);print("saved",path.name,flush=True)
+        if captures[i] is not None:
+            captures[i].publish(first[i], len(r["a"]), bool(obs[i].get("done")))
 
 
 def main(shard=0,workers=1,extended=0):
