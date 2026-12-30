@@ -51,8 +51,9 @@ def write(root):
     metrics = {}
     for mode in MODES:
         for step in STEPS:
-            receipts = sorted((root / "runs").glob(f"{mode}_*/step{step}.json"))
-            rows = [json.loads(p.read_text()) for p in receipts]
+            receipts = [root / "runs" / f"{mode}_{seed}" / f"step{step}.json" for seed in (11,22,33)]
+            rows = [json.loads(p.read_text()) for p in receipts if p.is_file()]
+            assert all(r["mode"] == mode for r in rows)
             if rows:
                 metrics.setdefault(mode, {})[str(step)] = [
                     dict(seed=r["seed"], batch=r["batch"], steps=r["steps"], **r["source"]) for r in rows]
