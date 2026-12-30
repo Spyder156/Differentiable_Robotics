@@ -72,7 +72,8 @@ def validate(z,case,arm,lock):
         assert np.array_equal(z['held'],z['proposal'][np.flatnonzero(calls==int(z['origin']))[0]])
     assert np.array_equal(calls,np.flatnonzero(flags))
     y=int(z['goal']);assert y==int(z['clauses'][-1].all())
-    return dict(y=y,steps=n,calls=len(calls),fork=fork,delay=int(z['delay']),reason=str(z['reason']))
+    return dict(y=y,steps=n,calls=len(calls),fork=fork,delay=int(z['delay']),
+                age=int(z['age']) if fork>=0 else None,reason=str(z['reason']))
 
 
 def verify():
@@ -88,7 +89,7 @@ def verify():
         now,later=branches
         pre,diff=matched(*paths,now['fork'],later['fork'])
         exact=not any(diff.values());strict=exact and now['fork']>=0
-        r=dict(**c,exact=exact,eligible=strict,fork=now['fork'],later=now['delay'],reason=now['reason'],goals=[b['y'] for b in branches],
+        r=dict(**c,exact=exact,eligible=strict,fork=now['fork'],later=now['delay'],age=now['age'],reason=now['reason'],goals=[b['y'] for b in branches],
                calls=[b['calls'] for b in branches],steps=[b['steps']for b in branches],diffs={k:v for k,v in diff.items() if v})
         checked.append(r)
         if strict:
@@ -111,8 +112,31 @@ def verify():
             rs=[r for r in balanced if r['split']==split and r['donor']==donor];y=np.asarray([r['goals']for r in rs]).reshape(-1,2)
             groups[split+'/'+donor]=dict(n=len(rs),early_only=int((y[:,0]>y[:,1]).sum()),wait_only=int((y[:,1]>y[:,0]).sum()),
                                           early=int(y[:,0].sum()),wait=int(y[:,1].sum()))
+    from grade import interval
+    frequencies={}
+    for split in ('fit','validation'):
+        for donor in ('direct','turn'):
+            for requested in ('near_threshold','own_refresh','policy_disagreement'):
+                source=[r for r in checked if (r['split'],r['donor'],r['stratum'])==(split,donor,requested)]
+                kept=[r for r in source if admissible[r['scene']]==2]
+                delta=np.array([r['goals'][0]-r['goals'][1] for r in kept],dtype=int)
+                labels=[r['suite']+'/'+str(r['task']) for r in kept]
+                frequencies['/'.join((split,donor,requested))]=dict(
+                    enrolled=len(source),reached=sum(r['fork']>=0 for r in source),
+                    actual_requested=sum(r['reason']==requested for r in source),fallback=sum(r['reason']=='fallback' for r in source),
+                    eligible=sum(r['eligible'] for r in source),both_donors_supported=len(kept),
+                    earlier_only=int((delta>0).sum()),defer_only=int((delta<0).sum()),
+                    discordance_interval_pp=interval(np.abs(delta),labels),signed_interval_pp=interval(delta,labels),
+                    decision_ages=dict(Counter(r['age'] for r in kept)),
+                    paid_plans=[sum(r['calls'][i] for r in kept) for i in range(2)],
+                    actual_controls=[sum(r['steps'][i] for r in kept) for i in range(2)])
+    balanced_delta=np.array([r['goals'][0]-r['goals'][1] for r in balanced])
+    record(out/'admission.json',dict(groups=frequencies,
+        paired_notification='Two origin histories from the same scene count as paired only if both produced exactly repeatable reached counterfactuals. Intervals resample complete instructions, retaining repeated layouts and donor policies.',
+        supported=len(balanced),informative=int((balanced_delta!=0).sum()),
+        discordance_interval_pp=interval(np.abs(balanced_delta),[r['suite']+'/'+str(r['task']) for r in balanced])))
     record(out/'verified.json',dict(enrolled=len(checked),strict=len(banks),balanced=len(balanced),calls=sum(sum(r['calls']) for r in checked),
-        applied=sum(sum(r['steps']) for r in checked),support=groups,lock=lock,files={n:digest(out/n) for n in ('sensor.npz','rewards.npz','cases.json')}))
+        applied=sum(sum(r['steps']) for r in checked),support=groups,lock=lock,files={n:digest(out/n) for n in ('sensor.npz','rewards.npz','cases.json','admission.json')}))
     print(out/'verified.json',groups)
 
 if __name__=='__main__':
