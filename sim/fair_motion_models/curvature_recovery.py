@@ -34,7 +34,7 @@ def main():
             for k in sorted(x for x in old['hashes']if x.endswith('.pt')):
                 raw=(H/k).read_bytes();stream.stdin.write(len(raw).to_bytes(8,'little'));stream.stdin.write(raw)
             stream.stdin.close();assert stream.wait()==0
-        subprocess.run(REMOTE+[f'cd {D} && python -c "import os,stat; p=\"curvature_prior_fifo\";assert stat.S_ISFIFO(os.stat(p).st_mode);os.unlink(p)"'],check=False)
+        subprocess.run(REMOTE+[f'cd {D} && test -p curvature_prior_fifo && unlink curvature_prior_fifo'],check=True)
         for _ in range(120):
             test=subprocess.run(REMOTE+[f"cd {D} && python -c \"import json,storage;storage.SOCKET='/tmp/fair_motion_curvature_v1.sock';assert 'compressed_source.json' in json.loads(storage.get('list'))\""],capture_output=True)
             if not test.returncode:break
