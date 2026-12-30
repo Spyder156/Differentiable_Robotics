@@ -1,14 +1,15 @@
 """Fit each intact camera+motor once and release nested verified weights through a bounded mailbox."""
-import gc,hashlib,json,os,time
+import base64,gc,hashlib,json,time
 from pathlib import Path
 import torch
 from calibration import calibrate
 from bridge_bank import BridgeBank
 from resume_control import preload
 from intact import IntactActor
+from intact_stream import StreamingArtifacts
 from objective import objective
 import storage
-from train import BACKBONE,digest_file,digest_state,serialize
+from train import BACKBONE,digest_file,digest_state
 
 ROOT=Path('/tmp/fair_motion_models');SPEC=json.loads((ROOT/'intact_protocol.json').read_text());storage.SOCKET='/tmp/fair_motion_intact_v1.sock'
 
@@ -21,16 +22,16 @@ def await_archive(assets,tag):
         time.sleep(3)
         if int(time.monotonic()-start)%60<4:print('waiting for verified HDD mirror',tag,flush=True)
     assert marker.read_text().strip()==digest
-    with assets.lock:del assets.values['models/'+tag+'.pt']
+    assets.release_model('models/'+tag+'.pt')
 
 
 def main():
-    torch.set_num_threads(2);torch.set_float32_matmul_precision('highest');bank=BridgeBank();vault=storage.Artifacts()
+    torch.set_num_threads(2);torch.set_float32_matmul_precision('highest');bank=BridgeBank();vault=StreamingArtifacts()
     old=json.loads((ROOT/'intact_resume_manifest.json').read_text());preload(vault,old);bank.header={'design_sha256':old['original_source']['design'],'sha256':old['original_source']['source_compact_reference']}
     source=dict(protocol=digest_file(ROOT/'intact_protocol.json'),backbone=digest_file(BACKBONE),design=bank.header['design_sha256'],
                 source_compact_reference=bank.header['sha256'],counts=bank.counts,side=112,
                 scripts={f:digest_file(ROOT/f)for f in ('intact_fit.py','intact.py','full_bank.py','objective.py','model.py','prior_actor.py','bank.py','calibration.py')})
-    source['resume']=dict(reason='Independent per-actor boundary, previous RGB broker exited',registered_source=old['hashes']['source.json'],runtime=digest_file(ROOT/'intact_resume.py'),loader=digest_file(ROOT/'bridge_bank.py'),controls_digests=old['norm'])
+    source['resume']=dict(reason='Prior transfer interrupted; independently initialized actor replays all registered source draws',registered_source=old['hashes']['source.json'],runtime=digest_file(ROOT/'intact_resume.py'),loader=digest_file(ROOT/'bridge_bank.py'),controls_digests=old['norm'])
     for k,(mu,sd)in bank.stats.items():
         assert mu.tolist()==old['norm'][k+'_mean'] and sd.tolist()==old['norm'][k+'_sd']
     vault.put('resume_source.json',source)
@@ -65,8 +66,17 @@ def main():
                         vals={k:float(v)for k,v in vals.items()};history.append(dict(step=step,**vals));print(seed,mode,step,round(time.monotonic()-start,1),vals,flush=True)
                 torch.cuda.synchronize();seconds+=time.monotonic()-start;peak=torch.cuda.max_memory_allocated()/1e9
                 val=calibrate(m,bank);tag=f'{mode}_{seed}_{budget}'
-                data=serialize(dict(mode=mode,seed=seed,updates=budget,side=112,state=m.state_dict()))
-                sha=vault.put('models/'+tag+'.pt',data);del data
+                weights_key='models/'+tag+'.pt'
+                if weights_key in old['hashes']:
+                    # An interrupted independent actor replays from its origin to the last checkpoint. The older final file remains immutable.
+                    from intact_stream import Writer
+                    sink=Writer();torch.save(dict(mode=mode,seed=seed,updates=budget,side=112,state=m.state_dict()),sink)
+                    original_record=json.loads(base64.b64decode(old['records']['models/'+tag+'.json']))
+                    assert original_record['image_final_sha256']==digest_state(m.camera.state_dict())
+                    assert original_record['schedule_sha256']==draws.hexdigest()
+                    assert abs(original_record['calibration']['arm_mae']-val['arm_mae'])<1e-7
+                    vault.put('replay/'+tag+'.json',dict(original=old['hashes'][weights_key],replayed=sink.digest.hexdigest(),raw_camera_sha=original_record['image_final_sha256'],source_arm_mae=val['arm_mae'],schedule=draws.hexdigest()));last=budget;continue
+                sha=vault.publish_model(weights_key,dict(mode=mode,seed=seed,updates=budget,side=112,state=m.state_dict()))
                 receipt=dict(mode=mode,seed=seed,steps=budget,weights=sha,sha256=sha,batch=2,seconds_optimizing=seconds,
                              params=sum(p.numel()for p in param.values()),active_parameters=active,image_parameters=sum(p.numel()for p in m.camera.parameters()),
                              initial_state_sha256=init,image_initial_sha256=caminit,image_final_sha256=digest_state(m.camera.state_dict()),
