@@ -36,7 +36,7 @@ def pixels(image):
 
 
 @torch.inference_mode()
-def execute(model,env,case,rule,intervals,noise_fn=innovation):
+def execute(model,env,case,rule,intervals,noise_fn=innovation,calendar=None):
     device=next(model.parameters()).device
     obs=env.fresh_reset(case["suite"],case["task"],case["init"])
     instruction,horizon=obs["task"],obs["max_steps"]
@@ -68,7 +68,8 @@ def execute(model,env,case,rule,intervals,noise_fn=innovation):
             else:
                 if age>=MIN_AGE and age<H and model.mode!="fixed":
                     score=float(model.score(h,active,torch.tensor([age],device=device),launch_state))
-                if rule=="at10" or model.mode=="fixed":call=age==10
+                if calendar is not None and tick < len(calendar):call=bool(calendar[tick])
+                elif rule=="at10" or model.mode=="fixed":call=age==10
                 elif rule=="donor":call=age==intervals[(len(starts)-1)%len(intervals)]
                 else:call=age>=H or (age>=MIN_AGE and score>float(model.threshold))
             scores.append(score)

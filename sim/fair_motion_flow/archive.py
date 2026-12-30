@@ -19,7 +19,7 @@ def transfer(root,remote):
     ssh=["ssh","-T","-o","BatchMode=yes","-o","ConnectTimeout=10","-o","ServerAliveInterval=10",
          "-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(WORKER/"known_hosts"),
          "-i",str(Path.home()/".runpod/ssh/runpodctl-ssh-key"),"-p",port]
-    if root.name in ("correction","overlap","anticipation_controls"):
+    if root.name in ("correction","overlap","anticipation_controls","disturbance_tapes"):
         args=["rsync","-rt","--delay-updates","--timeout=120","--exclude=*.part","--exclude=*.sock",
               "--exclude=__pycache__","--exclude=*.tmp","-e",shlex.join(ssh),f"root@{host}:{remote}/",str(root)+"/"]
         subprocess.run(args,check=True,timeout=600)
@@ -39,6 +39,9 @@ def transfer(root,remote):
         elif root.name=="overlap":
             score_all(root)
             assert len(list((root/"native/step9600_seed11").glob("*.npz")))+len(list((root/"native/step9600_seed11").glob("*.unavailable")))==624
+        elif root.name=="disturbance_tapes":
+            from verify_tapes import verify
+            verify(root)
         else:
             for name in ("no_sensor_loss","no_action_input"):
                 assert len(list((root/name/"runs").glob("*/step9600.pt")))==9
@@ -75,7 +78,8 @@ def validate(ssh,host,root,remote):
 def main():
     studies=[(ROOT,"/workspace/fair_flow"),(ROOT.parent/"anticipation","/workspace/fair_anticipation"),
              (ROOT.parent/"correction","/workspace/fair_correction"),(ROOT.parent/"overlap","/workspace/fair_overlap"),
-             (ROOT.parent/"anticipation_controls","/workspace/fair_anticipation_controls")]
+             (ROOT.parent/"anticipation_controls","/workspace/fair_anticipation_controls"),
+             (ROOT.parent/"disturbance_tapes","/workspace/fair_motion_tapes")]
     good=False
     while datetime.now(timezone.utc)<END:
         try:

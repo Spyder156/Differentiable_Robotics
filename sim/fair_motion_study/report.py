@@ -108,6 +108,13 @@ def markdown(root):
             [(mode+" timing · full / "+label,"Anticipation "+mode+" vs "+target,"nominal")
              for mode in ("turn","direct","fixed") for target,label in (("flow","plain flow"),
                 ("anticipation_controls/no_sensor_loss","zero sensor-loss weight"),("anticipation_controls/no_action_input","action-blind sensory predictor"))])
+    section("Did timing respond to the actual object movement?",
+            "The anticipating policy predicts how its camera and robot observations will evolve during an action chunk. After a 30 mm displacement, we compare its live clock with its own schedule from another layout, and with schedules from this exact layout when the object stayed put or moved the other way. Clean and opposite tapes return to live decisions once their observed recording ends. These same-layout controls were added after inspecting the earlier six-instruction disturbance comparison.",
+            [("Geometric / other layout", "anticipation 9600 / turn vs turn_donor", "shift"),
+             ("Geometric / same motor at fixed 10", "anticipation 9600 / turn vs turn_at10", "shift"),
+             ("Geometric / direct gate", "anticipation 9600 / turn vs direct_live", "shift")]+
+            [(mode+" / "+arm+" scene", f"Anticipation displacement / {mode} vs {arm} tape", "shift")
+             for mode in ("turn", "direct") for arm in ("clean", "opposite")])
     handoff=read("correction/handoff_audit.json")
     if handoff:
         base=handoff["raw"]

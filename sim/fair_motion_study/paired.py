@@ -76,6 +76,11 @@ def build(root):
         for reference in ("flow","anticipation_controls/no_sensor_loss","anticipation_controls/no_action_input"):
             compare("Anticipation "+mode+" vs "+reference,(11,22,33),
                     lambda c,s:(flow(c,s,"anticipation",tag,9600),flow(c,s,reference,tag,9600)))
+    for mode in ("turn", "direct"):
+        for arm in ("clean", "opposite"):
+            compare(f"Anticipation displacement / {mode} vs {arm} tape", (11,22,33),
+                    lambda c,s:(flow(c,s,"anticipation",mode+"_live",9600),flow(c,s,"disturbance_tapes",mode+"_"+arm,9600)),
+                    spec["stress"]["cases"])
     def small(c,s,stage,tag):
         cohort="stress" if c["dy"] else "final"
         return root/"native"/cohort/str(stage)/"trials"/tag.replace("#",str(s))/(c["id"]+".npz")
