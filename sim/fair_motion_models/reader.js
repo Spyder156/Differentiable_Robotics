@@ -53,3 +53,8 @@ for (const [split,r] of Object.entries(report.contact_intervals || {})) {
   const caption = split === 'newlayout' ? 'New layouts' : 'New instructions';
   note('contact', caption + ' · original INERTIA minus released DINO in within-pair ranking accuracy: ' + r.effect.toFixed(2) + ' percentage points, 95% interval [' + r.interval_pp.map(x => x.toFixed(2)).join(', ') + '] clustered on ' + r.units + ' instructions.');
 }
+
+if (report.optical?.newtask) {
+  const r = report.optical.newtask, ci = r.paired.task.interval_pp;
+  el('optical-detail').textContent = 'Across four held instructions, four controls moved exterior regional features farther than the optical shift on ' + r.v1c + '/' + r.n + ' episodes for INERTIA and ' + r.dino + '/' + r.n + ' for released DINO. The paired difference was ' + r.paired.percentage_points.toFixed(1) + ' percentage points [95% instruction interval ' + ci.map(x => x.toFixed(1)).join(', ') + ']. All four instruction differences favored INERTIA. Exterior regional effective rank was ' + r.rank_v1c.toFixed(1) + ' for INERTIA and ' + r.rank_dino.toFixed(1) + ' for DINO on these same final frames.';
+}

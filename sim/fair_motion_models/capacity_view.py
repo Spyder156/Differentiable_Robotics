@@ -30,4 +30,13 @@ def populate():
             item = rows.get("released_v1c/vision", {}).get("paired_difference", {}).get("released_dino/vision")
             if item:
                 contacts[split] = dict(effect=item["percentage_points"], **item["task_cluster"])
-    return dict(audit=audit, capacity=capacity, contact_intervals=contacts)
+    optical = {}
+    if (BASE / "contact" / "optical_summary.json").exists():
+        assay = read(BASE / "contact" / "optical_summary.json")
+        for split, measures in assay["results"].items():
+            item = measures["Exterior patches"]
+            optical[split] = dict(n=item["released_dino"]["n"], dino=item["released_dino"]["higher"],
+                                  v1c=item["released_v1c"]["higher"], paired=item["paired_v1c_minus_dino"],
+                                  rank_dino=item["released_dino"]["effective_rank_within_last_frame"],
+                                  rank_v1c=item["released_v1c"]["effective_rank_within_last_frame"])
+    return dict(audit=audit, capacity=capacity, contact_intervals=contacts, optical=optical)
