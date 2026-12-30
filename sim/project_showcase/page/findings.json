@@ -1,0 +1,62 @@
+[
+  [
+    "green",
+    "INERTIA distinguishes motion from image jitter",
+    "343/400 vs 127/400",
+    "Across four held-out instructions, real motion over four controls moved the exterior-camera features farther than a one-pixel diagonal image shift on 343 recordings with INERTIA and 127 with DINO. INERTIA used fewer independent feature dimensions. This tests motion selectivity. General differentiability and retention of fine contact information remain open.",
+    "evidence/dino_trajectory.pdf",
+    "See actual embedding trajectories"
+  ],
+  [
+    "green",
+    "Action training teaches the mixer where to bend",
+    "10/10 instructions",
+    "We handed cut times to a separately trained, frozen action decoder. Its arm error was 0.09244 at learned cuts and 0.09690 after permuting the same intervals. Blocking the action gradient at the cutter removed the advantage. All ten held-out instructions favored granting the mixer credit in this recorded-demonstration test. Three seeds, 40 demonstrations and 64 shuffles per schedule.",
+    "evidence/episode_58.pdf",
+    "Inspect a measured 96D bend"
+  ],
+  [
+    "green",
+    "The order of cuts affects whole-task success",
+    "110/240 vs 92/240",
+    "The very same compact motor solved 110 starts using live cuts and 92 when each episode’s own chunk lengths were reordered. Both used about 7.3 planner calls per 100 controls. Replanning every ten controls solved 125/240 and used 10.1 calls per 100. This result isolates a placement effect in this model."
+  ],
+  [
+    "green",
+    "Predicting what actions will cause helps geometry",
+    "69/240 vs 50/240",
+    "The geometric policy solved 69 starts when its sensory predictor saw the ordered future actions, 50 with those actions hidden, and 55 with the sensory loss disabled. These matched architectures used the same 240 starts across three training seeds. The result comes from the discovery cohort."
+  ],
+  [
+    "yellow",
+    "Live timing can rescue a grasp. Its edge over fixed timing is small.",
+    "48/80 vs 46/80",
+    "On two new layouts the same motor solved 48 starts with live geometry, 46 with fixed timing and 43 when given the other layout’s cuts. Five of seven rescues against borrowed timing included a target lift it missed. At a hard cap of 20 plans, live and fixed each solved 46. The uncapped live-minus-fixed interval spans −3.75 to +8.75 percentage points."
+  ],
+  [
+    "yellow",
+    "Extra terminal reward has an uncertain effect",
+    "48/80 vs 47/80",
+    "The genuine-reward geometric clock solved 48 versus 47 when that additional reward was masked. The genuine direct gate solved 43 and the masked direct gate 48. Only 18 of 114 training interventions changed the terminal outcome. Transfer superior to a generic learned gate remains open."
+  ],
+  [
+    "yellow",
+    "Timing gains under disturbance weakened on replication",
+    "34–29 → 26–26",
+    "In the initial object-displacement test, live cuts beat timing from the opposite displacement by five goals in 72 starts. Fresh layouts for the same instructions yielded 26 goals each. On six additional instructions the other schedule won 18–15.",
+    "evidence/displacement-replication-loss.pdf",
+    "Inspect a replication loss"
+  ],
+  [
+    "red",
+    "Adding history weakened the miniature OpenPI motor",
+    "54 → 14 → 12 / 240",
+    "At 38,400 matched updates, stock with the same ordered-action loss solved 54 starts. Adding the mixed history token under fixed timing gave 14. Adding geometric timing gave 12. Plain stock solved 51. The larger loss appeared while timing was still fixed. On a fresh 120-start test, measured-motion feedback raised geometry from 12 to 17. Matched-loss stock scored 28 and plain stock 38."
+  ],
+  [
+    "red",
+    "The compact motor rarely acquires the target on unseen long tasks",
+    "1 lift · 0/60 goals",
+    "The geometric policy touched a requested object on nine starts and lifted one. It completed none of the 60 withheld long-task starts. Fresh outcome-trained clock variants also scored 0/20 on withheld long starts. This generalization protocol differs from standard four-suite LIBERO fine-tuning."
+  ]
+]
