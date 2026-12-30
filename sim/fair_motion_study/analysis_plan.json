@@ -1,0 +1,50 @@
+{
+  "started_utc": "2026-12-30T11:07:00Z",
+  "time_window": "Aim for 17:15–17:40 UTC; temporary-worker reservation ends by 18:00 UTC.",
+  "rosters": {
+    "native_train": [
+      17,
+      36
+    ],
+    "native_validation": [
+      7
+    ],
+    "historical_pilot": [
+      8,
+      41
+    ],
+    "primary": [
+      18,
+      34
+    ],
+    "reserved_confirmation": [
+      13,
+      47
+    ]
+  },
+  "outcome": "Final official LIBERO goal in real fixed-horizon simulator; failure counts as zero. Paired unit = instruction, layout, actor training seed and physical disturbance. Report scope of each completed matched panel.",
+  "primary": {
+    "model": "full from-pixel miniature, signed turn, 9600 updates where available, seeds 11/22/33",
+    "comparisons": [
+      "Identical geometric motor live vs other-layout same-instruction complete-duration tape",
+      "Geometric policy vs directly learned clock trained with matching data and update budget",
+      "Geometric motor vs its own fixed timing",
+      "Geometric policy vs matched conventional fixed decoder"
+    ],
+    "uncertainty": "Calculate differences within matched starts, average layouts and all available training seeds within each instruction, then average over instructions. Report paired task resampling and per-seed counts. No treating repeated layouts, perturbation directions or seeds as additional independent instructions.",
+    "compute": "Compare realized paid calls/100 control ticks, completed task duration, total calls and active parameters/wall time. Report calibrated budget curves where supported. Same average time between calls on demonstrations does not establish equal spending in physical rollouts."
+  },
+  "interpretation": {
+    "transfer": "Report familiar and withheld LIBERO-10 independently. Released pi05_libero saw LIBERO in its original training; source-only miniatures exclude long-suite demonstrations.",
+    "target_specific": "A state-specific timing advantage requires a benefit over the same motor with a matched donor schedule and an independently source-calibrated fixed cadence. A comparison with fixed 10 alone cannot distinguish this.",
+    "scaling": "Use actual checkpoints from identical sample schedules at 600/2400/9600 updates. Report ceilings/floors and missing runs. No extrapolated percentage for a foundation-scale policy.",
+    "confirm": "Layouts 13/47 cannot inform any training, adjustments or selection before a written model-selection rule and treatment weights are frozen. Effects after target-informed changes are exploratory until replicated independently."
+  },
+  "separate_arms": [
+    "Outcome-trained fork readouts and jointly updated mixer",
+    "All-layer intact INERTIA vs sliced two-block miniature",
+    "Fixed full-dimensional unsigned curvature with gradients on and stopped",
+    "Public, independently initialized conditional-flow miniature",
+    "Unchanged released pi05_libero at fixed10 and fixed8 with two common noise fields"
+  ]
+}
