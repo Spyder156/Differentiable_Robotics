@@ -44,7 +44,7 @@ def score(folder):
                      exposure=case["exposure"],task=case["suite"]+"_"+str(case["task"]),
                      disturbance=case["disturbance"],intervals={str(i):int(sum(ages==i)) for i in set(ages)})
             key=mode+"_"+rule;segments[case["id"]][key]=row
-            prefix[case["id"],key]=(cuts.copy(),z["a"][:20],z["signatures"][:21])
+            prefix[case["id"],key]=(cuts.copy(),z["a"],z["signatures"])
             hashes[p.name]=digest(p)
     tables={}
     for cohort in ("nominal","familiar","withheld_long","displacement"):
@@ -71,7 +71,26 @@ def score(folder):
             ci=np.quantile(totals[res].sum(1)/counts[res].sum(1)*100,[.025,.975]).tolist()
         else:ci=None
         matched[alt]=dict(n=len(keep),gained=int((delta>0).sum()),lost=int((delta<0).sum()),task_bootstrap_pp=ci)
-    return dict(completed=len(hashes),panels=tables,paired_nominal=matched,cases=segments,sha256=hashes)
+    prefixes={}
+    for mode,alt in (("turn","donor"),("turn","at10"),("direct","donor")):
+        key=mode+"_"+alt
+        counts=dict(n=0,commands=0,sensors=0,median_common_ticks=None)
+        common=[]
+        for case,arms in segments.items():
+            live=mode+"_live"
+            if live not in arms or key not in arms:
+                continue
+            s1,a1,obs1=prefix[case,live];s2,a2,obs2=prefix[case,key]
+            n=min(len(a1),len(a2))
+            first=min([n]+[int(t) for t in set(s1)^set(s2) if t<n])
+            common.append(first)
+            counts["n"]+=1
+            counts["commands"]+=int(np.array_equal(a1[:first],a2[:first]))
+            counts["sensors"]+=int(np.array_equal(obs1[:first+1],obs2[:first+1]))
+        if common:
+            counts["median_common_ticks"]=float(np.median(common))
+        prefixes[key]=counts
+    return dict(completed=len(hashes),panels=tables,paired_nominal=matched,cases=segments,prefixes=prefixes,sha256=hashes)
 
 
 def main(root):
