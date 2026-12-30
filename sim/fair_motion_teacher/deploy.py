@@ -91,7 +91,7 @@ def calibrate(motor,models):
 
 
 @torch.inference_mode()
-def run_case(env,motor,models,c,mode,thresholds,tape):
+def run_case(env,motor,models,c,mode,thresholds,tape,*,clean_schedule=None):
     obs=env.fresh_reset(c["suite"],c["task"],c["init"]);task=obs["task"];horizon=obs["max_steps"]
     init=[env.fingerprint(),*(array_sha(obs[k]) for k in ("img","wrist","state"))]
     if c["dy"]:env._send({"cmd":"set_shift","dy":c["dy"]});assert env._recv()
@@ -115,6 +115,8 @@ def run_case(env,motor,models,c,mode,thresholds,tape):
             call=not starts or age==10 or (age>=3 and score>thresholds[mode]["threshold"])
         elif mode=="fixed":call=not starts or age==8
         elif mode=="donor":call=not starts or age==tape[(len(starts)-1)%len(tape)]
+        if clean_schedule is not None and t<len(clean_schedule):
+            call=bool(clean_schedule[t])
         scores.append(score)
         if call:
             before=time.monotonic();plans.append(motor.plan(obs,task,scene(c),t));starts.append(t)
