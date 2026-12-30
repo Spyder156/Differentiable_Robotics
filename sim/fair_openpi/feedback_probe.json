@@ -1,0 +1,7 @@
+{
+  "registered_utc": "2026-12-30T15:29Z",
+  "reason": "Supplementary source-only diagnosis after 38,400-update miniature rollouts showed a gap for all history-token models despite good demonstration imitation. Tests reliance on the previous expert commands in the history token. No new optimization or model selection.",
+  "enrollment": "Use the lexicographically first validation episode ID (numeric ordering) per represented instruction, all 28 such instructions, every recorded control until episode end. All five 38,400-update arms and all three seeds.",
+  "intervention": "Same real validation images, recorded robot state, instruction, eight-control cadence and per-tick noise. One replay supplies true previous commands. Another recursively supplies the policy's previous issued commands while keeping both cameras and measured robot state on the exact same trace. Seven physical controls in either path use the same scaling as native deployment. Stock controls do not consume action history; require their two predictions to match.",
+  "outcomes": "Task-balanced six-axis MAE and gripper sign accuracy, paired by episode and seed, including error in the final quarter and all ticks. Export per-episode errors and counts. This source replay cannot establish why an autonomous physical rollout succeeded or failed. It tests functional sensitivity to feeding back the robot's own commands."
+}
