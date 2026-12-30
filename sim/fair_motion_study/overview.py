@@ -1,18 +1,12 @@
 """Build a self-contained, offline comparison from paired native rollout files."""
 import argparse
 import base64
-from collections import defaultdict
 import io
 import json
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
-
-
-def outcome(path):
-    with np.load(path) as z:
-        return int(z["success"])
 
 
 def sampled(array):
@@ -42,7 +36,7 @@ def replay(path):
                     image="data:image/jpeg;base64,"+base64.b64encode(packed.getvalue()).decode())
 
 
-def family(path,name,cases,first,second,all_cases):
+def family(name,cases,first,second):
     row={"name":name,"pairs":[],"n":0,"counts":[0,0],"steps":[0,0],"paid":[0,0],"discordant":[0,0],"selection":""}
     eligible=[]
     for case in cases:
@@ -60,15 +54,13 @@ def family(path,name,cases,first,second,all_cases):
         eligible.append((case,goals[0]-goals[1],goals[0],paths))
     if not eligible:return None
     # One alphabetically first example per outcome category, illustrated after enrollment.
-    chosen=set()
     for category in ((1,1),(-1,0),(0,1),(0,0)):
         found=next((v for v in eligible if v[1:3]==category),None)
         if found:
             case,delta,goal,files=found
             row["pairs"].append(dict(case=case,streams=[replay(p) for p in files]))
-            chosen.add(case)
     row["selection"]="First case by ID in each observed paired outcome category."
-    row["planned_cases"]=len(all_cases)
+    row["planned_cases"]=len(cases)
     return row
 
 
@@ -77,7 +69,7 @@ def build(root):
     panel=sorted(c["id"] for c in spec["final"]["cases"])
     families=[]
     def add(name,a,b,labels,cases=panel):
-        row=family(root,name,sorted(cases),a,b,cases)
+        row=family(name,sorted(cases),a,b)
         if row:
             row["labels"]=labels;families.append(row)
     def classic(path,folder,key):return lambda case: path/folder/(case+key+".npz")

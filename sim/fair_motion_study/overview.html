@@ -27,6 +27,6 @@ const g=el('plot'+i).getContext('2d');g.clearRect(0,0,600,122);g.fillStyle='#161
 trace(g,s.gripper,'#72d7bb',s.steps,15,57,limit);trace(g,s.motion.map(x=>Math.hypot(...x)),'#76a4d8',s.steps,20,112,limit);
 g.fillStyle='#fff';g.fillRect(t/limit*600,0,1.6,122);
 const value=s.score[a];el('text'+i).textContent='Frame '+s.frames[j]+' · '+(t===s.steps?'finished after '+s.steps+' controls':'plan age '+(a-last)+' · decoder calls '+s.cuts.filter(k=>k<=a).length)+(Number.isFinite(value)?' · clock score '+value.toFixed(2):'')})}
-family.onchange=selectFamily;scene.onchange=selectScene;tick.oninput=render;play.onclick=()=>{if(loop!==null){halt();return}if(Number(tick.value)>=Number(tick.max))tick.value=0;play.textContent='Pause';loop=setInterval(()=>{tick.value=Number(tick.value)+1;render();if(Number(tick.value)>=Number(tick.max))halt()},50)};if(runs.length)selectFamily();
+family.onchange=selectFamily;scene.onchange=selectScene;tick.oninput=render;play.onclick=()=>{if(loop!==null){halt();return}if(Number(tick.value)>=Number(tick.max))tick.value=0;play.textContent='Pause';loop=setInterval(()=>{tick.value=Number(tick.value)+1;render();if(Number(tick.value)>=Number(tick.max))halt()},50)};if(runs.length){const ix=runs.findIndex(r=>r.name.includes("Source-budget-matched INERTIA")&&r.name.endsWith("Fixed 10"));if(ix>=0)family.selectedIndex=ix;selectFamily()}
 </script></html>
 
