@@ -1,0 +1,106 @@
+"""Count physical outcomes by task, seed and motor, with shared-start and task-cluster audits."""
+from collections import defaultdict
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+def read_trial(path):
+    with np.load(path) as z:
+        cuts=z["launch"] if "launch" in z else (z["starts"] if "starts" in z else z["start"])
+        key="start" if "launch" in z else "initial"
+        return dict(goal=int(z["success"]),steps=int(z["steps"]),calls=len(cuts),reset=z[key].tolist())
+
+
+def cluster_ci(rows):
+    if not rows:return None
+    task=defaultdict(list)
+    for r in rows:task[r["suite"],r["task"]].append(r["goal_a"]-r["goal_b"])
+    sums=np.array([sum(q) for q in task.values()]);ns=np.array([len(q) for q in task.values()])
+    rng=np.random.default_rng(751207)
+    ix=rng.integers(len(sums),size=(10000,len(sums)))
+    return np.quantile(100*sums[ix].sum(-1)/ns[ix].sum(-1),[.025,.975]).round(2).tolist()
+
+
+def summary(rows):
+    n=len(rows)
+    if not n:return None
+    a=sum(r["goal_a"] for r in rows);b=sum(r["goal_b"] for r in rows)
+    gain=sum(r["goal_a"]>r["goal_b"] for r in rows)
+    loss=sum(r["goal_a"]<r["goal_b"] for r in rows)
+    return dict(n=n,tasks=len({(r["suite"],r["task"]) for r in rows}),goals=[a,b],only=[gain,loss],
+                either=a+loss,neither=n-a-loss,delta_pp=round(100*(a-b)/n,2),paired_task_interval_pp=cluster_ci(rows),
+                pooled_steps=[sum(r["steps_"+j] for r in rows) for j in "ab"],
+                paid=[sum(r["calls_"+j] for r in rows) for j in "ab"],
+                strict_reset=sum(r["reset_same"] for r in rows),physics_reset=sum(r["physics_same"] for r in rows),
+                seeds=sorted({r["seed"] for r in rows}))
+
+
+def build(root):
+    spec=json.loads((root/"native/protocol.json").read_text());out=root/"overview";out.mkdir(exist_ok=True)
+    cases=spec["final"]["cases"]+spec["stress"]["cases"]
+    cache={};rows=[];groups={}
+    def read(p):
+        if p not in cache:
+            cache[p]=read_trial(p) if p.is_file() else None
+        return cache[p]
+    def compare(name,seeds,fn,scope=cases):
+        here=[]
+        for c in scope:
+            for seed in seeds:
+                path_a,path_b=fn(c,seed)
+                a,b=read(path_a),read(path_b)
+                if a is None or b is None:continue
+                r=dict(comparison=name,suite=c["suite"],task=c["task"],layout=c["init"],case=c["id"],seed=seed,
+                       cohort="nominal" if not c["dy"] else "shift",path_a=str(path_a.relative_to(root)),path_b=str(path_b.relative_to(root)),
+                       reset_same=int(a["reset"]==b["reset"]),physics_same=int(a["reset"][0]==b["reset"][0]),
+                       goal_a=a["goal"],goal_b=b["goal"],steps_a=a["steps"],steps_b=b["steps"],calls_a=a["calls"],calls_b=b["calls"])
+                here.append(r);rows.append(r)
+        if not here:return
+        groups[name]={"nominal":summary([r for r in here if r["cohort"]=="nominal"]),
+                      "familiar":summary([r for r in here if r["cohort"]=="nominal" and r["suite"]!="10"]),
+                      "withheld_in_miniature":summary([r for r in here if r["cohort"]=="nominal" and r["suite"]=="10"]),
+                      "shift":summary([r for r in here if r["cohort"]=="shift"])}
+    def released(c,draw,dt):return root/"reference/trials"/f"{c['id']}_fixed{dt}_draw{draw}.npz"
+    compare("pi05 / fixed8 vs fixed10",(11,22),lambda c,s:(released(c,s,8),released(c,s,10)))
+    def flow(c,s,variant,tag,step):return root/variant/"native"/f"step{step}_seed{s}"/f"{c['id']}_{tag}.npz"
+    for variant in ("flow","anticipation"):
+        for step in ((600,2400,9600) if variant=="flow" else (9600,)):
+            for compared in ("fixed_live","turn_at10","direct_live","turn_donor"):
+                compare(f"{variant} {step} / turn vs {compared}",(11,22,33),
+                        lambda c,s:(flow(c,s,variant,"turn_live",step),flow(c,s,variant,compared,step)))
+    def small(c,s,stage,tag):
+        cohort="stress" if c["dy"] else "final"
+        return root/"native"/cohort/str(stage)/"trials"/tag.replace("#",str(s))/(c["id"]+".npz")
+    for step in (600,2400,9600):
+        for compared in ("fixed_#_live","conventional_#_live","turn_#_at10","direct_#_live","turn_#_donor","turn_#_source_mean"):
+            compare(f"INERTIA {step} / turn vs {compared}",(11,22,33),
+                    lambda c,s:(small(c,s,step,"turn_#_live"),small(c,s,step,compared)))
+    for family,step,turn,others in (
+        ("intact",2400,"turn",("fixed_11_live","direct_11_live","turn_11_donor","turn_11_at10")),
+        ("literal",9600,"learned_curvature",("stopped_curvature_11_live",))):
+        def family_path(c, tag):
+            cohort="stress" if c["dy"] else "final"
+            return root/"native"/family/cohort/str(step)/"trials"/tag/(c["id"]+".npz")
+        for tag in others:
+            compare(f"{family} {step} / {turn} vs {tag}",(11,),
+                    lambda c,s:(family_path(c,turn+"_11_live"),family_path(c,tag)))
+    def teacher(c,tag):return root/"teacher/target"/(c["id"]+"_"+tag+".npz")
+    for other in ("donor","fixed","direct"):
+        compare("pi05 + timing / turn vs "+other,(11,),lambda c,s:(teacher(c,"turn"),teacher(c,other)))
+    compare("pi05 / fixed8 reproducibility across controllers",(11,),lambda c,s:(teacher(c,"fixed"),released(c,s,8)))
+    compare("pi05 vs INERTIA / original matched layout",(11,),lambda c,s:(released(c,s,10),small(c,s,9600,"turn_#_live")))
+    compare("pi05 vs flow / original matched layout",(11,),lambda c,s:(released(c,s,10),flow(c,s,"flow","turn_live",9600)))
+    with (out/"paired_trials.csv").open("w") as f:
+        if rows:
+            writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+    (out/"paired_summary.json").write_text(json.dumps(groups,indent=2)+"\n")
+    print(len(groups),"comparisons",len(rows),"matched records",len(cache),"paths queried")
+
+
+if __name__=="__main__":
+    import sys
+    build(Path(sys.argv[1]))
+
