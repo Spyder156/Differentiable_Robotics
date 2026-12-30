@@ -10,6 +10,7 @@ from audit import index, write
 from graphics import build
 from brief import report
 from films import build as film_gallery
+from donor_support import report as donor_support
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
 from stress_audit import run as audit_shifts
@@ -33,6 +34,7 @@ def run(root, reference, until):
             print(name,total,flush=True)
         audit_shifts(root)
         shift_sensitivity(root)
+        donor_support(root)
         calibrated_contrasts(root)
         report(root)
         film_gallery(root)
