@@ -15,6 +15,9 @@ while [[ ! -f "$base/$stage/verified.json" ]]; do
     fi
     sleep 30
 done
+if [[ "$stage" == "mature_replication" ]] && "$py" -c 'import json,sys;sys.exit(json.load(open(sys.argv[1]))["core_balanced_waves"]!=5)' "$base/$stage/verified.json"; then
+    "$py" -u sim/fair_motion_credit/policy_recording.py --replication
+fi
 "$py" -u sim/fair_motion_credit/anchor_parity.py
 "$py" -u sim/fair_motion_credit/reader.py
 exec "$py" -u sim/fair_motion_credit/bundle.py --final

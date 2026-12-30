@@ -33,7 +33,7 @@ def run(final=False):
         source=(root/'data.js').read_text().strip().removeprefix('const experiment = ').removesuffix(';');data=json.loads(source)
         assert all((root/r['image']).is_file()for r in data['pairs'])
         assert (root/'figures/pipeline.pdf').read_bytes().startswith(b'%PDF') and (root/'figures/pipeline.png').stat().st_size>30000
-        for name in ['native-return','trained-policies']:
+        for name in ['native-return','trained-policies']+(['mature-replication'] if data.get('replication_rrd') else []):
             location=root/'recordings'/(name+'.rrd')
             receipt=json.loads((root/'recordings'/(name+'.json')).read_text())
             assert digest(location)==receipt.get('archive',receipt.get('sha256'))
