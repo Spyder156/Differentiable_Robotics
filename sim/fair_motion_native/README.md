@@ -13,6 +13,8 @@ The scientific unit is a task, official initial state, model fit, and timing int
 | `supplement_protocol.json` | Full-width two-view 112-pixel INERTIA comparison and full-dimensional norm cutter with or without boundary gradients |
 | `opposite_pulse.json` | Same initial state and instruction, opposite native object displacement, shared action generator with donated clock |
 | `online_rate_protocol.json` | Source-only physical threshold calibration for each adaptive 9,600-update seed11 actor, independent source layout26 cost check, both live actors and signed donor at 18/34 |
+| `cost_confirmation.py` | Independent 9/39 source-budget replication. The generated lock binds all 320 treatments, existing source weights and thresholds before the first new state |
+| `shift_rate.py` | Exploratory source-calibrated clocks on all 24 previously observed shifted cases. Two different signed donors separate the recipient layout and physical displacement sign. Execution is conditional on all original enrollments finishing in time |
 | `bridge_native_protocol.json` | Same-resolution, matched head and optimizer comparison reducing only camera backbone width/depth and the necessary input initialization |
 | `../fair_motion_study/reserve_protocol.json` | Separate nominal 13/47 replication with an explicit joint-release requirement |
 
@@ -30,16 +32,13 @@ A trace archive contains `a[T,7]`, `q[T,8]`, `prev[T,7]`, `launch[Q]`, `proposal
 
 ## Reading results locally
 
-With the HDD study root in `NATIVE`, open `$NATIVE/reader/report.html` for the interpretation and `$NATIVE/reader/index.html` to compare photographs, regional image colors, high-dimensional trajectories and motor-query events. Both work through `file://` with the adjacent assets. `reader/films/index.html` shows self-contained animated two-camera films, selected by a fixed case-ID hash within every observed category of paired outcomes. Every still has a native camera tick. `check_reader.py` exercises the browser controls and the first differing physical query. `$NATIVE/coverage_status.json` enumerates every enrolled cell and missing case. Every scored folder exposes `scores.json`, `trials`, `locks`, and independently checked `audits`; `paired_audit` stores failures as well as exact same-prefix matches. This tree contains no authentication, environment files or provider-specific credentials.
+With the HDD study root in `NATIVE`, open `$NATIVE/reader/report.html` for the interpretation and `$NATIVE/reader/index.html` to compare photographs, regional image colors, high-dimensional trajectories and motor-query events. `$NATIVE/reader/tasks.html` maps each instruction, seed and start directly to a pair of photographed runs. These pages open locally with the adjacent assets. `reader/films/index.html` shows self-contained animated two-camera films, selected by a fixed case-ID hash within every observed category of paired outcomes. Every still has a native camera tick. `check_reader.py` exercises the browser controls and the first differing physical query. `$NATIVE/coverage_status.json` enumerates every enrolled cell and missing case. Every scored folder exposes `scores.json`, `trials`, `locks`, and independently checked `audits`; `paired_audit` stores failures as well as exact same-prefix matches. This tree contains no authentication, environment files or provider-specific credentials.
 
-The portable postprocessing commands are below. Pass the historical main native reference directory to `graphics.py` only for the separately labeled prior-weight pilot basis.
+The two donated-clock checks answer different questions. `donor_support.py` reports the number of paid requests beyond the source episode, then evaluates both recipients at the same horizon over which the donor clock was actually observed. `boundary_phase.py` locates the first distinct request relative to named finger contact, grasp, held lift and the first post-pulse camera. `pulse_twins.py` compares all three real paths for the same-scene, opposite-sign treatment, while `shift_sensitivity.py` preserves camera, token, state and control differences at native reset and before displacement.
+
+After collections have stopped and the source and target directories are stable, the following command revalidates every raw file, rebuilds the figures and task table, tests the local camera reader in Chromium, and produces a portable ZIP with per-file SHA-256. The independent audit reads the original native reference only to fit the historical pilot's display coordinates. The full raw arrays remain in the HDD native study folder.
 
 ```bash
-OPENBLAS_NUM_THREADS=1 python sim/fair_motion_native/statistics.py "$NATIVE" --full
-python sim/fair_motion_native/stress_audit.py "$NATIVE" --full
-OPENBLAS_NUM_THREADS=1 python sim/fair_motion_native/cross_costs.py "$NATIVE"
-python sim/fair_motion_native/clock_evidence.py "$NATIVE"
-OPENBLAS_NUM_THREADS=1 python sim/fair_motion_native/graphics.py "$NATIVE" --reference "$PRIOR_NATIVE"
-python sim/fair_motion_native/brief.py "$NATIVE"
-python sim/fair_motion_native/check_reader.py "$NATIVE"
+OPENBLAS_NUM_THREADS=1 python sim/fair_motion_native/seal_evidence.py "$NATIVE" \
+    --prior-native "$PRIOR_NATIVE" --archive "$NATIVE/../native_evidence.zip"
 ```
