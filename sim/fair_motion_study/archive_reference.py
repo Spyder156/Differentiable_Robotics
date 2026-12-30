@@ -1,0 +1,59 @@
+"""Mirror the public worker until its predeclared panel finishes or its reservation ends."""
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import shlex
+import subprocess
+import time
+
+from reference_verify import verify
+
+root=Path("/media/raghav/HardDrive1/ActionTokenisation/fair_motion/reference")
+worker=root.parent/"workers/public-reference"
+worker_tool=["python3","sim/fair_motion_study/worker.py"]
+stop=datetime.fromisoformat("2026-12-30T17:55:00+00:00")
+remote="/workspace/fair_reference"
+def sync():
+    host,port=subprocess.check_output(worker_tool+["address","public-reference"],text=True,timeout=75).split()
+    ssh=["ssh","-T","-o","BatchMode=yes","-o","ConnectTimeout=8","-o","ServerAliveInterval=10",
+         "-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(worker/"known_hosts"),
+         "-i",str(Path.home()/".runpod/ssh/runpodctl-ssh-key"),"-p",port]
+    subprocess.run(["rsync","-rt","--delay-updates","--timeout=90","--include=/trials/","--include=/trials/*.npz",
+                    "--include=/protocol.json","--include=/complete","--include=/*.log","--exclude=*","-e",shlex.join(ssh),
+                    f"root@{host}:{remote}/",str(root)+"/"],check=True,timeout=200)
+    if (root/"complete").exists():
+        hashes=subprocess.check_output([*ssh,"root@"+host,f"cd {remote} && sha256sum trials/*.npz"],text=True,timeout=100)
+        for line in hashes.splitlines():
+            expected,name=line.split(maxsplit=1)
+            if not name.startswith("trials/") or ".." in name:
+                raise ValueError(name)
+            with (root/name).open("rb") as stream:
+                assert hashlib.file_digest(stream,"sha256").hexdigest()==expected
+        result=verify(root)
+        assert result["completed"]==result["expected"]==len(hashes.splitlines())
+        (root/"verified.json").write_text(json.dumps(dict(files=result["completed"],panels=result["panels"],
+                prefixes=result["prefixes"],verified_utc=datetime.now(timezone.utc).isoformat()),indent=2))
+        return True
+    return False
+
+
+def run():
+    while datetime.now(timezone.utc)<stop:
+        try:
+            if sync():
+                break
+        except Exception as exc:
+            print(datetime.now(timezone.utc).isoformat(),type(exc).__name__,str(exc),flush=True)
+        time.sleep(40)
+    if not (root/"verified.json").exists():
+        try:
+            sync()
+            if (root/"protocol.json").is_file():
+                verify(root)
+        except Exception as exc:
+            print("Deadline snapshot",repr(exc),flush=True)
+    subprocess.run(worker_tool+["retire","public-reference"],check=True)
+if __name__=="__main__":
+    run()
+
