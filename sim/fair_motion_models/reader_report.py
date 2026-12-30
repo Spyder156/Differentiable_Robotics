@@ -22,7 +22,7 @@ def build():
         for mode in modes:
             r=all_scores['arms'].get(f'{mode}_9600_unseen');
             if r:
-                t=r['task_weighted'];d=r['own_minus_same_gaps_arm'];place.append(dict(mode=mode,tasks=r['tasks'],ticks=r['control_ticks'],own=t['own_arm'],placebo=t['same_gaps_arm'],diff=d['mean'],ci=d['task_interval']))
+                t=r['task_weighted'];d=r['own_minus_same_gaps_arm'];place.append(dict(mode=mode,tasks=r['tasks'],ticks=r['control_ticks'],own=t['own_arm'],placebo=t['same_gaps_arm'],diff=d['mean'],ci=d['task_interval'],own_rate=t['own_rate'],shuffle_rate=t['same_gaps_rate'],switches=r['expert_gripper_switches'],own_switch=t['own_switch_coverage'],shuffle_switch=t['same_gaps_switch_coverage'],best_combined=t['oracle_combined'],own_combined=t['own_combined'],shuffle_combined=t['same_gaps_combined']))
     contact=[]
     for f in sorted((BASE/'contact/encoders').glob('*/complete.json')):
         s=json.loads((f.parent/'scores.json').read_text())['readout']
