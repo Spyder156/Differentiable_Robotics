@@ -31,6 +31,7 @@ def run(final=False):
         root=Path(td);extract(output,root)
         source=(root/'data.js').read_text().strip().removeprefix('const experiment = ').removesuffix(';');data=json.loads(source)
         assert all((root/r['image']).is_file()for r in data['pairs'])
+        assert (root/'figures/pipeline.pdf').read_bytes().startswith(b'%PDF') and (root/'figures/pipeline.png').stat().st_size>30000
         subprocess.run(['rerun','rrd','verify',str(root/'recordings/native-return.rrd')],check=True)
         server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(root)))
         th=Thread(target=server.serve_forever,daemon=True);th.start();url=f'http://127.0.0.1:{server.server_port}/'

@@ -92,6 +92,8 @@ def build(root):
     from native_reader import build as build_live
     live=build_live(root)
     full_live=build_live(root,full=True)
+    from pipeline import build as build_pipeline
+    build_pipeline(root)
     from confirmation_reader import build as build_confirmation
     reserved=build_confirmation(root)
     genuine=root/'fullstep/summary.json'
