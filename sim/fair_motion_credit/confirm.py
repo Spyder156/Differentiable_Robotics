@@ -96,7 +96,7 @@ def grade(out):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--ready',action='store_true');p.add_argument('--authorized-checksum');p.add_argument('--authorize-only');p.add_argument('--grade',action='store_true')
-    p.add_argument('--port',type=int,default=27840);p.add_argument('--width',type=int,default=4);a=p.parse_args();o=register()
+    p.add_argument('--port',type=int,default=27840);p.add_argument('--width',type=int,default=3);a=p.parse_args();o=register()
     if a.ready:ready(o)
     if a.authorize_only:
         marker,_,_=ready(o);assert digest(marker)==a.authorize_only
