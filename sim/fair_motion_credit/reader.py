@@ -58,7 +58,9 @@ def build(root):
     models={r.stem:{k:v for k,v in json.loads(r.read_text()).items() if k in
                     ('mode','recipe','seed','selected','fit_nonconstant','source_fit','source_validation','gradient','steps','rank_initial','rank_selected','common_motor_at_deployment')}
             for r in sorted((root/'models').glob('*_*.json')) if r.stem.rsplit('_',1)[-1].isdigit()}
-    data=dict(pairs=pair,stats=stats,scores=choices,models=models,whole=whole)
+    from native_reader import build as build_live
+    live=build_live(root)
+    data=dict(live=live,pairs=pair,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
