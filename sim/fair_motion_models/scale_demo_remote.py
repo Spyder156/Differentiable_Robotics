@@ -5,7 +5,8 @@ from PIL import Image
 from bank import LANG
 from bridge import BridgeActor
 from intact import IntactActor
-from demo_remote import score,send,packet
+from demo_remote import score,packet
+from contact_extract import write_packet
 from pixels import DESIGN,location
 
 
@@ -26,6 +27,7 @@ def main():
     raw=packet();assert hashlib.sha256(raw).hexdigest()==cfg['weight'];ck=torch.load(io.BytesIO(raw),map_location='cuda',weights_only=True);del raw
     with torch.device('meta'):model=IntactActor(ck['mode'])if cfg['family']=='intact'else BridgeActor(ck['mode'])
     model.load_state_dict(ck['state'],assign=True);del ck;model.eval();rows=[score(model,(split,r,*read112(r)),lang)for split,r in case]
-    send('result.json',dict(checkpoint=cfg['weight'],rows=rows,threshold=float(model.threshold)))
+    result = dict(checkpoint=cfg['weight'], rows=rows, threshold=float(model.threshold))
+    write_packet('result.json', json.dumps(result, allow_nan=False).encode())
 
 if __name__=='__main__':main()

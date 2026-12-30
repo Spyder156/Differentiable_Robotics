@@ -10,7 +10,7 @@ S=Path(__file__).parent;D=BASE/'demonstrations/scale';REMOTE_DIR='/tmp/fair_moti
 
 def main():
     D.mkdir(exist_ok=True,parents=True)
-    for n in ('scale_demo_remote.py','bridge.py','demo_remote.py','demo_metrics.py'):
+    for n in ('scale_demo_remote.py','bridge.py','demo_remote.py','demo_metrics.py','contact_extract.py'):
         subprocess.run(REMOTE+[f'cat > {REMOTE_DIR}/{n}'],input=(S/n).read_bytes(),check=True)
     expected={(f,m,s)for f in ('intact','bridge')for s in (11,22,33)for m in ('fixed','direct','turn')}
     while expected:
