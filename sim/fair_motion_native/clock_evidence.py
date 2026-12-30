@@ -61,6 +61,8 @@ def run(root):
         group=folder.parent;stages=group.relative_to(root).parts
         if 'final' not in stages and 'stress' not in stages:continue
         qual=group.parent.parent/'qualification'/group.name/'trials'
+        if stages[0]in('native_rate','rate_replication'):qual=root/'native_rate/source_check/9600/trials'
+        if stages[0]=='reserve':qual=root/'intact/qualification/2400/trials'
         for sub in sorted(folder.iterdir()):
             mode,seed,clock=arm(sub.name)
             if clock!='live' or mode not in ('direct','turn','magnitude','magnitude_stop'):continue
@@ -71,7 +73,8 @@ def run(root):
             result=source_adjusted(observed,h,p)
             result.update(source_cases=[c.stem for c in refs],source_hazard_by_age=h.tolist(),source_at_risk=cnt,
                 cases=[c.stem for c in cases],source_constant=p,
-                interpretation='A source-only renewal-age hazard forecasts observed requested boundaries. Gripper and grasp flags are diagnostic labels on the native tick and previous three ticks. Associations can reflect task composition or phase.')
+                physical_event_definition='Contact field indicates onset of recorded bilateral grasp on a named target. Gripper field uses a sign change in the previously applied actual motor command. Both windows are causal, at or in 3 ticks preceding a candidate.',
+                interpretation='A source-only renewal-age hazard forecasts observed requested boundaries. Associations can reflect task composition or phase.')
             output['/'.join((*stages,sub.name))]=result
     write(root/'clock_evidence.json',output)
 

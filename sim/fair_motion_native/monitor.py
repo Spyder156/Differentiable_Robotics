@@ -9,6 +9,7 @@ import time
 from audit import index, write
 from graphics import build
 from brief import report
+from films import build as film_gallery
 from cross_costs import run as calibrated_contrasts
 from statistics import evaluate
 from stress_audit import run as audit_shifts
@@ -32,6 +33,7 @@ def run(root, reference, until):
         audit_shifts(root)
         calibrated_contrasts(root)
         report(root)
+        film_gallery(root)
         if time.time()>=until:break
         time.sleep(min(90,until-time.time()))
 
