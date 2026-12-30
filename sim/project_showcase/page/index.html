@@ -8,24 +8,25 @@
 <link rel="stylesheet" href="design.css">
 </head>
 <body>
-<a class="skip" href="#method">Skip to architecture</a>
-<header class="mast"><div class="shell bar"><a class="brand" href="#top"><span class="mark" aria-hidden="true">∿</span> Differentiable Robotics</a><nav aria-label="Page sections"><a href="#method">Architecture</a><a href="#evidence">Evidence</a><a href="#replay">Rollouts</a></nav></div></header>
+<a class="skip" href="#method">Skip to workflow</a>
+<header class="mast"><div class="shell bar"><a class="brand" href="#top"><span class="mark" aria-hidden="true">∿</span> Differentiable Robotics</a><nav aria-label="Page sections"><a href="#method">Workflow</a><a href="#evidence">Evidence</a><a href="#replay">Rollouts</a></nav></div></header>
 <main id="top">
 <section class="hero shell">
 <div class="hero-copy"><div class="kicker"><span class="rule"></span> INERTIA research project</div>
 <h1>Motion-based <br>action<br><em>tokenization.</em></h1>
 <p class="intro">Can a robot learn a differentiable motion manifold whose turns determine when each action chunk ends? We train the representation with action feedback and test its cuts against fixed timing.</p>
-<div class="actions"><a class="button solid" href="#method">Explore the architecture <span>↓</span></a><a class="text-link" href="#replay">Watch the rollouts <span>↗</span></a></div>
+<div class="actions"><a class="button solid" href="#method">Follow the workflow <span>↓</span></a><a class="text-link" href="#replay">Watch the rollouts <span>↗</span></a></div>
 </div>
 <figure class="hero-plate"><div class="plate-head"><span>Recorded embedding</span><span class="mono" id="hero-dim">PC1–3</span></div>
 <canvas id="hero-path" aria-label="Measured embedding trajectory projected into three dimensions, colored by executed chunk"></canvas>
 <div class="hero-bottom"><div class="hero-frames"><figure><img src="media/hero-front.webp" alt="Exterior view of the actual simulated robot"><figcaption>Exterior</figcaption></figure><figure><img src="media/hero-wrist.webp" alt="Synchronized gripper-camera image"><figcaption>Wrist</figcaption></figure></div><div><strong id="hero-task">LIBERO rollout</strong><small id="hero-tick"></small></div></div></figure>
 </section>
 <section id="method" class="section shell">
-<div class="heading"><div class="kicker">Method</div><h2>A plan has a shape <em>and a duration.</em></h2></div>
+<div class="heading"><div class="kicker">Method</div><h2>The policy, <em>step by step.</em></h2></div>
 <p class="section-lede">Our hypothesis is that a robot can learn coordinates in which the direction of change reflects what its actions are accomplishing. The full ordered motion stays inside the chunk. A turn in its task-conditioned embedding gives the robot a reason to request a new one.</p>
-<figure class="architecture has-mobile"><a class="plate-open" href="figures/architecture.svg" target="_blank" rel="noopener" aria-label="Open the architecture figure at full resolution"><img src="figures/architecture.svg" alt="Pipeline from two cameras, instruction and measured robot state through visual encoding and causal temporal mixing, to a full-dimensional turn and an ordered action plan that feeds back into the observations."></a>
-<div class="mobile-fig"><!--MOBILE_PANELS--></div><figcaption><span><b>Fig. 1</b> &nbsp; Real camera frames and all 17 executed intervals from one successful rollout. The latent surface illustrates the mechanism.</span><a href="figures/architecture.pdf" target="_blank" rel="noopener">Full-size PDF ↗</a></figcaption></figure>
+<figure class="architecture workflow" id="workflow"><a class="workflow-link" href="figures/workflow.svg" target="_blank" rel="noopener"><picture><source media="(max-width:650px)" srcset="figures/workflow-mobile.svg"><img src="figures/workflow.svg" alt="Step one observes the robot, two encodes the images, three mixes history, and four measures a turn. Replan and continue branches converge on one applied arm and gripper action. The next observation closes the loop."></picture></a><figcaption><span><b>Fig. 1</b> &nbsp; One forward pass. Both branches execute one control before observing again.</span><a href="figures/workflow.pdf" target="_blank" rel="noopener">Workflow PDF ↗</a></figcaption></figure>
+<details class="architecture-detail"><summary>View the architecture plate and an actual 17-chunk execution</summary><figure class="architecture has-mobile"><a class="plate-open" href="figures/architecture.svg" target="_blank" rel="noopener" aria-label="Open the architecture figure at full resolution"><img src="figures/architecture.svg" alt="Pipeline from two cameras, instruction and measured robot state through visual encoding and causal temporal mixing, to a full-dimensional turn and an ordered action plan that feeds back into the observations."></a>
+<div class="mobile-fig"><!--MOBILE_PANELS--></div><figcaption><span><b>Fig. 2</b> &nbsp; Real camera frames and all 17 executed intervals from one successful rollout. The latent surface illustrates the mechanism.</span><a href="figures/architecture.pdf" target="_blank" rel="noopener">Full-size PDF ↗</a></figcaption></figure></details>
 <div class="method-grid">
 <article><h3>Encode the motion</h3><p>INERTIA starts from DINO features. The aim is to keep object and contact information while making real movement distinguishable from a small camera-image shift. Fast, precise motions still matter.</p></article>
 <article><h3>Mix before cutting</h3><p>Causal attention combines observations, measured robot feedback and the instruction. The same hand lift can mean progress or a missed grasp, depending on what the cameras show.</p></article>
