@@ -19,6 +19,24 @@ def transfer(root,remote):
     ssh=["ssh","-T","-o","BatchMode=yes","-o","ConnectTimeout=10","-o","ServerAliveInterval=10",
          "-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(WORKER/"known_hosts"),
          "-i",str(Path.home()/".runpod/ssh/runpodctl-ssh-key"),"-p",port]
+    if root.name=="correction":
+        args=["rsync","-rt","--delay-updates","--timeout=120","--exclude=*.part","--exclude=*.sock",
+              "--exclude=__pycache__","--exclude=*.tmp","-e",shlex.join(ssh),f"root@{host}:{remote}/",str(root)+"/"]
+        subprocess.run(args,check=True,timeout=600)
+        if not (root/"complete").exists():return False
+        if (root/"delivery.json").exists():return True
+        manifest=(root/"checksums.sha256").read_text().splitlines()
+        for line in manifest:
+            expected,name=line.split(maxsplit=1)
+            path=Path(name)
+            if path.is_absolute() or ".." in path.parts:raise ValueError(name)
+            with (root/path).open("rb") as stream:
+                if hashlib.file_digest(stream,"sha256").hexdigest()!=expected:raise ValueError(name)
+        audited=json.loads((root/"handoff_audit.json").read_text())
+        assert audited["source_files"]==360
+        for arm in ("demo","visited"):score_all(root/arm)
+        (root/"delivery.json").write_text(json.dumps(dict(files=len(manifest),utc=datetime.now(timezone.utc).isoformat())))
+        return True
     args=["rsync","-rt","--delay-updates","--timeout=120","--exclude=*.part","--exclude=restart.pt","--include=/runs/***",
           "--include=/native/***","--include=/*.json","--include=/*.log","--include=/*.complete","--include=/data.ready",
           "--exclude=*","-e",shlex.join(ssh),f"root@{host}:{remote}/",str(root)+"/"]
@@ -46,7 +64,8 @@ def validate(ssh,host,root,remote):
 
 
 def main():
-    studies=[(ROOT,"/workspace/fair_flow"),(ROOT.parent/"anticipation","/workspace/fair_anticipation")]
+    studies=[(ROOT,"/workspace/fair_flow"),(ROOT.parent/"anticipation","/workspace/fair_anticipation"),
+             (ROOT.parent/"correction","/workspace/fair_correction")]
     good=False
     while datetime.now(timezone.utc)<END:
         try:
