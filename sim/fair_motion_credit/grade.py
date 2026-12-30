@@ -35,6 +35,29 @@ def score(rows,choices):
     return results
 
 
+def sensor_dependence(locked,rows):
+    by_id={r['id']:r for r in rows};ids=locked['ids']
+    out={}
+    for name,head in locked['methods'].items():
+        for key,values in head.get('matched_swaps',{}).items():
+            kept=[i for i,v in enumerate(values) if v is not None]
+            if not kept:continue
+            actual=np.asarray(head['scores'])[kept];donated=np.array([values[i] for i in kept])
+            labels=[by_id[ids[i]]['scene'].rsplit('_i',1)[0] for i in kept];threshold=head['threshold']
+            outcomes=np.asarray([by_id[ids[i]]['goals'] for i in kept]);ix=np.arange(len(kept))
+            origin=actual>threshold;donor=donated>threshold
+            n=int(origin.sum())
+            ranked=sorted(range(len(kept)),key=lambda j:(-donated[j],ids[kept[j]]))
+            same=np.zeros(len(kept),bool);same[ranked[:n]]=True
+            val=lambda a:outcomes[ix,(~a).astype(int)]
+            ages=[abs((by_id[ids[i]]['fork']-by_id[ids[i]]['origin'])-(by_id[locked['sensor_only_donors'][i]]['fork']-by_id[locked['sensor_only_donors'][i]]['origin'])) for i in kept]
+            diff=val(origin)-val(donor);matched=val(origin)-val(same)
+            out[name+'/'+key]=dict(n=len(kept),instructions=len(set(labels)),score_change=float(np.mean(np.abs(actual-donated))),
+                age_median=float(np.median(ages)),age_max=int(max(ages)),decision_changes=int((origin!=donor).sum()),
+                raw_calls=int(origin.sum()),donated_calls=int(donor.sum()),goals_raw=int(val(origin).sum()),goals_donated=int(val(donor).sum()),
+                loss_interval=interval(diff,labels),equal_count_goals_donated=int(val(same).sum()),equal_count_loss_interval=interval(matched,labels))
+    return out
+
 def grade():
     source=json.loads((ROOT/'source/release/cases.json').read_text())
     rows=json.loads((ROOT/'heldout/release/cases.json').read_text())
@@ -61,5 +84,5 @@ def grade():
                         interval=interval(val,[f"{r['suite']}/{r['task']}" for r in used]))
                 comps[f'{kind}_{seed}/{k}']=res
     record(ROOT/'heldout/grade.json',dict(enrolled=len(rows),strict_sensored=len(d['ids']),exact=sum(r['exact'] for r in rows),
-        test_release=digest(ROOT/'heldout/release/verified.json'),decisions=digest(ROOT/'models/decision_lock.json'),scores=choices,comparisons=comps))
+        test_release=digest(ROOT/'heldout/release/verified.json'),decisions=digest(ROOT/'models/decision_lock.json'),scores=choices,comparisons=comps,matched_sensor_swaps=sensor_dependence(d,rows)))
 if __name__=='__main__':grade()
