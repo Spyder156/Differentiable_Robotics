@@ -82,13 +82,15 @@ def encode(top,group,row,basis):
     version=base/"encoding_version.txt"
     current="Source-calibrated color and absolute finger displacement, display version 3.\n"
     if not version.exists() or version.read_text()!=current:version.write_text(current)
-    if out.exists() and out.stat().st_mtime_ns>=version.stat().st_mtime_ns:return
+    if out.exists() and photo.exists() and out.stat().st_mtime_ns>=version.stat().st_mtime_ns:return
     with np.load(group/row["path"],allow_pickle=False) as d:
         f,w=d["rgb"],d["wrist_rgb"];n,h,ww,_=f.shape
         canvas=Image.new("RGB",(8*ww*2,((n+7)//8)*h))
         for j,(a,b) in enumerate(zip(f,w)):
             canvas.paste(Image.fromarray(np.concatenate((a,b),1)),(j%8*ww*2,j//8*h))
-        canvas.save(photo,quality=84,optimize=True)
+        photo_tmp=photo.with_suffix('.part.jpg')
+        canvas.save(photo_tmp,quality=84,optimize=True)
+        photo_tmp.replace(photo)
         coords={};explained={};cells={}
         for k in ("state","front_tokens","wrist_tokens"):
             if k not in d or k+"_axes" not in basis:continue
@@ -126,7 +128,9 @@ def encode(top,group,row,basis):
                 success=bool(d["success"]),free=bool(len(d["terminals"])),lift=bool(row["lift"]),dataset=g,
                 coords=coords,explained=explained,cells=cells,local_paths=paths,basis=str(basis["provenance"]),geometry=geometry,donor=donor,
                 shift=json.loads(str(d["shift"])),native=str((group/row["path"]).relative_to(top)))
-        out.write_text("window.NATIVE_TAPES["+json.dumps(g+"|"+tag+"|"+case)+"]="+json.dumps(doc,separators=(",",":"),allow_nan=False)+";\n")
+        tmp=out.with_suffix('.part')
+        tmp.write_text("window.NATIVE_TAPES["+json.dumps(g+"|"+tag+"|"+case)+"]="+json.dumps(doc,separators=(",",":"),allow_nan=False)+";\n")
+        tmp.replace(out)
 
 
 def paired_view(r):

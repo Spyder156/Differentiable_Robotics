@@ -7,6 +7,39 @@ import os
 import zipfile
 
 from audit import digest,index,write
+from panels import cohort
+
+
+def check_replays(root,raw,full):
+    from PIL import Image
+    reader=root/'reader'
+    js=(reader/'catalog.js').read_text()
+    prefix='window.CATALOG='
+    assert js.startswith(prefix)
+    catalog=json.loads(js[len(prefix):].strip().rstrip(';'))
+    inspected=0
+    for rel in raw:
+        file=Path(rel)
+        stage=file.parent.parent.parent
+        tag=file.parent.name
+        case=file.stem
+        assert tag in catalog[str(stage)]['cases'][case],rel
+        stem=reader/'captures'/stage/tag/case
+        frame=stem.with_suffix('.jpg')
+        script=stem.with_suffix('.js')
+        assert frame.is_file() and script.is_file(),rel
+        if full:
+            line=script.read_text()
+            key='window.NATIVE_TAPES['+json.dumps(f'{stage}|{tag}|{case}')+']='
+            assert line.startswith(key) and line.endswith(';\n'),rel
+            desc=json.loads(line[len(key):-2])
+            assert (desc['id'],desc['tag'],desc['native'])==(case,tag,rel)
+            assert reader/desc['image']==frame and desc['frames'][0]==0 and desc['frames'][-1]==desc['n'],rel
+            with Image.open(frame) as picture:
+                assert picture.size==(16*desc['w'],((len(desc['frames'])+7)//8)*desc['h']),rel
+                picture.verify()
+        inspected+=1
+    return inspected
 
 
 def verified(root,full=False):
@@ -24,7 +57,13 @@ def verified(root,full=False):
     for rel,h in logs.items():
         if '/trials/' in rel and rel.endswith('.npz') and rel not in rows:unchecked.append(rel)
     assert not unchecked,('physical traces received and awaiting independent scoring',unchecked[:5],len(unchecked))
-    return dict(groups=groups,physical_trajectories=len(rows),independent_full_file_digest_check=bool(full),physical_controls=sum(r['controls']for r in groups.values()),
+    expected={directory+'/'+case+'.npz' for directory,cases in cohort(root).items() for case in cases}
+    additional=set(rows)-expected
+    assert all(name.startswith('native_rate/search/') for name in additional),additional
+    replays=check_replays(root,rows,full)
+    return dict(groups=groups,physical_trajectories=len(rows),registered_trajectories_completed=len(set(rows)&expected),
+                registered_trajectories_planned=len(expected),additional_source_threshold_trials=len(additional),
+                verified_offline_camera_replays=replays,independent_full_file_digest_check=bool(full),physical_controls=sum(r['controls']for r in groups.values()),
                 paid_motor_queries=sum(r['queries']for r in groups.values()),raw_trajectory_sha256=rows)
 
 
@@ -55,7 +94,9 @@ def pack(root,destination,full):
         for key,h in entries.items():
             with z.open(key)as f:assert hashlib.file_digest(f,'sha256').hexdigest()==h
     os.replace(tmp,destination)
-    receipt=dict(bundle=destination.name,sha256=digest(destination),files=len(entries)+1,photographed_physical_trajectories=audit['physical_trajectories'],
+    receipt=dict(bundle=destination.name,sha256=digest(destination),files=len(entries)+1,photographed_physical_trajectories=audit['verified_offline_camera_replays'],
+                 registered_completed=audit['registered_trajectories_completed'],registered_planned=audit['registered_trajectories_planned'],
+                 source_calibration_search=audit['additional_source_threshold_trials'],
                  raw_receipt_sha256=digest(root/'native_verified.json'),sealed_size=destination.stat().st_size)
     write(destination.with_suffix('.json'),receipt);return receipt
 
