@@ -1,7 +1,9 @@
 """Draw the return-training graph with recorded sensor views, mixed states and physical outcomes."""
 import json
+import os
 from pathlib import Path
 
+os.environ.setdefault('MPLCONFIGDIR','/dev/shm/aktok-credit-mpl')
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
