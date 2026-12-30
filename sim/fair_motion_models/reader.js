@@ -3,12 +3,20 @@ const el=id=>document.getElementById(id), report=window.FAIR_MOTION_REPORT||{}, 
 function make(tag,content){const x=document.createElement(tag);if(content!==undefined)x.textContent=content;return x;}
 function table(host,columns,rows){const container=make('div');container.className='tablebox';const t=make('table'),hdr=make('tr');columns.forEach(c=>hdr.append(make('th',c)));t.append(hdr);rows.forEach(row=>{const tr=make('tr');row.forEach(v=>tr.append(make('td',v)));t.append(tr);});container.append(t);el(host).append(container);}
 function note(host,text){const p=make('p',text);p.className='caption';el(host).append(p);}
+if(report.bend)el('bend-example').hidden=false;
+if(report.quota){
+  el('budget-cross').hidden=false;const q=report.quota;
+  table('quota-results',['Clock / motor','Arm MAE ↓','Jaw accuracy','Paid plans by fit seed'],Object.entries(q.rows).filter(([k])=>k.startsWith('recipient/')).map(([k,r])=>[k.split('/').slice(1).join(' / '),r.arm.toFixed(4),(r.jaw*100).toFixed(1)+'%',r.calls.join(' / ')]));
+  note('quota-results',`These ${q.episodes} demonstrations cover ${q.tasks} excluded instructions. Clock scores use the recipient motor’s pending plan. The running allowance reads elapsed controls only; attained counts can differ slightly at episode termination. The supplemental score file also reports exact launch-index transplants and paired task uncertainty.`);
+  const link=make('a','Full crossed clock × motor comparisons');link.href='../demonstrations/quota_cross/summary.json';el('quota-results').append(link);
+}
 if(report.terminal){
   const c=report.terminal, g=c.grad.param_l2;
   note('terminal-credit',`Only ${c.source_discordant}/${c.fit} source forks and ${c.validation_discordant}/${c.validation} validation forks changed the whole-task outcome. Tied outcomes give zero terminal-return gradient.`);
   table('terminal-credit',['Seed 11 updates','Expected source goal','Expected validation goal'],c.trace.map(r=>[r.step,r.source.toFixed(4),r.validation.toFixed(4)]));
   note('terminal-credit',`The measured terminal loss reached the image parameters (gradient norm ${g.image.toFixed(3)}) and mixer (${g.mixer.toFixed(3)}). The motor gradient was ${g.motor}. All three seeds selected checkpoints at ${c.selected.join(', ')} updates. They yielded ${c.unique} distinct deployed policy. The source improvement did not transfer to this validation panel.`);
   if(c.heldout)table('terminal-credit',['Physical test','Recorded forks','Goals','Earlier choices','Always wait','Any earlier/wait difference'],Object.entries(c.heldout).map(([k,r])=>[k,r.rows,r.goals,r.picked_earlier,r.delayed,r.informative]));
+  if(c.full240){note('terminal-credit','A supplementary observer retains the final 240 source updates for every seed. The choice below averages the three calibrated scores of these trained observers.');table('terminal-credit',['Fixed 240 updates','Recorded forks','Goals','Earlier choices','Always wait'],Object.entries(c.full240).map(([k,r])=>[k,r.rows,r.goals,r.picked_earlier,r.delayed]));}
 }
 const names={turn:'Signed turn',direct:'Direct scalar',fixed:'Shared fixed10',conventional:'Action-query fixed10',magnitude:'Ordinary curvature',magnitude_stop:'Curvature, stopped cut gradient'};
 if(report.training){table('results',['Camera and policy','Updates','Seeds','Arm MAE ↓','Same motor fixed10','Gripper accuracy','Paid calls'],report.training.map(r=>[`${r.family} · ${names[r.mode]}`,r.updates,r.seeds,r.arm.toFixed(4),r.fixed.toFixed(4),(100*r.jaw).toFixed(1)+'%',r.calls.toFixed(0)]));note('results','Means across fit seeds on 17,438 familiar validation controls. Fixed10 makes 1,803 calls. Adaptive thresholds were set on these same recordings. The intact camera uses 112 px, all 12 original transformer blocks and two demonstration windows per update. The 56 px miniature uses two narrower blocks and 16 windows per update. Compare timing arms within each family.');}
