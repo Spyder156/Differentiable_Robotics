@@ -16,10 +16,10 @@ def sha(path):
 def run(a):
     ssh=["ssh","-o","BatchMode=yes","-o","ServerAliveInterval=15","-i",str(a.identity),"-p",str(a.ssh_port),a.host]
     root=shlex.quote(a.remote);a.out.mkdir(parents=True,exist_ok=True)
-    known={str(p.relative_to(a.out)):sha(p) for p in a.out.glob("trials/*/*.npz")}
+    known={str(p.relative_to(a.out)):sha(p) for p in a.out.rglob("trials/*/*.npz")}
     subprocess.run(ssh+[f"cat > {root}/resume_{a.name}.json"],input=json.dumps(known).encode(),check=True)
     env=f"PYTHONPATH=$PWD/code:$PWD/legacy/code:$PWD/actor:$PWD/inputs OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER=$PWD/inputs/sim_server.py"
-    args=shlex.join(["python","-u","code/runner.py","--root",".","--name",a.name,"--study",a.study,"--width",str(a.width),"--port",str(a.native_port),"--until",str(a.until)])
+    args=shlex.join(["python","-u",("code/campaign.py" if a.study=="campaign" else "code/runner.py"),"--root",".","--name",a.name,"--study",a.study,"--width",str(a.width),"--port",str(a.native_port),"--until",str(a.until)])
     with (a.out/(a.name+".log")).open("ab") as log:
         p=subprocess.Popen(ssh+[f"cd {root} && export {env} && {args}"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)
         try:

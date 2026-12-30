@@ -1,6 +1,6 @@
 """Causal native study. Tape inputs contain query ticks only, never donor actions or photos."""
 import argparse
-from collections import deque
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
@@ -63,6 +63,7 @@ def trace(env,sensor,policy,case,tag,obs,lock,receipt,study):
     prev=np.zeros(7,np.float32)
     fields="a q prev img wrist_img launch scores age proposal rgb wrist_rgb frames state"
     store={key:[] for key in fields.split()}
+    observed_features=defaultdict(list)
     if case["dy"]:
         env._send({"cmd":"set_shift","dy":case["dy"]});assert env._recv()
     for tick in range(int(obs["max_steps"])):
@@ -70,6 +71,13 @@ def trace(env,sensor,policy,case,tag,obs,lock,receipt,study):
         q=obs["state"]
         action,info=policy.step(front,wrist,q,prev,lang,tick)
         action=np.asarray(action,np.float32);plan=np.asarray(info["proposal"],np.float32)
+        for field in ("front_tokens","wrist_tokens"):
+            if field in info:observed_features[field].append(info[field])
+        if "geometry" in info:
+            surface,axis,replay=info["geometry"]
+            for field,value in (("candidate_tick",tick),("candidate_surface",surface),("candidate_axis",axis),
+                                ("candidate_replay",replay),("candidate_threshold",info["threshold"])):
+                observed_features[field].append(value)
         if info["start"]:
             store["launch"].append(tick);store["proposal"].append(plan.copy())
         age=tick-store["launch"][-1]
@@ -92,7 +100,7 @@ def trace(env,sensor,policy,case,tag,obs,lock,receipt,study):
     assert bool(obs["success"])==bool(np.asarray(g["fields"]["clauses"])[-1].all())
     shift=None
     if case["dy"]:env._send({"cmd":"shift_receipt"});shift=env._recv()
-    return dict(**store,**case,**g["fields"],tag=tag,task_name=obs["task"],success=bool(obs["success"]),steps=n,
+    return dict(**store,**observed_features,**case,**g["fields"],shadow_ticks=getattr(policy,"checked",0),tag=tag,task_name=obs["task"],success=bool(obs["success"]),steps=n,
         start=start,end=end,lock=lock,donor_link=json.dumps(receipt,sort_keys=True),study=study,shift=json.dumps(shift,sort_keys=True),
         terminals=np.asarray(g["terminals"],int),objects=np.asarray(g["objects"],str),goals=json.dumps(g["goals"]))
 
