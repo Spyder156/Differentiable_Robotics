@@ -44,6 +44,40 @@ def compare(reference, tested, stop=None):
     return row
 
 
+def exposure_control(root):
+    from grade import interval
+    cases=json.loads((root.parent/'native/protocol.json').read_text())['final']['cases']
+    models=root.parent/'models'
+    metadata=[json.loads((models/f'fixed_11_{steps}.json').read_text()) for steps in (2400,9600)]
+    assert metadata[0]['source']==metadata[1]['source']
+    assert metadata[0]['initial_state_sha256']==metadata[1]['initial_state_sha256']
+    receipts=[dict(updates=m['steps'],batch=m['batch'],sampled_windows=m['steps']*m['batch'],parent=m['sha256'],
+                   parameters=m['parameters'],initial_state=m['initial_state_sha256']) for m in metadata]
+    rows=[]
+    for case in cases:
+        name=case['id']+'.npz'
+        first=root/'native/fixed10'/name
+        mature=root.parent/'native/final/9600/trials/fixed_11_live'/name
+        if not(first.exists() and mature.exists()):
+            continue
+        with np.load(first) as a,np.load(mature) as b:
+            assert np.array_equal(a['launch'],np.arange(0,len(a['a']),10))
+            assert np.array_equal(b['launch'],np.arange(0,len(b['a']),10))
+            target=a['terminals'].astype(int);assert np.array_equal(target,b['terminals'])
+            lift=[bool((t['grasp'][:,target] & (t['rise'][:,target]>.025)).any()) for t in (a,b)]
+            rows.append(dict(id=case['id'],instruction=case['suite']+'/'+str(case['task']),start_exact=bool(np.array_equal(a['start'],b['start'])),
+                             goal=[int(t['success']) for t in (a,b)],steps=[len(t['a']) for t in (a,b)],calls=[len(t['launch']) for t in (a,b)],
+                             named_target=bool(len(target)),held_lift=lift,hashes=[digest(first),digest(mature)]))
+    if len(rows)!=len(cases):
+        return dict(receipts=receipts,completed=len(rows),required=len(cases))
+    goals=np.asarray([r['goal'] for r in rows]);change=goals[:,1]-goals[:,0]
+    return dict(receipts=receipts,completed=len(rows),required=len(cases),start_exact=sum(r['start_exact'] for r in rows),
+                goals=goals.sum(0).tolist(),mature_gains=int((change>0).sum()),mature_losses=int((change<0).sum()),
+                effect_pp=100*float(change.mean()),paired_interval_pp=interval(change,[r['instruction'] for r in rows]),
+                calls=np.sum([r['calls'] for r in rows],0).tolist(),steps=np.sum([r['steps'] for r in rows],0).tolist(),
+                named_target=sum(r['named_target'] for r in rows),held_lift=np.sum([r['held_lift'] for r in rows],0).tolist(),rows=rows)
+
+
 def run():
     native=ROOT.parent/'native'
     train_cases=json.loads((ROOT/'source/release/cases.json').read_text())
@@ -75,7 +109,7 @@ def run():
             target[own.stem]=compare(independent,own)
     data=dict(parent=json.loads((ROOT/'source/source_lock.json').read_text())['actor'],
               instruction='The common fixed actor was independently executed on the same device. A source pair is compared only until either the independent regular schedule or the registered fork collector changes its next query. Intervened held-plan ages can exceed the original ten controls. Final tests compare entire trajectories, irrespective of parity.',
-              source=source,target=target,target_enrolled=80,strict_fork_age_support=by_age)
+              source=source,target=target,target_enrolled=80,strict_fork_age_support=by_age,training_exposure=exposure_control(ROOT))
     record(ROOT/'native/independent_anchor.json',data)
     print('Independent actor, recoverable common commands:',sum(v['prefix_commands'] for v in source.values()),
           'source exact',sum(v['exact'] for v in source.values()),'of',len(source),
