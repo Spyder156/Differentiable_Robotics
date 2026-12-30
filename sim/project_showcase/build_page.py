@@ -37,6 +37,9 @@ def build(study):
         shutil.copy2(path, evidence / path.name)
     recordings = json.loads((target / "recordings/manifest.json").read_text())["examples"]
     replays = json.loads((target / "media/replays.json").read_text())
+    camera_receipt = study / "project_hd_source/manifest.json"
+    if camera_receipt.is_file():
+        shutil.copy2(camera_receipt, evidence / "camera-recovery.json")
     in_player = {Path(case["rrd"]).name for case in replays["cases"]}
     extras = []
     for recording in recordings:
@@ -52,6 +55,8 @@ def build(study):
         url = f"figures/architecture-panel-{letter}.svg"
         panels.append(f'<a href="{url}" target="_blank" rel="noopener"><img loading="lazy" src="{url}" alt="{label}"></a>')
     page = (SOURCE / "page/index.html").read_text().replace("<!--FINDINGS-->", evidence_rows())
+    receipt_link = '<a href="evidence/camera-recovery.json">Camera verification ↗</a>' if camera_receipt.is_file() else ""
+    page = page.replace("<!--CAMERA_RECEIPT-->", receipt_link)
     page = page.replace("<!--MOBILE_PANELS-->", "".join(panels)).replace("<!--EXTRA_RECORDINGS-->", "".join(extras))
     page = page.replace("__REPLAYS__", json.dumps(replays, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     (target / "index.html").write_text(page)
