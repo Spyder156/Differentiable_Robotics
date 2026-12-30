@@ -45,7 +45,7 @@ def build():
     bend=bool((H/'bend/verified.json').exists())
     obj=dict(training=training,placement=place,contact=contact,terminal=terminal,quota=quota,bend=bend,**populate());write(H/'report_data.js',('window.FAIR_MOTION_REPORT = '+json.dumps(obj,allow_nan=False)+';\n').encode())
     if not(H/'episode_data.js').exists():write(H/'episode_data.js',b'window.FAIR_MOTION_EXAMPLES = null;\n')
-    for filename in ('reader.js','reader.html','contact_view.js'):
+    for filename in ('reader.js','reader.html','contact_view.js','optical_view.js'):
         write(H/('index.html'if filename=='reader.html'else filename),(S/filename).read_bytes())
     return obj
 
