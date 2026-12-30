@@ -75,6 +75,21 @@ Most of the gap had opened by the time the history token was added to a fixed cl
 
 
 
+## Repairing the upstream history input
+
+We took the actual 38,400-update weights and continued each arm for 4,800 matched updates, using a fresh optimizer for every variant. The alternative history input was measured translation, incremental orientation in SO(3) and change in finger aperture over the preceding control. The policy retained both cameras, measured pose and fingers, the task, and the exact ordered action plan. Across the 24 fits, every arm used the same registered new data and noise sequence as the other arms with its training seed. The physical test used all 40 instructions at fresh layout 27 across three seeds.
+
+| Timing and action decoder | Issued-command history | Measured-motion history |
+|---|---:|---:|
+| Geometric timing | 12/120 | **17/120** |
+| Direct gate | 7/120 | **20/120** |
+| Mixed fixed eight | 10/120 | **20/120** |
+| Geometric motor forced to fixed eight | 9/120 | **20/120** |
+
+The matched stock continuation solved 38/120 with the original flow loss and 28/120 with the extra ordered-action loss. Geometry gained 4.17 percentage points from measured feedback, with a 95% instruction-bootstrap interval of [−1.67, +10.83]. Direct gained 10.83 points [+3.33, +18.33], and mixed fixed gained 8.33 points [+1.67, +15.83]. Measured-motion geometry made 15.14 calls per 100 controls, against 13.67 for its issued-command version and 12.61 for stock. No arm solved a withheld long instruction. The intervention addresses an actual feedback failure, while the stock architecture retains a clear whole-task lead.
+
+[All individual arms and three training seeds](http://127.0.0.1:8855/feedback_repair/verified.json) · [Watch the same scene with measured and issued-command history](http://127.0.0.1:8855/overview/?study=Upstream%20model%20on%20layout%2027%20%C2%B7%20Issued-command%20history)
+
 ## Terminal reward on a shared, competent action motor
 
 We froze the same 9,600-update motor for every clock and collected two actual simulator futures for each source intervention. Eighteen of the 114 fitting interventions on matched histories ended in different goal outcomes. True and masked treatments shared the samples, initialization and 60 optimizer updates. The experiment specified testing step 60 before the new layout was opened. Independent source validation selected the initial clock in both genuine arms.
