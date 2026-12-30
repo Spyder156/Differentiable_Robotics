@@ -108,6 +108,15 @@ def build(root):
     for dt in (8,10):
         compare("released consistent vs redrawn noise / fixed"+str(dt),(11,),
                 lambda c,s:(root/"overlap_reference/trials"/f"{c['id']}_fixed{dt}_draw11.npz",released(c,s,dt)))
+    for step in (600,2400,9600):
+        for a,b in (("turn_live","stock_live"),("turn_live","stock_matched_live"),("turn_live","mixed_fixed_live"),
+                    ("turn_live","direct_live"),("turn_live","turn_at8"),("turn_live","turn_donor"),
+                    ("mixed_fixed_live","stock_matched_live")):
+            compare(f"upstream mini {step} / {a} vs {b}",(11,22,33),
+                    lambda c,s:(flow(c,s,"pi_mini",a,step),flow(c,s,"pi_mini",b,step)))
+    for tag in ("turn","direct"):
+        compare("released binary reward / "+tag,(11,),
+                lambda c,s:(root/"binary/true/target"/(c["id"]+"_"+tag+".npz"),root/"binary/masked/target"/(c["id"]+"_"+tag+".npz")))
     def teacher(c,tag):return root/"teacher/target"/(c["id"]+"_"+tag+".npz")
     for other in ("donor","fixed","direct"):
         compare("pi05 + timing / turn vs "+other,(11,),lambda c,s:(teacher(c,"turn"),teacher(c,other)))

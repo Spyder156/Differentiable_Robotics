@@ -29,6 +29,9 @@ def tick(root):
         live[name]=dict(weights=count(path/"runs","*/step*.pt"),rollouts=count(path/"native","*/*.npz"),
                         trained=(path/"fit.complete").exists(),native_complete=(path/"native.complete").exists(),
                         delivered=(path/"delivery.json").exists(),latency=(path/"latency.json").is_file())
+    live["upstream_mini"]=dict(weights=count(root/"pi_mini/runs","*/step*.msgpack"),native=count(root/"pi_mini/native","*/*.npz"),
+                               parity=(root/"pi_mini/parity.json").exists(),delivered=(root/"pi_mini/delivery.json").exists())
+    live["binary_credit"]=dict(fits=(root/"binary/fits.json").is_file(),native=count(root/"binary","*/target/*.npz"))
     live["released"]=read(root/"reference/verified.json")
     live["teacher"]=dict(source_branches=count(root/"teacher/source","*_wait.npz")+count(root/"teacher/source","*_now.npz"),
                          learned_weights=count(root/"teacher","*.pt"),target=count(root/"teacher/target","*.npz"),
