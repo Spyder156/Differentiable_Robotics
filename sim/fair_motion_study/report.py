@@ -155,8 +155,16 @@ def markdown(root):
                 [("Live geometry / its own clean timing","Lift disturbance / turn vs own clean timing","nominal"),
                  ("Live direct gate / its own clean timing","Lift disturbance / direct vs own clean timing","nominal"),
                  ("Live geometry / fixed 8","Lift disturbance / turn vs fixed","nominal")])
-        if (root/"slip/verified.json").is_file():
-            out.extend(["[Verified physical release, reacquisition and force history for every start](../slip/verified.json)",""])
+        slips=read("slip/verified.json").get("groups",{})
+        if slips:
+            out.extend(["The robot can recover even while a pre-recorded clock requests plans. At every request its motor still sees the current images. A physical drop here requires loss of bilateral contact and at least 10 mm downward movement in the same observed frame.", "",
+                        "| Clock and motor | Verified drops | Reacquired after dropping | Whole goals |", "|---|---:|---:|---:|"])
+            for mode,label in (("turn","Geometric"),("direct","Direct"),("fixed","Fixed")):
+                for key,clock in (("live","live"),("borrowed","clean-scene clock")):
+                    if key in slips[mode]:
+                        g=slips[mode][key]
+                        out.append(f'| {label}, {clock} | {g["dropped_10mm"]} | {g["reacquired_after_drop"]} | {g["goal"]}/40 |')
+            out.extend(["", "[Verified force history, contact loss, reacquisition and final goal for every start](../slip/verified.json) · [Watch the grasp and subsequent recovery](index.html?study=After%20a%20verified%20lift%20%C2%B7%20turn%20timing)",""])
     if (root/"calendar/registration.json").is_file():
         section("Can a schedule from one scene transfer to another?",
                 "The released π0.5 motor solved all 80 earlier starts when given geometric replan times from a different layout of the same task. This motivated a prospective replication on layouts 15 and 42, with a new noise draw. All training, source-tape choices and controls were sealed before entering either layout. A rotated tape uses the same duration sequence starting at a different interval.",
