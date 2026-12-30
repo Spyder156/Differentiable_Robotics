@@ -69,6 +69,14 @@ def run(final=False):
                         $('time').value=firstDifferent()??25;draw();return {id:ep.id,mode:cards.map(v=>v.sel.value),
                         hashes:cards.flatMap(v=>v.canvases.map(photo)),captions:cards.map(v=>v.status.textContent)}})()"""
                         inspected.append(dict(page=gallery,**c.evaluate(command)))
+                if data.get('replication_gallery'):
+                    c.go(url+'index.html')
+                    examples=c.evaluate("Array.from(document.querySelectorAll('#repeatevents a'),a=>a.href)")
+                    assert len(examples)==sum(bool(r['first_sorted_example'])for r in data['replication_events']['groups'].values())
+                    for link in examples:
+                        c.go(link)
+                        selected=c.evaluate("({case:ep.id,left:cards[0].sel.value,right:cards[1].sel.value})")
+                        assert selected['case'] in link and selected['left']=='true_turn' and selected['right']=='reciprocal_turn'
                 assert not c.errors and not c.http_failures,(c.errors,c.http_failures)
                 external=[u for u in c.requests if u.startswith(('http:','https:')) and not u.startswith(url)]
                 assert not external,external
