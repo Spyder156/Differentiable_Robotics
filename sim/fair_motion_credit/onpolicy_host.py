@@ -1,0 +1,118 @@
+"""Dispatch and independently verify actual on-policy forks, balanced by their originating clock."""
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import numpy as np
+from evidence import matched,SENSORS
+from dispatch import ROOT,REMOTE,INPUTS,REPO,SSH,command,pack
+from protocol import digest,record
+
+
+def collect(width,port):
+    out=ROOT/'onpolicy';roster=json.loads((out/'source_cases.json').read_text());lock=out/'collection_lock.json'
+    original=json.loads((ROOT/'models/weights_lock.json').read_text())
+    models={k:original['models'][f'joint_binary_{k}_11'] for k in ('direct','turn')}
+    parent=json.loads((ROOT/'source/source_lock.json').read_text())['actor']
+    code={n:(ROOT/'source/producer'/n).read_bytes() for n in ('pixel_model.py','prior_actor.py','collect.py')}
+    code['onpolicy_collect.py']=(Path(__file__).with_name('onpolicy_collect.py')).read_bytes()
+    record(lock,dict(weights=models,motor=parent,inputs=digest(out/'registration.json'),code={k:hashlib.sha256(v).hexdigest() for k,v in code.items()}),True)
+    done={p.stem for p in (out/'branches').glob('*.npz')}
+    pending=[dict(case=c,arm=a) for c in roster for a in ('now','wait') if c['id']+'_'+a not in done]
+    if not pending:return
+    config=dict(jobs=pending,weights=models,lock=digest(lock))
+    remote=REMOTE+'/onpolicy';command(f'mkdir -p {remote} && tar -xf - -C {remote}',input=pack(code))
+    allowed={'branches/'+j['case']['id']+'_'+j['arm']+'.npz' for j in pending}
+    (out/'branches').mkdir(exist_ok=True)
+    with (out/'native.log').open('ab',buffering=0) as log,subprocess.Popen(SSH+[f'cd {remote} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u onpolicy_collect.py --inputs {INPUTS} --parent {REMOTE}/motor_{parent[:16]}.pt --width {width} --port {port}'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log) as proc:
+        proc.stdin.write((json.dumps(config)+'\n').encode())
+        for k,h in models.items():
+            p=ROOT/'models'/f'joint_binary_{k}_11.pt';assert digest(p)==h
+            proc.stdin.write(struct.pack('>Q',p.stat().st_size));proc.stdin.write(p.read_bytes())
+        proc.stdin.flush()
+        while line:=proc.stdout.readline():
+            meta=json.loads(line);key=meta['name'];assert key in allowed and 0<meta['size']<50_000_000
+            data=proc.stdout.read(meta['size']);assert hashlib.sha256(data).hexdigest()==meta['sha']
+            p=out/key;tmp=p.with_suffix('.partial')
+            with tmp.open('wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
+            tmp.replace(p)
+            with (out/'transport.jsonl').open('a') as journal:journal.write(json.dumps(meta)+'\n')
+            proc.stdin.write((meta['sha']+'\n').encode());proc.stdin.flush();allowed.remove(key)
+        assert proc.wait()==0 and not allowed
+
+
+def validate(z,case,arm,lock):
+    assert str(z['lock'])==lock and str(z['id'])==case['id'] and str(z['arm'])==arm
+    a=z['a'];n=len(a);calls=z['launch'];t=np.arange(n)
+    ix=np.searchsorted(calls,t,side='right')-1;ages=t-calls[ix]
+    assert calls[0]==0 and np.array_equal(a,z['proposal'][ix,ages]) and np.array_equal(z['prev'][1:],a[:-1])
+    assert len(z['q'])==n+1 and len(z['pre_age'])==n and ages.max()<20
+    pre=np.r_[0,ages[:-1]+1];assert np.array_equal(pre,z['pre_age'])
+    score=z[case['donor']];alt=z['direct' if case['donor']=='turn' else 'turn']
+    legal=(pre>=3)&(pre<20);assert np.isfinite(score[legal]).all() and np.isnan(score[~legal]).all()
+    triggers={'near_threshold':np.abs(score)<=.60,'own_refresh':score>0,'policy_disagreement':(score>0)!=(alt>0)}
+    probe=(t>=case['seek_from'])&(pre>=3)&(pre<=17)
+    admissions=np.flatnonzero(probe&(triggers[case['stratum']]|(t>=case['seek_from']+case['fallback_after'])))
+    fork=int(z['fork']);want=int(admissions[0]) if len(admissions) else -1;assert fork==want
+    flags=(pre==20)|(score>0);flags[0]=True
+    if fork>=0:
+        assert int(z['origin'])==fork-int(z['age'])
+        assert int(z['age'])==int(pre[fork])
+        delay=int(z['delay']);assert delay==fork+min(case['defer'],20-pre[fork])
+        flags[fork:delay+3]=False;chosen=fork if arm=='now' else delay
+        if chosen<n:flags[chosen]=True
+        assert np.array_equal(z['held'],z['proposal'][np.flatnonzero(calls==int(z['origin']))[0]])
+    assert np.array_equal(calls,np.flatnonzero(flags))
+    y=int(z['goal']);assert y==int(z['clauses'][-1].all())
+    return dict(y=y,steps=n,calls=len(calls),fork=fork,delay=int(z['delay']),reason=str(z['reason']))
+
+
+def verify():
+    base=ROOT/'onpolicy';out=base/'release';out.mkdir(exist_ok=True)
+    rows=json.loads((base/'source_cases.json').read_text());lock=digest(base/'collection_lock.json')
+    wire={r['name']:r for r in (json.loads(l) for l in (base/'transport.jsonl').read_text().splitlines())}
+    checked=[];banks={}
+    for c in rows:
+        paths=[base/'branches'/(c['id']+'_'+a+'.npz') for a in ('now','wait')];branches=[]
+        for path,arm in zip(paths,('now','wait')):
+            assert digest(path)==wire[str(path.relative_to(base))]['sha']
+            with np.load(path) as z:branches.append(validate(z,c,arm,lock))
+        now,later=branches
+        pre,diff=matched(*paths,now['fork'],later['fork'])
+        exact=not any(diff.values());strict=exact and now['fork']>=0
+        r=dict(**c,exact=exact,eligible=strict,fork=now['fork'],later=now['delay'],reason=now['reason'],goals=[b['y'] for b in branches],
+               calls=[b['calls'] for b in branches],steps=[b['steps']for b in branches],diffs={k:v for k,v in diff.items() if v})
+        checked.append(r)
+        if strict:
+            with np.load(paths[0]) as z:
+                banks[c['id']]={k:z[k].copy() for k in SENSORS}
+    admissible=Counter(r['scene'] for r in checked if r['eligible'])
+    balanced=[r for r in checked if admissible[r['scene']]==2];assert len(balanced)%2==0
+    sens=[];rew=[]
+    for r in balanced:
+        s=dict(banks[r['id']],**{k:r[k] for k in ('id','scene','suite','stratum','split','donor')});sens.append(s)
+        rew.append(r['goals']+r['goals'])
+    for name,fields in [('sensor',{k:np.stack([v[k] for v in sens]) for k in sens[0]}),
+                        ('rewards',dict(ids=np.array([r['id']for r in balanced]),reward=np.asarray(rew,dtype='f')))]:
+        tmp=out/(name+'.tmp')
+        with tmp.open('wb') as f:np.savez_compressed(f,**fields)
+        tmp.replace(out/(name+'.npz'))
+    record(out/'cases.json',checked);groups={}
+    for split in ('fit','validation'):
+        for donor in ('direct','turn'):
+            rs=[r for r in balanced if r['split']==split and r['donor']==donor];y=np.asarray([r['goals']for r in rs]).reshape(-1,2)
+            groups[split+'/'+donor]=dict(n=len(rs),early_only=int((y[:,0]>y[:,1]).sum()),wait_only=int((y[:,1]>y[:,0]).sum()),
+                                          early=int(y[:,0].sum()),wait=int(y[:,1].sum()))
+    record(out/'verified.json',dict(enrolled=len(checked),strict=len(banks),balanced=len(balanced),calls=sum(sum(r['calls']) for r in checked),
+        applied=sum(sum(r['steps']) for r in checked),support=groups,lock=lock,files={n:digest(out/n) for n in ('sensor.npz','rewards.npz','cases.json')}))
+    print(out/'verified.json',groups)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27840)
+    p.add_argument('--verify-only',action='store_true');args=p.parse_args()
+    if not args.verify_only:collect(args.width,args.port)
+    verify()
