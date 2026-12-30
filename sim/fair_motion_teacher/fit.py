@@ -66,6 +66,7 @@ def main(root):
         model.qmean.copy_(d["q"][tr].mean((0,1)));model.qsd.copy_(d["q"][tr].std((0,1)).clamp_min(.02))
         opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=.02)
         rng=torch.Generator(device="cuda").manual_seed(289)
+        snapshots=root/"source_candidates";snapshots.mkdir(exist_ok=True)
         best=None;stats=[]
         for step in range(601):
             if step:
@@ -73,6 +74,8 @@ def main(root):
                 loss,_,_=terms(model,d,ids)
                 opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),1.5);opt.step()
             if step not in (0,100,300,600):continue
+            torch.save(dict(state=model.state_dict(),mode=clock,step=step,vision_dim=d["vision"].shape[-1],
+                            text_dim=d["text"].shape[-1]),snapshots/f"{clock}_step{step}.pt")
             with torch.no_grad():
                 _,aux,scores=terms(model,d,va);chosen=scores.argsort(descending=True)[:len(va)//2]
                 physical=d["reward"][va]
