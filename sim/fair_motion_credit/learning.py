@@ -110,6 +110,18 @@ def grad_diagnostic(m,data,ix,y):
     finally:hook.remove()
 
 
+@torch.inference_mode()
+def source_display_projection(m,data):
+    surfaces=[]
+    def save(module,args,res):
+        surfaces.append((args[0][...,:res.shape[-1]]+res).detach().float().reshape(-1,res.shape[-1]).cpu())
+    listener=m.path.register_forward_hook(save)
+    try:data.predict(m,data.fit)
+    finally:listener.remove()
+    values=torch.cat(surfaces);mean=values.mean(0);_,scale,v=torch.linalg.svd(values-mean,full_matrices=False)
+    return dict(mean=mean.tolist(),basis=v[:3].tolist(),source_states=len(values),
+                fractions=(scale[:3].square()/scale.square().sum().clamp_min(1e-12)).tolist())
+
 def train(base,data,mode,recipe,seed):
     torch.manual_seed(seed);rng=np.random.default_rng(seed)
     m,opt=architecture(base,mode,recipe)
@@ -164,4 +176,5 @@ def train(base,data,mode,recipe,seed):
               action_head_unchanged=before_motor==after_motor,common_motor_at_deployment=recipe!='unified_binary',
               observer_camera_before=tensor_sha({k:v for k,v in base.items() if k.startswith('camera.')}),
               observer_camera_after=tensor_sha({k:v for k,v in selected.items() if k.startswith('camera.')}))
+    meta['display_source_pca']=source_display_projection(m,data)
     return m,last,meta

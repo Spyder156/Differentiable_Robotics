@@ -27,6 +27,10 @@ def trace(path,job,lock):
             assert np.isfinite(u[eligible]).all() and np.isnan(u[~eligible]).all()
             intended=(age>=20)|(eligible&(u>float(z['threshold'])));intended[0]=True
             assert np.array_equal(calls,np.flatnonzero(intended))
+            if 'candidate_ticks' in z:
+                ct=z['candidate_ticks'];assert np.array_equal(ct,np.flatnonzero(eligible))
+                assert z['candidate_points'].shape==(len(ct),3,96) and z['candidate_axis'].shape==(len(ct),96)
+                assert np.allclose(z['candidate_replay'],u[ct],rtol=0,atol=3e-5)
         goal=int(z['success']);assert goal==int(z['clauses'][-1].all())
         return dict(id=job['case']['id'],suite=job['case']['suite'],task=job['case']['task'],layout=job['case']['init'],
             tag=job['tag'],goal=goal,calls=paid,steps=n,intervals=np.diff(calls).tolist(),start=z['start'].tolist(),pub=digest(path))

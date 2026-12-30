@@ -16,14 +16,17 @@ from sim_client import Sim
 
 
 def trials(obs,case,motor,clock,language,recipe,pattern,tag,cfg):
-    p=PixelPolicy(motor,'cuda') if clock is None else ReturnPolicy(motor,clock,recipe)
+    p=PixelPolicy(motor,'cuda') if clock is None else ReturnPolicy(motor,clock,recipe,capture=True)
     start=[(yield 'fingerprint',None),array_hash(obs['img']),array_hash(obs['wrist']),array_hash(obs['state'])]
     instruction=obs['task'];prev=np.zeros(7,'f');lang=language[clean(instruction)];next_tick=0
-    d={k:[] for k in ('a','prev','q','front_hash','wrist_hash','launch','proposal','pre_age','age','utility','state','frames','front','wrist')}
+    d={k:[] for k in ('a','prev','q','front_hash','wrist_hash','launch','proposal','pre_age','age','utility','state','candidate_ticks','candidate_points','candidate_axis','candidate_replay','frames','front','wrist')}
     limits=int(obs['max_steps'])
     for t in range(limits):
         args=obs['img'],obs['wrist'],obs['state'],prev,lang,t
         action,info=p.step(*args,force_start=t==next_tick if pattern is not None else None)
+        if info.get('surface'):
+            surf=info['surface'];d['candidate_ticks'].append(t);d['candidate_points'].append(surf['points'])
+            d['candidate_axis'].append(surf['axis']);d['candidate_replay'].append(surf['replay'])
         if info['start']:
             d['launch'].append(t);d['proposal'].append(info['plan'].copy())
             if pattern is not None:next_tick=t+pattern[(len(d['launch'])-1)%len(pattern)]
