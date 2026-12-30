@@ -11,8 +11,9 @@ MEASURED = 2 * 16 * 3 + 8
 
 
 class AnticipatingExpert(Expert):
-    def __init__(self,mode):
+    def __init__(self,mode,condition_actions=True):
         super().__init__(mode)
+        self.condition_actions=condition_actions
         self.dynamics_input = nn.Linear(7,D)
         self.dynamics = nn.Sequential(Attention(causal=True),nn.LayerNorm(D),nn.Linear(D,MEASURED))
         self.sensory_change = nn.Sequential(nn.Linear(MEASURED,D),nn.SiLU(),nn.Linear(D,D))
@@ -34,7 +35,8 @@ class AnticipatingExpert(Expert):
 
     def anticipate(self,launch,plan):
         # Row j predicts measured change after executing commands 0..j inclusive.
-        u = self.dynamics_input((plan-self.a_mean)/self.a_sd)
+        normalized=(plan-self.a_mean)/self.a_sd
+        u = self.dynamics_input(normalized if self.condition_actions else torch.zeros_like(normalized))
         return self.dynamics(u+self.action_position+launch[:,None,:D])
 
     def score(self,h,plan,age,launch):

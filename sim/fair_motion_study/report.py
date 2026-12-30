@@ -89,6 +89,11 @@ def markdown(root):
                 ("Consistent / redrawn overlapping noise, fixed","consistent vs redrawn noise / fixed_live"),
                 ("Correction / continuation-only, geometry","visited vs demonstration labels / turn_live"),
                 ("Correction / continuation-only, fixed","visited vs demonstration labels / fixed_live")]])
+    section("Which part of sensory prediction helps?",
+            "The full model predicts future wrist and exterior observations and robot state from an ordered plan. The comparison to plain flow also changes which phases of demonstrations are sampled. The two dedicated controls keep the architecture and phase sampling identical. One removes the future-sensor training loss. The other hides only the action inputs to the sensory predictor, while the motor and the clock still receive their normal inputs. These follow-up controls were registered after the initial flow results.",
+            [(mode+" timing · full / "+label,"Anticipation "+mode+" vs "+target,"nominal")
+             for mode in ("turn","direct","fixed") for target,label in (("flow","plain flow"),
+                ("anticipation_controls/no_sensor_loss","zero sensor-loss weight"),("anticipation_controls/no_action_input","action-blind sensory predictor"))])
     handoff=read("correction/handoff_audit.json")
     if handoff:
         base=handoff["raw"]

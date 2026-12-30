@@ -119,6 +119,7 @@ def run(lane,lanes,until,seed,scope,model_type=Expert,port_base=28710,noise_fn=i
         env=Sim(port_base+lane,venv="/opt/aktok_recovery_sim/venv/bin/python",server=str(server),log=str(out/f"env{lane}.log"))
         try:
             for rule,modes in (("live",models),("at10",("turn",)),("donor",("turn","direct"))):
+                if scope=="nominal_live" and rule!="live":continue
                 for c in selected:
                     for mode in modes:
                         path=out/f"{c['id']}_{mode}_{rule}.npz"

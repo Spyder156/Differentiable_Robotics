@@ -27,7 +27,7 @@ def masked_mean(value,valid):
     return (value*valid).sum()/valid.sum().clamp_min(1)
 
 
-def objective(model,bank,idx,age,eps,tau,center,joint):
+def objective(model,bank,idx,age,eps,tau,center,joint,sensor_weight=.4):
     # The first source row can train a launch. It cannot supervise a past decision.
     age=age.minimum(idx-bank.lo[idx])
     origin=idx-age
@@ -56,7 +56,7 @@ def objective(model,bank,idx,age,eps,tau,center,joint):
     base=sensory_loss(true)
     stats=dict(ordered_flow=flow,ordered_sensor=dyn,persistence_sensor=base,valid=valid.float().mean(),
                start=(idx==bank.lo[idx]).float().mean(),end=(idx+H>bank.hi[idx]).float().mean())
-    if not joint: return flow+.4*dyn,stats,None
+    if not joint: return flow+sensor_weight*dyn,stats,None
     forecasts=model.forecast(h[:,-1],noise,2);p0,p1=forecasts.chunk(2)
     k=torch.arange(4,device=idx.device)
     overlap=valid[b:,:4]&(age[:,None]+k<H)
@@ -76,15 +76,15 @@ def objective(model,bank,idx,age,eps,tau,center,joint):
         gate=masked_mean(F.binary_cross_entropy_with_logits(logits,label,reduction="none"),eligible)
         prob=logits.sigmoid()
     selected=masked_mean((1-prob)*err[0]+prob*err[1],eligible)
-    return flow+.4*dyn+.35*selected+.3*gate,stats,(age[eligible],advantage[eligible])
+    return flow+sensor_weight*dyn+.35*selected+.3*gate,stats,(age[eligible],advantage[eligible])
 
 
-def fit(bank,seed,mode):
-    folder=ROOT/"runs"/f"{mode}_{seed}";folder.mkdir(parents=True,exist_ok=True)
+def fit(bank,seed,mode,root=ROOT,sensor_weight=.4,condition_actions=True):
+    folder=root/"runs"/f"{mode}_{seed}";folder.mkdir(parents=True,exist_ok=True)
     final=folder/"step9600.json"
     if final.exists():return
     torch.manual_seed(seed);torch.cuda.manual_seed_all(seed)
-    m=AnticipatingExpert(mode).cuda();bank.normalize(m)
+    m=AnticipatingExpert(mode,condition_actions).cuda();bank.normalize(m)
     rng=torch.Generator(device="cuda").manual_seed(seed*91)
     optim=torch.optim.AdamW(m.parameters(),lr=3e-4,weight_decay=.015)
     center=torch.zeros(H,device="cuda");history={};clock=time.monotonic()
@@ -94,7 +94,7 @@ def fit(bank,seed,mode):
         eps=torch.randn(len(idx),2*H,7,generator=rng,device="cuda")
         tau=torch.rand(len(idx),generator=rng,device="cuda")*.998+.001
         with torch.autocast("cuda",dtype=torch.bfloat16):
-            loss,stats,adv=objective(m,bank,idx,age,eps,tau,center,step>300)
+            loss,stats,adv=objective(m,bank,idx,age,eps,tau,center,step>300,sensor_weight)
         optim.zero_grad(set_to_none=True);loss.backward()
         if step in (1,301):
             history[step]={name:(float(p.grad.norm()) if p.grad is not None else 0.) for name,p in m.named_parameters()
@@ -117,11 +117,12 @@ def fit(bank,seed,mode):
             idx=bank.draw("validation",48,vr);age=torch.randint(3,H,(len(idx),),generator=vr,device="cuda")
             eps=torch.randn(len(idx),2*H,7,generator=vr,device="cuda")
             tau=torch.rand(len(idx),generator=vr,device="cuda")
-            _,stats,_=objective(m,bank,idx,age,eps,tau,center,True)
+            _,stats,_=objective(m,bank,idx,age,eps,tau,center,True,sensor_weight)
             for k,v in stats.items():validation[k]=validation.get(k,0.)+float(v)/32
     path=folder/"step9600.pt";tmp=path.with_suffix(".part")
     torch.save(dict(weights=m.state_dict(),mode=mode,seed=seed,step=9600),tmp);tmp.replace(path)
     record(final,dict(mode=mode,seed=seed,step=9600,seconds=time.monotonic()-clock,calibration=cal,
+                      sensor_loss_weight=sensor_weight,ordered_actions_to_dynamics=condition_actions,
                       validation=validation,gradient=history,parameters=sum(p.numel() for p in m.parameters()),
                       sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
 

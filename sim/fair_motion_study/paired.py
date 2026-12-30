@@ -71,6 +71,11 @@ def build(root):
             for compared in ("fixed_live","turn_at10","direct_live","turn_donor"):
                 compare(f"{variant} {step} / turn vs {compared}",(11,22,33),
                         lambda c,s:(flow(c,s,variant,"turn_live",step),flow(c,s,variant,compared,step)))
+    for mode in ("fixed","turn","direct"):
+        tag=mode+"_live"
+        for reference in ("flow","anticipation_controls/no_sensor_loss","anticipation_controls/no_action_input"):
+            compare("Anticipation "+mode+" vs "+reference,(11,22,33),
+                    lambda c,s:(flow(c,s,"anticipation",tag,9600),flow(c,s,reference,tag,9600)))
     def small(c,s,stage,tag):
         cohort="stress" if c["dy"] else "final"
         return root/"native"/cohort/str(stage)/"trials"/tag.replace("#",str(s))/(c["id"]+".npz")
