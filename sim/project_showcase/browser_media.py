@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 
 from latent import fit
+from camera_media import cameras, save_pages
 
 
 CASES = [
@@ -16,8 +17,6 @@ CASES = [
     ("object_t01_i27_nominal", "Both succeed", (True, True)),
     ("10_t00_i27_nominal", "Both time out", (False, False)),
 ]
-TILE = 112
-COLS = 8
 
 
 def trace(run, mean, components):
@@ -26,27 +25,23 @@ def trace(run, mean, components):
     return ((latent - mean) @ components.T).round(5).tolist()
 
 
-def publish_camera(media, path, run):
-    front, wrist = run["front"], run["wrist"]
-    frames, steps, cuts = run["frames"], int(run["steps"]), run["start"]
-    assert front.shape == wrist.shape == (len(frames), 64, 64, 3)
-    assert frames[0] == 0 and frames[-1] == steps and np.all(np.diff(frames) > 0)
+def publish_camera(root, media, path, run, hero=None):
+    steps, cuts = int(run["steps"]), run["start"]
     assert cuts[0] == 0 and np.all(np.diff(cuts) > 0) and cuts[-1] < steps
-    atlas = Image.new("RGB", (2 * TILE * COLS, TILE * ((len(frames) + COLS - 1) // COLS)))
-    for index in range(len(frames)):
-        x = 2 * TILE * (index % COLS)
-        y = TILE * (index // COLS)
-        for offset, image in enumerate((front[index], wrist[index])):
-            tile = Image.fromarray(image).resize((TILE, TILE), Image.Resampling.BICUBIC)
-            atlas.paste(tile, (x + offset * TILE, y))
-    target = media / (path.stem + ".webp")
-    atlas.save(target, quality=93, method=6)
-    return {
-        "goal": bool(run["success"]), "steps": steps, "cuts": cuts.tolist(),
-        "frames": frames.tolist(), "atlas": "media/" + target.name, "tile": TILE, "cols": COLS,
-        "checkpoint": str(run["model_sha"]), "source": path.name,
-        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-    }
+    with cameras(root, path, run) as (frames, front, wrist, provenance):
+        assert frames[0] == 0 and frames[-1] == steps and np.all(np.diff(frames) > 0)
+        pages = save_pages(media, path.stem, front, wrist)
+        if hero:
+            index = int(np.flatnonzero(frames == hero["tick"])[0])
+            for key, rgb in (("front", front), ("wrist", wrist)):
+                Image.fromarray(rgb[index]).save(media / f"hero-{key}.webp", lossless=True)
+            hero.update(provenance)
+        return {
+            "goal": bool(run["success"]), "steps": steps, "cuts": cuts.tolist(),
+            "frames": frames.tolist(), **pages, "camera": provenance,
+            "checkpoint": str(run["model_sha"]), "source": path.name,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
 
 
 def collect(root):
@@ -78,8 +73,9 @@ def collect(root):
             assert all(np.array_equal(ours["signatures"][0], x["signatures"][0]) for x in (stock, fixed))
             assert receipt["sha256"] == str(ours["model_sha"]) == str(fixed["model_sha"])
             assert (bool(ours["success"]), bool(stock["success"])) == expected
-            left = publish_camera(media, ours_path, ours)
-            right = publish_camera(media, stock_path, stock)
+            hero = result["hero"] if case == result["hero"]["caseId"] else None
+            left = publish_camera(root, media, ours_path, ours, hero)
+            right = publish_camera(root, media, stock_path, stock)
             left["pc"] = trace(ours, mean, components)
             left["threshold"] = threshold
             left["score"] = [round(float(x), 6) if np.isfinite(x) else None for x in ours["scores"]]
@@ -102,11 +98,6 @@ def collect(root):
                              "through the shorter recorded trajectory.",
                 "source": fixed_path.name, "sha256": hashlib.sha256(fixed_path.read_bytes()).hexdigest(),
             }]
-            if case == result["hero"]["caseId"]:
-                hero = result["hero"]
-                index = int(np.flatnonzero(ours["frames"] == hero["tick"])[0])
-                for key in ("front", "wrist"):
-                    Image.fromarray(ours[key][index]).save(media / f"hero-{key}.webp", lossless=True)
             result["cases"].append({
                 "id": case, "title": str(ours["instruction"]), "outcome": outcome,
                 "cohort": "Measured-motion geometry vs stock OpenPI with matched action loss",

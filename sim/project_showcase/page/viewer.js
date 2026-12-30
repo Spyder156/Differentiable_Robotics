@@ -5,6 +5,7 @@ const colors = ["#28796b", "#b35f42", "#526d9f", "#926c29", "#715d8b"];
 const bright = ["#95dbc1", "#f5a782", "#b5cef4", "#e6cc82", "#d6b6d6"];
 const cases = data.cases;
 let current, frame = 0, timer, pictures = {}, epoch = 0;
+let nativeSize = true;
 let yaw = -.64, pitch = .39;
 let showSheet = true;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -107,15 +108,82 @@ function updateHero(){
   const row=cases.find(c=>c.id===data.hero.caseId);
   geometry("hero-path",row.ours,data.hero.tick,true);
   byId("hero-task").textContent=capitalize(row.title);
-  byId("hero-tick").textContent="Camera + highlighted state · control "+data.hero.tick;
+  byId("hero-tick").textContent="Control "+data.hero.tick+" · "+data.hero.nativeWidth+" × "+data.hero.nativeWidth+" camera frames";
 }
+function imagePage(key, page, prefetch = false) {
+  const policy = current[key], cache = pictures[key];
+  if (cache.has(page)) return cache.get(page);
+  const url = (policy.atlases || [policy.atlas])[page];
+  if (!url) return null;
+  const image = new Image(), request = epoch;
+  cache.set(page, image);
+  image.onload = () => {
+    if (epoch !== request) return;
+    const index = Math.max(0,lastBefore(policy.frames,Math.min(frame,policy.steps)));
+    if (page === Math.floor(index / (policy.pageSize || policy.frames.length))) camera(key);
+  };
+  image.onerror = () => {
+    if (epoch === request && !prefetch) byId("status-"+key).textContent = "Camera page unavailable";
+  };
+  image.src = url;
+  return image;
+}
+
 function camera(key) {
-  const p=current[key], j=Math.max(0,lastBefore(p.frames,Math.min(frame,p.steps)));
-  const cv=byId("cam-"+key),ctx=cv.getContext("2d"),im=pictures[key];
-  if(im?.complete && im.naturalWidth)ctx.drawImage(im,(j%p.cols)*p.tile*2,Math.floor(j/p.cols)*p.tile,2*p.tile,p.tile,0,0,2*p.tile,p.tile);
+  const p = current[key], j = Math.max(0,lastBefore(p.frames,Math.min(frame,p.steps)));
+  const pageSize = p.pageSize || p.frames.length, page = Math.floor(j/pageSize);
+  const offset = j % pageSize, cv = byId("cam-"+key), ctx = cv.getContext("2d");
+  const image = imagePage(key,page);
+  const ready = image?.complete && image.naturalWidth > 0;
+  if (ready) {
+    ctx.drawImage(image,(offset%p.cols)*p.tile*2,Math.floor(offset/p.cols)*p.tile,
+                  2*p.tile,p.tile,0,0,2*p.tile,p.tile);
+  } else {
+    ctx.clearRect(0,0,cv.width,cv.height);
+  }
+  byId("save-"+key).disabled = !ready;
+  if (offset >= pageSize-5) imagePage(key,page+1,true);
+  for (const index of pictures[key].keys()) {
+    if (Math.abs(index-page)>1) pictures[key].delete(index);
+  }
   const ix=Math.max(0,lastBefore(p.cuts,Math.min(frame,p.steps-1)));
   const finished=frame>=p.steps;
-  byId("status-"+key).textContent=finished ? (p.goal?"Goal reached":"Timed out")+" · "+p.steps+" controls" : "Image "+p.frames[j]+" · plan "+(ix+1);
+  byId("status-"+key).textContent = !ready ? (image?.complete?"Camera page unavailable":"Loading camera frame…") :
+    finished ? (p.goal?"Goal reached":"Timed out")+" · "+p.steps+" controls" :
+    "Image "+p.frames[j]+" · plan "+(ix+1);
+}
+
+function cameraSize() {
+  for (const key of ["ours","stock"]) {
+    const p = current[key], cv = byId("cam-"+key);
+    cv.style.maxWidth = nativeSize ? p.tile*2+"px" : "100%";
+    cv.style.margin = "0 auto";
+    const labels = cv.parentElement.querySelector(".cview");
+    if (labels) {labels.style.maxWidth=cv.style.maxWidth;labels.style.margin="0 auto";}
+    const button = byId("size-"+key);
+    button.textContent = nativeSize ? "Fit panel" : "Native size";
+    button.setAttribute("aria-label", nativeSize ? "Enlarge camera images to fit both panels" :
+      "Show camera images at their recorded pixel size");
+  }
+}
+
+function saveCamera(key) {
+  const cv = byId("cam-"+key), policy = current[key];
+  const tick = policy.frames[Math.max(0,lastBefore(policy.frames,Math.min(frame,policy.steps)))];
+  try {
+    cv.toBlob(blob => {
+      if (!blob) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = current.id+"-"+key+"-control-"+tick+".png";
+      link.click(); setTimeout(() => URL.revokeObjectURL(link.href),30000);
+    },"image/png");
+  } catch {
+    // Local-file browser security may restrict canvas export; offer the source page.
+    const frameIndex = policy.frames.indexOf(tick);
+    const atlas = (policy.atlases || [policy.atlas])[Math.floor(frameIndex/(policy.pageSize||policy.frames.length))];
+    const link = document.createElement("a"); link.href=atlas; link.download=atlas.split("/").pop(); link.click();
+  }
 }
 function render(){
   for(const key of ["ours","stock"]) camera(key);
@@ -135,16 +203,29 @@ function chooseCase(i){
   byId("geom-meta").textContent="Four shared principal components capture "+(100*current.explained.reduce((a,b)=>a+b,0)).toFixed(1)+"% of contextual-state variance across 40 recorded geometric rollouts.";
   for(const key of ["ours","stock"]){
     const cv=byId("cam-"+key),v=current[key];cv.width=v.tile*2;cv.height=v.tile;
-    const img=new Image(),token=epoch;
-    img.onload=()=>{if(epoch===token)camera(key);};
-    img.onerror=()=>{if(epoch===token)byId("status-"+key).textContent="Camera file unavailable";};
-    pictures[key]=img;img.src=v.atlas;
+    pictures[key]=new Map();
+    const meta=v.camera || {nativeWidth:64,source:"Archived camera samples",cadence:"Every 6 controls and terminal"};
+    byId("source-"+key).textContent=meta.nativeWidth+" × "+meta.nativeWidth+" per camera · "+meta.cadence;
+    byId("source-"+key).title=meta.source+" · "+(meta.verification || "");
   }
+  cameraSize();
   render();
 }
 for(const key of ["ours","stock"]){
   const node=document.createElement("article");node.className="camera-box";
   node.innerHTML='<div class="camera-title"><b>'+(key==="ours"?"Ours · geometric timing":"Stock OpenPI · fixed 8")+'</b><small id="status-'+key+'"></small></div><canvas id="cam-'+key+'" aria-label="'+key+' exterior and wrist cameras"></canvas><div class="cview"><span>Exterior</span><span>Wrist</span></div>';
+  const tools=document.createElement("div");
+  tools.className="camera-tools";
+  tools.style.cssText="display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.45rem .65rem .6rem";
+  const description=document.createElement("small");description.id="source-"+key;
+  description.style.cssText="opacity:.82;font-size:.68rem;flex:1 0 100%";
+  const size=document.createElement("button");size.type="button";size.id="size-"+key;
+  size.onclick=()=>{nativeSize=!nativeSize;cameraSize();};
+  const save=document.createElement("button");save.type="button";save.id="save-"+key;save.textContent="Save frame";
+  save.setAttribute("aria-label","Download the displayed exterior and wrist camera pair as a native-size PNG");
+  save.onclick=()=>saveCamera(key);
+  for (const button of [size,save]) button.style.cssText="font-size:.69rem;padding:.1rem .4rem;border:1px solid #91aaa3;border-radius:3px;background:transparent;color:inherit";
+  tools.append(description,size,save);node.append(tools);
   byId("pair").append(node);
 }
 cases.forEach((v,i)=>byId("episode").add(new Option(capitalize(v.title)+" · "+v.outcome,String(i))));
