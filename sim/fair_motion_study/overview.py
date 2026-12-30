@@ -2,6 +2,7 @@
 import argparse
 import base64
 import io
+from functools import lru_cache
 import json
 from pathlib import Path
 
@@ -50,6 +51,13 @@ def replay(path):
                     image="data:image/jpeg;base64,"+base64.b64encode(packed.getvalue()).decode())
 
 
+@lru_cache(maxsize=16384)
+def outcome(path, stamp):
+    with np.load(path) as z:
+        key = next(k for k in ("launch", "starts", "start") if k in z)
+        return int(z["success"]), int(z["steps"]), len(z[key])
+
+
 def family(name,cases,first,second):
     row={"name":name,"pairs":[],"n":0,"counts":[0,0],"steps":[0,0],"paid":[0,0],"discordant":[0,0],"selection":""}
     eligible=[]
@@ -58,9 +66,9 @@ def family(name,cases,first,second):
         if not all(p.is_file() for p in paths):continue
         goals=[];counts=[];steps=[]
         for p in paths:
-            with np.load(p) as z:
-                goals.append(int(z["success"]));steps.append(int(z["steps"]))
-                counts.append(len(z["launch" if "launch" in z else ("starts" if "starts" in z else "start")]))
+            st=p.stat()
+            goal,steps_used,queries=outcome(p,(st.st_mtime_ns,st.st_size))
+            goals.append(goal);steps.append(steps_used);counts.append(queries)
         row["n"]+=1
         for i in (0,1):
             row["counts"][i]+=goals[i];row["paid"][i]+=counts[i];row["steps"][i]+=steps[i]

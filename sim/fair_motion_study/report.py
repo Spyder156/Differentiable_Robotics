@@ -60,7 +60,7 @@ def markdown(root):
     section("Does the particular timing help?",
             "Here the signed motor stays fixed while its live decisions, a periodic schedule or a recorded schedule control when it is called. Displacement tests move a named object by 30 mm before observation 23. Other-layout schedules can diverge before the displacement. If the donor finishes first, its recorded gap sequence repeats. The linked coverage audit truncates both arms to the observed donor support.",
             [(label,"INERTIA 9600 / turn vs "+tag,part) for label,tag,part in [
-                ("Geometry / borrowed timing, nominal","turn_#_donor","nominal"),("Geometry / borrowed timing, displaced","turn_#_donor","shift"),
+                ("Geometry / borrowed timing, nominal","turn_#_donor","nominal"),("Geometry / own interval sequence rotated, nominal","turn_#_rotated","nominal"),("Geometry / same motor at fixed 10, nominal","turn_#_at10","nominal"),("Geometry / borrowed timing, displaced","turn_#_donor","shift"),
                 ("Geometry / same motor at 10, displaced","turn_#_at10","shift"),("Geometry / direct, displaced","direct_#_live","shift")]]+
             [("Full 12-layer INERTIA / fixed","intact 2400 / turn vs fixed_11_live","nominal"),
              ("Full 12-layer INERTIA / direct","intact 2400 / turn vs direct_11_live","nominal"),

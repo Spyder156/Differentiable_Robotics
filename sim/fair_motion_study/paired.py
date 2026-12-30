@@ -1,5 +1,6 @@
 """Count physical outcomes by task, seed and motor, with shared-start and task-cluster audits."""
 from collections import defaultdict
+from functools import lru_cache
 import csv
 import json
 from pathlib import Path
@@ -7,7 +8,8 @@ from pathlib import Path
 import numpy as np
 
 
-def read_trial(path):
+@lru_cache(maxsize=65536)
+def read_trial(path, stamp):
     with np.load(path) as z:
         cuts=z["launch"] if "launch" in z else (z["starts"] if "starts" in z else z["start"])
         key="start" if "launch" in z else "initial"
@@ -60,7 +62,12 @@ def build(root):
     cache={};rows=[];groups={}
     def read(p):
         if p not in cache:
-            cache[p]=read_trial(p) if p.is_file() else None
+            try:
+                st = p.stat()
+            except FileNotFoundError:
+                cache[p] = None
+            else:
+                cache[p] = read_trial(p, (st.st_size, st.st_mtime_ns))
         return cache[p]
     def compare(name,seeds,fn,scope=cases):
         here=[]
@@ -111,7 +118,7 @@ def build(root):
         cohort="stress" if c["dy"] else "final"
         return root/"native"/cohort/str(stage)/"trials"/tag.replace("#",str(s))/(c["id"]+".npz")
     for step in (600,2400,9600):
-        for compared in ("fixed_#_live","conventional_#_live","turn_#_at10","direct_#_live","turn_#_donor","turn_#_source_mean"):
+        for compared in ("fixed_#_live","conventional_#_live","turn_#_at10","direct_#_live","turn_#_donor","turn_#_source_mean","turn_#_rotated"):
             compare(f"INERTIA {step} / turn vs {compared}",(11,22,33),
                     lambda c,s:(small(c,s,step,"turn_#_live"),small(c,s,step,compared)))
     for family,step,turn,others in (
@@ -178,10 +185,12 @@ def build(root):
     compare("pi05 / fixed8 reproducibility across controllers",(11,),lambda c,s:(teacher(c,"fixed"),released(c,s,8)))
     compare("pi05 vs INERTIA / original matched layout",(11,),lambda c,s:(released(c,s,10),small(c,s,9600,"turn_#_live")))
     compare("pi05 vs flow / original matched layout",(11,),lambda c,s:(released(c,s,10),flow(c,s,"flow","turn_live",9600)))
-    with (out/"paired_trials.csv").open("w") as f:
+    with (out/"paired_trials.part").open("w") as f:
         if rows:
             writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
-    (out/"paired_summary.json").write_text(json.dumps(groups,indent=2)+"\n")
+    (out/"paired_trials.part").replace(out/"paired_trials.csv")
+    (out/"paired_summary.part").write_text(json.dumps(groups,indent=2)+"\n")
+    (out/"paired_summary.part").replace(out/"paired_summary.json")
     print(len(groups),"comparisons",len(rows),"matched records",len(cache),"paths queried")
 
 
