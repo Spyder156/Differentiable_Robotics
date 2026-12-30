@@ -1,0 +1,18 @@
+{
+  "title": "Can the motor use a better-timed decision in states the robot actually visits?",
+  "hypotheses": [
+    "If an expert can finish the miniature's rollout after a handoff, many miniature failures are recoverable using the same observations.",
+    "If the miniature cannot finish after an expert prefix, better starting states alone are insufficient.",
+    "If a common pool of expert-labeled recovery states benefits geometric timing more than a fixed rule or direct gate, a lack of corrective motor skill masked useful timing information."
+  ],
+  "registration": "2026-12-30T12:02Z. No target selection by scores. This is an exploratory matched follow-up to the locked baseline.",
+  "source": {
+    "robot": "Public-only flow worker. Keep previously trained miniatures on their own worker. Independently fetch and verify the unmodified released π0.5 weights directly from official public distribution.",
+    "tasks": "All 30 familiar instructions. Layouts17 and36 train,7 validation, no 13/47.",
+    "arms": "Within each same-physics scene, run miniature throughout, π throughout, miniature then π, π then miniature. Balanced choice of original 9600 seed11 miniature type by instruction and layout. Switch at physical control 64 (3.2s) if not already terminal. Start a fresh plan on handoff. Record reached counts, actual terminal, ordered controls and exact pre-handoff signatures.",
+    "feedback": "On the two hybrid arms, query the released expert every fourth tick for ten ordered demonstrator actions at the actual encountered state; no human action classes or events. These shadow calls are training-only and separately counted."
+  },
+  "training": "Same original 9600-step fixed/direct/signed seed11 weights for both treatment and separately optimized control. 3600 additional common-index updates. Each minibatch includes original demonstrations. Correction branch substitutes mixed-policy source states and released ordered targets for half of the supervised action examples. Control receives as many sampled supervised actions/valid rows from original demonstrations. Preserve full flow loss, clock and 20-command motor. Use ten valid labels only for the released ten-step queue; no manufactured second half. Recalibrate each clock source-only to the reference cadence.",
+  "evaluation": "Original 80 nominal starts and 24 signed shifts on layouts18/34; fixed/direct/signed and same signed motor replaying reciprocal donor. Paired by scene and logged common draws. Test treatment separately from choice of clock. Use all starts, including early terminal and failed starts. No 13/47 access. Scenarios match baseline and do not estimate other embodiments or hardware."
+}
+
