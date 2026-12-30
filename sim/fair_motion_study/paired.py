@@ -14,14 +14,13 @@ def read_trial(path):
         return dict(goal=int(z["success"]),steps=int(z["steps"]),calls=len(cuts),reset=z[key].tolist())
 
 
-def cluster_ci(rows):
-    if not rows:return None
+def task_effect(rows):
     task=defaultdict(list)
     for r in rows:task[r["suite"],r["task"]].append(r["goal_a"]-r["goal_b"])
-    sums=np.array([sum(q) for q in task.values()]);ns=np.array([len(q) for q in task.values()])
+    effects=np.array([np.mean(q)*100 for q in task.values()])
     rng=np.random.default_rng(751207)
-    ix=rng.integers(len(sums),size=(10000,len(sums)))
-    return np.quantile(100*sums[ix].sum(-1)/ns[ix].sum(-1),[.025,.975]).round(2).tolist()
+    ix=rng.integers(len(effects),size=(10000,len(effects)))
+    return round(float(effects.mean()),2),np.quantile(effects[ix].mean(-1),[.025,.975]).round(2).tolist()
 
 
 def summary(rows):
@@ -30,8 +29,9 @@ def summary(rows):
     a=sum(r["goal_a"] for r in rows);b=sum(r["goal_b"] for r in rows)
     gain=sum(r["goal_a"]>r["goal_b"] for r in rows)
     loss=sum(r["goal_a"]<r["goal_b"] for r in rows)
+    task_mean,interval=task_effect(rows)
     return dict(n=n,tasks=len({(r["suite"],r["task"]) for r in rows}),goals=[a,b],only=[gain,loss],
-                either=a+loss,neither=n-a-loss,delta_pp=round(100*(a-b)/n,2),paired_task_interval_pp=cluster_ci(rows),
+                either=a+loss,neither=n-a-loss,delta_pp=round(100*(a-b)/n,2),task_mean_pp=task_mean,paired_task_interval_pp=interval,
                 pooled_steps=[sum(r["steps_"+j] for r in rows) for j in "ab"],
                 paid=[sum(r["calls_"+j] for r in rows) for j in "ab"],
                 strict_reset=sum(r["reset_same"] for r in rows),physics_reset=sum(r["physics_same"] for r in rows),

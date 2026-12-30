@@ -10,10 +10,10 @@ def markdown(root):
         p=root/path
         return json.loads(p.read_text()) if p.is_file() else {}
     pairs=read("overview/paired_summary.json")
-    out=["# Action tokenisation — physical evidence","",
+    out=["# Action tokenisation in the LIBERO simulator","",
          "The robot encodes exterior and wrist images with gripper state, past commands and the instruction. A causal mixer uses that history to update an embedding trajectory. A geometric clock can request a new ordered action sequence when the trajectory turns. A direct gate learns the same request from the current contextual state. A fixed policy requests it after a set number of controls.","",
          "A goal is an official LIBERO terminal success. A start is one instruction, initialization and training seed or sampler draw. At 20 Hz, a fixed 10-tick interval is half a second. Each panel uses paired starts. The same-motor donor runs the recipient's own action decoder at intervals chosen on the other layout of the same task.","",
-         "Updated "+datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")+". Incomplete panels show their actual matched count. Repeated seeds and layouts for one instruction are clustered together in uncertainty estimates.",""]
+         "Updated "+datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")+". The goal columns count individual episodes. The difference column gives each instruction equal weight, averaging its paired starts first. Intervals resample instructions. Incomplete panels show their actual matched count.",""]
     def section(title,description,rows):
         out.extend(["## "+title,"",description,"","| Physical comparison | Starts | Goals A / B | Only A / only B | Decoder calls per 100 controls A / B | Difference in percentage points [task bootstrap 95%] |","|---|---:|---:|---:|---:|---:|"])
         written=0
@@ -21,7 +21,7 @@ def markdown(root):
             t=pairs.get(group,{}).get(cohort)
             if t is None or not t["n"]:continue
             a,b=t["goals"];g,l=t["only"];pa,pb=t["paid"];sa,sb=t["pooled_steps"];low,high=t["paired_task_interval_pp"]
-            out.append(f'| {label} | {t["n"]} | {a} / {b} | {g} / {l} | {100*pa/sa:.2f} / {100*pb/sb:.2f} | {t["delta_pp"]:+.2f} [{low:+.2f}, {high:+.2f}] |')
+            out.append(f'| {label} | {t["n"]} | {a} / {b} | {g} / {l} | {100*pa/sa:.2f} / {100*pb/sb:.2f} | {t["task_mean_pp"]:+.2f} [{low:+.2f}, {high:+.2f}] |')
             written+=1
         if not written:out.append("| Awaiting completed pairs | — | — | — | — | — |")
         out.append("")
@@ -77,6 +77,17 @@ def markdown(root):
                 "- [Native task clauses replayed from the first half of the released benchmark](../reference/goal_replay_0.jsonl) and [second half](../reference/goal_replay_1.jsonl)",
                 "- [Current physical coverage](status.json)",""])
     tmp=overview/"RESULTS.part";tmp.write_text("\n".join(out));tmp.replace(overview/"RESULTS.md")
+    from markdown_it import MarkdownIt
+    content=MarkdownIt("commonmark",{"html":False}).enable("table").render("\n".join(out))
+    style="""body{background:#f4f2ec;color:#192527;font:16px/1.52 system-ui,sans-serif;margin:0}
+main{max-width:1080px;margin:auto;padding:32px 5vw 60px}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.04em}
+h2{margin:2.2em 0 .35em;font-size:1.5rem}p{max-width:86ch}a{color:#105950}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid #c7cdc5;text-align:right}th{background:#e2e9df}th:first-child,td:first-child{text-align:left}
+@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}"""
+    page=('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+          '<title>Action tokenisation · Results</title><style>'+style+'</style><main><a href="index.html">View paired robot recordings</a>'
+          +content+'</main></html>')
+    tmp=overview/"results.part";tmp.write_text(page);tmp.replace(overview/"results.html")
 
 
 if __name__=="__main__":
