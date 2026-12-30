@@ -134,7 +134,24 @@ class PixelActor(DualActor):
         return super().forecasts(h)
 
     def logit(self,h,anchor,stage,plan):
-        return super().logit(h,anchor,stage,plan)+.20*(stage.float()-10)
+        b=torch.arange(h.shape[0],device=h.device)[:,None]
+        lag=torch.tensor([4,2,0],device=h.device)
+        ages=(stage[...,None]-lag).clamp_min(0)
+        indices=((anchor-stage)[...,None]+ages).clamp_min(0)
+        mask=torch.arange(HORIZON,device=h.device)>=ages[...,None]
+        left=self.norm('a',plan)[:,None,None]*mask[...,None]
+        order=torch.cat((left,mask[...,None]),-1).flatten(-2)
+        age=ages.float()/HORIZON
+        pc=self.plan(torch.cat((order,age[...,None],(1-age)[...,None]),-1))
+        x=h[b[...,None],indices]
+        path=x+self.path(torch.cat((x,pc),-1))
+        ref=F.normalize(self.direction(pc[:,:,-1]+.5*(path[:,:,0]+path[:,:,1])).float(),dim=-1)
+        if self.mode=='turn':
+            incoming=F.normalize((path[:,:,1]-path[:,:,0]).float(),dim=-1,eps=1e-5)
+            outgoing=F.normalize((path[:,:,2]-path[:,:,1]).float(),dim=-1,eps=1e-5)
+            signal=outgoing-incoming
+        else:signal=F.normalize(path[:,:,-1].float(),dim=-1,eps=1e-5)
+        return math.sqrt(WIDTH)*(ref*signal).sum(-1)+self.offset+.20*(stage.float()-10)
 
 
 class PixelPolicy:
