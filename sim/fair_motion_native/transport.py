@@ -19,7 +19,7 @@ def run(a):
     known={str(p.relative_to(a.out)):sha(p) for p in a.out.rglob("trials/*/*.npz")}
     subprocess.run(ssh+[f"cat > {root}/resume_{a.name}.json"],input=json.dumps(known).encode(),check=True)
     env=f"PYTHONPATH=$PWD/code:$PWD/legacy/code:$PWD/actor:$PWD/inputs OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER=$PWD/inputs/sim_server.py"
-    args=shlex.join(["python","-u",({"campaign":"code/campaign.py","intact":"code/supplement.py","literal":"code/supplement.py","opposite":"code/opposite.py","reserve":"code/reserve.py","native_rate":"code/native_rate.py","bridge":"code/bridge_native.py"}.get(a.study,"code/runner.py")),"--root",".","--name",a.name,"--study",a.study,"--width",str(a.width),"--port",str(a.native_port),"--until",str(a.until)])
+    args=shlex.join(["python","-u",({"campaign":"code/campaign.py","intact":"code/supplement.py","literal":"code/supplement.py","opposite":"code/opposite.py","reserve":"code/reserve.py","native_rate":"code/native_rate.py","bridge":"code/bridge_native.py","cost_confirmation":"code/cost_confirmation.py"}.get(a.study,"code/intact_waves.py" if a.study.startswith("intact_") else "code/runner.py")),"--root",".","--name",a.name,"--study",a.study,"--width",str(a.width),"--port",str(a.native_port),"--until",str(a.until)])
     with (a.out/(a.name+".log")).open("ab") as log:
         p=subprocess.Popen(ssh+[f"cd {root} && export {env} && {args}"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)
         try:
