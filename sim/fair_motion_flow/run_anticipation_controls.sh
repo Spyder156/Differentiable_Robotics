@@ -2,6 +2,9 @@
 set -euo pipefail
 cd /workspace/fair_anticipation_controls
 base=/workspace/fair_flow
+for module in model.py train.py source.py; do
+    cp /workspace/fair_anticipation/"$module" "$module"
+done
 export PYTHONPATH="$PWD:$base" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH="$base/cfg" BASE_SIM_SERVER="$base/sim_server.py"
 for treatment in no_sensor_loss no_action_input; do
