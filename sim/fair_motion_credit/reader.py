@@ -100,7 +100,9 @@ def build(root):
         selected=('always_now','always_defer','joint_binary_direct_11/at_rate','joint_binary_turn_11/at_rate',
                   'joint_binary_direct_11/hash_same_count','joint_binary_turn_11/hash_same_count','full_direct/source_calibrated','full_turn/source_calibrated')
         one={k:doc['scores'][k] for k in selected if k in doc['scores']}
-    data=dict(onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
+    parity=root/'native/independent_anchor.json'
+    occupancy=json.loads(parity.read_text())['strict_fork_age_support'] if parity.exists() else {}
+    data=dict(occupancy=occupancy,onpolicy=onpolicy,onfits=onfits,confirmation=finished("onpolicy/confirmation"),duration=finished("fullstep/duration"),one_fork=one,full_live=full_live,full_results=full_results,live=live,pairs=pair,support=support,mechanism=mechanism,stats=stats,scores=choices,models=models,whole=whole)
     # data.js works directly under file://, without browser fetch permissions.
     (dest/'data.js').write_text('const experiment = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n')
     (dest/'index.html').write_text(Path(__file__).with_name('reader.html').read_text())
