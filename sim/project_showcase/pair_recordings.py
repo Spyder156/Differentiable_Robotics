@@ -1,5 +1,6 @@
 """Build auditable, synchronized Reruns of the geometric and stock OpenPI miniatures."""
 import argparse
+import io
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 
 import numpy as np
+from PIL import Image
 import rerun as rr
 import rerun.blueprint as bp
 
@@ -63,7 +65,9 @@ def design(right_label):
                               name="Timing and robot feedback")
     notes = bp.TextDocumentView(origin="/notes", name="How to read this recording")
     main = bp.Vertical(bp.Horizontal(camera, geometry, column_shares=[1, 1]),
-                       bp.TimeSeriesView(origin="/calls", name="Paid replans per control"), row_shares=[5, 1],
+                       bp.Horizontal(bp.TimeSeriesView(origin="/calls", name="Paid replans per control"),
+                                     bp.TextDocumentView(origin="/capture", name="Displayed camera frames"),
+                                     column_shares=[2, 1]), row_shares=[5, 1],
                        name="Cameras and embedding")
     return bp.Blueprint(bp.Tabs(main, diagnostics, sheet, plans, notes, active_tab=0), collapse_panels=True)
 
@@ -74,16 +78,31 @@ def series(stream, name, values, color, label):
                         columns=rr.Scalars.columns(scalars=np.asarray(values, dtype=float)))
 
 
-def cameras_and_plans(stream, side, run):
+def cameras_and_plans(stream, side, run, recovered):
     start = run["start"].astype(int)
     n = int(run["steps"])
     assert len(run["a"]) == len(run["latent"]) == n and len(run["q"]) == n + 1
     assert len(start) == len(run["plans"]) and start[0] == 0 and np.all(np.diff(start) > 0)
     np.testing.assert_array_equal(run["frames"][-1], n)
-    for j, t in enumerate(run["frames"]):
-        stream.set_time(TIMELINE, sequence=int(t))
-        for name, key in (("exterior", "front"), ("wrist", "wrist")):
-            stream.log(f"/{side}/{name}", rr.Image(run[key][j]))
+    display = {}
+    for name, key in (("exterior", "front"), ("wrist", "wrist")):
+        frames = dict(zip(run["frames"], run[key]))
+        if recovered is not None:
+            frames.update(zip(recovered[key + "_frames"], recovered[key]))
+        active_size = None
+        display[name] = {}
+        for t, image in sorted(frames.items()):
+            size = image.shape[0]
+            display[name][int(t)] = size
+            stream.set_time(TIMELINE, sequence=int(t))
+            entity = f"/{side}/{name}/frame"
+            if size != active_size:
+                stream.log(entity, rr.Transform3D(scale=256 / size))
+                active_size = size
+            # Encode losslessly so the stored RGB bytes survive an independent decode.
+            png = io.BytesIO()
+            Image.fromarray(image).save(png, format="PNG", compress_level=3)
+            stream.log(entity, rr.EncodedImage(contents=png.getvalue(), media_type="image/png"))
     for t, plan in zip(start, run["plans"]):
         stream.set_time(TIMELINE, sequence=int(t))
         stream.log(f"/{side}/ordered_plan", rr.Tensor(plan.astype("f"), dim_names=["future control", "action axis"]))
@@ -92,6 +111,24 @@ def cameras_and_plans(stream, side, run):
     color = OUR if side == "ours" else BLUE
     series(stream, "/calls/" + side, calls, color, side)
     series(stream, "/fingers/" + side, run["q"][:, -2] - run["q"][:, -1], color, side)
+    return display
+
+
+def capture_status(stream, ours, stock):
+    current = [{}, {}]
+    all_ticks = sorted(set().union(*(events for side in (ours, stock) for events in side.values())))
+    for tick in all_ticks:
+        labels = []
+        for j, (name, side) in enumerate((("Ours", ours), ("Stock", stock))):
+            for eye, events in side.items():
+                if tick in events:
+                    px = events[tick]
+                    current[j][eye] = f"{eye} {px}px @ {tick}"
+            labels.append(name + " · " + " / ".join(current[j].values()))
+        stream.set_time(TIMELINE, sequence=tick)
+        stream.log("/capture", rr.TextDocument("\n".join(labels)))
+
+
 
 
 def sheet(stream, first, reference, radius):
@@ -159,7 +196,7 @@ def summary(run, path, root):
             "camera_samples": len(run["frames"])}
 
 
-def build(root, out, model_series, cases, verifier):
+def build(root, out, model_series, cases, verifier, recovery):
     recent = model_series == "feedback_repair"
     step = 43200 if recent else 38400
     tag = "motion_turn" if recent else "turn"
@@ -183,8 +220,21 @@ def build(root, out, model_series, cases, verifier):
         board = design(stock_name)
         stream.save(tmp, default_blueprint=board)
         stream.send_blueprint(board)
-        cameras_and_plans(stream, "ours", ours)
-        cameras_and_plans(stream, "stock", other)
+        displayed = []
+        hd_counts = []
+        for name, run, file in zip(("ours", "stock"), (ours, other), paths):
+            rel = str(file.relative_to(root))
+            info = recovery.get(rel)
+            hd = None
+            if info:
+                source = root / "project_hd_source" / info["path"]
+                if fingerprint(source) != info["verified_file_sha256"] or fingerprint(file) != info["source_sha256"]:
+                    raise ValueError(f"Recovery evidence disagrees with the source files for {rel}")
+                hd = load(source)
+            displayed.append(cameras_and_plans(stream, name, run, hd))
+            hd_counts.append({key:info[key] for key in ("front_verified", "wrist_verified", "controls")} if info else {})
+            del hd
+        capture_status(stream, *displayed)
         projected = (ours["latent"].astype(float) - mean) @ basis.T
         reference = (counter["latent"].astype(float) - mean) @ basis.T
         events = timing(stream, ours, projected, reference, threshold)
@@ -207,8 +257,10 @@ def build(root, out, model_series, cases, verifier):
             "the identical reset with its clock fixed at eight. Matching uses elapsed control ticks until "
             f"the shorter run ends ({events['sheet_common_ticks']} shared ticks). It is a visualization of two "
             "recorded trajectories, not an estimated latent manifold. No stock hidden vector is drawn.\n\n"
-            "Cameras are the recorded 64 × 64 RGB camera samples at every sixth control plus terminal. "
-            "They hold their most recent image between samples. Each ordered plan is the actual ten-by-seven "
+            "Native 256 × 256 images are included wherever the reconstructed RGB bytes matched the original "
+            "full-image SHA256 for that camera and control. Additional 64 × 64 original previews are available "
+            "every six controls plus terminal. The deployed miniature always saw a bicubic 64 × 64 input. "
+            "The capture panel gives each camera's displayed resolution and control tick. Each ordered plan is the actual ten-by-seven "
             "proposal. After either rollout terminates its final image stays visible."
         )
         stream.log("/notes", rr.TextDocument(note, media_type=rr.MediaType.MARKDOWN), static=True)
@@ -219,7 +271,7 @@ def build(root, out, model_series, cases, verifier):
         entries.append({"file": target.name, "bytes": target.stat().st_size, "sha256": fingerprint(target),
                         "case": case, "instruction": title, "updates": step, "seed": 11, "stock_label": stock_name,
                         "geometric": summary(ours, paths[0], root), "stock": summary(other, paths[1], root),
-                        "sheet_comparison": summary(counter, paths[2], root), "threshold": threshold, **events})
+                        "sheet_comparison": summary(counter, paths[2], root), "camera_recovery": hd_counts, "threshold": threshold, **events})
         print(target.name, flush=True)
     fit_receipt = {"checkpoint": receipt["sha256"], "sources": [p.name for p in fit_paths],
                    "source_directory": str(folder.relative_to(root)), "mean": mean.tolist(),
@@ -237,8 +289,12 @@ def main():
     if not verifier:
         raise RuntimeError("Install the matching Rerun CLI before export")
     manifest = {"schema": 1, "examples": [], "display_pca": {}, "rerun_sdk_version": rr.__version__}
+    recovery_file = args.root / "project_hd_source/manifest.json"
+    recovery = json.loads(recovery_file.read_text())["sources"] if recovery_file.exists() else {}
+    if recovery:
+        manifest["recovery_sha256"] = fingerprint(recovery_file)
     for stage, cases in (("feedback_repair", LATEST), ("pi_mini", ORIGINAL)):
-        entries, fit_receipt = build(args.root, out, stage, cases, verifier)
+        entries, fit_receipt = build(args.root, out, stage, cases, verifier, recovery)
         manifest["examples"].extend(entries)
         manifest["display_pca"][stage] = fit_receipt
     tmp = out / "manifest.partial.json"
