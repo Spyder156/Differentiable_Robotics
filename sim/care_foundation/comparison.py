@@ -26,8 +26,10 @@ def audit(folder, split, arms, protocol):
                             initial = signature
                         assert initial == signature
                         steps = int(data["steps"])
-                        assert steps == len(data["actions"]) and int(data["calls"]) == (steps+7)//8
-                        assert np.array_equal(data["ticks"], np.arange(4,steps,8))
+                        cadence = 5 if arm == "fixed5" else 8
+                        assert steps == len(data["actions"]) and int(data["calls"]) == (steps+cadence-1)//cadence
+                        if arm != "fixed5":
+                            assert np.array_equal(data["ticks"], np.arange(4,steps,8))
                         rows[arm] = dict(goal=int(data["success"]), steps=steps, calls=int(data["calls"]),
                                          interventions=int(data["changed"].sum()), opportunities=len(data["ticks"]),
                                          sha256=hashlib.sha256(path.read_bytes()).hexdigest())
