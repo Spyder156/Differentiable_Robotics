@@ -14,13 +14,14 @@ def fork(case,arm,motor,clocks,lock):
     hist=deque(maxlen=HISTORY);path=deque(maxlen=HISTORY);raw=deque(maxlen=HISTORY)
     fields='q prev a phase_arm phase_jaw speed_arm speed_jaw launch proposal physics front_hash wrist_hash frames front_film wrist_film'
     log={k:[]for k in fields.split()};previous=np.zeros(7,'f');pos_a=pos_j=0.;event=case['event'];reached=False;feat={}
-    for t in range(obs['max_steps']+1):
+    horizon=int(obs['max_steps'])
+    for t in range(horizon+1):
         front,wrist,q=obs['img'],obs['wrist'],np.array(obs['state'],'f')
         log['q'].append(q.copy());log['front_hash'].append(array_hash(front));log['wrist_hash'].append(array_hash(wrist))
         if t<=event:log['physics'].append((yield 'fingerprint',None))
-        if t%12==0 or t==event or obs.get('done') or t==obs['max_steps']:
+        if t%12==0 or t==event or obs.get('done') or t==horizon:
             log['frames'].append(t);log['front_film'].append(front[::4,::4].copy());log['wrist_film'].append(wrist[::4,::4].copy())
-        if obs.get('done') or t==obs['max_steps']:break
+        if obs.get('done') or t==horizon:break
         f,w=resize_rgb(front),resize_rgb(wrist);qg=torch.as_tensor(q,device='cuda');pg=torch.as_tensor(previous,device='cuda')
         hist.append((*motor.embed(f,w),qg,pg));raw.append((f,w,q.copy(),previous.copy()))
         if t<=event:

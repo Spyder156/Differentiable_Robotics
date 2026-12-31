@@ -13,12 +13,25 @@ ARMS=('normal','both_slow','arm_slow','jaw_slow','hold')
 def register():
     out=OUT/'protocol.json'
     parent=json.loads((ROOT/'registration.json').read_text())
-    record(out,dict(parent=digest(ROOT/'registration.json'),motor=parent['parent'],observer=parent['weights']['turn'],
+    spec=dict(parent=digest(ROOT/'registration.json'),motor=parent['parent'],observer=parent['weights']['turn'],
          dependencies=parent['code'],protocol_source=digest(Path(__file__)),runner=digest(HERE/'factor_native.py'),arms=list(ARMS),
          cohort='Every baseline physical reset previously declared in the parent care fork study (72 source/validation layouts and 56 transfer layouts). No new outcome-based admission. Use ordinary, hash/checksummed same-scene motor commands to determine eligible examples. The same physical start is repeated in the source and target motor tapes only to identify candidate times. Inferences restricted to this enrollment; fresh layouts 21/43 remain held-out from any fit.',
          eligibility='First time t >= 23 at nominal plan age3,4,5 where the original 20-step ACT queue predicts a jaw sign reversal across the previous actual sign and the next four native commands. If no reversal, count in full denominator. For a paired stable control use closest existing t at identical age (tie earlier) with NO reversal over the same four-command interval, at least10 and at most50 controls away. Admit a flip even if no stable control. Selecting the yoke uses the unmodified tape and has no deployment interpretation. Never look at goals, object poses, conditions, enrichment outcomes or current action predictions from other branches to select.',
          treatments='Continuous seven-coordinate proposals from same motor every10 throughout. For four actual controls after t, split progress independently for 6D arm and discrete jaw on same queue: (1,1),(.5,.5),(.5,1),(1,.5),(0,0). Resume +1 from attained phase per channel until the next common plan; hold retains previously applied jaw. Compare sum of native goals against actual paired controls, arm vs jaw main effects and additive interaction, actual post-tick cost and pulse commands. Use per-instruction bootstrap and matched fork consistency. Jaw-only may have no signature on some tapes; report executed action changes and keep all denominators.',
-         priority='Secondary diagnosis, post-primary source release. Fixed wave order balanced first 1 layout per split: 4,26,21 then 14,43,27; all enrolled as time permits. Summaries restricted to whole common cases; advertise realized coverage. Original source/validation and held outcome policy claims unchanged.'),True)
+         priority='Secondary diagnosis, post-primary source release. Fixed wave order balanced first 1 layout per split: 4,26,21 then 14,43,27; all enrolled as time permits. Summaries restricted to whole common cases; advertise realized coverage. Original source/validation and held outcome policy claims unchanged.')
+    if out.is_file():
+        initial=json.loads(out.read_text())
+        different={k for k in spec if spec[k]!=initial[k]}
+        if different:
+            assert different=={'runner','protocol_source'}
+            original=OUT/'registered_source'
+            assert digest(original/'factor_native.py')==initial['runner']
+            assert digest(original/'enrich.py')==initial['protocol_source']
+            assert digest(original/'protocol.json')==digest(out)
+            record(OUT/'preflight_correction.json',dict(original_protocol=digest(out),original_runner=initial['runner'],
+                corrected_runner=spec['runner'],corrected_dispatcher=spec['protocol_source'],scientific_changes=[],
+                reason='Native step responses omit max_steps after reset. Cache the identical official horizon from the reset response and use it for the native frame/terminal checks. Detected by reading the existing simulator contract before collecting any factorial outcomes.'),True)
+    else:record(out,spec,True)
     return out
 
 def select(c):
@@ -46,7 +59,7 @@ def enroll():
     for c in sorted(roster,key=lambda x:(priority[x['layout']],x['task'],x['suite'])):
         rows=select(c);jobs.extend(rows);counts.append(dict(scene=c['scene'],split=c['split'],eligible=[r['id'] for r in rows]))
     record(OUT/'all_starts.json',counts,True);record(OUT/'enrollment.json',jobs,True)
-    record(OUT/'enrollment_lock.json',dict(protocol=digest(OUT/'protocol.json'),all_starts=digest(OUT/'all_starts.json'),enrollment=digest(OUT/'enrollment.json')),True)
+    record(OUT/'enrollment_lock.json',dict(protocol=digest(OUT/'protocol.json'),runtime=digest(OUT/'preflight_correction.json')if (OUT/'preflight_correction.json').is_file()else digest(OUT/'protocol.json'),all_starts=digest(OUT/'all_starts.json'),enrollment=digest(OUT/'enrollment.json')),True)
     return jobs
 
 def collect(width,port):
