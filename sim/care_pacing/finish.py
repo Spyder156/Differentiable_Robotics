@@ -63,6 +63,7 @@ def finish():
         with np.load(destination) as d:assert np.array_equal(d['x'],x) and np.array_equal(d['returns'],y)
     members=[ROOT/f for f in files]+list((ROOT/'reader').rglob('*'))+list(source.glob('*'))+list(reusable.glob('*'))
     members.extend(compact.rglob('*'))
+    members.extend(ROOT.glob('heldout_fork_*.json'))
     members.extend((ROOT/'sentinel/producer').glob('*.py'))
     members.extend((ROOT/'source_replay').rglob('*'))
     for base in folders:members.extend([base/'lock.json',base/'transport.jsonl',base/'collected.json'])

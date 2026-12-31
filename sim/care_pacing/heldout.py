@@ -12,6 +12,11 @@ def score():
     lock=json.loads((ROOT/'heldout_fork_choice_lock.json').read_text())
     assert sha(ROOT/'heldout_fork_choices.json')==lock['choices_sha256']
     pred={r['id']:r['choices']for r in json.loads((ROOT/'heldout_fork_choices.json').read_text())}
+    for suffix in ('individual','final480'):
+        extra=ROOT/f'heldout_fork_choices_{suffix}.json'
+        assert json.loads((ROOT/f'heldout_fork_choice_lock_{suffix}.json').read_text())['choices_sha256']==sha(extra)
+        for record in json.loads(extra.read_text()):
+            pred[record['id']].update({suffix+'/'+k:v for k,v in record['choices'].items()})
     r=json.loads((final/'cases.json').read_text());cols=[paid['arms'].index(k)for k in ('normal','slow','hold')]
     methods=['normal','slow','hold','oracle',*next(iter(pred.values())).keys()]
     table={}
