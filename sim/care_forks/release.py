@@ -122,5 +122,8 @@ if __name__=='__main__':
         gate=json.loads(marker.read_text());blind=ROOT/'test/blind'
         assert gate['blind_sensor_sha256']==digest(blind/'compact.npz')
         assert gate['observed_manifest_sha256']==digest(blind/'observed.json')
-        assert (ROOT/'fits/decision_lock.json').is_file()
+        own=json.loads((ROOT/'fits/decision_lock.json').read_text())
+        assert own['scores']==digest(ROOT/'fits/test_predictions.npz')
+        with np.load(blind/'compact.npz')as seen,np.load(ROOT/'fits/test_predictions.npz')as choices:
+            assert np.array_equal(seen['id'],choices['ids']), 'Independent sealed input roster differs'
     release(a.split,not a.partial)
