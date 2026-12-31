@@ -15,14 +15,18 @@ LABELS={"return/schedule":"Clock","return/robot_plan":"Robot and active plan","r
         "time/static_turn":"Repeated-image turn","imitation/turn":"Imitation-trained relative turn","imitation/common_turn":"Imitation-trained common turn"}
 
 
-def sprite(f,t):
+def sprite(f,t,arrival=None):
     with np.load(f) as z:
         times=z["frame_ticks"].astype(int);images=z["frames"]
         desired=(t,t+16,t+48,int(z["steps"]))
         indices=np.maximum(0,np.searchsorted(times,desired,side="right")-1)
-        img=Image.fromarray(np.vstack([np.hstack(list(images[indices,v])) for v in range(2)]))
+        selected=images[indices].copy();times_used=times[indices].copy()
+        if arrival is not None:
+            size=(selected.shape[3],selected.shape[2])
+            selected[0]=np.stack([np.asarray(Image.fromarray(camera).resize(size,Image.Resampling.BICUBIC)) for camera in arrival]);times_used[0]=t
+        img=Image.fromarray(np.vstack([np.hstack(list(selected[:,v])) for v in range(2)]))
         b=io.BytesIO();img.save(b,"WEBP",quality=90,method=3)
-        return dict(u="data:image/webp;base64,"+base64.b64encode(b.getvalue()).decode(),t=times[indices].tolist(),
+        return dict(u="data:image/webp;base64,"+base64.b64encode(b.getvalue()).decode(),t=times_used.tolist(),
             n=int(z["steps"]),p=len(z["pi_ticks"]),passes=int(z["passes"].sum()),inspections=len(z["inspect_ticks"]))
 
 
@@ -42,8 +46,9 @@ def report(root,part):
     entries=[]
     for row in enrollment:
         cid=row["id"];ix=observed.get(cid);truth=reward[cid];future={}
-        for arm in ("carry","extra_pass","refresh"):future[arm]=sprite(BASE/"native/raw"/part/(cid+"__"+arm+".npz"),row["fork"])
-        with np.load(BASE/"native/forks"/part/"exposed"/(cid+".npz")) as z:instruction=str(z["instruction"])
+        with np.load(BASE/"native/forks"/part/"exposed"/(cid+".npz")) as z:
+            instruction=str(z["instruction"]);arrival=z["rgb"][-1] if bool(z["reached"]) and truth["strict"] else None
+        for arm in ("carry","extra_pass","refresh"):future[arm]=sprite(BASE/"native/raw"/part/(cid+"__"+arm+".npz"),row["fork"],arrival)
         predictions={}
         if ix is not None:
             for m in ("turn","latest","history","schedule"):
@@ -58,8 +63,8 @@ def table(part,arm):
         f'<tr><td>{html.escape(r["method"])}</td><td>{r["offers"]}</td><td>{r["goals"]}</td><td>{r["rescued"]}</td><td>{r["spoiled"]}</td><td>{r["interval"]}</td></tr>' for r in part["budgets"][arm])+'</tbody></table>'
 
 
-def make(root=OUT):
-    data=report(root,"test");strict=data["strict"];raw=data["allc"];fams=strict["options"]
+def make(root=OUT,part="test"):
+    data=report(root,part);strict=data["strict"];raw=data["allc"];fams=strict["options"]
     counts=fams["refresh"]["goals"];source=read(root/"models/weights_lock.json")
     doc="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Choosing when to compute again</title><style>
 body{margin:0;background:#f5f5ee;color:#1a383c;font:16px/1.6 system-ui,sans-serif}main{width:min(1120px,94vw);margin:3rem auto}h1,h2,h3{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(38px,5vw,70px);max-width:920px}h2{font-size:32px;margin-top:2.6rem}nav{border-bottom:1px solid #a5b9b4;padding:0 0 1rem}a{color:#146668}strong{font-weight:680}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:.52rem .7rem;text-align:left;border-bottom:1px solid #cad4cc}th{color:#2c555a}.controls{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}select,button{font:inherit;padding:.3em .6em}article{background:white;padding:1.25rem;border:1px solid #b7c5bc}#futures{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}article img{width:100%;image-rendering:pixelated}small{color:#456066}.reading{max-width:820px}@media(max-width:800px){#futures{grid-template-columns:1fr}}
@@ -77,7 +82,12 @@ body{margin:0;background:#f5f5ee;color:#1a383c;font:16px/1.6 system-ui,sans-seri
         f'<tr><td>{label}</td><td>{fams[opt]["eligible_rescues"]}</td><td>{fams[opt]["eligible_harms"]}</td><td>{fams[opt]["ties"]}</td></tr>'
         for opt,label in (("extra_pass","Extra attention"),("refresh","Fresh foundation query")))+'</tbody></table>'
     doc=doc.replace("SUMMARY",text).replace("SUPPORT",support).replace("PASS_TABLE",table(data,"extra_pass")).replace("QUERY_TABLE",table(data,"refresh")).replace("DATA",json.dumps(data["entries"],separators=(",",":")).replace("</","<\\/"))
-    tmp=root/"index.html.part";tmp.write_text(doc);tmp.replace(root/"index.html")
-    save(root/"reader_verified.json",dict(cases=len(data["entries"]),true_futures=3*len(data["entries"]),sha=sha(root/"index.html")))
+    page="index.html" if part=="test" else "disturbed.html"
+    if part=="disturbed":
+        doc=doc.replace("<h1>Which observation is worth another computation?</h1>", "<h1>Does unexpected hand motion change the value of a new query?</h1><p>On a fresh layout for each held instruction, the same commanded action sequence receives a signed or neutral four-control X pulse before the fork. Every selector and threshold is frozen from the original source experiment.</p>")
+        doc=doc.replace('href="test/','href="disturbed/')
+    if (root/"disturbed/secondary_results.json").is_file():doc=doc.replace('</nav>',' · <a href="index.html">Original forks</a> · <a href="disturbed.html">Disturbance control</a></nav>')
+    tmp=root/(page+".part");tmp.write_text(doc);tmp.replace(root/page)
+    save(root/("reader_verified.json"if part=="test"else "disturbed_reader_verified.json"),dict(cases=len(data["entries"]),true_futures=3*len(data["entries"]),sha=sha(root/page)))
 
 if __name__=="__main__":make()
