@@ -12,6 +12,7 @@ def main():
     parser.add_argument("root",type=Path)
     parser.add_argument("--confirmation",action="store_true")
     parser.add_argument("--calendar",action="store_true")
+    parser.add_argument("--split",choices=("test","reserve"))
     args=parser.parse_args()
     arms=["fixed5","turn","state"] + (["task_schedule"] if args.calendar else [])
     root=args.root
@@ -19,7 +20,7 @@ def main():
     protocol["splits"]["reserve"]=protocol["reserve"]
     rng=np.random.default_rng(5002)
     reviews={}
-    splits=("test","reserve")
+    splits=(args.split,) if args.split else ("test","reserve")
     if args.confirmation:
         protocol["splits"]["confirmation"]=json.loads((root/"confirmation.json").read_text())["layouts"]
         splits=("confirmation",)
@@ -63,7 +64,8 @@ def main():
             pairs[arm+"-"+control]=dict(gain=int((delta>0).sum()),loss=int((delta<0).sum()),
                 delta_pp=float(100*delta.mean()),ci95_pp=(100*np.quantile(draws,[.025,.975])).tolist())
         reviews[split]=dict(n=len(rows),summary=summary,contrasts=pairs,rows=rows)
-    (root/"allocation"/("confirmation_audit.json" if args.confirmation else "audit.json")).write_text(json.dumps(reviews,indent=2))
+    output="confirmation_audit.json" if args.confirmation else (args.split+"_audit.json" if args.split else "audit.json")
+    (root/"allocation"/output).write_text(json.dumps(reviews,indent=2))
     print(json.dumps({s:{k:v for k,v in r.items() if k!="rows"} for s,r in reviews.items()},indent=2))
 
 
