@@ -8,9 +8,10 @@ import numpy as np
 from PIL import Image
 from study import ROOT,ARMS,record,digest
 
-def make(split):
+def make(split,partial=False):
     out=ROOT/'reader';out.mkdir(exist_ok=True)
-    bundle=out/split;bundle.mkdir(exist_ok=True)
+    name_key=split+'-preview' if partial else split
+    bundle=out/name_key;bundle.mkdir(exist_ok=True)
     rows=json.loads((ROOT/split/'release/cases.json').read_text());gallery=[]
     for c in rows:
         arms=[]
@@ -31,12 +32,12 @@ def make(split):
                 arms.append(dict(image=str(pic.relative_to(out)),frames=steps.tolist(),size=[w,h],goal=int(src['goal']),calls=int(len(src['launch'])),
                     steps=int(src['steps']),first_held_lift=int(np.argmax(lift))if np.any(lift)else None,final_predicates=clauses[-1].astype(int).tolist()))
         gallery.append(dict(id=c['id'],instruction=title,fork=c['fork'],stratum=c['stratum'],exposure=c['exposure'],strict=c['strict'],arms=arms))
-    (out/(split+'.js')).write_text('const cases='+json.dumps(gallery,separators=(',',':'))+';')
+    (out/(name_key+'.js')).write_text('const cases='+json.dumps(gallery,separators=(',',':'))+';')
     name={'fit':'source','validation':'source validation','test':'held-out'}[split]
-    (out/(split+'.html')).write_text(PAGE.replace('__SPLIT__',split).replace('__NAME__',name))
-    if split=='test':
+    (out/(name_key+'.html')).write_text(PAGE.replace('__SPLIT__',name_key).replace('__NAME__',name))
+    if split=='test' and not partial:
         (out/'index.html').write_text((out/'test.html').read_text())
-    record(bundle/'verified.json',dict(cases=len(rows),films=len(rows)*len(ARMS),source=split,metadata=digest(out/(split+'.js')),native=digest(ROOT/split/'release/verified.json')))
+    record(bundle/'verified.json',dict(cases=len(rows),films=len(rows)*len(ARMS),source=split,metadata=digest(out/(name_key+'.js')),native=digest(ROOT/split/('release/progress.json' if partial else 'release/verified.json'))))
 
 PAGE='''<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matched care interventions — __NAME__</title><style>
 *{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;color:#1f3030;background:#f4f5f1;margin:0}header,main{max-width:1200px;margin:auto;padding:1.25rem}header{padding-top:2.5rem}h1{font:clamp(2rem,5vw,3.4rem)/1.05 Georgia,serif;margin:0 0 .8rem}h2{font:1.6rem Georgia,serif;margin:.65rem 0}p{max-width:80ch}.controls{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}label{display:grid;gap:.2rem}select,button,input{font:inherit;max-width:100%}button,select{background:white;border:1px solid #83908b;padding:.35rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:.9rem}article{background:#fff;border:1px solid #c6cfca;padding:.65rem}h3{margin:0}.views{display:flex;gap:4px}.views div{width:50%;font-size:.8rem}canvas{width:100%;height:auto;display:block;image-rendering:pixelated;background:#ddd}input[type=range]{width:min(50vw,600px)}.yes{color:#126041}.no{color:#99412e}nav a{margin-right:1rem}</style>
@@ -52,4 +53,4 @@ function draw(){if(!active)return;let t=Number(el('time').value);el('timeLabel')
 el('filter').onchange=reload;el('case').onchange=choose;el('time').oninput=draw;el('jump').onclick=()=>{el('time').value=Math.max(0,active?.fork||0);draw()};el('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;el('play').textContent='Play'}else{el('play').textContent='Pause';timer=setInterval(()=>{el('time').value=(Number(el('time').value)+2)%(Number(el('time').max)+1);draw()},110)}};reload()</script></main></html>'''
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('split',choices=['fit','validation','test']);make(p.parse_args().split)
+    p=argparse.ArgumentParser();p.add_argument('split',choices=['fit','validation','test']);p.add_argument('--partial',action='store_true');a=p.parse_args();make(a.split,a.partial)
