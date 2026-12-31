@@ -28,10 +28,24 @@ def make():
     (out/'data.js').write_text('const cases='+json.dumps(gallery,separators=(',',':'))+';')
     m=result['strict'];values=', '.join(str(v)for v in m['counts']);inter=m['interaction']*100;lo,hi=np.asarray(m['interval'])*100
     text=f"{result['completed']}/{result['registered']} registered cases completed; {m['n']} exact reached forks. Goals across normal/grid, slow/grid, normal/late and slow/late are {values}. The estimated speed × query-time interaction is {inter:+.1f} percentage points, with a task-cluster interval {lo:.1f} to {hi:.1f}."
+    names=('Ordinary speed · original query','Half speed · original query','Ordinary speed · delayed query','Half speed · delayed query')
+    rows=[]
+    for i,name in enumerate(names):
+        measured=[r['metrics'][i]['phase_before_query'] for r in result['all_cases'] if r['strict']]
+        attained=[value for value in measured if value is not None]
+        phase_label=', '.join(f'{value:g}' for value in sorted(set(attained))) or '—'
+        rows.append(f'<tr><td>{name}</td><td>{m["counts"][i]}/{m["n"]}</td><td>{m["calls"][i]:,}</td><td>{m["controls"][i]:,}</td><td>{phase_label} ({len(attained)} observed)</td></tr>')
+    table=('<div style="overflow:auto"><table cellpadding="6"><thead><tr><th>Intervention</th><th>Official goals</th>'
+           '<th>Planner queries</th><th>Applied controls</th><th>Old plan position at next query</th></tr></thead>'
+           '<tbody>'+''.join(rows)+'</tbody></table></div>')
+    moved=m['rescheduling_while_slow']
+    detail=(f'<p>Holding the four half-speed commands fixed, postponing the next query rescued {moved["gains"]} starts '
+            f'and spoiled {moved["losses"]}. Each policy schedules one query at the original or delayed time. '
+            'Episodes can end at different controls, so their total query counts can differ.</p>')
     doc=DOC.replace('Arm and jaw timing','Plan progress and query time').replace('Was it the arm, or the gripper?','Does the next query interrupt the slowed plan?')
     a=doc.index('<p>At the first impending');b=doc.index('<p>__INTRO__',a)
     doc=doc[:a]+'<p>One preselected event slows four command advances to half speed. Independently, the first regular camera query either stays at its normal time or arrives two controls later. Every subsequent query returns to the old calendar. The slow/late branch therefore completes exactly ten positions of its old plan at requery, just like the ordinary on-grid policy.</p>'+doc[b:]
-    doc=doc.replace('__INTRO__',text).replace(' and unsupported physical starts',' physical starts').replace('Selecting the stable comparison uses the original recorded plan history; it describes a diagnostic comparison.','All four branches use the same frozen motor and original measured camera histories.')
+    doc=doc.replace('<p>__INTRO__</p>','<p>'+text+'</p>'+table+detail).replace(' and unsupported physical starts',' physical starts').replace('Selecting the stable comparison uses the original recorded plan history; it describes a diagnostic comparison.','All four branches use the same frozen motor and original measured camera histories.')
     doc=doc.replace("const full=['Normal','Slow arm + jaw','Slow arm only','Slow jaw only','Hold both']","const full=['Normal · original query','Slow · original query','Normal · delayed query','Slow · delayed query']")
     doc=doc.replace("active.tag==='flip'?'ACT predicted a jaw change '+active.offset+' controls ahead.':'Stable jaw, time-matched comparison.'","active.tag==='reached'?'Fork at '+active.event+' · original query due '+active.offset+' · delayed query '+(active.offset+2):'Episode ended before its registered fork.'")
     doc=doc.replace('the green line shows applied jaw sign; purple shows the magnitude of the applied translation command.','the green impulses are actual paid queries; purple shows the attained within-plan phase.')
