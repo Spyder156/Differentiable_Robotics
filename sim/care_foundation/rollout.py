@@ -120,7 +120,8 @@ def run_case(env, motor, observer, spec, arm, split, model, threshold, rate):
                 assert array_sha(base["actions"][:fork_tick]) == prefix[0]
                 assert np.array_equal(base["hashes"][:fork_tick//8+1], hashes[:fork_tick//8+1])
                 ix = int(np.flatnonzero(base["ticks"] == fork_tick)[0])
-                assert base["snapshots"][ix].tolist() == prefix[1:]
+                expected = base["snapshots"][ix].tolist()
+                assert expected == prefix[1:], (name, fork_tick, dict(zip(("plan","exterior","wrist","state"), [a==b for a,b in zip(expected,prefix[1:])])) )
     write_array(out, initial=initial, success=bool(obs.get("success")), actions=actions, steps=len(actions), calls=queries,
                 shadow_calls=len(advantage), ticks=ticks, x=xrows, advantage=advantage, changed=changed,
                 hashes=hashes, fork_tick=fork_tick, prefix=prefix, snapshots=snapshots, front=front, wrist=wrist, instruction=task)
