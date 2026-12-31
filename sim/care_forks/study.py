@@ -13,7 +13,11 @@ import time
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'fair_motion_credit'))
 from dispatch import SSH,INPUTS,command,pack
-from protocol import digest,record
+from protocol import digest,record as write_record
+
+def record(path,value,immutable=False):
+    """Normalize tuples and JSON keys before an immutable read-back comparison."""
+    write_record(path,json.loads(json.dumps(value,allow_nan=False)),immutable)
 
 H=Path('/media/raghav/HardDrive1/ActionTokenisation')
 ROOT=H/'care_study/forks'
