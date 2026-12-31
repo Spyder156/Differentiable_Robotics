@@ -6,7 +6,7 @@ from attention_rollout_protocol import NATIVE,digest
 from attention_rollout_publication import open_allowed,put
 from attention_rollout_score import PRIMARY,run_group,comparisons,paired_records
 from attention_rollout_audit import run as sensor_audit
-from attention_rollout_mechanism import calendars,disturbances,sentinel
+from attention_rollout_mechanism import calendars,disturbances,sentinel,fixed8_repeat
 
 
 def watch():
@@ -16,6 +16,7 @@ def watch():
     if not open_allowed('test'):return False
     for s in (*PRIMARY,'rolling','learned'):
         if (NATIVE/'manifests'/(s+'.json')).exists():run_group(s)
+    fixed8_repeat()
     for s in ('live','rolling','learned'):
         dest=NATIVE/'scores'/s/'calendar_audit.json'
         if not dest.exists():calendars(s)

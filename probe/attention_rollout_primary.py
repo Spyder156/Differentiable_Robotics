@@ -14,7 +14,7 @@ def load(p):return json.loads(p.read_text())
 
 
 def main():
-    needed=[NATIVE/'scores/contrasts.json',NATIVE/'scores/live/calendar_audit.json',NATIVE/'sentinel_same_device.json']
+    needed=[NATIVE/'scores/contrasts.json',NATIVE/'scores/live/calendar_audit.json',NATIVE/'scores/fixed8_reproduction.json',NATIVE/'sentinel_same_device.json']
     needed += [NATIVE/'forks'/s/'sensor_replay.json' for s in ('fit','validation','test')]
     needed += [NATIVE/'scores'/s/'verified.json' for s in PRIMARY]
     if not all(p.is_file() for p in needed):return False
@@ -49,6 +49,8 @@ def main():
     rows.extend(['','All repeated selectors pay four current inspections and choose one additional operation per completed forty-control block. Early termination changes the observed cost per hundred controls and contributes its actual costs. The cached computation uses the original plan query; a fresh π call consumes both current images, current robot state and instruction.','',
                  'All nominal fitting and calibration state histories, withheld branches and independent motor repeats are present in the archive. A second same-device stock trajectory reproduced the full 73-control photometric, command, state and plan history byte for byte. The earlier cross-device stock sentinel had matching initial images, measured robot state, outcome and duration, with a maximum absolute first-proposal difference of 0.001953.','',
                  '[Synchronized camera replay](reader/index.html) · [All paired comparisons](scores/contrasts.json) · [Native compute figure](reader/native-compute.pdf) · [Prospective registrations](protocol.json)'])
+    rep=load(NATIVE/'scores/fixed8_reproduction.json')
+    rows.extend(['',f"Two independent executions of the same one-pass two-trained policy at fixed8 agreed on the complete camera, robot, action, plan and terminal streams on {rep['fully_identical']} of {rep['total']} held starts. The official endpoint agreed on {rep['per_field']['goal']}/{rep['total']}. [All independent repeats](scores/fixed8_reproduction.json)"])
     result=NATIVE/'NATIVE_RESULTS.md'
     result.write_text('\n'.join(rows)+'\n')
     counts={s:load(NATIVE/'scores'/s/'verified.json')['physical_trajectories'] for s in PRIMARY}

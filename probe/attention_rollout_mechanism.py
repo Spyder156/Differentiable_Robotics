@@ -59,6 +59,29 @@ def calendars(stage):
     put(NATIVE/'scores'/stage/'calendar_audit.json',data)
 
 
+def fixed8_repeat():
+    """An independently executed identical policy appears in both the rate curve and the depth experiment."""
+    if not open_allowed('test'):return
+    dest=NATIVE/'scores/fixed8_reproduction.json'
+    if dest.exists() or not all((NATIVE/'scores'/s/'verified.json').exists() for s in ('whole_11','budget')):return
+    cases=json.loads((NATIVE/'protocol.json').read_text())['live'];rows=[]
+    for c in cases:
+        cid=c['id']
+        a=NATIVE/'raw/whole_11'/(cid+'__two1_s11.npz')
+        b=NATIVE/'raw/budget'/(cid+'__fixed8.npz')
+        with np.load(a) as l,np.load(b) as r:
+            keys=['initial','end','goal','a','q','front_hash','wrist_hash','pi_ticks','seeds','proposals','plans','origin','slot']
+            fields={k:bool(np.array_equal(l[k],r[k])) for k in keys}
+            ticks=min(int(l['steps']),int(r['steps']))
+            drift=np.flatnonzero(np.any(l['a'][:ticks]!=r['a'][:ticks],axis=-1))
+            f=np.flatnonzero(l['front_hash'][:ticks+1]!=r['front_hash'][:ticks+1]);w=np.flatnonzero(l['wrist_hash'][:ticks+1]!=r['wrist_hash'][:ticks+1])
+            rows.append(dict(id=cid,exact=fields,common_ticks=ticks,first_command=int(drift[0]) if len(drift) else None,
+                             first_front=int(f[0]) if len(f) else None,first_wrist=int(w[0]) if len(w) else None,
+                             goals=[int(l['goal']),int(r['goal'])],steps=[int(l['steps']),int(r['steps'])]))
+    put(dest,dict(cases=rows,total=len(rows),fully_identical=sum(all(r['exact'].values()) for r in rows),
+                  per_field={k:sum(r['exact'][k] for r in rows) for k in rows[0]['exact']}))
+
+
 def disturbances():
     if not open_allowed('disturbed') or not (NATIVE/'forks/disturbed/verified.json').is_file():return
     jobs=json.loads((NATIVE/'manifests/disturbed.json').read_text())['jobs'];groups=defaultdict(dict);out=[]
@@ -81,6 +104,6 @@ def disturbances():
 
 
 if __name__=='__main__':
-    sentinel()
+    sentinel();fixed8_repeat()
     for name in ('live','rolling','learned'):calendars(name)
     disturbances()
