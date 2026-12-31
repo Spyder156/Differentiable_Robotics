@@ -24,6 +24,7 @@ def performance(d,y,calls,steps,scores):
     stats={'n':N,'unique_instructions':len(set(groups)),'unique_resets':len(set(d['scene'])),'unique_reset_ticks':len(set(zip(d['scene'],d['fork'])))}
     event=np.ptp(y,axis=1)
     stats['any_different_terminal']=int(event.sum())
+    stats['opportunity_signs']={label:dict(some_action_rescues=int((y[:,menu].max(1)>y[:,0]).sum()),some_action_spoils=int((y[:,menu].min(1)<y[:,0]).sum()))for label,menu in MENUS.items()}
     stats['constant_controls']={a:dict(**contrast(y[:,k],y[:,0],groups),calls=int(calls[:,k].sum()),steps=int(steps[:,k].sum())) for k,a in enumerate(ARMS)}
     stats['slow_vs_hold']=contrast(y[:,1],y[:,3],groups)
     stats['hold_refresh_vs_hold']=contrast(y[:,2],y[:,3],groups)
@@ -37,8 +38,11 @@ def performance(d,y,calls,steps,scores):
             policy=np.array(menu)[np.argmax(vals[:,menu],axis=1)]
             const=np.array(menu)[np.argmax(scores['constant'][:,menu],axis=1)]
             chosen=y[indices,policy];ref=y[indices,const]
+            can_help=y[:,menu].max(1)>y[:,0]
+            confidence=vals[:,menu].max(1)
+            help_auc=float(roc_auc_score(can_help,confidence))if len(set(can_help))>1 else None
             item['menus'][key]=dict(**contrast(chosen,ref,groups),calls=int(calls[indices,policy].sum()),steps=int(steps[indices,policy].sum()),
-                selected={ARMS[k]:int((policy==k).sum())for k in menu},delta_vs_time=contrast(chosen,y[indices,np.array(menu)[np.argmax(scores['task_time'][:,menu],axis=1)]],groups))
+                selected={ARMS[k]:int((policy==k).sum())for k in menu},any_rescue_auc=help_auc,delta_vs_time=contrast(chosen,y[indices,np.array(menu)[np.argmax(scores['task_time'][:,menu],axis=1)]],groups))
         item['predict_slow_benefit']={}
         for k in (1,2,3,4,5):
             delta=y[:,k]-y[:,0];active=delta!=0;both=len(set(delta[active]))==2
