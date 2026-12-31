@@ -45,5 +45,18 @@ def main(root):
 <p>All policies issue ten ordered commands and execute eight before replanning. The sensory objective asks the mixer to predict which image regions will change and how the arm will move over four controls. The target future frame is visible only during training. Source training uses prior plans from the frozen parent. During each physical rollout the policy reads its own actual previous plan.</p>
 <h2>Whole-task completion</h2>{table}<p>The 240 paired executions represent three fit seeds on 80 distinct simulator starts. Every treatment uses the same starting conditions and deterministic diffusion noise at the same control indices. The ten excluded LIBERO-10 instructions were held out of this miniature’s action training.</p>
 <h2>Watch the matched starts</h2>{''.join(parts)}<p><a href="../scores.json">All paired trials and source metrics</a> · <a href="../protocol.json">Registered design</a> · <a href="../verified.json">Verification</a></p>"""
+    foundation=json.loads((root/'foundation/scores.json').read_text())
+    direction=json.loads((root/'direction/scores.json').read_text())
+    body += '<h2>A signed prediction of the next sensory change</h2><p>The magnitude target assigns one value to each of 32 visual regions. The direction target keeps eight signed coordinates of motion in each region. A separate 16-start cohort at layouts 9 and 37 compares both variants and a fixed8 stock continuation. Each seed selected its candidate on source demonstrations before these native outcomes.</p><table><tr><th>Training and readout</th><th>Familiar</th><th>Excluded</th></tr>'
+    for key,label in (('stock','Continued stock'),('sensory','Region magnitudes'),('direction','Signed regional changes'),('source_selected','Source-selected target per seed')):
+        a,b=(direction['score'][k][key] for k in ('familiar','excluded'))
+        body+=f'<tr><td>{label}</td><td>{a["success"]}/{a["n"]}</td><td>{b["success"]}/{b["n"]}</td></tr>'
+    body+='</table><p><a href="../direction/source_lock.json">Frozen source selection and weight hashes</a> · <a href="../direction/scores.json">All matched directional trials</a></p>'
+    body+='<h2>Transfer to the released foundation motor</h2><p>Here the full released pi05_libero checkpoint runs unchanged. A separate two-camera network proposes a bounded correction to its ten ordered outputs. Three source fit seeds compare action supervision alone and action plus sensory supervision. A source-only selector chooses the residual strength, including zero. A zero coefficient uses the exact stock trajectory from that same start. This released motor may have seen all four LIBERO suites.</p><table><tr><th>Output correction</th><th>Source-selected strength</th><th>Familiar cohort</th><th>LIBERO-10</th></tr>'
+    for name,(x,n,y,m) in sorted(foundation['groups'].items()):
+        aux=(root/'foundation/fit'/f'{name}.json')
+        strength=json.loads(aux.read_text())['alpha'] if aux.exists() else int(name.startswith('full'))
+        body+=f'<tr><td>{name.replace("_"," ")}</td><td>{strength:g}</td><td>{x}/{n}</td><td>{y}/{m}</td></tr>'
+    body+='</table><p><a href="../foundation/scores.json">Foundation physical trials and exact zero-correction aliases</a></p>'
     (dest/'index.html').write_text(body)
 if __name__=='__main__':main(Path(sys.argv[1]))
