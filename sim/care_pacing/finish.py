@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import zipfile
-from register import ROOT,seal,sha
+from register import H,ROOT,OLD,seal,sha
 from extensions import EXT
 from audit import check
 
@@ -35,13 +35,21 @@ def finish():
         out=source/f.name
         if out.is_file():assert sha(out)==sha(f)
         else:shutil.copyfile(f,out)
-    files=['runtime_provenance.json','blinded_reset_audit.json','protocol.json','training_protocol.json','fit.json','heads.pt','weights_lock.json','primary_native.json','factorial.json',
+    reusable=ROOT/'actuator';reusable.mkdir(exist_ok=True)
+    assets={n:p for label,source_model in [('fixed_motor',H/'fair_motion/models/fixed_11_9600.pt'),('turn_observer',OLD/'fits/true_turn_11.pt')] for n,p in [(label+'.pt',source_model),(label+'.json',source_model.with_suffix('.json'))]}
+    for name,origin in assets.items():
+        dest=reusable/name
+        if dest.is_file():assert sha(dest)==sha(origin)
+        else:shutil.copyfile(origin,dest)
+    files=['causal_feature_parity.json','runtime_provenance.json','blinded_reset_audit.json','protocol.json','training_protocol.json','fit.json','heads.pt','weights_lock.json','primary_native.json','factorial.json',
            'heldout_fork_choice_lock.json','heldout_single_event.json','heldout_fork_choices.json',
            'calibration_first_pulse.json','calibration_first_pulse.png','final_first_pulse.json','final_first_pulse.png',
            'extensions/protocol.json','extensions/report.json','extensions/second_lock.json','extensions/second.pt',
            'extensions/on_source_verified.json','extensions/on_validation_verified.json','extensions/tapes.json','reader_verified.json',
            'physical_manifest.json','sentinel/parity.json']
-    members=[ROOT/f for f in files]+list((ROOT/'reader').rglob('*'))+list(source.glob('*'))
+    members=[ROOT/f for f in files]+list((ROOT/'reader').rglob('*'))+list(source.glob('*'))+list(reusable.glob('*'))
+    members.extend((ROOT/'sentinel/producer').glob('*.py'))
+    members.extend((ROOT/'source_replay').rglob('*'))
     for base in folders:members.extend([base/'lock.json',base/'transport.jsonl',base/'collected.json'])
     members=sorted({p for p in members if p.is_file()});assert all((ROOT/f).is_file()for f in files)
     dest=ROOT/'pacing_evidence.zip';tmp=dest.with_suffix('.part')
