@@ -7,12 +7,12 @@ from extensions import EXT,cohort
 from register import ROOT,seal,sha
 
 
-def reports():
+def reports(stages=('donor','on_test'), filename='report.json'):
     primary=json.loads((ROOT/'primary_native.json').read_text())['rows']
     nominal={r['id']:r for r in primary if r['arm']=='fixed-weighted11'}
     tapes=json.loads((EXT/'tapes.json').read_text())
     output={}
-    for stage in ('donor','on_test'):
+    for stage in stages:
         base=EXT/stage;record=json.loads((base/'collected.json').read_text());assert record['transport']==sha(base/'transport.jsonl')
         rows=[];mismatch=[];lookup=defaultdict(dict);applied=[]
         for p in sorted((base/'branches').glob('*.npz')):
@@ -53,6 +53,6 @@ def reports():
                     (kind=='long'and lookup[a][i]['suite']=='10')or(kind=='held_instruction'and lookup[a][i]['suite']!='10'and lookup[a][i]['task']>=6)]
                 out[f'{a}__{b}__{kind}']=comparison([lookup[a][i]for i in ids],[lookup[b][i]for i in ids])
         output[stage]=dict(comparisons=out,reset_mismatches=mismatch,rows=rows,donor_pairs=applied)
-    seal(EXT/'report.json',output)
+    seal(EXT/filename,output)
 
 if __name__=='__main__':reports()
