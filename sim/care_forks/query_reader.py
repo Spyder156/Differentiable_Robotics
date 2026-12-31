@@ -76,24 +76,29 @@ def pack():
         with browser(d/'chrome')as c:
             c.go((unpacked/'results.html').as_uri());assert c.evaluate('document.querySelector(\'a[href="phase-completion/index.html"]\')!==null')
             c.go((unpacked/'phase-completion/index.html').as_uri())
-            qa_result=c.evaluate("""(async()=>{
-                const checked=[]
-                for (const i of [0,cases.length-1]) {
-                    E('id').selectedIndex=i;select()
+            count=c.evaluate('cases.length')
+            qa_result=dict(case_count=count,checked_ids=[],camera_panels_per_case=8)
+            for row_index in (0,count-1):
+                target_js="""(async()=>{
+                    E('id').selectedIndex=INDEX;select()
                     await Promise.all(imgs.map(im=>im.decode()))
                     E('time').value=E('time').max;draw()
+                    E('grid').scrollIntoView({block:'center'})
+                    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
                     const panels=[...document.querySelectorAll('.photos canvas')]
                     if (imgs.length!==4||panels.length!==8) throw Error('Missing views')
-                    for (const panel of panels) {
-                        const values=panel.getContext('2d').getImageData(0,0,panel.width,panel.height).data
-                        const colors=new Set()
-                        for(let p=0;p<values.length;p+=4) colors.add((values[p]<<16)|(values[p+1]<<8)|values[p+2])
-                        if(colors.size<10) throw Error('Empty camera image')
-                    }
-                    checked.push(cases[i].id)
-                }
-                return {case_count:cases.length,checked_ids:checked,camera_panels_per_case:8}
-            })()""")
-            assert not c.errors;c.screenshot(qa/'phase-completion.png')
+                    return {id:active.id,ratio:devicePixelRatio,panels:panels.map(canvas=>{
+                        const r=canvas.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})}
+                })()"""
+                scene=c.evaluate(target_js.replace('INDEX',str(row_index)))
+                png=qa/('phase-completion-'+str(row_index)+'.png');c.screenshot(png)
+                with Image.open(png) as screenshot:
+                    for rect in scene['panels']:
+                        left,top,right,bottom=(round(float(x)*scene['ratio']) for x in rect)
+                        assert 0<=left<right<=screenshot.width and 0<=top<bottom<=screenshot.height
+                        pixels=np.asarray(screenshot.crop((left+2,top+2,right-2,bottom-2)).convert('RGB'))
+                        assert len(np.unique(pixels.reshape(-1,3),axis=0))>=10
+                qa_result['checked_ids'].append(scene['id'])
+            assert not c.errors
     record(ROOT/'phase_complete_archive_verified.json',dict(file=target.name,sha256=digest(target),bytes=target.stat().st_size,members=len(checks),browser=qa_result,native=digest(OUT/'summary.json')),True)
 if __name__=='__main__':pack()
