@@ -27,6 +27,10 @@ def check(path,lock):
             if len(cy)==2:assert (5<=cy[1]<=15 if group=='geom'else cy[1]==10)
         idx=np.searchsorted(calls,np.arange(t),side='right')-1
         phase=z['phase'];rate=z['advance'];assert np.all(phase[calls]==0)
+        wall_age=np.arange(t)-calls[idx]
+        nominal=plan[idx,wall_age]
+        arm_changed=np.max(np.abs(actual[:,:6]-nominal[:,:6]),axis=1)>1e-7
+        jaw_changed=actual[:,6]!=nominal[:,6]
         normal=(rate==1)&(phase%1==0)
         assert np.array_equal(actual[normal],plan[idx[normal],phase[normal].astype(int)])
         for j in np.flatnonzero(~normal):assert np.array_equal(actual[j],advance(plan[idx[j]],phase[j],rate[j],prev[j])[0])
@@ -52,7 +56,10 @@ def check(path,lock):
             hold=int((choice==2).sum()),active_ticks=int((rate!=1).sum()),halved_ticks=int((rate==.5).sum()),
             early_offers=int(offer[:20].sum()),early_non_normal=int(np.sum(choice[:20]>0)),
             padded_history_offers=int(offer[:11].sum()),padded_history_non_normal=int(np.sum(choice[:11]>0)),
-            temporal_aux_evaluations=int(np.isfinite(z['score']).sum()),actual_applied_jaw_transitions=int(np.sum(np.diff(actual[:,6])!=0)),
+            temporal_aux_evaluations=int(np.isfinite(z['score']).sum()),
+            differs_from_same_plan_wall_age_arm_ticks=int(arm_changed.sum()),differs_from_same_plan_wall_age_jaw_ticks=int(jaw_changed.sum()),
+            same_plan_arm_and_jaw_differ_ticks=int((arm_changed&jaw_changed).sum()),same_plan_jaw_only_ticks=int((~arm_changed&jaw_changed).sum()),
+            actual_applied_jaw_transitions=int(np.sum(np.diff(actual[:,6])!=0)),
             held_ticks=int((rate==0).sum()),phase_integral=float(rate.sum()),targets=len(targets),
             grasp=int(grasp.any())if len(targets)else None,lift=int((grasp&(rise>.025)).any())if len(targets)else None,
             clauses=int(np.any(z['clauses'],axis=0).sum()),initial=str(z['initial']),q0_hash=z['q'][0].tobytes().hex(),
@@ -64,6 +71,8 @@ def comparison(a,b):
         return dict(trials=len(rows),success=sum(r['success']for r in rows),queries=sum(r['calls']for r in rows),
             steps=sum(r['steps']for r in rows),calls_per_100=round(100*sum(r['calls']for r in rows)/sum(r['steps']for r in rows),4),
             with_target=sum(r['targets']>0 for r in rows),target_lifts=sum(r['lift'] or 0 for r in rows),
+            same_plan_different_arm_ticks=sum(r['differs_from_same_plan_wall_age_arm_ticks']for r in rows),
+            same_plan_different_jaw_ticks=sum(r['differs_from_same_plan_wall_age_jaw_ticks']for r in rows),
             opportunities=sum(r['opportunities']for r in rows),preempted_by_query=sum(r['preempted_by_query']for r in rows),ended_before_offer=sum(r['ended_before_offer']for r in rows),slows=sum(r['slow']for r in rows),holds=sum(r['hold']for r in rows))
     delta=np.asarray([x['success']-y['success'] for x,y in zip(a,b)])
     cluster=np.asarray([x['suite']+'_'+str(x['task'])for x in a]);names=sorted(set(cluster))
