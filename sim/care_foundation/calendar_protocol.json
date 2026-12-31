@@ -1,0 +1,6 @@
+{
+  "status":"Explanatory follow-up after seeing the 120 primary geometric and fixed5 totals, before inspecting any five-control live geometric or direct outcome on the independent 400-start panel.",
+  "question":"Does a paid query need to follow the current scene, or can an instruction-specific schedule copied from a different execution perform similarly?",
+  "control":"For each instruction, copy the exact list of early/center/late decisions produced by the calibration-selected geometric head on its single calibration layout, tile if the target lasts longer. No target image or label is used in deciding times. Two real proposals per complete ten-control block, same motor, horizon, noise, input channels as live geometry.",
+  "evaluation":"Run on all 400 independent cases, compare by paired task clusters. Also run the 120 primary and 80 reserve starts if compute allows. Report actual timing doses and call counts including early termination; report the follow-up chronology separately."
+}

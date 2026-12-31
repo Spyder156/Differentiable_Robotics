@@ -16,7 +16,7 @@ datasets: /opt/aktok_recovery_sim/LIBERO
 CONFIG
 export OPENPI_DATA_HOME="$runtime/assets/openpi-cache" XLA_PYTHON_CLIENT_PREALLOCATE=false JAX_COMPILATION_CACHE_DIR="$runtime/cache"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH="$root/libero_cfg"
-if [[ "${1:-}" == replay || "${1:-}" == repair || "${1:-}" == clauses || "${1:-}" == deadline ]]; then
+if [[ "${1:-}" == replay || "${1:-}" == repair || "${1:-}" == calendar || "${1:-}" == clauses || "${1:-}" == deadline ]]; then
     job=$1
     shift
     exec "$runtime/venv/bin/python" -u "$job.py" "$@"

@@ -43,6 +43,10 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
     path=OUT/split/arm/name
     if path.exists():return
     path.parent.mkdir(parents=True,exist_ok=True)
+    tape=[]
+    if arm=="task_schedule":
+        tape=json.loads((OUT/"calendar_tapes.json").read_text())["tapes"][f"{suite}_t{task}"]
+        assert tape and set(tape)<=set((4,5,6))
     source=(split=="source" and arm=="fixed5")
     fork=split=="source" and arm!="fixed5"
     fork_tick=-1
@@ -84,6 +88,8 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
                     plan=sealed_plan
                 window=4 if arm.startswith("early") else 6
                 fork_hash=[array_sha(np.asarray(actions)), array_sha(plan),*(array_sha(obs[k]) for k in ("img","wrist","state"))]
+            if tape:
+                window=tape[(t//10)%len(tape)]
             windows.append(window)
         if pos==0 or pos==window:
             plan=motor.plan(obs,instruction,key,t)
