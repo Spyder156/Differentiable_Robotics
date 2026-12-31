@@ -16,7 +16,9 @@ class Assets(HTMLParser):
     def __init__(self):super().__init__();self.assets=set()
     def handle_starttag(self,tag,attrs):
         for k,v in attrs:
-            if k in ('href','src')and v and not v.startswith(('#','data:')):self.assets.add(v)
+            if k in ('href','src')and v and not v.startswith(('#','data:')):
+                from urllib.parse import urlsplit
+                self.assets.add(urlsplit(v).path)
 def check():
     src=ROOT/'care-fork-reader.zip';provided=json.loads((ROOT/'archive_verified.json').read_text());assert digest(src)==provided['zip']
     qa=ROOT/'portable_qa';qa.mkdir(exist_ok=True)
