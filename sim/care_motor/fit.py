@@ -21,7 +21,7 @@ def raw_motion(bank):
     lo,span=map(np.array,bank.norm['q'])
     # Use the original pre-normalization physical state, including proper orientation increments.
     from bank import ROOT
-    raw=np.empty_like(bank.q)
+    raw=np.empty_like(bank.prev)
     for start,end,_,eid,_,_ in bank.roster:
         with np.load(ROOT/'data'/f'ep{eid}.npz') as f:q=f['q']
         raw[start]=0;raw[start+1:end]=increment(q[1:],q[:-1])
