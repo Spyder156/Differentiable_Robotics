@@ -1,0 +1,35 @@
+"""Publish the denominators, query budgets and tested conclusion beside the actual motions."""
+from html import escape
+import json
+from pathlib import Path
+from study import ROOT,ARMS
+from predict import METHODS
+
+def build():
+    s=json.loads((ROOT/'summary.json').read_text());out=ROOT/'reader';parts=[]
+    title='Do sharp turns identify when the robot should slow down?'
+    parts.append(f'<h1>{title}</h1><p>One frozen RGB-and-proprioception policy drove the arm. At one event per episode, six simulator runs shared the complete camera, joint and command history and then took different actions. Success means every official LIBERO task clause was satisfied.</p><nav><a href="test.html">Compare all held-out camera rollouts</a> · <a href="fit.html">Source replays</a> · <a href="validation.html">Validation replays</a></nav>')
+    parts.append('<h2>Physical outcome and cost</h2><p>Counts below use reached events with exact pre-action state, both images, command history and motor plan across all six branches. The registered denominator also includes runs ending before the requested event.</p>')
+    labels=dict(fit='Training · 18 familiar instructions, layouts 4, 14, 27',validation='Validation · same 18 instructions, layout 26',test='Test · 28 instructions, layouts 21 and 43')
+    names=dict(zip(ARMS,['Normal','Half speed for four controls','Hold four, then query','Hold four only','Continue four, then query','Query immediately']))
+    for split in ('test','fit','validation'):
+        m=s['denominators'][split];p=s[split]['all'];parts.append(f"<h3>{labels[split]}</h3><p>{p['n']} exact events of {m['registered']} registered, {m['reached']} reached, {p['unique_resets']} physical resets and {p['unique_reset_ticks']} different reset/time pairs. At {p['any_different_terminal']} exact events, at least one branch changed the terminal goal.</p>")
+        parts.append('<table><tr><th>What changed after the fork</th><th>Goals</th><th>Gained</th><th>Lost</th><th>Plan queries</th><th>Actual controls</th></tr>')
+        for k in ARMS:
+            c=p['constant_controls'][k];parts.append(f"<tr><td>{names[k]}</td><td>{c['goals']}/{p['n']}</td><td>{c['gains']}</td><td>{c['losses']}</td><td>{c['calls']}</td><td>{c['steps']}</td></tr>")
+        parts.append('</table>')
+    p=s['test']['all'];parts.append('<h2>Can the robot predict when a different action would help?</h2><p>Models fit real training returns and selected regularization on a separate layout. Held-out action choices were sealed before grading measured returns. Each row chooses between normal, half speed and holding, with the same planned ten-control query interval. The richer inputs include the complete 96-coordinate change in tangent and a mixed visual state. The comparison is one decision from a paired branch, not a repeated learned deployment.</p>')
+    parts.append('<table><tr><th>Observed inputs</th><th>Goals</th><th>Gain / loss vs source constant</th><th>Difference, 95% interval (pp)</th><th>Any-change AUROC</th></tr>')
+    desc=dict(constant='Source-best constant',time_age='Time and plan age',task_time='Instruction, time and age',motion='Motion and queued action',turn_scalar='Signed and unsigned turn, rank and margin',turn_vector='Turn scalars plus all 96 turn coordinates',combined='Task, motion, full turn and mixed state')
+    for name in METHODS:
+        a=p['predictors'][name];m=a['menus']['same_calendar'];interval=m['task_bootstrap95'];iv='—'if interval is None else ' to '.join(f'{100*v:.1f}'for v in interval);auc=a['any_change_auc']
+        parts.append(f"<tr><td>{desc[name]}</td><td>{m['goals']}/{p['n']}</td><td>{m['gains']} / {m['losses']}</td><td>{100*m['mean']:+.1f} [{iv}]</td><td>{auc:.3f}</td></tr>" if auc is not None else f"<tr><td>{desc[name]}</td><td>{m['goals']}/{p['n']}</td><td>{m['gains']} / {m['losses']}</td><td>{100*m['mean']:+.1f} [{iv}]</td><td>One class</td></tr>")
+    parts.append('</table><p>The interval resamples instruction identities. A sensitive state can favor ordinary execution; predicting a trajectory difference and predicting a useful intervention address different questions.</p>')
+    geo=json.loads((ROOT/'paired_geometry.json').read_text())['test']['summary'];g=geo['same_age_time20'];parts.append('<h2>Do sharp events differ from quiet events on comparable starts?</h2>')
+    if g['n']:
+        a=g['any_difference'];parts.append(f"<p>At {g['n']} starts, the quiet and sharp forks have the same plan age and fall within 20 controls. Some treatment changed the goal at {a['sharp']} sharp and {a['quiet']} quiet events. Sharp alone changed at {a['greater']} starts; quiet alone at {a['less']}. Other registered starts remain in the full endpoint above.</p>")
+    else:parts.append('<p>No same-age, within-20-control quiet/sharp pair met both predeclared rank cutoffs. The full-cohort table describes association across different decision times.</p>')
+    parts.append('<h2>What was held out?</h2><p>Six short instructions recur on new layouts. Twelve new short instructions and all ten long instructions had no care-return training. The motor had earlier supervised experience with the short suite. Three event times per reset may coincide; the machine-readable results separately report unique reset/time pairs.</p>')
+    style='body{max-width:1050px;margin:2rem auto;padding:0 1rem;font:17px/1.5 system-ui;color:#20342e}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.7rem}h2{margin-top:2.5rem}p{max-width:85ch}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #bdc9c3;padding:.4rem;text-align:left}th{background:#e2e9e4}a{color:#056845}'
+    (out/'results.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+style+'</style><main>'+''.join(parts)+'</main></html>')
+if __name__=='__main__':build()
