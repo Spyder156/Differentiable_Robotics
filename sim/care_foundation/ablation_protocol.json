@@ -1,0 +1,6 @@
+{
+  "registered":"Before opening calibration or primary test results. Supplementary explanatory comparisons.",
+  "motor_context":"Fit the same source shadow and fork targets as the full model and the same four candidate rules, with the 96 signed geometric change channels and their signed projection removed. Preserve observed robot state and its change, plus all held commands. Same normal/half-speed packets. Calibrate independently and compare on identical fresh test cases.",
+  "task_schedule":"Transfer the selected full policy's calibration intervention tape for that task to each primary layout. Repeat the tape if the trial exceeds the calibration rollout. The tape is fixed before target interaction. Separates predicting common task phase from adapting to this rollout.",
+  "replication":"Locked full candidate vs fixed motor on reserve layouts 13 and 33 across all 40 instructions regardless of primary sign. Same noise draw key, simulator, observations, step horizons and launch cadence."
+}

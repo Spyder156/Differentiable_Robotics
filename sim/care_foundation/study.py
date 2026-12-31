@@ -19,7 +19,7 @@ def files(split, arm):
     return paths
 
 
-def fit():
+def fit(motor_context=False):
     examples = {"shadow": [], "fork": []}
     for src in files("source", "fixed"):
         with np.load(src) as a, np.load(src.parent.parent / "fork" / src.name) as b:
@@ -38,6 +38,9 @@ def fit():
         x = x.astype("d")
         mean, scale = x.mean(0), x.std(0).clip(.05)
         z = (x-mean)/scale
+        if motor_context:
+            z[:, :97] = 0
+            mode = "context_" + mode
         bias = y.mean()
         weight = np.linalg.solve(z.T@z + len(x)*0.3*np.eye(z.shape[1]), z.T@(y-bias))
         model = dict(weight=weight, bias=bias, mean=mean, scale=scale)
@@ -45,7 +48,7 @@ def fit():
         scores = ((all_x-mean)/scale)@weight + bias
         for rate in (.1,.25):
             specs.append(dict(arm=f"{mode}_{int(100*rate)}", model=mode, threshold=float(np.quantile(scores,1-rate)), rate=rate))
-    (ROOT/"candidates.json").write_text(json.dumps(specs, indent=2))
+    (ROOT/("context_candidates.json" if motor_context else "candidates.json")).write_text(json.dumps(specs, indent=2))
     return specs
 
 

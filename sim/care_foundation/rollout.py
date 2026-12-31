@@ -60,6 +60,12 @@ def run_case(env, motor, observer, spec, arm, split, model, threshold, rate):
                 if uniform(key+"/stratum") < .5:
                     ix = int(np.argmax(base["advantage"]))
                 fork_tick = int(base["ticks"][ix])
+    tape = []
+    if arm == "task_schedule":
+        selected = json.loads((ROOT/"selection.json").read_text())["selected"]["arm"]
+        donor = f"{suite}_t{tid}_i{PROTOCOL['splits']['calibration'][0]}.npz"
+        with np.load(ROOT/"outputs"/"calibration"/selected/donor) as data:
+            tape = data["changed"].tolist()
     obs = env.fresh_reset(suite, tid, layout)
     initial = [env.fingerprint(), *(array_sha(obs[k]) for k in ("img", "wrist", "state"))]
     task, horizon = obs["task"], obs["max_steps"]
@@ -98,6 +104,8 @@ def run_case(env, motor, observer, spec, arm, split, model, threshold, rate):
             if arm == "fork" and tick == fork_tick:
                 take = True
                 prefix = [array_sha(np.asarray(actions)), array_sha(plan), *(array_sha(obs[k]) for k in ("img","wrist","state"))]
+            if tape:
+                take = bool(tape[(tick//8) % len(tape)])
             if arm == "random":
                 take = uniform(f"{key}/{tick}/random") < rate
             changed.append(take)
