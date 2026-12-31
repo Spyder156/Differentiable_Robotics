@@ -1,0 +1,8 @@
+{
+  "registration":"Specified before confirmation actor outcomes, after the original 24-start INERTIA pilot. Factorial follow-up on the same native layout 6 and 48 baseline rollouts.",
+  "question":"Does an INERTIA-initialized backbone improve a goal-conditioned motor over a public DINOv2 backbone when both get the identical downstream token shape, readout, target, data, optimizer, and training budget? Does the effect depend on giving the mixer real temporal history?",
+  "factorial":["DINO current","DINO history","INERTIA current","INERTIA history"],
+  "camera":"Both models use the final 768-dimensional CLS and four spatially pooled 768-dimensional patch vectors. Concatenate then learn the same 1536-to-96 projection. Freeze both backbones. Neither model receives an inherited INERTIA-only CLS or spatial projection. Current-only repeats the actual newest two camera images in the three temporal positions; all arms receive the identical measured current state, delta, instruction and ordered pi05 proposal. Same ordered ten-action targets, two shared decoder passes, source split and calibration score as the original pilot.",
+  "fits":"Three seeds, 400 matched optimizer updates each, 864 fitting windows and 132 calibration windows; report 12 unseen short instructions offline. The 96-D mixer and calibrated motor readout train in every cell. No scores on the new confirmation rosters used for selection.",
+  "native":"Compare seed11 of each of the four policies to one unchanged stock computation at fixed8 on native layouts 6 and 48, all 40 instructions. Identical init/seed/timing to the confirmation on those starts. Report binary outcomes, paired differences and task-cluster intervals. Additional earlier-context processing is measured."
+}

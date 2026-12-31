@@ -94,12 +94,12 @@ def score(net,tail,windows,rows):
 def task_mean(a,task):
     return np.mean([a[task==t].mean(0) for t in np.unique(task)],0)
 
-def fit(root,camera,ws,protocol,seed,joint):
+def fit(root,camera,ws,protocol,seed,joint,model_type=InertiaRefiner):
     mode="joint" if joint else "frozen"
     dest=root/"fit"/f"{mode}_{seed}";dest.parent.mkdir(exist_ok=True)
     if dest.with_suffix(".json").exists():return
     torch.manual_seed(seed);rng=np.random.default_rng(seed)
-    net=InertiaRefiner(words(root)).cuda()
+    net=model_type(words(root)).cuda()
     train,val,test=ws.splits
     q=ws.d["robot"][train]
     net.rm.copy_(q.mean(0));net.rs.copy_(q.std(0).clamp_min(.002))
