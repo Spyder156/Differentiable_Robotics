@@ -18,7 +18,7 @@ def main():
             if isfork and len(list((NATIVE/'forks'/stage/'exposed').glob('*.npz')))<n//3:
                 copy('exposed/'+stage,NATIVE/'forks'/stage/'exposed')
             if stage in ('test','disturbed') and not open_allowed(stage):continue
-            if not isfork and stage!='sentinel' and not open_allowed('test'):continue
+            if not isfork and info['stage']!='sentinel' and not open_allowed('test'):continue
             if len(list(dest.glob('*.npz')))<n:copy('outputs/'+stage,dest)
             count=len(list(dest.glob('*.npz')))
             if isfork and not(NATIVE/'forks'/stage/'verified.json').exists():

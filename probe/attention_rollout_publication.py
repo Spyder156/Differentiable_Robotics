@@ -31,9 +31,15 @@ def numbers(p):
         kinds=z['update_kind'].tolist();checks=z['inspect_ticks'];events=z['event_ticks']
         count_regular=kinds.count('regular');count_extra=kinds.count('extra_refresh');count_second=kinds.count('cached_second');assert len(launch)==count_regular+count_extra
         np.testing.assert_array_equal(up[np.array(kinds)=='regular'],np.arange(0,n,cadence))
-        if arm.startswith(('turn_','direct_','schedule_','credit_')):
+        if arm.startswith(('turn_','direct_','schedule_','rollingturn_','rollinglatest_','creditturn_','creditstate_')):
             np.testing.assert_array_equal(checks,np.arange(4,n,10));assert len(events)==count_extra+count_second
-            for b in range(n//40):assert np.sum(events//40==b)==1
+            for b in range(n//40):
+                assert np.sum(events//40==b)==1
+                assert np.sum(launch//40==b)==(5 if arm.endswith('_refresh') else 4)
+                assert z['passes'][up//40==b].sum()==5
+                assert np.sum(checks//40==b)==4
+            if 'extra_encoded_windows' in z:assert int(z['extra_encoded_windows'])==3*len(checks)
+            if 'aligned_stereo_times' in z:assert int(z['aligned_stereo_times'])==5*len(checks)
         return dict(id=case,arm=arm,suite=str(z['suite']),task=int(z['task']),layout=int(z['layout']),goal=bool(z['goal']),steps=n,pi_calls=len(launch),passes=int(z['passes'].sum()),inspections=len(checks),total_recurrent_passes=int(z['passes'].sum())+len(checks),reached=bool(z['reached']),extra_queries=count_extra,cached_passes=count_second,normal_queries=count_regular,initial=str(z['initial']),front0=str(z['front_hash'][0]),wrist0=str(z['wrist_hash'][0]),q0=sha(z['q'][0]),model_sha=str(z['model_sha']),producer=str(z['sim_code_sha']),digest=digest(p.read_bytes()),event_ticks=events.tolist())
 
 def sha(a):return digest(np.ascontiguousarray(a).tobytes())
