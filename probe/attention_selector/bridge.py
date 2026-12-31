@@ -6,6 +6,8 @@ import numpy as np
 from data import read, FEATURES
 from protocol import ARMS, BASE, OUT, save, sha
 
+PARENT="a40e03a42c1d15a8f01e793cb19ad450fc0ad99827b672c62bc790dce5464027"
+
 EXPECTED = {"fit":108,"validation":54,"test":88}
 
 
@@ -24,9 +26,11 @@ def observe(native, dest, split):
         path=folder/"exposed"/(c["id"]+".npz");checks[c["id"]]=sha(path)
         with np.load(path,allow_pickle=False) as z:
             assert str(z["id"])==c["id"] and int(z["layout"])==c["layout"]
+            assert str(z["model_sha"])==PARENT and str(z["protocol"])==sha(registry)
             reached=bool(z["reached"]);enrolled.append(dict(**c,reached=reached))
             if not reached:continue
             assert int(z["tick"])==c["fork"] and int(z["age"])==4
+            assert np.array_equal(z["rgb9"][::2],z["rgb5"]) and np.array_equal(z["rgb5"][-3:],z["rgb"])
             row={k: z["held" if k=="plan" else k] for k in FEATURES}
             row.update(ids=c["id"],group=c["suite"]+"_"+str(c["task"]),suite=c["suite"],
                        layout=c["layout"],stratum=c["band"]);records.append(row)
@@ -44,7 +48,9 @@ def released(native,dest,split):
         assert sha(dest/"test/decisions.json")==lock["sha256"]
         assert sha(dest/"models/weights_lock.json")==lock["weights_lock"]
         sensor_lock=read(dest/"test/sensor_lock.json");assert lock["sensors"]==sensor_lock["observed"]
-    original=folder/"rewards.json";raw=read(original)
+    original=folder/"rewards.json";check=read(folder/"verified.json")
+    assert check["rewards_sha"]==sha(original) and check["parent"]==PARENT and check["enrolled"]==len(roster)
+    raw=read(original)
     rows=raw["rows"] if isinstance(raw,dict) else raw
     assert len(rows)==len(roster)
     cohorts={c["id"]:c for c in roster};out={}
@@ -54,7 +60,7 @@ def released(native,dest,split):
         assert all(v in (0,1) for v in goal)
         entry={k:[int(arms[a][k]) for a in ARMS] for k in ("steps","pi_calls","passes","inspections")}
         out[cid]=dict(group=c["suite"]+"_"+str(c["task"]),suite=c["suite"],layout=c["layout"],stratum=c["band"],
-            goals=goal,reached=bool(r["reached"]),strict=bool(r["strict"]),**entry)
+            goals=goal,reached=bool(r["reached"]),strict=bool(r["strict"]),prefix_equality=r.get("prefix_equality",{}),**entry)
     assert set(out)==set(cohorts)
     save(dest/split/"rewards.json",dict(arms=list(ARMS),rows=out,original_sha256=sha(original),registration=sha(registry)),True)
 
