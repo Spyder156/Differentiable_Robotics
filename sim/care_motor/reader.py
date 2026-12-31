@@ -51,7 +51,7 @@ def main(root):
         lo,hi=value['task_interval']
         body+=f'<tr><td>{result["variant"]}</td><td>{result["seed"]}</td><td>{value["change_vs_intact"]:+.5f} [{lo:+.5f}, {hi:+.5f}]</td></tr>'
     body+='</table><p>These outcomes measure sensitivity to command order on previously recorded trajectories. Native task completion tests whether any predictive gain also helps the robot finish its instruction.</p>'
-    physical=json.loads((root/'stages/results.json').read_text())['panels']['familiar']
+    physical=json.loads((root/'stages/results.json').read_text())['panels']['strict']['familiar']
     body+='<h2>Where did the motor differences appear physically?</h2><p>A passive simulator replay checked every previously recorded action. Stage attribution requires identical initial conditions, all robot states, both cameras at each tick, terminal goal and duration. Only tasks whose placement clause names a movable target enter the table. Bilateral pad contact measures grasp. Held lift requires the same grasped object to rise more than 25 mm above its reset height.</p><table><tr><th>Comparison</th><th>Exact target pairs / enrolled</th><th>Grasps, stock / residual</th><th>Held lifts, stock / residual</th><th>Completed goals, stock / residual</th></tr>'
     for arm,study in physical.items():
         a,b=study['stages']['stock'],study['stages'][arm]

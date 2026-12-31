@@ -21,10 +21,15 @@ def replay(f,stage_dir):
             for _ in range(10):obs,_,_,_=env.step([0.]*6+[-1.])
             im,q,w=probe.pack(obs);start=[probe.seal(env,obs),digest(im),digest(w),digest(q)];rec=probe.Recorder(env)
             expected=z['q'];actions=z['a'];signatures=z['signatures'];done=False;states=True;images=True
+            mismatch=[[],[]];camera_mae=[];snap={int(t):j for j,t in enumerate(z['frames'])};front=z['front'];wrist=z['wrist']
             for tick in range(len(actions)+1):
                 im,q,w=probe.pack(obs);rec.record(q)
                 states=states and np.array_equal(q,expected[tick])
-                images=images and digest(im)==signatures[tick,0] and digest(w)==signatures[tick,1]
+                for cam,observed in enumerate((im,w)):
+                    if digest(observed)!=signatures[tick,cam]:mismatch[cam].append(tick)
+                if tick in snap:
+                    j=snap[tick];camera_mae.append(max(np.abs(im[::4,::4].astype('f')-front[j]).mean(),np.abs(w[::4,::4].astype('f')-wrist[j]).mean()))
+                images=not any(mismatch)
                 if tick==len(actions) or done:break
                 obs,_,done,_=env.step(actions[tick].astype('d').tolist())
             checks=dict(initial=start==z['initial'].tolist(),states=bool(states),images=bool(images),duration=tick==len(actions),goal=bool(done)==bool(z['success']))
@@ -33,7 +38,7 @@ def replay(f,stage_dir):
             finger=fields['finger'][:,target].any((1,2));grasp=fields['grasp'][:,target].any(1);up=(fields['grasp'][:,target]&(fields['rise'][:,target]>.025)).any(1)
             def first(v):return int(np.argmax(v)) if v.any() else -1
             summary=dict(arm=arm,suite=suite,task=case['task'],init=case['init'],seed=int(f.parent.name),native_success=int(z['success']),
-                         checks=checks,strict=all(checks.values()),named=bool(named),targets=[rec.names[i] for i in target],
+                         checks=checks,strict=all(checks.values()),kinematic=all(v for k,v in checks.items() if k!='images'),rgb_mismatch_ticks=mismatch,sampled_rgb_max_mae=float(max(camera_mae)),named=bool(named),targets=[rec.names[i] for i in target],
                          target_contact=first(finger),target_grasp=first(grasp),target_lift=first(up),max_clauses=int(fields['clauses'].sum(1).max()),
                          goal_clause_count=len(rec.native_goals))
             out=stage_dir/f.parent.name/f.name;out.parent.mkdir(exist_ok=True)
