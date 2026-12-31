@@ -36,7 +36,7 @@ def make():
     doc=doc.replace("active.tag==='flip'?'ACT predicted a jaw change '+active.offset+' controls ahead.':'Stable jaw, time-matched comparison.'","active.tag==='reached'?'Fork at '+active.event+' · original query due '+active.offset+' · delayed query '+(active.offset+2):'Episode ended before its registered fork.'")
     doc=doc.replace('the green line shows applied jaw sign; purple shows the magnitude of the applied translation command.','the green impulses are actual paid queries; purple shows the attained within-plan phase.')
     (out/'index.html').write_text(doc)
-    for k in ('summary.json','protocol.json','roster.json','runtime_lock.json','capacity_release.json','native_complete.json'):shutil.copyfile(OUT/k,out/k)
+    for k in ('summary.json','protocol.json','roster.json','runtime_lock.json','capacity_release.json','native_complete.json','transport.jsonl'):shutil.copyfile(OUT/k,out/k)
     record(out/'verified.json',dict(cases=len(gallery),futures=4*len(gallery),native=digest(OUT/'summary.json'),films=len(list(films.glob('*.webp')))))
 
 def pack():

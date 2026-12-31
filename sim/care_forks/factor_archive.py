@@ -16,7 +16,7 @@ sys.path.pop(0)
 
 def archive():
     build();reader=ROOT/'reader';sub=reader/'jaw-factorial'
-    for src in ('protocol.json','enrollment_lock.json','verified_cases.json','complete.json','all_starts.json'):shutil.copyfile(OUT/src,sub/src)
+    for src in ('protocol.json','enrollment_lock.json','verified_cases.json','complete.json','all_starts.json','transport.jsonl'):shutil.copyfile(OUT/src,sub/src)
     if (OUT/'preflight_correction.json').is_file():shutil.copyfile(OUT/'preflight_correction.json',sub/'preflight_correction.json')
     p=reader/'results.html';s=p.read_text();link='<a href="jaw-factorial/index.html">Arm-versus-jaw counterfactuals</a>'
     if link not in s:p.write_text(s.replace('</nav>',' · '+link+'</nav>',1))
