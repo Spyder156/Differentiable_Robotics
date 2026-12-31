@@ -28,11 +28,11 @@ def queue_at(plan, wall, phase, remaining, speed, previous):
 
 
 @torch.inference_mode()
-def paired_geometry(clock, history, language, held, age, states, original):
+def paired_geometry(clock, history, language, held, age, states, original, verify_normal=False):
     wall = original(clock, history, language, held, age)
     lags = [max(0, age - lag) for lag in (4, 2, 0)]
     entries = [states[t] for t in lags]
-    if all(ph == t and (rem == 0 or speed == 1) for t,(ph,rem,speed,prev) in zip(lags,entries)):
+    if not verify_normal and all(ph == t and (rem == 0 or speed == 1) for t,(ph,rem,speed,prev) in zip(lags,entries)):
         return wall, wall
     cols = [torch.stack(c)[None] for c in zip(*history)]
     hidden = clock.encode_tokens(*cols, language)

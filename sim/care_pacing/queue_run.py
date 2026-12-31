@@ -25,7 +25,7 @@ def run(group,width,port):
     src['care_observer.py']=(FORK/'producer/native.py').read_bytes()
     for n in ('native.py','phase.py','policy.py'):src[n]=(HERE/n).read_bytes()
     assert src['phase.py']==(FORK/'producer/phase.py').read_bytes()
-    from queue_protocol import QROOT,roster,conditions,register_queue
+    from queue_protocol import QROOT,roster,conditions as scheduled,register_queue
     register_queue()
     real='/dev/shm/aktok_care_pacing';name='queue_'+group;folder=QROOT/group
     for n in ('queue_native.py','queue_geometry.py'):src[n]=(HERE/n).read_bytes()
@@ -42,10 +42,10 @@ def run(group,width,port):
     checksum=command(f'sha256sum {PARENT}',capture_output=True,text=True).stdout.split()[0]
     assert checksum==json.loads((ROOT/'protocol.json').read_text())['motor']
     weights={k:sha(OLD/'fits'/('true_'+k+'_11.pt'))for k in ('direct','turn')}
-    rows=roster(group);conditions=conditions(group)
+    rows=roster(group);conditions=scheduled(group)
     lockfile=folder/'lock.json'
     seal(lockfile,dict(code={n:hashlib.sha256(b).hexdigest()for n,b in src.items()},protocol=sha(QROOT/'protocol.json'),
-         jobs=len(rows)*len(conditions),weights=weights,head=sha(ROOT/'heads.pt')if group=='learned'else None,
+         jobs=len(rows)*len(conditions),weights=weights,head=sha(ROOT/'heads.pt'),
          motor=checksum,program=sha(HERE/'queue_native.py')))
     out=folder;target=out/'branches';target.mkdir(exist_ok=True,parents=True)
     alljobs=[dict(case=c,arm=arm)for arm in conditions for c in rows]
