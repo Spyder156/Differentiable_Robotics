@@ -1,0 +1,82 @@
+"""Supervised policy improvement on returns of actually visited states."""
+import argparse
+import numpy as np
+import torch
+from torch import nn
+from extensions import EXT,cohort
+from fit import CHECKS,PRICES,load,curves,macro
+from policy import PaceHead
+from register import ROOT,seal,sha
+
+
+def donor():
+    source=ROOT/'learned/branches';tapes={}
+    for c in cohort('donor'):
+        f=source/(c['id']+'_fixed-weighted11.npz')
+        with np.load(f)as z:
+            assert str(z['id'])==c['id'];a=z['choice'][z['offer']]
+            assert len(a) and min(a)>=0 and max(a)<=2
+        tapes[c['id']]=dict(tape=a.tolist(),sha256=sha(f))
+    seal(EXT/'tapes.json',tapes)
+
+
+def load_iteration(name):
+    xs=[];ys=[];tasks=[];rows=[];raw=[]
+    for c in cohort(name):
+        keys=('normal','slow','hold')
+        fps=[EXT/name/'branches'/(c['id']+'_'+a+'.npz')for a in keys];raw.extend(sha(p)for p in fps)
+        observations=[];outcomes=[];truth=[];off=[];exact=True
+        for f in fps:
+            with np.load(f)as z:
+                at=int(z['fork']);before=at if at>=0 else int(z['steps'])
+                view=dict(x=z['decision_x'],start=z['initial'],physics=z['fork_physics'],q=z['q'][:before+1],
+                          img=z['front_hash'][:before+1],wrist=z['wrist_hash'][:before+1],commands=z['a'][:before],
+                          launches=z['launch'][z['launch']<before],plans=z['proposal'][z['launch']<before],phase=z['phase'][:before])
+                observations.append(view);outcomes.append(int(z['goal']));truth.append(at);off.append(int((z['advance'][:before]!=1).sum()))
+        for op in observations[1:]:
+            for key,value in observations[0].items():
+                if not np.array_equal(value,op[key]):exact=False
+        strict=(min(truth)>=0 and len(set(truth))==1 and exact)
+        rows.append(dict(id=c['id'],forks=truth,g=outcomes,exact=exact,eligible=bool(strict),upstream_non_unit_controls=off))
+        if strict:
+            xs.append(observations[0]['x']);ys.append(outcomes);tasks.append(c['suite']+str(c['task']))
+    seal(EXT/(name+'_verified.json'),dict(rows=rows,native_sha256=raw,strict=len(xs),total=len(rows)))
+    return np.stack(xs).astype('f'),np.asarray(ys,'f'),np.asarray(tasks)
+
+
+def run():
+    torch.set_num_threads(1)
+    x,g,_,_,_=load('fit')
+    u,ug,_=load_iteration('on_source');v,vg,groups=load_iteration('on_validation')
+    # Keep precisely the original nominal-source scaler for both competing continuations.
+    original=torch.load(ROOT/'heads.pt',map_location='cpu',weights_only=True)['weighted11']
+    mean,scale=original['mean'],original['scale']
+    def norm(a):return ((torch.from_numpy(a)-mean)/scale).clamp(-5,5)
+    train=norm(x);new=norm(u);val=norm(v)
+    out={};result={};quant=np.random.default_rng(11).random((max(CHECKS),32))
+    for key,extra,eg in [('nominal_refit',train,g),('coverage_refit',new,ug)]:
+        torch.manual_seed(11);net=PaceHead(len(mean));opt=torch.optim.AdamW(net.parameters(),lr=.001,weight_decay=.02)
+        # Both arms start from the exact frozen behavior policy and receive 480 equally sized additional updates.
+        net.load_state_dict(original['state'])
+        w=1+4*np.ptp(g,1);z=1+4*np.ptp(eg,1)
+        left=np.searchsorted(np.cumsum(w)/w.sum(),quant[:,:16]);right=np.searchsorted(np.cumsum(z)/z.sum(),quant[:,16:])
+        best=None
+        for i,(ii,jj)in enumerate(zip(left,right),1):
+            xx=torch.cat([train[ii],extra[jj]]);target=np.r_[g[ii],eg[jj]];y=torch.from_numpy(target[:,1:]-target[:,0,None])
+            loss=nn.functional.mse_loss(net(xx),y);opt.zero_grad();loss.backward();opt.step()
+            if i not in CHECKS:continue
+            with torch.no_grad():pred=net(val).numpy()
+            mse=macro(((pred-(vg[:,1:]-vg[:,0,None]))**2).mean(1),groups)
+            for p,perf,_ in curves(vg,groups,pred):
+                crit=(perf['task_macro'],-mse,-perf['changed'],-i,-abs(p))
+                if best is None or crit>best:
+                    best=crit;result[key]=dict(step=i,price=p,mse=mse,**perf)
+                    out[key]=dict(state={k:t.detach().clone()for k,t in net.state_dict().items()},mean=mean,scale=scale,price=p)
+    tmp=EXT/'second.part';torch.save(out,tmp);tmp.replace(EXT/'second.pt')
+    seal(EXT/'second_lock.json',dict(weights=sha(EXT/'second.pt'),registration=sha(EXT/'protocol.json'),old_weights=sha(ROOT/'heads.pt'),
+          new_source=sha(EXT/'on_source_verified.json'),new_validation=sha(EXT/'on_validation_verified.json'),
+          original_rows=len(g),new_source_rows=len(ug),new_val_rows=len(vg),fit=result,timing='Selections made prior to target reset.'))
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=('donor','fit'))
+    donor()if p.parse_args().stage=='donor'else run()
