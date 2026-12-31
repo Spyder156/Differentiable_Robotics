@@ -13,5 +13,5 @@ lock={"files":{n:hashlib.sha256((p/n).read_bytes()).hexdigest() for n in names}}
 PY
 dest=/workspace/care_foundation
 host=(env AKTOK_CARE_LANE=confirmation bash sim/care_foundation/host.sh)
-tar -C "$base" -cf - selection.json fork.npz shadow.npz | "${host[@]}" "tar -xf - -C $dest"
+tar -C "$base" -cf - selection.json fork.npz shadow.npz | "${host[@]}" "tar --no-same-owner -xf - -C $dest"
 cat "$base/confirmation_lock.json" | "${host[@]}" "cd $dest && cat > confirmation_lock.tmp && mv confirmation_lock.tmp confirmation_lock.json"
