@@ -10,6 +10,7 @@ import numpy as np
 from study import ROOT,ARMS,HERE,digest,record,SSH,REMOTE
 sys.path.insert(0,str(HERE.parent/'care_pacing'))
 from phase import advance
+sys.path.pop(0)
 
 FIELDS=('front','wrist','sensor_q','sensor_prev','language','held','age','fork_phase','path','delta','axis','mixed','bend','signed','margin','rank')
 SMALL=tuple(k for k in FIELDS if k not in ('front','wrist'))

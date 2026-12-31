@@ -14,6 +14,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'fair_motion_credit'))
 from dispatch import SSH,INPUTS,command,pack
 from protocol import digest,record as write_record
+sys.path.pop(0)
 
 def record(path,value,immutable=False):
     """Normalize tuples and JSON keys before an immutable read-back comparison."""
