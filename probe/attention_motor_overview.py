@@ -49,5 +49,9 @@ def main():
     g=m['task_strata']['all'];n=g['two_vs_one']['n'];scores=[g['continue_vs_parent']['goals'][1],g['continue_vs_parent']['goals'][0],g['one_vs_continue']['goals'][0],g['two_vs_continue']['goals'][0]]
     html+='<table><tr><th>Warm parent</th><th>Current-only continuation</th><th>One motion pass</th><th>Two motion passes</th></tr><tr>'+''.join(f'<td>{v}/{n}</td>' for v in scores)+'</tr></table>'
     html+='<p><a href="internal/index.html">Replay both cameras and inspect the paired outcomes by instruction exposure</a>. <a href="../attention_expert/native_scores.json">Full-size action expert raw scores</a>. <a href="../attention_inertia/native_scores.json">Camera encoder raw scores</a>.</p>'
+    geometry=r/'selector/imitation/complete.json'
+    if geometry.exists():
+        measurement=read(geometry)['splits']['validation'];d=measurement['position']
+        html+=f"<h2>A turn needs a common readout</h2><p>On {measurement['windows']} source validation windows spanning {measurement['tasks']} instructions, the median signed-tangent-change magnitude across three different transformer slots was {d['relative_bend']['median']:.2f} with real motion. Repeating the same image in all three slots produced {d['repeated_same_image_relative_bend']['median']:.2f}. Reading three successive observed histories from the same final slot instead gave {d['common_bend']['median']:.2f} with real motion and exactly {d['repeated_same_image_common_bend']['max']:.0f} for every stationary sequence. This separates position effects from visual change before attaching a cutter. <a href='selector/time_geometry.html'>See the time-coordinate evidence</a>.</p>"
     (r/'results.html').write_text(html)
 if __name__=='__main__':main()
