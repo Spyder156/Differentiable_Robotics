@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Native attention trials</title>
+<style>
+:root{--ink:#13282c;--quiet:#4f6567;--paper:#f0f4f1;--line:#c5d3d0;--accent:#006450}*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 24px 60px}h1{font:600 clamp(28px,3.3vw,47px)/1.08 Georgia,serif;margin:0 0 12px}p{margin:8px 0 18px}label{display:flex;gap:4px;flex-direction:column;font-size:14px;font-weight:600}
+a{color:var(--accent)}select,button{font:inherit;background:white;padding:8px 10px;color:var(--ink);border:1px solid var(--line);border-radius:5px}button{cursor:pointer}select{max-width:100%}
+.controls,.rows,.timeline{display:grid;gap:18px}.controls{grid-template-columns:1fr 1.2fr;margin:22px 0}.rows{grid-template-columns:1fr 1fr}article{background:white;border:1px solid var(--line);padding:16px;border-radius:7px;min-width:0}
+canvas{display:block;width:100%;height:auto;background:#d8e2df;image-rendering:auto}.captions{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:13px;color:var(--quiet);margin:10px 0 4px}.stats{font-size:15px;min-height:42px;margin-bottom:4px}
+.timeline{grid-template-columns:auto 1fr auto;align-items:center;margin-top:16px}input{accent-color:var(--accent);width:100%}code{font-family:ui-monospace,monospace}small{color:var(--quiet)}@media(max-width:700px){.rows,.controls{grid-template-columns:1fr}.timeline{gap:8px}main{padding:20px 12px}}
+</style></head>
+<body><main>
+<h1>Native attention trials</h1>
+<p>Compare the robot’s exterior and wrist cameras on the same task and initial layout. Each frame comes from a recorded physical simulation. The slider shows the latest recorded frame at or before the selected control tick.</p>
+<div class="controls"><label>Experiment<select id="group"></select></label><label>Task and initial state<select id="case"></select></label></div>
+<h2 id="instruction"></h2>
+<div class="rows"><article id="left"></article><article id="right"></article></div>
+<div class="timeline"><button id="play">Play</button><input aria-label="Control tick" type="range" min="0" value="0" id="tick"><output id="clock"></output></div>
+<p><small>LIBERO runs at 20 controls per second. Each π0.5 query proposes ten ordered commands. Saved frames are eight controls apart, with the terminal frame recorded separately. A completed arm keeps its own final image on screen.</small></p>
+<p><a href="../scores/contrasts.json">Paired whole-task results and task-cluster intervals</a> · <a href="../protocol.json">Native protocol</a> · <a href="../forks/test/verified.json">Held fork verification</a></p>
+</main>
+<script>
+const source=/*NATIVE_DATA*/{};
+const labels={whole:"Original and refined motors",repeat_22:"Training seed 22",repeat_33:"Training seed 33",budget:"Fixed query budgets",live:"Repeated attention and query choices",test:"Single decision on held instructions",disturbed:"Physical disturbance",rolling:"Rolling camera windows",learned:"Return-trained temporal selectors"};
+const $=id=>document.getElementById(id);
+const arms={};const imgs={};let run=null,records=[],candidates=[];
+const add=(el,text,value)=>{const opt=document.createElement("option");opt.textContent=text;opt.value=value;el.appendChild(opt)};
+for(const [key,val] of Object.entries(source))if(val.length)add($("group"),labels[key]||key,key);
+for(const side of ["left","right"]){
+ const box=$(side);box.innerHTML='<label>Policy<select></select></label><div class="captions"><span>Exterior</span><span>Wrist</span></div><canvas width="384" height="192"></canvas><p class="stats"></p><small class="moment"></small><p><a class="raw">Raw trajectory</a></p>';
+ box.querySelector("select").onchange=()=>loadSide(side);
+}
+function setGroup(){records=source[$("group").value];const el=$("case");el.innerHTML="";for(const id of [...new Set(records.map(r=>r.id))].sort())add(el,id,id);setCase()}
+function setCase(){
+ candidates=records.filter(r=>r.id===$("case").value);$("instruction").textContent=candidates[0].instruction;
+ const preference={whole:["one1_s11","two2_s11"],live:["direct_refresh","turn_refresh"],rolling:["rollinglatest_refresh","rollingturn_refresh"],budget:["fixed5","fixed10"],test:["carry","refresh"],disturbed:["carry","refresh"]};
+ for(const [i,side] of ["left","right"].entries()){
+  const el=$(side).querySelector("select");el.innerHTML="";for(const r of candidates)add(el,r.arm,r.arm);
+  const selected=preference[$("group").value]?.[i];if(candidates.some(r=>r.arm===selected))el.value=selected;else el.selectedIndex=Math.min(i,el.options.length-1);
+  loadSide(side);
+ }
+ $("tick").value=0;paint()
+}
+function loadSide(side){
+ const box=$(side);const row=candidates.find(x=>x.arm===box.querySelector("select").value);arms[side]=row;
+ const im=new Image();imgs[side]=im;im.onload=paint;im.src=row.relative;
+ box.querySelector(".stats").textContent=(row.goal?"Goal reached":"Horizon reached")+' · '+row.steps+' controls · '+row.queries.length+' π calls · '+row.passes+' motor passes · '+row.checks.length+' inspections';
+ box.querySelector(".raw").href=row.raw;
+ $("tick").max=Math.max(...Object.values(arms).map(r=>r.steps));
+ paint()
+}
+function paint(){
+ const t=Number($("tick").value);$("clock").textContent='Tick '+t;
+ for(const side of ["left","right"]){
+ const r=arms[side];if(!r)continue;const im=imgs[side],box=$(side);
+ const index=Math.max(0,r.shots.findLastIndex(x=>x<=t));const st=r.shots[index];
+ if(im.complete&&im.naturalWidth){const ctx=box.querySelector("canvas").getContext("2d");ctx.drawImage(im,0,st===undefined?0:index*64,128,64,0,0,384,192)}
+ const last=(xs)=>{const xs2=xs.filter(x=>x<=t);return xs2.length?xs2.at(-1):"none"};
+ box.querySelector(".moment").textContent='Recorded tick '+st+' · latest π query '+last(r.queries)+' · latest optional update '+last(r.events)+(r.candidate>=0?' · scheduled decision '+r.candidate:'');
+ }
+}
+$("tick").oninput=paint;$("case").onchange=setCase;$("group").onchange=setGroup;
+$("play").onclick=()=>{if(run){clearInterval(run);run=null;$("play").textContent="Play";return}if(Number($("tick").value)>=Number($("tick").max))$("tick").value=0;$("play").textContent="Pause";run=setInterval(()=>{if(Number($("tick").value)>=Number($("tick").max)){clearInterval(run);run=null;$("play").textContent="Play";return}$("tick").value=Number($("tick").value)+1;paint()},50)};
+if($("group").options.length)setGroup();
+</script></body></html>
