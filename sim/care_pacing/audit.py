@@ -36,14 +36,19 @@ def check(path,lock):
         if native_mode in ('normal','slow','hold'):
             assert (choice[offer]==('normal','slow','hold').index(native_mode)).all()
         else:assert np.array_equal(choice[offer],np.argmax(z['utility'][offer],axis=1))
-        for launch,end in zip(calls,np.r_[calls[1:],t]):
+        preempted=0;ended=0
+        for number,(launch,end)in enumerate(zip(calls,np.r_[calls[1:],t])):
             expected=np.ones(end-launch);sel=np.flatnonzero(offer[launch:end])
-            assert len(sel)<=1
+            due=3+number%3
+            assert np.array_equal(sel,np.asarray([due] if due<end-launch else [],int))
+            if due>=end-launch:
+                if end<t:preempted+=1
+                else:ended+=1
             if len(sel):j=int(sel[0]);expected[j:min(j+4,len(expected))]=(1.,.5,0.)[choice[launch+j]]
             assert np.array_equal(rate[launch:end],expected)
         targets=z['targets'];grasp=z['grasp'][:,targets];rise=z['rise'][:,targets]
         return dict(id=str(z['id']),suite=str(z['suite']),task=int(z['task']),layout=int(z['layout']),arm=str(z['arm']),
-            success=int(z['goal']),steps=t,calls=len(calls),opportunities=int(offer.sum()),slow=int((choice==1).sum()),
+            success=int(z['goal']),steps=t,calls=len(calls),opportunities=int(offer.sum()),preempted_by_query=preempted,ended_before_offer=ended,slow=int((choice==1).sum()),
             hold=int((choice==2).sum()),active_ticks=int((rate!=1).sum()),halved_ticks=int((rate==.5).sum()),
             early_offers=int(offer[:20].sum()),early_non_normal=int(np.sum(choice[:20]>0)),
             padded_history_offers=int(offer[:11].sum()),padded_history_non_normal=int(np.sum(choice[:11]>0)),
@@ -59,7 +64,7 @@ def comparison(a,b):
         return dict(trials=len(rows),success=sum(r['success']for r in rows),queries=sum(r['calls']for r in rows),
             steps=sum(r['steps']for r in rows),calls_per_100=round(100*sum(r['calls']for r in rows)/sum(r['steps']for r in rows),4),
             with_target=sum(r['targets']>0 for r in rows),target_lifts=sum(r['lift'] or 0 for r in rows),
-            opportunities=sum(r['opportunities']for r in rows),slows=sum(r['slow']for r in rows),holds=sum(r['hold']for r in rows))
+            opportunities=sum(r['opportunities']for r in rows),preempted_by_query=sum(r['preempted_by_query']for r in rows),ended_before_offer=sum(r['ended_before_offer']for r in rows),slows=sum(r['slow']for r in rows),holds=sum(r['hold']for r in rows))
     delta=np.asarray([x['success']-y['success'] for x,y in zip(a,b)])
     cluster=np.asarray([x['suite']+'_'+str(x['task'])for x in a]);names=sorted(set(cluster))
     rng=np.random.default_rng(20261231);by=np.asarray([np.mean(delta[cluster==s])for s in names])
