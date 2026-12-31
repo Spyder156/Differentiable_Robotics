@@ -1,0 +1,59 @@
+"""Rehash the full physical archive and package its portable reader, code and evidence."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import zipfile
+from register import ROOT,seal,sha
+from extensions import EXT
+from audit import check
+
+HERE=Path(__file__).resolve().parent
+
+
+def finish():
+    folders=[ROOT/g for g in ('sentinel','calibration','reference','constant','learned')]
+    folders += [EXT/g for g in ('donor','on_source','on_validation','on_test')]
+    records=[];counts={}
+    for base in folders:
+        info=json.loads((base/'collected.json').read_text());assert info['transport']==sha(base/'transport.jsonl') and info['lock']==sha(base/'lock.json')
+        index={r['name']:r for r in (json.loads(line)for line in (base/'transport.jsonl').read_text().splitlines())}
+        assert len(index)==info['count']
+        totals=dict(episodes=0,controls=0,goal=0,plans=0)
+        for name,z in sorted(index.items()):
+            p=base/name
+            rec=check(p,info['lock']);assert p.stat().st_size==int(z['size']) and rec['sha256']==z['sha']
+            for k,r in [('episodes',1),('controls',rec['steps']),('goal',rec['success']),('plans',rec['calls'])]:totals[k]+=r
+            records.append(dict(path=str(p.relative_to(ROOT)),size=p.stat().st_size,sha256=z['sha']))
+        counts[str(base.relative_to(ROOT))]=totals
+    seal(ROOT/'physical_manifest.json',records)
+    source=ROOT/'code';source.mkdir(exist_ok=True)
+    for f in sorted(HERE.glob('*')):
+        if not f.is_file()or f.suffix not in ('.py','.md'):continue
+        out=source/f.name
+        if out.is_file():assert sha(out)==sha(f)
+        else:shutil.copyfile(f,out)
+    files=['protocol.json','training_protocol.json','fit.json','heads.pt','weights_lock.json','primary_native.json','factorial.json',
+           'heldout_fork_choice_lock.json','heldout_single_event.json','heldout_fork_choices.json',
+           'calibration_first_pulse.json','calibration_first_pulse.png','final_first_pulse.json','final_first_pulse.png',
+           'extensions/protocol.json','extensions/report.json','extensions/second_lock.json','extensions/second.pt',
+           'extensions/on_source_verified.json','extensions/on_validation_verified.json','extensions/tapes.json','reader_verified.json',
+           'physical_manifest.json','sentinel/parity.json']
+    members=[ROOT/f for f in files]+list((ROOT/'reader').rglob('*'))+list(source.glob('*'))
+    for base in folders:members.extend([base/'lock.json',base/'transport.jsonl',base/'collected.json'])
+    members=sorted({p for p in members if p.is_file()});assert all((ROOT/f).is_file()for f in files)
+    dest=ROOT/'pacing_evidence.zip';tmp=dest.with_suffix('.part')
+    with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3)as z:
+        for p in members:z.write(p,str(p.relative_to(ROOT)))
+    tmp.replace(dest)
+    with zipfile.ZipFile(dest)as z:
+        assert z.testzip()is None
+        for p in members:assert hashlib.sha256(z.read(str(p.relative_to(ROOT)))).hexdigest()==sha(p)
+    seal(ROOT/'verified.json',dict(physical_episodes=len(records),physical_controls=sum(x['controls']for x in counts.values()),
+        all_calls=sum(x['plans']for x in counts.values()),cohorts=counts,raw_manifest=sha(ROOT/'physical_manifest.json'),
+        blinded_single_event=sha(ROOT/'heldout_fork_choice_lock.json'),bundle=sha(dest),reader=sha(ROOT/'reader/index.html'),
+        whole_primary=sha(ROOT/'primary_native.json'),fresh_replication=sha(EXT/'report.json')))
+
+if __name__=='__main__':finish()
