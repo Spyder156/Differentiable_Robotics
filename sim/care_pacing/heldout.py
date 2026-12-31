@@ -29,7 +29,14 @@ def score():
             c=np.asarray(c);selected=goals[np.arange(len(goals)),c];diff=selected-goals[:,0]
             unit=np.asarray([np.mean(diff[groups==g])for g in sorted(set(groups))])
             rng=np.random.default_rng(177);ci=np.quantile(rng.choice(unit,(10000,len(unit))).mean(1),[.025,.975])
+            informative=np.ptp(goals,axis=1)>0;best=goals.max(1)
+            recoverable=(goals[:,0]==0)&(best==1)
+            vulnerable=(goals[:,0]==1)&(goals.min(1)==0)
             out[kind]=dict(goal=int(selected.sum()),N=len(selected),gains=int((diff>0).sum()),losses=int((diff<0).sum()),
+                       informative_N=int(informative.sum()),selected_best_informative=int(np.sum((selected==best)&informative)),
+                       achievable_gain_starts=int(recoverable.sum()),used_achievable_gains=int(np.sum(selected[recoverable])),
+                       vulnerable_starts=int(vulnerable.sum()),kept_vulnerable_successes=int(np.sum(selected[vulnerable])),
+                       per_branch_oracle_regret=int((best-selected).sum()),
                        macro_delta=float(unit.mean()),ci=ci.tolist(),pace_counts=np.bincount(c,minlength=3).tolist())
         table['strict'if strict else'all']=dict(results=out,informative=int(np.ptp(goals,axis=1).sum()),groups=len(set(groups)))
     seal(ROOT/'heldout_single_event.json',dict(release=sha(final/'verified.json'),choice_lock=sha(ROOT/'heldout_fork_choice_lock.json'),
