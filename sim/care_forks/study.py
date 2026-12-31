@@ -69,8 +69,11 @@ def _collect(split,width,port):
     stage=f'mkdir -p {REAL} /workspace/aktok/care_study && (test -e {REMOTE} || ln -s {REAL} {REMOTE}) && test "$(readlink -f {REMOTE})" = {REAL} && tar -xf - -C {REMOTE}'
     command(stage,input=pack(src));lock=digest(ROOT/'registration.json')
     jobs=[{'case':c,'arm':a}for c in roster if c['split']==split for a in ARMS]
+    journal=base/'transport.jsonl'
+    metadata={r['name']:r for r in (json.loads(line)for line in journal.read_text().splitlines())}if journal.exists()else {}
+    acknowledged={name for name,r in metadata.items()if (base/name).exists() and digest(base/name)==r['sha']}
     while True:
-        todo=[j for j in jobs if not(branches/(j['case']['id']+'_'+j['arm']+'.npz')).exists()][:108]
+        todo=[j for j in jobs if 'branches/'+j['case']['id']+'_'+j['arm']+'.npz' not in acknowledged][:108]
         if not todo:return
         names={'branches/'+j['case']['id']+'_'+j['arm']+'.npz' for j in todo}
         cmd=f'cd {REMOTE} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u native.py --inputs {INPUTS} --parent {PARENT} --width {width} --port {port}'
@@ -87,7 +90,7 @@ def _collect(split,width,port):
                 with tmp.open('wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
                 tmp.replace(path)
                 with (base/'transport.jsonl').open('a')as f:f.write(json.dumps(meta)+'\n')
-                proc.stdin.write((meta['sha']+'\n').encode());proc.stdin.flush();names.remove(name)
+                proc.stdin.write((meta['sha']+'\n').encode());proc.stdin.flush();names.remove(name);acknowledged.add(name)
             if proc.wait()!=0:raise RuntimeError('Native session exited; inspect '+str(base/'native.log'))
             assert not names
 
