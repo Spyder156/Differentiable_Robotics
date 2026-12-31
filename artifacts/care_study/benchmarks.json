@@ -1,0 +1,1045 @@
+{
+  "released_checkpoint": "pi05_libero",
+  "unit": "native whole-instruction success before the suite horizon",
+  "pacing": {
+    "primary": {
+      "split": "test",
+      "arms": {
+        "fixed": {
+          "goal": 119,
+          "steps": 18243,
+          "calls": 2333,
+          "interventions": 0,
+          "opportunities": 2272,
+          "n": 120,
+          "suites": {
+            "spatial": 30,
+            "object": 30,
+            "goal": 29,
+            "10": 30
+          }
+        },
+        "learned": {
+          "goal": 118,
+          "steps": 18484,
+          "calls": 2362,
+          "interventions": 207,
+          "opportunities": 2300,
+          "n": 120,
+          "suites": {
+            "spatial": 30,
+            "object": 30,
+            "goal": 29,
+            "10": 29
+          }
+        },
+        "random": {
+          "goal": 117,
+          "steps": 19003,
+          "calls": 2432,
+          "interventions": 219,
+          "opportunities": 2364,
+          "n": 120,
+          "suites": {
+            "spatial": 29,
+            "object": 30,
+            "goal": 29,
+            "10": 29
+          }
+        },
+        "motor_context": {
+          "goal": 119,
+          "steps": 19205,
+          "calls": 2453,
+          "interventions": 616,
+          "opportunities": 2390,
+          "n": 120,
+          "suites": {
+            "spatial": 30,
+            "object": 30,
+            "goal": 29,
+            "10": 30
+          }
+        },
+        "task_schedule": {
+          "goal": 118,
+          "steps": 18473,
+          "calls": 2360,
+          "interventions": 208,
+          "opportunities": 2298,
+          "n": 120,
+          "suites": {
+            "spatial": 30,
+            "object": 30,
+            "goal": 29,
+            "10": 29
+          }
+        },
+        "fixed5": {
+          "goal": 113,
+          "steps": 19500,
+          "calls": 3942,
+          "interventions": 0,
+          "opportunities": 0,
+          "n": 120,
+          "suites": {
+            "spatial": 30,
+            "object": 30,
+            "goal": 27,
+            "10": 26
+          }
+        }
+      },
+      "pairs": {
+        "fixed-learned": {
+          "rescues": 1,
+          "losses": 0,
+          "net_pp": 0.8333333333333334,
+          "ci95_pp": [
+            0.0,
+            2.5
+          ]
+        },
+        "fixed-random": {
+          "rescues": 2,
+          "losses": 0,
+          "net_pp": 1.6666666666666667,
+          "ci95_pp": [
+            0.0,
+            4.166666666666666
+          ]
+        },
+        "fixed-motor_context": {
+          "rescues": 0,
+          "losses": 0,
+          "net_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "fixed-task_schedule": {
+          "rescues": 1,
+          "losses": 0,
+          "net_pp": 0.8333333333333334,
+          "ci95_pp": [
+            0.0,
+            2.5
+          ]
+        },
+        "fixed-fixed5": {
+          "rescues": 6,
+          "losses": 0,
+          "net_pp": 5.0,
+          "ci95_pp": [
+            0.8333333333333334,
+            10.833333333333336
+          ]
+        },
+        "learned-fixed": {
+          "rescues": 0,
+          "losses": 1,
+          "net_pp": -0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            0.0
+          ]
+        },
+        "learned-random": {
+          "rescues": 2,
+          "losses": 1,
+          "net_pp": 0.8333333333333334,
+          "ci95_pp": [
+            0.0,
+            2.5
+          ]
+        },
+        "learned-motor_context": {
+          "rescues": 0,
+          "losses": 1,
+          "net_pp": -0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            0.0
+          ]
+        },
+        "learned-task_schedule": {
+          "rescues": 1,
+          "losses": 1,
+          "net_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "learned-fixed5": {
+          "rescues": 5,
+          "losses": 0,
+          "net_pp": 4.166666666666666,
+          "ci95_pp": [
+            0.8333333333333334,
+            8.333333333333334
+          ]
+        },
+        "random-fixed": {
+          "rescues": 0,
+          "losses": 2,
+          "net_pp": -1.6666666666666667,
+          "ci95_pp": [
+            -4.166666666666666,
+            0.0
+          ]
+        },
+        "random-learned": {
+          "rescues": 1,
+          "losses": 2,
+          "net_pp": -0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            0.0
+          ]
+        },
+        "random-motor_context": {
+          "rescues": 0,
+          "losses": 2,
+          "net_pp": -1.6666666666666667,
+          "ci95_pp": [
+            -4.166666666666666,
+            0.0
+          ]
+        },
+        "random-task_schedule": {
+          "rescues": 0,
+          "losses": 1,
+          "net_pp": -0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            0.0
+          ]
+        },
+        "random-fixed5": {
+          "rescues": 5,
+          "losses": 1,
+          "net_pp": 3.3333333333333335,
+          "ci95_pp": [
+            -0.8333333333333334,
+            8.333333333333332
+          ]
+        },
+        "motor_context-fixed": {
+          "rescues": 0,
+          "losses": 0,
+          "net_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "motor_context-learned": {
+          "rescues": 1,
+          "losses": 0,
+          "net_pp": 0.8333333333333334,
+          "ci95_pp": [
+            0.0,
+            2.5
+          ]
+        },
+        "motor_context-random": {
+          "rescues": 2,
+          "losses": 0,
+          "net_pp": 1.6666666666666667,
+          "ci95_pp": [
+            0.0,
+            4.166666666666666
+          ]
+        },
+        "motor_context-task_schedule": {
+          "rescues": 1,
+          "losses": 0,
+          "net_pp": 0.8333333333333334,
+          "ci95_pp": [
+            0.0,
+            2.5
+          ]
+        },
+        "motor_context-fixed5": {
+          "rescues": 6,
+          "losses": 0,
+          "net_pp": 5.0,
+          "ci95_pp": [
+            0.8333333333333334,
+            10.833333333333336
+          ]
+        },
+        "task_schedule-fixed": {
+          "rescues": 0,
+          "losses": 1,
+          "net_pp": -0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            0.0
+          ]
+        },
+        "task_schedule-learned": {
+          "rescues": 1,
+          "losses": 1,
+          "net_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "task_schedule-random": {
+          "rescues": 1,
+          "losses": 0,
+          "net_pp": 0.8333333333333334,
+          "ci95_pp": [
+            0.0,
+            2.5
+          ]
+        },
+        "task_schedule-motor_context": {
+          "rescues": 0,
+          "losses": 1,
+          "net_pp": -0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            0.0
+          ]
+        },
+        "task_schedule-fixed5": {
+          "rescues": 5,
+          "losses": 0,
+          "net_pp": 4.166666666666666,
+          "ci95_pp": [
+            0.8333333333333334,
+            8.333333333333334
+          ]
+        },
+        "fixed5-fixed": {
+          "rescues": 0,
+          "losses": 6,
+          "net_pp": -5.0,
+          "ci95_pp": [
+            -10.833333333333336,
+            -0.8333333333333334
+          ]
+        },
+        "fixed5-learned": {
+          "rescues": 0,
+          "losses": 5,
+          "net_pp": -4.166666666666666,
+          "ci95_pp": [
+            -8.333333333333334,
+            -0.8333333333333334
+          ]
+        },
+        "fixed5-random": {
+          "rescues": 1,
+          "losses": 5,
+          "net_pp": -3.3333333333333335,
+          "ci95_pp": [
+            -8.333333333333332,
+            0.8333333333333334
+          ]
+        },
+        "fixed5-motor_context": {
+          "rescues": 0,
+          "losses": 6,
+          "net_pp": -5.0,
+          "ci95_pp": [
+            -10.833333333333336,
+            -0.8333333333333334
+          ]
+        },
+        "fixed5-task_schedule": {
+          "rescues": 0,
+          "losses": 5,
+          "net_pp": -4.166666666666666,
+          "ci95_pp": [
+            -8.333333333333334,
+            -0.8333333333333334
+          ]
+        }
+      }
+    },
+    "reserve": {
+      "split": "reserve",
+      "arms": {
+        "fixed": {
+          "goal": 78,
+          "steps": 12520,
+          "calls": 1600,
+          "interventions": 0,
+          "opportunities": 1561,
+          "n": 80,
+          "suites": {
+            "spatial": 19,
+            "object": 20,
+            "goal": 20,
+            "10": 19
+          }
+        },
+        "learned": {
+          "goal": 78,
+          "steps": 12816,
+          "calls": 1636,
+          "interventions": 191,
+          "opportunities": 1597,
+          "n": 80,
+          "suites": {
+            "spatial": 20,
+            "object": 20,
+            "goal": 20,
+            "10": 18
+          }
+        }
+      },
+      "pairs": {
+        "fixed-learned": {
+          "rescues": 1,
+          "losses": 1,
+          "net_pp": 0.0,
+          "ci95_pp": [
+            -3.75,
+            3.75
+          ]
+        },
+        "learned-fixed": {
+          "rescues": 1,
+          "losses": 1,
+          "net_pp": 0.0,
+          "ci95_pp": [
+            -3.75,
+            3.75
+          ]
+        }
+      }
+    },
+    "confirmation": {
+      "split": "confirmation",
+      "arms": {
+        "fixed": {
+          "goal": 384,
+          "steps": 64104,
+          "calls": 8174,
+          "interventions": 0,
+          "opportunities": 7994,
+          "n": 400,
+          "suites": {
+            "spatial": 97,
+            "object": 99,
+            "goal": 98,
+            "10": 90
+          }
+        },
+        "learned": {
+          "goal": 385,
+          "steps": 64586,
+          "calls": 8238,
+          "interventions": 803,
+          "opportunities": 8043,
+          "n": 400,
+          "suites": {
+            "spatial": 98,
+            "object": 99,
+            "goal": 96,
+            "10": 92
+          }
+        },
+        "fixed5": {
+          "goal": 388,
+          "steps": 63725,
+          "calls": 12896,
+          "interventions": 0,
+          "opportunities": 0,
+          "n": 400,
+          "suites": {
+            "spatial": 99,
+            "object": 99,
+            "goal": 98,
+            "10": 92
+          }
+        }
+      },
+      "pairs": {
+        "fixed-learned": {
+          "rescues": 5,
+          "losses": 6,
+          "net_pp": -0.25,
+          "ci95_pp": [
+            -2.0,
+            1.2500000000000002
+          ]
+        },
+        "fixed-fixed5": {
+          "rescues": 4,
+          "losses": 8,
+          "net_pp": -1.0,
+          "ci95_pp": [
+            -2.7500000000000004,
+            0.5000000000000001
+          ]
+        },
+        "learned-fixed": {
+          "rescues": 6,
+          "losses": 5,
+          "net_pp": 0.25,
+          "ci95_pp": [
+            -1.2500000000000002,
+            2.0
+          ]
+        },
+        "learned-fixed5": {
+          "rescues": 4,
+          "losses": 7,
+          "net_pp": -0.75,
+          "ci95_pp": [
+            -2.7500000000000004,
+            1.25
+          ]
+        },
+        "fixed5-fixed": {
+          "rescues": 8,
+          "losses": 4,
+          "net_pp": 1.0,
+          "ci95_pp": [
+            -0.5000000000000001,
+            2.7500000000000004
+          ]
+        },
+        "fixed5-learned": {
+          "rescues": 7,
+          "losses": 4,
+          "net_pp": 0.75,
+          "ci95_pp": [
+            -1.25,
+            2.7500000000000004
+          ]
+        }
+      }
+    }
+  },
+  "query_allocation": {
+    "test": {
+      "n": 120,
+      "summary": {
+        "fixed5": {
+          "success": 112,
+          "steps": 19600,
+          "calls": 3962,
+          "early": 0,
+          "late": 0
+        },
+        "turn": {
+          "success": 118,
+          "steps": 18807,
+          "calls": 3805,
+          "early": 272,
+          "late": 681
+        },
+        "state": {
+          "success": 113,
+          "steps": 19486,
+          "calls": 3938,
+          "early": 538,
+          "late": 499
+        },
+        "task_schedule": {
+          "success": 116,
+          "steps": 19314,
+          "calls": 3908,
+          "early": 283,
+          "late": 677
+        }
+      },
+      "contrasts": {
+        "turn-fixed5": {
+          "gain": 7,
+          "loss": 1,
+          "delta_pp": 5.0,
+          "ci95_pp": [
+            0.0,
+            11.666666666666666
+          ]
+        },
+        "turn-state": {
+          "gain": 5,
+          "loss": 0,
+          "delta_pp": 4.166666666666666,
+          "ci95_pp": [
+            0.8333333333333334,
+            9.166666666666664
+          ]
+        },
+        "state-fixed5": {
+          "gain": 4,
+          "loss": 3,
+          "delta_pp": 0.8333333333333334,
+          "ci95_pp": [
+            -2.5,
+            4.166666666666666
+          ]
+        },
+        "turn-task_schedule": {
+          "gain": 3,
+          "loss": 1,
+          "delta_pp": 1.6666666666666667,
+          "ci95_pp": [
+            -1.6666666666666667,
+            5.0
+          ]
+        },
+        "task_schedule-fixed5": {
+          "gain": 5,
+          "loss": 1,
+          "delta_pp": 3.3333333333333335,
+          "ci95_pp": [
+            -0.8333333333333334,
+            8.333333333333332
+          ]
+        }
+      }
+    },
+    "reserve": {
+      "n": 80,
+      "summary": {
+        "fixed5": {
+          "success": 80,
+          "steps": 12901,
+          "calls": 2612,
+          "early": 0,
+          "late": 0
+        },
+        "turn": {
+          "success": 78,
+          "steps": 12868,
+          "calls": 2600,
+          "early": 193,
+          "late": 454
+        },
+        "state": {
+          "success": 79,
+          "steps": 12558,
+          "calls": 2541,
+          "early": 354,
+          "late": 325
+        },
+        "task_schedule": {
+          "success": 78,
+          "steps": 13055,
+          "calls": 2639,
+          "early": 194,
+          "late": 465
+        }
+      },
+      "contrasts": {
+        "turn-fixed5": {
+          "gain": 0,
+          "loss": 2,
+          "delta_pp": -2.5,
+          "ci95_pp": [
+            -6.25,
+            0.0
+          ]
+        },
+        "turn-state": {
+          "gain": 1,
+          "loss": 2,
+          "delta_pp": -1.25,
+          "ci95_pp": [
+            -6.25,
+            2.5
+          ]
+        },
+        "state-fixed5": {
+          "gain": 0,
+          "loss": 1,
+          "delta_pp": -1.25,
+          "ci95_pp": [
+            -3.75,
+            0.0
+          ]
+        },
+        "turn-task_schedule": {
+          "gain": 1,
+          "loss": 1,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            -3.75,
+            3.75
+          ]
+        },
+        "task_schedule-fixed5": {
+          "gain": 0,
+          "loss": 2,
+          "delta_pp": -2.5,
+          "ci95_pp": [
+            -6.25,
+            0.0
+          ]
+        }
+      }
+    },
+    "confirmation": {
+      "n": 400,
+      "summary": {
+        "fixed5": {
+          "success": 388,
+          "steps": 63725,
+          "calls": 12896,
+          "early": 0,
+          "late": 0
+        },
+        "turn": {
+          "success": 385,
+          "steps": 64717,
+          "calls": 13095,
+          "early": 1003,
+          "late": 2294
+        },
+        "state": {
+          "success": 386,
+          "steps": 64241,
+          "calls": 12989,
+          "early": 1793,
+          "late": 1576
+        },
+        "task_schedule": {
+          "success": 387,
+          "steps": 64039,
+          "calls": 12965,
+          "early": 930,
+          "late": 2270
+        }
+      },
+      "contrasts": {
+        "turn-fixed5": {
+          "gain": 8,
+          "loss": 11,
+          "delta_pp": -0.75,
+          "ci95_pp": [
+            -2.25,
+            0.7500000000000001
+          ]
+        },
+        "turn-state": {
+          "gain": 7,
+          "loss": 8,
+          "delta_pp": -0.25,
+          "ci95_pp": [
+            -2.0,
+            1.7499999999999998
+          ]
+        },
+        "state-fixed5": {
+          "gain": 7,
+          "loss": 9,
+          "delta_pp": -0.5,
+          "ci95_pp": [
+            -3.0000000000000004,
+            1.5000000000000002
+          ]
+        },
+        "turn-task_schedule": {
+          "gain": 12,
+          "loss": 14,
+          "delta_pp": -0.5,
+          "ci95_pp": [
+            -2.2500000000000004,
+            1.0000000000000002
+          ]
+        },
+        "task_schedule-fixed5": {
+          "gain": 9,
+          "loss": 10,
+          "delta_pp": -0.25,
+          "ci95_pp": [
+            -2.25,
+            2.0
+          ]
+        }
+      }
+    },
+    "noise": {
+      "n": 80,
+      "summary": {
+        "fixed5": {
+          "success": 77,
+          "steps": 13267,
+          "calls": 2686,
+          "early": 0,
+          "late": 0
+        },
+        "turn": {
+          "success": 75,
+          "steps": 13356,
+          "calls": 2700,
+          "early": 189,
+          "late": 500
+        },
+        "state": {
+          "success": 78,
+          "steps": 13084,
+          "calls": 2647,
+          "early": 370,
+          "late": 322
+        },
+        "task_schedule": {
+          "success": 79,
+          "steps": 12847,
+          "calls": 2598,
+          "early": 174,
+          "late": 456
+        }
+      },
+      "contrasts": {
+        "turn-fixed5": {
+          "gain": 1,
+          "loss": 3,
+          "delta_pp": -2.5,
+          "ci95_pp": [
+            -7.5,
+            2.5
+          ]
+        },
+        "turn-state": {
+          "gain": 0,
+          "loss": 3,
+          "delta_pp": -3.75,
+          "ci95_pp": [
+            -8.75,
+            0.0
+          ]
+        },
+        "state-fixed5": {
+          "gain": 1,
+          "loss": 0,
+          "delta_pp": 1.25,
+          "ci95_pp": [
+            0.0,
+            3.75
+          ]
+        },
+        "turn-task_schedule": {
+          "gain": 0,
+          "loss": 4,
+          "delta_pp": -5.0,
+          "ci95_pp": [
+            -10.0,
+            -1.25
+          ]
+        },
+        "task_schedule-fixed5": {
+          "gain": 2,
+          "loss": 0,
+          "delta_pp": 2.5,
+          "ci95_pp": [
+            0.0,
+            6.25
+          ]
+        }
+      }
+    },
+    "pooled_distinct_starts": {
+      "n": 600,
+      "instructions": 40,
+      "layouts_per_instruction": 15,
+      "goals": {
+        "turn": 581,
+        "fixed5": 580,
+        "state": 578,
+        "task_schedule": 581
+      },
+      "turn_minus_control": {
+        "fixed5": {
+          "gains": 15,
+          "losses": 14,
+          "difference_pp": 0.16666666666666669,
+          "task_interval_pp": [
+            -1.5000000000000002,
+            2.0
+          ]
+        },
+        "state": {
+          "gains": 13,
+          "losses": 10,
+          "difference_pp": 0.5,
+          "task_interval_pp": [
+            -0.8333333333333334,
+            1.8333333333333333
+          ]
+        },
+        "task_schedule": {
+          "gains": 16,
+          "losses": 16,
+          "difference_pp": 0.0,
+          "task_interval_pp": [
+            -1.3333333333333333,
+            1.3333333333333333
+          ]
+        }
+      }
+    }
+  },
+  "miniature_training": {
+    "familiar": {
+      "blind_plan": {
+        "success": 59,
+        "n": 180,
+        "gains": 19,
+        "losses": 44,
+        "calls": 4933,
+        "ticks": 38944,
+        "equal_task_delta": -0.1388888888888889,
+        "task_interval": [
+          -0.21666666666666667,
+          -0.05555555555555556
+        ]
+      },
+      "parent": {
+        "success": 50,
+        "n": 180,
+        "gains": 24,
+        "losses": 58,
+        "calls": 5228,
+        "ticks": 41318,
+        "equal_task_delta": -0.1888888888888889,
+        "task_interval": [
+          -0.29444444444444445,
+          -0.08333333333333331
+        ]
+      },
+      "residual": {
+        "success": 70,
+        "n": 180,
+        "gains": 16,
+        "losses": 30,
+        "calls": 4769,
+        "ticks": 37634,
+        "equal_task_delta": -0.07777777777777777,
+        "task_interval": [
+          -0.14444444444444446,
+          -0.005555555555555555
+        ]
+      },
+      "sensory": {
+        "success": 75,
+        "n": 180,
+        "gains": 25,
+        "losses": 34,
+        "calls": 4698,
+        "ticks": 37027,
+        "equal_task_delta": -0.049999999999999996,
+        "task_interval": [
+          -0.13333333333333333,
+          0.03333333333333333
+        ]
+      },
+      "stock": {
+        "success": 84,
+        "n": 180,
+        "gains": 0,
+        "losses": 0,
+        "calls": 4580,
+        "ticks": 36039,
+        "equal_task_delta": 0.0,
+        "task_interval": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "excluded": {
+      "blind_plan": {
+        "success": 0,
+        "n": 60,
+        "gains": 0,
+        "losses": 0,
+        "calls": 3900,
+        "ticks": 31200,
+        "equal_task_delta": 0.0,
+        "task_interval": [
+          0.0,
+          0.0
+        ]
+      },
+      "parent": {
+        "success": 0,
+        "n": 60,
+        "gains": 0,
+        "losses": 0,
+        "calls": 3900,
+        "ticks": 31200,
+        "equal_task_delta": 0.0,
+        "task_interval": [
+          0.0,
+          0.0
+        ]
+      },
+      "residual": {
+        "success": 0,
+        "n": 60,
+        "gains": 0,
+        "losses": 0,
+        "calls": 3900,
+        "ticks": 31200,
+        "equal_task_delta": 0.0,
+        "task_interval": [
+          0.0,
+          0.0
+        ]
+      },
+      "sensory": {
+        "success": 0,
+        "n": 60,
+        "gains": 0,
+        "losses": 0,
+        "calls": 3900,
+        "ticks": 31200,
+        "equal_task_delta": 0.0,
+        "task_interval": [
+          0.0,
+          0.0
+        ]
+      },
+      "stock": {
+        "success": 0,
+        "n": 60,
+        "gains": 0,
+        "losses": 0,
+        "calls": 3900,
+        "ticks": 31200,
+        "equal_task_delta": 0.0,
+        "task_interval": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "input_sha256": {
+    "foundation/raw/test_audit.json": "78abee18dbefe008a773338588e8b1dc7afd8854efcdc5e79e110b3f37041836",
+    "foundation/raw/reserve_audit.json": "502d6b64a25040bd3da92300e1714c8b1da2de75a639ededd480d54ecea8e5e0",
+    "confirmation/raw/confirmation_audit.json": "eb502d89167cff0fd280c618cfcea668b765089d8ce27c310399f63a24dbc3e2",
+    "foundation/raw/allocation/audit.json": "4c5d059613bbbc91a4c1ef00f591cdcb05a109930ff019cb6560917cfa0d0b7a",
+    "confirmation/raw/allocation/confirmation_audit.json": "f84449df76543d8d57c89bcbcb3d16ebf1380c9f9cd0bcfdebe66cf86fbb1a1c",
+    "foundation/raw/allocation/noise_audit.json": "b782a0c09afd88fe606bcb1421a67b712476cc4995905f99cb52df01fad2eec5",
+    "motor/scores.json": "a1b1a5d385180b00a973bab177a1422ded72fa18f15f98f6f247014c5b87672c",
+    "foundation/raw/fixed5_repeatability.json": "4c854e8abc9cf4d5eb79704e629aaa16040ca096cfe96e07560aeb97c0bd1bf2",
+    "foundation/raw/test_clauses.json": "732ba8e54ffd0b527ce08c1b4f34851fa05ce1a80a071879da351d33cceddeba",
+    "confirmation/raw/confirmation_clauses.json": "2df241aa037e2362befe12b6958ba39c2021b0c6fcfd4dade0b05471b7d93230",
+    "foundation/raw/test_deadline.json": "bf112714d34bd84c73466a86423b925e4360059231012731426e41aac6c8be38",
+    "confirmation/raw/confirmation_deadline.json": "344506d2cd24ab0682d26b7088daa9779513d6e8e5091f34a3b2aabc7b1b9fae",
+    "pacing/factorial.json": "b7674e2893e5e6cc53fbf609870b44785da918718500c9097f16896ea47efd4d",
+    "pacing/extensions/report.json": "5cad62f4585d8107895f47dfec1ffa48c5f7201f3f4057291b25cb5c8576e636",
+    "pacing/confirmation/verified.json": "8636069eee747c4b357029601cf80863f7a45592cdde40d57b81701f912ef931",
+    "pacing/queue_correction/verified.json": "d3a122e2460de584bc43b5a744353546da99f794cdc92a47f54441bd0a213b97",
+    "pacing/final_verified.json": "72eb01e190e4fdea43d8c3003dca010ed2be576df56caf73824e9723715dfde0",
+    "forks/summary.json": "bdf22f51e97d4c517af6d3cb4e533bba46d537ee1ebef15f7ee2e2665ee3d88b",
+    "forks/final_receipt.json": "1ebb727815b92b4536446c921d55b6de55ececdc79466f3113c91634507ab3ac",
+    "motor/consequence/test_scores.json": "9d5edf06db534d12c9c96fa54ba870306d558fc64e969cbe83f3311901d616cb",
+    "motor/consequence/repeat_scores.json": "05eccac21d6d1c102dd244dceed0d5d2ef0288eff52ed1a591ad11935f401e47",
+    "motor/delivery.json": "93540daeb7c00a87483a4176517f13e9cde04d5349aeebfec2f885a4ad80e8eb"
+  }
+}

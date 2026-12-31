@@ -27,15 +27,15 @@ This experiment uses the same released motor at full speed. Every ten controls, 
 
 On the first 120 starts, the geometric rule solved **118**, the direct mixed-state rule **113**, and querying every five controls **112**. Geometry rescued seven starts and lost one against fixed. It rescued five and lost none against the direct readout. The corresponding paired 95% task-bootstrap intervals were 0.0 to +11.7 and +0.8 to +9.2 percentage points. Total calls were 3,805, 3,938 and 3,962 respectively because faster completions consumed fewer blocks. A separate execution of fixed-five solved 113. Initial states matched on all 120 repeats, 116 entire action tapes were bit-identical, and 119 terminal outcomes repeated. [Watch the wine-bottle rescue](http://127.0.0.1:8864/timing_goal_t2_i47.mp4) · [Watch the plate regression](http://127.0.0.1:8864/timing_goal_t5_i5.mp4)
 
-| Same two proposals per ten controls | Fixed five | Geometric turn | Direct mixed state |
-|---|---:|---:|---:|
-| First 120 starts | 112 | **118** | 113 |
-| Independent 400 starts | **388** | 385 | 386 |
-| Additional 80 starts | **80** | 78 | 79 |
-| **Across 600 starts** | **580** | **581** | **578** |
-| Same reserve starts, new distribution of action-sampler draws (80) | 77 | 75 | **78** |
+| Same two proposals per ten controls | Fixed five | Geometric turn | Direct mixed state | Schedule from another run |
+|---|---:|---:|---:|---:|
+| First 120 starts | 112 | **118** | 113 | 116 |
+| Independent 400 starts | **388** | 385 | 386 | 387 |
+| Additional 80 starts | **80** | 78 | 79 | 78 |
+| **Across 600 starts** | **580** | **581** | **578** | **581** |
+| Same 80 reserve starts, new action-sampler draw | 77 | 75 | 78 | **79** |
 
-The 400-start confirmation reversed the first result. Geometry gained eight and lost eleven against fixed, and gained seven and lost eight against the direct state readout. Across the 600 distinct starts, geometry's advantage over fixed was **one goal** (+0.17 percentage points, paired instruction interval −1.50 to +2.00). Its advantage over the direct readout was three goals (+0.50 points, −0.83 to +1.83). A second draw of the action sampler on the same 80 reserve placements produced 75 geometric successes against 77 fixed. These results support occasional state-dependent rescues and leave an average geometric advantage unestablished.
+The 400-start confirmation reversed the first result. Geometry gained eight and lost eleven against fixed, and gained seven and lost eight against the direct state readout. Across the 600 distinct starts, geometry's advantage over fixed was **one goal** (+0.17 percentage points, paired instruction interval −1.50 to +2.00). Its advantage over the direct readout was three goals (+0.50 points, −0.83 to +1.83). A second draw of the action sampler on the same 80 reserve placements produced 75 geometric successes against 77 fixed. The schedule control copied the geometric decisions from one calibration rollout of the same instruction and reused those query times on new layouts. It also solved 581/600. The live rule rescued 16 starts and lost 16 against that copied schedule. This control was registered after the first 120 geometric scores and before its 400-start confirmation. The current-turn readout can rescue individual trials, but these data leave its average advantage over a reusable task schedule unestablished.
 
 ## Learning corrections to a miniature motor
 
@@ -61,7 +61,7 @@ Under continuous deployment, the compact motor solved 46/80 with fixed timing an
 
 ## What the scores cover
 
-Each released-policy panel covers all ten instructions in each of LIBERO-Spatial, Object, Goal and LIBERO-10. The released motor was fine-tuned on LIBERO. These panels test new initial placements with familiar instruction identities. The published example sets five controls per query and 50 starts per instruction. Our experiments use their specified subsets, common sampler noise and paired starts. The miniature and released-policy scores have different training exposure. Reported intervals resample instruction identities and retain their paired starts.
+Each released-policy panel covers all ten instructions in each of LIBERO-Spatial, Object, Goal and LIBERO-10. The released motor was fine-tuned on LIBERO. These panels test new initial placements with familiar instruction identities. Raw trajectories, task predicates, training checkpoints and replay receipts are archived on the project HDD. The three dedicated RunPod workers were terminated after archival. The original shared worker remained running. The published example sets five controls per query and 50 starts per instruction. Our experiments use their specified subsets, common sampler noise and paired starts. The miniature and released-policy scores have different training exposure. Reported intervals resample instruction identities and retain their paired starts.
 
 ## What changed after diagnosing the compact controller
 
@@ -86,3 +86,5 @@ The visited-state policy gained 12 starts and lost four against the ordinary-dat
 A separate control copied the learned per-offer pace choices but consumed one queued command each tick, shrinking the arm increments while retaining the nominal gripper sequence. It solved 40/80 against 47/80 for genuine ordered-plan pacing and 46/80 for stock. This is an actuator comparison on the original 80 starts. [Browse the compact actuator evidence](/media/raghav/HardDrive1/ActionTokenisation/care_study/pacing/reader/index.html)
 
 The action motor remained frozen. For the next training run, preserve the ordered program the robot actually executed, collect outcomes on the distribution its own interventions create, and compare with an equally trained stock motor on reserved starts. They leave flagship-scale pretraining and hardware transfer open.
+
+[Machine-readable scores, paired uncertainty and input checksums](benchmarks.json)

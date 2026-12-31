@@ -14,6 +14,9 @@ def main():
     links={"motor":"motor/reader","pace_replication":"pacing/confirmation/reader","pace":"pacing/reader","queue":"pacing/queue_correction/reader"}
     evidence=reader/"evidence";evidence.mkdir(exist_ok=True)
     source=args.markdown.read_text()
+    scores=args.markdown.with_name("benchmarks.json")
+    if scores.is_file():
+        (reader/"benchmarks.json").write_bytes(scores.read_bytes())
     for label,part in links.items():
         target=(args.study/part).resolve()
         if not (target/"index.html").is_file():raise ValueError(target)
