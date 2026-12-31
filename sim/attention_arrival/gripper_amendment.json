@@ -1,0 +1,6 @@
+{
+  "timing": "Before any new arrival fit, native arrival case or layout32 reward was examined. Original cached parent remains frozen.",
+  "reason": "Archived held-demo audit found all 50 wrong gripper signs outside the old bounded residual's reach. A binary gripper and a continuous six-axis arm require separate output likelihoods.",
+  "arm": "Six continuous bounded writes as registered. Keep both readers matched.",
+  "gripper": "Use an unbounded learned log-odds correction centered on stock gripper sign with prior log-odds magnitude 2. Train via binary cross entropy. At inference retain the original analog command when its sign is selected and reverse its sign otherwise. At zero initialization all ten commands exactly equal carry. Same source-selected amplitude grid for both modalities and both readers. Report actual inferred sign flips and observed calibration errors. No task-phase labels."
+}
