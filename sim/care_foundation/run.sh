@@ -20,7 +20,7 @@ if [[ "${1:-}" == replay ]]; then
     shift
     exec "$runtime/venv/bin/python" -u replay.py "$@"
 fi
-if [[ "${1:-}" == study || "${1:-}" == ablation || "${1:-}" == confirmation || "${1:-}" == stock_reference || "${1:-}" == allocation ]]; then
+if [[ "${1:-}" == study || "${1:-}" == ablation || "${1:-}" == confirmation || "${1:-}" == stock_reference || "${1:-}" == allocation_confirmation || "${1:-}" == allocation ]]; then
     exec "$runtime/venv/bin/python" -u "$1.py"
 fi
 exec "$runtime/venv/bin/python" -u rollout.py "$@"
