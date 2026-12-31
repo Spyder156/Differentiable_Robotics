@@ -25,14 +25,19 @@ def run(group,width,port,confirmation=False):
     src['care_observer.py']=(FORK/'producer/native.py').read_bytes()
     for n in ('native.py','phase.py','policy.py'):src[n]=(HERE/n).read_bytes()
     assert src['phase.py']==(FORK/'producer/phase.py').read_bytes()
-    if confirmation:
+    amplitude=group=='amplitude'
+    if amplitude:
+        from amplitude_protocol import QROOT,roster,conditions as scheduled,register_queue
+    elif confirmation:
         from confirmation import QROOT,roster,conditions as scheduled,register_queue
     else:
         from queue_protocol import QROOT,roster,conditions as scheduled,register_queue
     register_queue()
-    real='/dev/shm/aktok_care_pacing';name=('confirm_'if confirmation else 'queue_')+group;folder=QROOT/group
-    driver='confirm_native.py' if confirmation else 'queue_native.py'
-    for n in ((driver,) if confirmation else (driver,'queue_geometry.py')):src[n]=(HERE/n).read_bytes()
+    real='/dev/shm/aktok_care_pacing';name='amplitude'if amplitude else ('confirm_'if confirmation else 'queue_')+group;folder=QROOT/group
+    driver='amplitude_native.py' if amplitude else ('confirm_native.py' if confirmation else 'queue_native.py')
+    deps=('amplitude.py',) if amplitude else (() if confirmation else ('queue_geometry.py',))
+    for n in (driver,*deps):src[n]=(HERE/n).read_bytes()
+    if amplitude:src['tapes.json']=(EXT/'tapes.json').read_bytes()
     src['heads.pt']=(ROOT/'heads.pt').read_bytes()
     assert sha(ROOT/'heads.pt')==json.loads((ROOT/'weights_lock.json').read_text())['weights']
     if group=='test' or confirmation:
@@ -60,6 +65,7 @@ def run(group,width,port,confirmation=False):
         cmd=f'cd {REMOTE}/{name} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u native.py --inputs {INPUTS} --parent {PARENT} --width {width} --port {port}'
         cmd=cmd.replace('python -u native.py','python -u '+driver)+' --heads heads.pt --stage '+group
         if group=='test' or confirmation:cmd+=' --second second.pt'
+        if amplitude:cmd+=' --tapes tapes.json'
         expected={'branches/'+j['case']['id']+'_'+j['arm']+'.npz' for j in jobs}
         with (out/'native.log').open('ab',buffering=0)as log, subprocess.Popen(SSH+[cmd],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as p:
             p.stdin.write((json.dumps(dict(jobs=jobs,lock=sha(lockfile),weights=weights))+'\n').encode())
@@ -80,6 +86,6 @@ def run(group,width,port,confirmation=False):
     seal(out/'collected.json',dict(count=len(alljobs),transport=sha(out/'transport.jsonl'),lock=sha(lockfile)))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('group',choices=('shadow','train','validation','test','stock','repeat'))
+    p=argparse.ArgumentParser();p.add_argument('group',choices=('shadow','train','validation','test','stock','repeat','amplitude'))
     p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27950)
     a=p.parse_args();run(a.group,a.width,a.port,a.group in ('stock','repeat'))
