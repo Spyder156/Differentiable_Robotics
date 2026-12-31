@@ -33,10 +33,11 @@ def main():
                     parent=dest/f'{key}_unchanged.npz';assert parent.exists();path.with_suffix('.alias').write_text(parent.name);continue
                 obs=env.fresh_reset(case['suite'],case['task'],case['init']);initial=[env.fingerprint(),*[sha(obs[k]) for k in ('img','wrist','state')]]
                 tape=deque(maxlen=5);q=deque(maxlen=5);actions=[];base=[];plans=[];frames=[];starts=[]
-                for tick in range(obs['max_steps']+1):
+                horizon=obs['max_steps']
+                for tick in range(horizon+1):
                     tape.append((obs['img'],obs['wrist']));q.append(obs['state'])
                     if tick%8==0 or obs.get('done'):frames.append(np.stack(tape[-1])[:,::5,::5])
-                    if obs.get('done') or tick==obs['max_steps']:break
+                    if obs.get('done') or tick==horizon:break
                     if tick%8==0:
                         p=fetch(con,*tape[-1],q[-1],obs['task'],stable(('care-released',key,tick)));base.append(p.copy());starts.append(tick)
                         if m is not None:
