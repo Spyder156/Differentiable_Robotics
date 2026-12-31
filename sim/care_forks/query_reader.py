@@ -75,6 +75,25 @@ def pack():
         with zipfile.ZipFile(target)as z:z.extractall(unpacked)
         with browser(d/'chrome')as c:
             c.go((unpacked/'results.html').as_uri());assert c.evaluate('document.querySelector(\'a[href="phase-completion/index.html"]\')!==null')
-            c.go((unpacked/'phase-completion/index.html').as_uri());count=c.evaluate("""(async()=>{for(let i of [0,cases.length-1]){E('id').selectedIndex=i;select();await Promise.all(imgs.map(im=>im.decode()));if(imgs.length!==4||document.querySelectorAll('.photos canvas').length!==8)throw Error('Missing views');E('time').value=E('time').max;draw()}return cases.length})()""");assert not c.errors;c.screenshot(qa/'phase-completion.png')
-    record(ROOT/'phase_complete_archive_verified.json',dict(file=target.name,sha256=digest(target),bytes=target.stat().st_size,members=len(checks),checked_camera_cases=count,native=digest(OUT/'summary.json')),True)
+            c.go((unpacked/'phase-completion/index.html').as_uri())
+            qa_result=c.evaluate("""(async()=>{
+                const checked=[]
+                for (const i of [0,cases.length-1]) {
+                    E('id').selectedIndex=i;select()
+                    await Promise.all(imgs.map(im=>im.decode()))
+                    E('time').value=E('time').max;draw()
+                    const panels=[...document.querySelectorAll('.photos canvas')]
+                    if (imgs.length!==4||panels.length!==8) throw Error('Missing views')
+                    for (const panel of panels) {
+                        const values=panel.getContext('2d').getImageData(0,0,panel.width,panel.height).data
+                        const colors=new Set()
+                        for(let p=0;p<values.length;p+=4) colors.add((values[p]<<16)|(values[p+1]<<8)|values[p+2])
+                        if(colors.size<10) throw Error('Empty camera image')
+                    }
+                    checked.push(cases[i].id)
+                }
+                return {case_count:cases.length,checked_ids:checked,camera_panels_per_case:8}
+            })()""")
+            assert not c.errors;c.screenshot(qa/'phase-completion.png')
+    record(ROOT/'phase_complete_archive_verified.json',dict(file=target.name,sha256=digest(target),bytes=target.stat().st_size,members=len(checks),browser=qa_result,native=digest(OUT/'summary.json')),True)
 if __name__=='__main__':pack()
