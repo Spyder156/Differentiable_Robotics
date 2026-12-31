@@ -1,6 +1,8 @@
 """Predeclare matched physical treatments and untouched pacing-test layouts."""
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 
 H=Path('/media/raghav/HardDrive1/ActionTokenisation')
@@ -19,8 +21,16 @@ def sha(path):
 def seal(path,record):
     raw=(json.dumps(record,indent=2,sort_keys=True)+'\n').encode()
     path.parent.mkdir(parents=True,exist_ok=True)
-    if path.exists(): assert path.read_bytes()==raw,path
-    else: path.write_bytes(raw)
+    if path.exists():
+        assert path.read_bytes()==raw,path
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent,prefix=path.name+'.',delete=False) as f:
+        temp=Path(f.name)
+        f.write(raw);f.flush();os.fsync(f.fileno())
+    try:
+        try:os.link(temp,path)
+        except FileExistsError:assert path.read_bytes()==raw,path
+    finally:temp.unlink()
 
 
 def cases(group):

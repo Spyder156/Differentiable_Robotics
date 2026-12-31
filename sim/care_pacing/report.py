@@ -67,7 +67,7 @@ def film(r,output):
         choice=z['choice'];phase=z['phase'];rate=z['advance'];grasp=z['grasp'][:,z['targets']];rise=z['rise'][:,z['targets']]
         caption='goal reached'if z['goal']else'time limit'
     output.parent.mkdir(exist_ok=True,parents=True)
-    cmd=['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','384x264','-r','5','-i','-',
+    cmd=['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','384x264','-r','5/2','-i','-',
          '-an','-c:v','libx264','-pix_fmt','yuv420p','-crf','19','-movflags','+faststart',str(output)]
     with subprocess.Popen(cmd,stdin=subprocess.PIPE)as movie:
         for i,t in enumerate(frames):
