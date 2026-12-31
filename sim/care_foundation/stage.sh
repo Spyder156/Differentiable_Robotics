@@ -4,4 +4,4 @@ base=/media/raghav/HardDrive1/ActionTokenisation
 host=(bash sim/care_foundation/host.sh)
 dest=/workspace/care_foundation
 "${host[@]}" "mkdir -p $dest"
-tar -cf - -C sim/care_foundation protocol.json run.sh rollout.py -C ../fair_motion_teacher common.py observer.py -C ../matched_dual_pretrained flow.py -C .. sim_client.py sim_server.py -C "$base/fair_motion/teacher" turn.pt | "${host[@]}" "tar -xf - -C $dest"
+tar -cf - -C sim/care_foundation protocol.json run.sh rollout.py study.py -C ../fair_motion_teacher common.py observer.py -C ../matched_dual_pretrained flow.py -C .. sim_client.py sim_server.py -C "$base/fair_motion/teacher" turn.pt | "${host[@]}" "tar -xf - -C $dest"
