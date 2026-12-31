@@ -6,6 +6,14 @@ from study import ROOT,ARMS
 from predict import METHODS
 
 def build():
+    from study import HERE,digest
+    import shutil
+    shutil.copyfile(HERE/'README.md',ROOT/'reader/dataset.md')
+    index={}
+    for split in ('fit','validation','test'):
+        records=(ROOT/split/'transport.jsonl').read_text().splitlines()
+        index[split]={r['name']:dict(sha256=r['sha'],bytes=r['size'])for r in map(json.loads,records)}
+    (ROOT/'reader/raw_index.json').write_text(json.dumps(index,separators=(',',':')))
     from within_scene import evaluate,register
     from study import record
     register();within={k:evaluate(k)for k in ('fit','validation','test')}
@@ -19,7 +27,7 @@ def build():
     record(ROOT/'physical_geometry.json',physical)
     s=json.loads((ROOT/'summary.json').read_text());out=ROOT/'reader';parts=[]
     title='Do sharp turns identify when the robot should slow down?'
-    parts.append(f'<h1>{title}</h1><p>The same frozen action-chunking Transformer (ACT) drove the arm in every run. This is the mature seed-11 dual-camera motor trained for 9,600 updates in the earlier study. An independently frozen observer mixes 12 camera and robot measurements with the current action plan. At one event per episode, six simulator runs shared the complete camera, joint and command history and then took different actions. Success means every official LIBERO task clause was satisfied.</p><nav><a href="test.html">Compare all held-out camera rollouts</a> · <a href="fit.html">Source replays</a> · <a href="validation.html">Validation replays</a> · <a href="recordings/care-forks.rrd">Open the Rerun recording</a></nav>')
+    parts.append(f'<h1>{title}</h1><p>The same frozen action-chunking Transformer (ACT) drove the arm in every run. This is the mature seed-11 dual-camera motor trained for 9,600 updates in the earlier study. An independently frozen observer mixes 12 camera and robot measurements with the current action plan. At one event per episode, six simulator runs shared the complete camera, joint and command history and then took different actions. Success means every official LIBERO task clause was satisfied.</p><nav><a href="test.html">Compare all held-out camera rollouts</a> · <a href="fit.html">Source replays</a> · <a href="validation.html">Validation replays</a> · <a href="recordings/care-forks.rrd">Open the Rerun recording</a> · <a href="dataset.md">Dataset schema</a> · <a href="raw_index.json">Native file checksums</a></nav>')
     parts.append('<h2>Physical outcome and cost</h2><p>Counts below use reached events with exact pre-action state, both images, command history and motor plan across all six branches. The registered denominator also includes runs ending before the requested event.</p>')
     labels=dict(fit='Training · 18 familiar instructions, layouts 4, 14, 27',validation='Validation · same 18 instructions, layout 26',test='Test · 28 instructions, layouts 21 and 43')
     names=dict(zip(ARMS,['Normal','Half speed for four controls','Hold four, then query','Hold four only','Continue four, then query','Query immediately']))
