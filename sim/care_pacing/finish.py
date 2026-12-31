@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 import shutil
 import zipfile
-from register import H,ROOT,OLD,seal,sha
+from register import H,ROOT,OLD,FORK,seal,sha
+import numpy as np
+from iteration import load_iteration
 from extensions import EXT
 from audit import check
 
@@ -47,7 +49,20 @@ def finish():
            'extensions/protocol.json','extensions/report.json','extensions/second_lock.json','extensions/second.pt',
            'extensions/on_source_verified.json','extensions/on_validation_verified.json','extensions/tapes.json','reader_verified.json',
            'physical_manifest.json','sentinel/parity.json']
+    compact=ROOT/'training_data'
+    for split in ('fit','validation'):
+        destination=compact/split;destination.mkdir(parents=True,exist_ok=True)
+        for f in ('compact.npz','rewards.npz','verified.json'):
+            source_file=FORK/split/'release'/f;destination_file=destination/f
+            if destination_file.exists():assert sha(source_file)==sha(destination_file)
+            else:shutil.copyfile(source_file,destination_file)
+    for stage in ('on_source','on_validation'):
+        x,y,groups=load_iteration(stage)
+        destination=compact/(stage+'.npz')
+        if not destination.exists():np.savez_compressed(destination,x=x,returns=y,groups=groups)
+        with np.load(destination) as d:assert np.array_equal(d['x'],x) and np.array_equal(d['returns'],y)
     members=[ROOT/f for f in files]+list((ROOT/'reader').rglob('*'))+list(source.glob('*'))+list(reusable.glob('*'))
+    members.extend(compact.rglob('*'))
     members.extend((ROOT/'sentinel/producer').glob('*.py'))
     members.extend((ROOT/'source_replay').rglob('*'))
     for base in folders:members.extend([base/'lock.json',base/'transport.jsonl',base/'collected.json'])
