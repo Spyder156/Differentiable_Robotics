@@ -1,0 +1,50 @@
+# Can visual geometry tell a robot when to act more carefully?
+
+Two decisions sit inside that question. A robot can slow down while executing the current plan, or ask its policy for a new plan sooner. We tested both in native LIBERO rollouts. Success means the simulator marked the **entire instruction complete** before its time limit.
+
+## Slowing a released π0.5 policy
+
+The motor receives the external and wrist cameras, robot state and instruction. It predicts ten ordered controls. Every eight controls it produces a new plan. Halfway through, a trained readout observes the full 96-dimensional change in the mixed trajectory. It can spend the next four controls executing two commands at half speed. The gripper follows the queued gripper command. The motor, query schedule, task, initial state, noise and deadline are shared with fixed-speed execution.
+
+| Unseen initial placements | Fixed speed | Learned pacing | Rescued | Lost |
+|---|---:|---:|---:|---:|
+| Primary, 40 instructions × 3 | 119/120 | 118/120 | 0 | 1 |
+| Confirmation, 40 × 10 | 384/400 | 385/400 | 6 | 5 |
+| Additional replication, 40 × 2 | 78/80 | 78/80 | 1 | 1 |
+| **Across the 15 placements** | **581/600** | **581/600** | **7** | **7** |
+
+On the 400-start confirmation, the difference was +0.25 percentage points, with a 95% interval from −1.25 to +2.00 points when resampling the 40 instructions. Fixed speed used 8,174 motor calls and pacing used 8,238. Both queried once every eight controls, and some trajectories ended earlier than others. In the primary panel, random pacing reached 117/120, repeating a pacing schedule from another execution of the same instruction reached 118/120, and a readout using robot state and queued commands reached 119/120.
+
+**The same instruction produced both a rescue and a regression.** On layout 14 of “put both moka pots on the stove,” fixed speed placed one pot. Learned pacing placed both by control 407. On layout 22 the fixed robot finished at 390. Under pacing, the second pot satisfied the stove predicate from controls 269 to 275, then lost it before the first was placed at 485. In a separate loss on layout 47, giving the paced policy 130 additional controls still failed to complete the task. The time extension was a diagnostic outside the benchmark. [Watch layout 14](http://127.0.0.1:8864/moka_layout_14.mp4) · [Watch layout 22](http://127.0.0.1:8864/moka_layout_22.mp4)
+
+## Choosing when to query the motor
+
+This experiment uses the same released motor at full speed. Every ten controls, the policy buys exactly two proposals. The first arrives at the start. For the second it can choose control four, five or six. One trained readout sees the **signed change in direction** of the mixed visual trajectory. The other sees the **current mixed state** of the same width and the same encoder. Both also see the same robot state, its recent change and queued commands. Both learned from 160 verified source decisions, each with early, ordinary and late native futures. Neither receives task-phase annotations.
+
+On the first 120 starts, the geometric rule solved **118**, the direct mixed-state rule **113**, and querying every five controls **112**. Geometry rescued seven starts and lost one against fixed. It rescued five and lost none against the direct readout. The corresponding paired 95% task-bootstrap intervals were 0.0 to +11.7 and +0.8 to +9.2 percentage points. Total calls were 3,805, 3,938 and 3,962 respectively because faster completions consumed fewer blocks. A separate execution of fixed-five solved 113. Initial states matched on all 120 repeats, 116 entire action tapes were bit-identical, and 119 terminal outcomes repeated. [Watch the wine-bottle rescue](http://127.0.0.1:8864/timing_goal_t2_i47.mp4) · [Watch the plate regression](http://127.0.0.1:8864/timing_goal_t5_i5.mp4)
+
+## Learning corrections to a miniature motor
+
+All three training seeds started from their own existing 38,400-update motor. Each learned variant received another 4,800 updates. Each row was deployed at the same fixed eight-control cadence, with the same 80 starts per seed. “Familiar” refers to instructions represented in the miniature’s training demonstrations. The excluded LIBERO-10 instructions were scored separately.
+
+| Motor | Familiar, 180 executions | Excluded, 60 executions |
+|---|---:|---:|
+| Starting checkpoint | 50 | 0 |
+| Ordinary continued training | **84** | 0 |
+| Ordered-action residual | 70 | 0 |
+| Residual with sensory forecasting | 75 | 0 |
+| Same sensory weights with queued command values hidden | 59 | 0 |
+
+Preserving the queued commands in the trained sensory model rescued 30 starts and lost 14 relative to hiding them, a net +8.9 points with a paired instruction interval of +2.2 to +15.6. Masking a trained input changes its deployment distribution. The separate comparison with ordinary continued training shows that the sensory architecture still trailed by nine familiar goals. Lower action error on demonstrations did not predict better task completion.
+
+Independent replays tracked named objects through finger contact, bilateral grasp, lift and completion. In 155 strictly matched familiar start–seed pairs with interpretable targets, ordinary continuation versus the sensory residual produced contact on 144 versus 141, bilateral grasp on 98 versus 87, and lift on 91 versus 82. Among 30 cases solved only by the ordinary motor, the sensory motor touched but never secured its target on 19. Most of that measured gap appeared between touching and grasping.
+
+## One careful moment versus a policy that repeatedly slows
+
+From 157 strictly matched held-out moments, ordinary execution solved 76 continuations, one half-speed intervention solved 76, and one four-control hold solved 83. Attaching a new query to a hold reduced that to 59. The exact fork audit required matching history, plan, camera images and robot state. Across all 168 enrolled moments, including early completions and imperfect matches, the corresponding counts were 87, 87, 94 and 70. The full turn predicted whether any intervention could change the result at AUROC 0.551, compared with 0.581 for motion and 0.618 for their combined predictor. [Explore the paired six-way futures](http://127.0.0.1:8862/results.html)
+
+Under continuous deployment, the compact motor solved 46/80 with fixed timing and ordinary speed, 41/80 with a half-speed pulse at every opportunity, and 8/80 with repeated holds. Consequence-weighted pacing under fixed timing solved 47, 45 and 43 across three pacing-head fits, each on those same 80 starts. With geometric replanning, the ordinary motor solved 44/80 and weighted pacing solved 34, 26 and 22. A mismatch between elapsed time and the position already executed in the held plan was observable on 22% and 44% of optional geometric decisions in the first two fits. These measurements motivated the independent queue correction.
+
+## What the scores cover
+
+Each released-policy panel covers all ten instructions in each of LIBERO-Spatial, Object, Goal and LIBERO-10. The released motor was fine-tuned on LIBERO. These panels test new initial placements with familiar instruction identities. The published example sets five controls per query and 50 starts per instruction. Our experiments use their specified subsets, common sampler noise and paired starts. The miniature and released-policy scores have different training exposure. Reported intervals resample instruction identities and retain their paired starts.
