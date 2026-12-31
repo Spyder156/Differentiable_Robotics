@@ -9,9 +9,15 @@ from torch import nn
 WIDTH=96
 
 class Refiner(nn.Module):
-    def __init__(self, passes=1):
+    def __init__(self, passes=1, goal_conditioned=False):
         super().__init__()
         self.passes=passes
+        self.goal_conditioned=goal_conditioned
+        self.goal_index=None
+        self.sentences=[]
+        if goal_conditioned:
+            self.goal=nn.Linear(512,WIDTH)
+            self.register_buffer('goal_table',torch.zeros(40,512))
         self.visual=nn.Sequential(nn.Conv2d(3,24,5,3),nn.SiLU(),nn.Conv2d(24,48,3,2),nn.SiLU(),
                                   nn.Conv2d(48,WIDTH,3,2),nn.SiLU(),nn.AdaptiveAvgPool2d((2,2)))
         self.region=nn.Parameter(torch.randn(2,4,WIDTH)*.02)
@@ -33,15 +39,28 @@ class Refiner(nn.Module):
         self.register_buffer('obs_mask',times[None,:]>times[:,None],persistent=False)
         self.alpha=1.
         self.scales={}
-    def observe(self,rgb):
+    def set_goal(self,task_id):
+        self.goal_index=int(task_id)
+        if not 0<=self.goal_index<40:raise ValueError('Invalid public instruction index')
+    def set_goal_text(self,instruction):
+        canon=lambda s:' '.join(s.lower().replace('_',' ').split())
+        self.set_goal([canon(s) for s in self.sentences].index(canon(instruction)))
+    def observe(self,rgb,goal=None):
         b=len(rgb);x=rgb.permute(0,1,2,5,3,4).reshape(-1,3,64,64).float()/127.5-1.
         z=self.visual(x).flatten(2).transpose(1,2).reshape(b,3,2,4,WIDTH)
-        z=(z+self.region[None,None]+self.time[None,:,None,None]).reshape(b,24,WIDTH)
+        z=z+self.region[None,None]+self.time[None,:,None,None]
+        if self.goal_conditioned:
+            if goal is None:
+                if self.goal_index is None:raise ValueError('Set the instruction before inference')
+                goal=self.goal_table[self.goal_index][None].expand(b,-1)
+            z=z+self.goal(goal)[:,None,None,None,:]
+        z=z.reshape(b,24,WIDTH)
         y=self.visual_norm(z)
         z=z+self.visual_mix(y,y,y,attn_mask=self.obs_mask,need_weights=False)[0]
         return z,z.reshape(b,3,8,WIDTH).mean(2)
-    def start(self,rgb,robot,plan):
-        v,z=self.observe(rgb);q=self.robot(((robot-self.rm)/self.rs).clamp(-6,6))
+    def start(self,rgb,robot,plan,goal=None):
+        v,z=self.observe(rgb) if goal is None else self.observe(rgb,goal)
+        q=self.robot(((robot-self.rm)/self.rs).clamp(-6,6))
         return torch.cat((v,q[:,None]),dim=1),z,self.slot[None].expand(len(plan),-1,-1)
     def advance(self,ctx,h,a):
         h=h+self.command(a)
@@ -50,8 +69,8 @@ class Refiner(nn.Module):
         h=h+self.sequence(y,y,y,attn_mask=self.causal,need_weights=False)[0]
         h=h+self.ff(self.norms[2](h))
         return h,a+.20*self.write(h).tanh()
-    def forward(self,rgb,robot,plan,passes=None):
-        ctx,z,h=self.start(rgb,robot,plan)
+    def forward(self,rgb,robot,plan,passes=None,goal=None):
+        ctx,z,h=self.start(rgb,robot,plan,goal)
         proposals=[];states=[];a=plan
         for _ in range(self.passes if passes is None else passes):
             h,a=self.advance(ctx,h,a);proposals.append(a);states.append(h)
@@ -61,7 +80,8 @@ class Refiner(nn.Module):
         path=Path(path);info=json.loads(path.with_suffix('.json').read_text())
         raw=path.read_bytes()
         if hashlib.sha256(raw).hexdigest()!=info['sha256']:raise ValueError('Checkpoint hash mismatch')
-        model=cls(info['passes']).to(device)
+        model=cls(info['passes'],goal_conditioned=bool(info.get('goal_conditioned'))).to(device)
+        model.sentences=info.get('sentences',[])
         model.load_state_dict(torch.load(path,map_location=device,weights_only=True))
         model.scales={int(k):float(v['alpha']) for k,v in info['calibration'].items()}
         model.alpha=model.scales[model.passes]
@@ -87,7 +107,8 @@ class Refiner(nn.Module):
     @torch.inference_mode()
     def begin(self,rgb,robot,plan,alpha=None):
         x,r,a=[torch.as_tensor(v,device=self.rm.device)[None] for v in (rgb,robot,plan)]
-        ctx,z,h=self.start(x,r.float(),a.float())
+        a=a.float()
+        ctx,z,h=self.start(x,r.float(),a)
         h,p=self.advance(ctx,h,a)
         value=a+(self.scales.get(1,1.) if alpha is None else float(alpha))*(p-a)
         return value[0].cpu().numpy(),dict(ctx=ctx,h=h,proposal=p,base=a,z_obs=z,owner=id(self))

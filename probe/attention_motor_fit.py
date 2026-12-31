@@ -7,10 +7,15 @@ from torch.nn import functional as F
 from attention_motor import Refiner
 
 ROOT=Path(os.environ.get('ATTENTION_MOTOR_ROOT','/workspace/attention_motor'))
-OUT=ROOT/'fit'
+EXPLICIT=os.environ.get('ATTENTION_GOAL')=='1'
+OUT=ROOT/('goal_fit' if EXPLICIT else 'fit')
 PROTOCOL=json.loads((ROOT/'attention_motor_protocol.json').read_text())
 ALLOWED={i for name,ids in PROTOCOL['native_to_public_ids'].items() if name!='10' for i in ids[:6]}
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def language():
+    with np.load(ROOT/'text_clip.npz') as z:
+        table=(z['tokens'].astype('float32')*z['mask'][...,None]).sum(1)/z['mask'].sum(1)[:,None]
+        return torch.tensor(table,device='cuda',dtype=torch.float32),z['sentences'].tolist()
 def record(p,o):
     tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(o,indent=2,allow_nan=False)+'\n');tmp.replace(p)
 def data(split):
@@ -24,13 +29,15 @@ def data(split):
             for col,k in zip(a,('rgb','robot','plan','actions')):col.append(z[k])
             n=len(z['ticks']);tasks.extend([tid]*n);episodes.extend([eid]*n)
         files[p.name]=sha(p)
-    return ([torch.from_numpy(np.concatenate(col)).cuda() for col in a],np.array(tasks),np.array(episodes),files)
+    arr=[torch.from_numpy(np.concatenate(col)).cuda() for col in a]
+    if EXPLICIT:arr.append(language()[0][tasks])
+    return (arr,np.array(tasks),np.array(episodes),files)
 def metrics(pred,target,mask=slice(None)):
     err=(pred[:,mask,:6]-target[:,mask,:6]).abs();jaw=(pred[:,mask,6]>0)!=(target[:,mask,6]>0)
     return dict(arm=float(err.mean()),jaw_error=float(jaw.float().mean()),score=float(err.mean()+.15*jaw.float().mean()))
 @torch.no_grad()
 def results(m,d):
-    x,q,a,y=d;pieces=[m(x[i:i+32],q[i:i+32],a[i:i+32],2)[0] for i in range(0,len(a),32)]
+    x,q,a,y=d[:4];pieces=[m(x[i:i+32],q[i:i+32],a[i:i+32],2,goal=d[4][i:i+32] if EXPLICIT else None)[0] for i in range(0,len(a),32)]
     plans=torch.cat(pieces);out={}
     for depth in (1,2):
         corr=plans[:,depth-1]-a
@@ -40,10 +47,11 @@ def results(m,d):
     return out,plans
 @torch.no_grad()
 def causal(m,d):
-    rgb,q,p,_=[x[:2] for x in d];rgb2=rgb.clone();rgb2[:,-1]=255-rgb2[:,-1]
-    out,states,z=m(rgb,q,p,2); _,_,zc=m(rgb2,q,p,2)
+    rgb,q,p,_=[x[:2] for x in d[:4]];rgb2=rgb.clone();rgb2[:,-1]=255-rgb2[:,-1]
+    goal=d[4][:2] if EXPLICIT else None
+    out,states,z=m(rgb,q,p,2,goal); _,_,zc=m(rgb2,q,p,2,goal)
     pp=p.clone();pp[:,5:]=pp[:,5:].flip(1)+.07
-    altered,_,_=m(rgb,q,pp,2)
+    altered,_,_=m(rgb,q,pp,2,goal)
     earlier=float((altered[:,:,:5]-out[:,:,:5]).abs().max());vision=float((z[:,:2]-zc[:,:2]).abs().max())
     assert earlier<2e-6 and vision<2e-6,(earlier,vision)
     return dict(later_actions_to_earlier_max=earlier,future_image_to_earlier_max=vision)
@@ -52,16 +60,18 @@ def main():
     (d,t,e,f),(v,vt,ve,vf)=data('train'),data('validation')
     record(OUT/'source.json',dict(train=len(t),validation=len(vt),train_tasks=sorted(set(map(int,t))),validation_tasks=sorted(set(map(int,vt))),
                                  train_episodes=len(set(e)),validation_episodes=len(set(ve)),train_files=f,validation_files=vf))
-    x,q,a,y=d
+    x,q,a,y=d[:4]
+    table,sentences=language() if EXPLICIT else (None,[])
     for seed in (11,22,33):
         for name,depth in [('one',1),('two',2),('shared',2)]:
             dest=OUT/f'{name}_{seed}.pt'; receipt=dest.with_suffix('.json')
             if receipt.is_file():continue
-            torch.manual_seed(seed);random=np.random.default_rng(7130+seed);m=Refiner(depth).cuda();m.rm.copy_(q.mean(0));m.rs.copy_(q.std(0).clamp_min(.002))
+            torch.manual_seed(seed);random=np.random.default_rng(7130+seed);m=Refiner(depth,goal_conditioned=EXPLICIT).cuda();m.rm.copy_(q.mean(0));m.rs.copy_(q.std(0).clamp_min(.002))
+            if EXPLICIT:m.goal_table.copy_(table)
             before=hashlib.sha256(b''.join(b.detach().cpu().numpy().tobytes() for b in m.parameters())).hexdigest()
             tx=torch.optim.AdamW(m.parameters(),lr=3e-4,weight_decay=.01);trace=[];draw=hashlib.sha256();start=time.monotonic()
             for step in range(1600):
-                ii=random.choice(len(x),32);draw.update(ii.tobytes());out,path,_=m(x[ii],q[ii],a[ii])
+                ii=random.choice(len(x),32);draw.update(ii.tobytes());out,path,_=m(x[ii],q[ii],a[ii],goal=d[4][ii] if EXPLICIT else None)
                 if step==0:assert torch.equal(out[:,-1],a[ii])
                 def loss(p):
                     return F.smooth_l1_loss(p[...,:6],y[ii,...,:6],beta=.15)+.2*F.smooth_l1_loss(p[...,6],y[ii,...,6],beta=.3)
@@ -73,7 +83,7 @@ def main():
                 tx.step()
             m.eval();cal,_=results(m,v);checks=causal(m,v)
             part=dest.with_suffix('.tmp');torch.save(m.state_dict(),part);part.replace(dest)
-            record(receipt,dict(name=name,passes=depth,seed=seed,sha256=sha(dest),initial=before,draw_sha=draw.hexdigest(),updates=1600,seconds=time.monotonic()-start,
+            record(receipt,dict(name=name,goal_conditioned=EXPLICIT,sentences=sentences,passes=depth,seed=seed,sha256=sha(dest),initial=before,draw_sha=draw.hexdigest(),updates=1600,seconds=time.monotonic()-start,
                                 parameters=sum(p.numel() for p in m.parameters()),trace=trace,calibration=cal,causality=checks,step_zero_exact=True))
             print('done',seed,name,cal[depth]['alpha'],flush=True)
     record(OUT/'weights_lock.json',dict(source=sha(OUT/'source.json'),protocol=sha(ROOT/'attention_motor_protocol.json'),
