@@ -33,13 +33,13 @@ def main():
                     parent=dest/f'{key}_unchanged.npz';assert parent.exists();path.with_suffix('.alias').write_text(parent.name);continue
                 obs=env.fresh_reset(case['suite'],case['task'],case['init']);initial=[env.fingerprint(),*[sha(obs[k]) for k in ('img','wrist','state')]]
                 tape=deque(maxlen=5);q=deque(maxlen=5);actions=[];base=[];plans=[];frames=[];starts=[]
-                horizon=obs['max_steps']
+                horizon=obs['max_steps'];instruction=obs['task']
                 for tick in range(horizon+1):
                     tape.append((obs['img'],obs['wrist']));q.append(obs['state'])
                     if tick%8==0 or obs.get('done'):frames.append(np.stack(tape[-1])[:,::5,::5])
                     if obs.get('done') or tick==horizon:break
                     if tick%8==0:
-                        p=fetch(con,*tape[-1],q[-1],obs['task'],stable(('care-released',key,tick)));base.append(p.copy());starts.append(tick)
+                        p=fetch(con,*tape[-1],q[-1],instruction,stable(('care-released',key,tick)));base.append(p.copy());starts.append(tick)
                         if m is not None:
                             imgs=([tape[0]]*(5-len(tape))+list(tape))[::2];states=([q[0]]*(5-len(q))+list(q))
                             rgb,robot=history(imgs,np.array(states)[[0,3,4]])
