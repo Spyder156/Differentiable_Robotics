@@ -62,7 +62,7 @@ def register():
     return roster,sources,weights
 
 
-def collect(split,width,port):
+def _collect(split,width,port):
     roster,src,weights=register();base=ROOT/split;base.mkdir(exist_ok=True);branches=base/'branches';branches.mkdir(exist_ok=True)
     if split=='test':assert (ROOT/'fits/lock.json').exists(),'source-only value fits must be frozen first'
     stage=f'mkdir -p {REAL} /workspace/aktok/care_study && (test -e {REMOTE} || ln -s {REAL} {REMOTE}) && test "$(readlink -f {REMOTE})" = {REAL} && tar -xf - -C {REMOTE}'
@@ -89,6 +89,16 @@ def collect(split,width,port):
                 proc.stdin.write((meta['sha']+'\n').encode());proc.stdin.flush();names.remove(name)
             if proc.wait()!=0:raise RuntimeError('Native session exited; inspect '+str(base/'native.log'))
             assert not names
+
+
+def collect(split,width,port):
+    # Two independent cohorts may run on different engines. A cohort has exactly one binary transport writer.
+    import fcntl
+    path=ROOT/split
+    path.mkdir(exist_ok=True,parents=True)
+    with (path/'collector.lock').open('a')as marker:
+        fcntl.flock(marker,fcntl.LOCK_EX)
+        _collect(split,width,port)
 
 
 if __name__=='__main__':
