@@ -13,7 +13,13 @@ if __name__=='__main__':
 from pathlib import Path
 import json
 used={int(p.split(':')[1],16)for f in ('/proc/net/tcp','/proc/net/tcp6')for ln in Path(f).read_text().splitlines()[1:]for p,st in [(ln.split()[1],ln.split()[3])]if st=='0A'}
-cs=Path('/sys/fs/cgroup');cap=(cs/'memory.max').read_text().strip();cur=int((cs/'memory.current').read_text());stat=dict(x.split()for x in (cs/'memory.stat').read_text().splitlines());usable=(int(cap)-cur+int(stat.get('inactive_file',0)))if cap!='max'else 30<<30
+cs=Path('/sys/fs/cgroup')
+if (cs/'memory.max').is_file():
+    cap=(cs/'memory.max').read_text().strip();cur=int((cs/'memory.current').read_text());stat=dict(x.split()for x in (cs/'memory.stat').read_text().splitlines())
+    usable=int(cap)-cur+int(stat.get('inactive_file',0))if cap!='max'else 30<<30
+else:
+    old=cs/'memory';stat=dict(x.split()for x in (old/'memory.stat').read_text().splitlines())
+    usable=int((old/'memory.limit_in_bytes').read_text())-int((old/'memory.usage_in_bytes').read_text())+int(stat.get('total_inactive_file',0))
 print(json.dumps({'ports':[p for p in range(27950,27954)if p in used],'effective_bytes':usable}))
 PYREMOTE"""
     while True:
