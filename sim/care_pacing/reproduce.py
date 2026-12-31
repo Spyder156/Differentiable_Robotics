@@ -16,7 +16,7 @@ def reproduce(archive,source,out):
             original=source/split
             if (original/'release').is_dir():original=original/'release'
             here=data/split;here.mkdir(parents=True);(here/'release').symlink_to(original.resolve(),target_is_directory=True)
-        for name in ('protocol.json','training_protocol.json'):shutil.copyfile(archive/name,temp/name)
+        for name in ('protocol.json','training_protocol.json','equal_update_protocol.json'):shutil.copyfile(archive/name,temp/name)
         fit.FORK=data
         fit.fit(temp)
         first=torch.load(archive/'heads.pt',map_location='cpu',weights_only=True)

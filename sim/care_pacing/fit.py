@@ -54,6 +54,22 @@ def curves(g,groups,values):
         yield price,performance(g,groups,c),c
 
 
+def common_step(tags, sweeps):
+    best={}
+    for tick in CHECKS:
+        at={tag:max((r for r in sweeps[tag] if r['step']==tick),
+                key=lambda r:(r['task_macro'],-r['changed'],-abs(r['price'])))for tag in tags}
+        score=(sum(v['task_macro']for v in at.values()),-sum(v['mse']for v in at.values()),
+               -sum(v['changed']for v in at.values()),-tick)
+        best[tick]=(score,at)
+    tick=max(CHECKS,key=lambda t:best[t][0])
+    return tick,best[tick][1],best[max(CHECKS)][1]
+
+
+def freeze_state(net,mean,scale):
+    return dict(state={k:t.detach().clone()for k,t in net.state_dict().items()},mean=mean,scale=scale)
+
+
 def fit(root):
     torch.set_num_threads(1)
     x,g,groups,ids,fit_manifest=load('fit')
@@ -62,7 +78,7 @@ def fit(root):
     xx=torch.from_numpy(x);y=torch.from_numpy(g[:,1:]-g[:,0,None])
     mean=xx.mean(0);scale=xx.std(0,unbiased=False).clamp_min(.01)
     xx=((xx-mean)/scale).clamp(-5,5);vv=((torch.from_numpy(v)-mean)/scale).clamp(-5,5)
-    results={};bundles={}
+    results={};bundles={};snapshots={};original={};final={};shared={}
     for seed in SEEDS:
         quant=np.random.default_rng(seed).random((max(CHECKS),32));init_sha=None
         for method in ('uniform','weighted'):
@@ -72,9 +88,11 @@ def fit(root):
             init=hashlib.sha256(b''.join(p.detach().numpy().tobytes()for p in net.parameters())).hexdigest()
             if init_sha:assert init==init_sha
             init_sha=init;best=None;curve=[];tag=method+str(seed)
+            snapshots[tag]={}
             for step,idx in enumerate(pick,1):
                 loss=nn.functional.mse_loss(net(xx[idx]),y[idx]);opt.zero_grad();loss.backward();opt.step()
                 if step not in CHECKS:continue
+                snapshots[tag][step]=freeze_state(net,mean,scale)
                 with torch.no_grad():val=net(vv).numpy()
                 err=macro(((val-(vg[:,1:]-vg[:,0,None]))**2).mean(1),vgroup)
                 for price,perf,_ in curves(vg,vgroup,val):
@@ -85,16 +103,28 @@ def fit(root):
                         results[tag]=dict(selected=curve[-1],initial=init_sha,examples=len(ids),unique_sampled=int(len(set(pick.ravel()))),
                             informative_draws=int((np.ptp(g,axis=1)[pick]>0).sum()),uniform_quantile_hash=hashlib.sha256(quant.tobytes()).hexdigest(),
                             draws_sha256=hashlib.sha256(pick.tobytes()).hexdigest(),training_updates=max(CHECKS))
-                        bundles[tag]=dict(state={k:t.detach().clone()for k,t in net.state_dict().items()},mean=mean,scale=scale,price=price)
+                        original[tag]=dict(**snapshots[tag][step],price=price)
             results[tag]['validation_sweep']=curve
+        tags=[method+str(seed)for method in ('uniform','weighted')]
+        tick,chosen,last=common_step(tags,{tag:results[tag]['validation_sweep']for tag in tags})
+        shared[str(seed)]=tick
+        for tag in tags:
+            results[tag]['individual_selection']=results[tag]['selected']
+            results[tag]['selected']=chosen[tag];results[tag]['fixed480_selection']=last[tag]
+            bundles[tag]=dict(**snapshots[tag][tick],price=chosen[tag]['price'])
+            final[tag]=dict(**snapshots[tag][max(CHECKS)],price=last[tag]['price'])
+    for n,data in [('heads_individual.pt',original),('heads_final480.pt',final)]:
+        tmp=root/(n+'.part');torch.save(data,tmp);tmp.replace(root/n)
     baseline=max(range(3),key=lambda k:macro(g[:,k],groups))
     report=dict(fit_rows=len(g),val_rows=len(vg),fit_informative=int(np.ptp(g,axis=1).sum()),val_informative=int(np.ptp(vg,axis=1).sum()),
          fit_counts=g.sum(0).tolist(),val_counts=vg.sum(0).tolist(),fit_ids=ids,val_ids=vids,
-         source=fit_manifest,validation=val_manifest,source_best_constant=baseline,heads=results)
+         source=fit_manifest,validation=val_manifest,source_best_constant=baseline,heads=results,shared_depth_by_seed=shared,
+         amendment=sha(root/'equal_update_protocol.json'))
     seal(root/'fit.json',report)
     tmp=root/'heads.partial';torch.save(bundles,tmp);tmp.replace(root/'heads.pt')
     seal(root/'weights_lock.json',dict(weights=sha(root/'heads.pt'),fit=sha(root/'fit.json'),registered=sha(root/'protocol.json'),
-         fit_protocol=sha(root/'training_protocol.json'),program=sha(Path(__file__)),inference=sha(Path(__file__).with_name('policy.py'))))
+         fit_protocol=sha(root/'training_protocol.json'),common_depth=shared,amendment=sha(root/'equal_update_protocol.json'),
+         individual_weights=sha(root/'heads_individual.pt'),final480_weights=sha(root/'heads_final480.pt'),program=sha(Path(__file__)),inference=sha(Path(__file__).with_name('policy.py'))))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--wait',action='store_true');p.add_argument('--register',action='store_true')

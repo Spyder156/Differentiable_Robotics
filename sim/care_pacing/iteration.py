@@ -4,7 +4,7 @@ import numpy as np
 import torch
 from torch import nn
 from extensions import EXT,cohort
-from fit import CHECKS,PRICES,load,curves,macro
+from fit import CHECKS,load,curves,macro,common_step,freeze_state
 from policy import PaceHead
 from register import ROOT,seal,sha
 
@@ -53,29 +53,36 @@ def run():
     mean,scale=original['mean'],original['scale']
     def norm(a):return ((torch.from_numpy(a)-mean)/scale).clamp(-5,5)
     train=norm(x);new=norm(u);val=norm(v)
-    out={};result={};quant=np.random.default_rng(11).random((max(CHECKS),32))
+    out={};result={};sweeps={};snapshots={};individual={};quant=np.random.default_rng(11).random((max(CHECKS),32))
     for key,extra,eg in [('nominal_refit',train,g),('coverage_refit',new,ug)]:
         torch.manual_seed(11);net=PaceHead(len(mean));opt=torch.optim.AdamW(net.parameters(),lr=.001,weight_decay=.02)
         # Both arms start from the exact frozen behavior policy and receive 480 equally sized additional updates.
         net.load_state_dict(original['state'])
         w=1+4*np.ptp(g,1);z=1+4*np.ptp(eg,1)
         left=np.searchsorted(np.cumsum(w)/w.sum(),quant[:,:16]);right=np.searchsorted(np.cumsum(z)/z.sum(),quant[:,16:])
-        best=None
+        best=None;sweeps[key]=[];snapshots[key]={}
         for i,(ii,jj)in enumerate(zip(left,right),1):
             xx=torch.cat([train[ii],extra[jj]]);target=np.r_[g[ii],eg[jj]];y=torch.from_numpy(target[:,1:]-target[:,0,None])
             loss=nn.functional.mse_loss(net(xx),y);opt.zero_grad();loss.backward();opt.step()
             if i not in CHECKS:continue
+            snapshots[key][i]=freeze_state(net,mean,scale)
             with torch.no_grad():pred=net(val).numpy()
             mse=macro(((pred-(vg[:,1:]-vg[:,0,None]))**2).mean(1),groups)
             for p,perf,_ in curves(vg,groups,pred):
+                sweeps[key].append(dict(step=i,price=p,mse=mse,**perf))
                 crit=(perf['task_macro'],-mse,-perf['changed'],-i,-abs(p))
                 if best is None or crit>best:
                     best=crit;result[key]=dict(step=i,price=p,mse=mse,**perf)
-                    out[key]=dict(state={k:t.detach().clone()for k,t in net.state_dict().items()},mean=mean,scale=scale,price=p)
+                    individual[key]=dict(**snapshots[key][i],price=p)
+    tick,selected,last=common_step(tuple(snapshots),sweeps)
+    for key,v in selected.items():
+        out[key]=dict(**snapshots[key][tick],price=v['price'])
+    for n,data in [('second_individual.pt',individual),('second_final480.pt',{k:dict(**snapshots[k][max(CHECKS)],price=v['price'])for k,v in last.items()})]:
+        tmp=EXT/(n+'.part');torch.save(data,tmp);tmp.replace(EXT/n)
     tmp=EXT/'second.part';torch.save(out,tmp);tmp.replace(EXT/'second.pt')
     seal(EXT/'second_lock.json',dict(weights=sha(EXT/'second.pt'),registration=sha(EXT/'protocol.json'),old_weights=sha(ROOT/'heads.pt'),
-          new_source=sha(EXT/'on_source_verified.json'),new_validation=sha(EXT/'on_validation_verified.json'),
-          original_rows=len(g),new_source_rows=len(ug),new_val_rows=len(vg),fit=result,timing='Selections made prior to target reset.'))
+          common_step=tick,individual=result,amendment=sha(ROOT/'equal_update_protocol.json'),new_source=sha(EXT/'on_source_verified.json'),new_validation=sha(EXT/'on_validation_verified.json'),
+          original_rows=len(g),new_source_rows=len(ug),new_val_rows=len(vg),fit=selected,timing='Selections made prior to target reset.'))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('stage',choices=('donor','fit'))
