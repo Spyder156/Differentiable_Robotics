@@ -56,6 +56,11 @@ def prefix(p,base):
 def open_allowed(stage):
     if stage not in ('test','disturbed'):return True
     study=NATIVE.parent;sel=study/'selector'/stage
+    if stage=='disturbed':
+        additional=NATIVE/'disturbed_extra_release.json'
+        if not additional.is_file():return False
+        auth=json.loads(additional.read_text())
+        if auth.get('authorized') is not True or not auth.get('basis'):return False
     if stage=='test':
         if not (study/'attention_credit/held_lock.json').is_file() or not (sel/'all_choices_lock.json').is_file():return False
         all_lock=json.loads((sel/'all_choices_lock.json').read_text());assert all_lock['primary']==digest((sel/'decision_lock.json').read_bytes())
