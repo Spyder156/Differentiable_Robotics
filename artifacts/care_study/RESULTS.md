@@ -1,5 +1,9 @@
 # Can visual geometry tell a robot when to act more carefully?
 
+The research proposal is to represent an instruction, camera history and robot feedback as a continuous trajectory in a shared latent space. A change in the direction of that trajectory can signal that the robot should reconsider its current action chunk. This study tested what happens when the actuator uses that signal. The released-policy experiments used a frozen observer of the exterior and wrist cameras; they did not train a new INERTIA encoder or a foundation model from scratch.
+
+**Whole-task readout across 600 distinct starts.** At the five-control planning density, geometric timing solved 581, fixed timing 580, and a direct mixed-state readout 578. At the eight-control cadence, learned pacing and ordinary speed each solved 581.
+
 Two decisions sit inside that question. A robot can slow down while executing the current plan, or ask its policy for a new plan sooner. We tested both in native LIBERO rollouts. Success means the simulator marked the **entire instruction complete** before its time limit.
 
 ## Slowing a released π0.5 policy
