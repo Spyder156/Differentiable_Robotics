@@ -7,8 +7,13 @@ from score import sha
 def main(root):
     main=json.loads((root/'scores.json').read_text());lookup={(r['seed'],r['suite'],r['task'],r['init']):r for r in main['rows']}
     dest=root/'stages';cases={};digest={}
+    repeat=json.loads((root/'pilot_repeats.json').read_text())
     for f in dest.glob('*/*.npz'):
         with np.load(f) as z:r=json.loads(str(z['summary']))
+        previous=repeat.get('native/'+str(f.relative_to(dest)))
+        if previous:
+            r['pilot_repeats']=previous
+            r['strict']=r['strict'] and all(previous['first'][k] for k in ('initial','states','images','duration','goal'))
         k=(r['seed'],r['suite'],r['task'],r['init']);assert int(r['native_success'])==lookup[k]['arms'][r['arm']]['success']
         cases.setdefault(k,{})[r['arm']]=r;digest[str(f.relative_to(dest))]=sha(f)
     assert len(cases)==240 and len(digest)==720 and all(len(a)==3 for a in cases.values())
