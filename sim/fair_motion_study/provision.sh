@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 base=/media/raghav/HardDrive1/ActionTokenisation
-root="$base/fair_motion/reference"
+root="${AKTOK_PROVISION_LOGS:-$base/fair_motion/reference}"
 mkdir -p "$root"
-host=(bash sim/fair_motion_study/reference_host.sh)
+host=(bash "${AKTOK_PROVISION_HOST:-sim/fair_motion_study/reference_host.sh}")
 for attempt in {1..100}; do
     if "${host[@]}" 'mkdir -p /workspace/mechanism/pi_code /workspace/fair_reference'; then break; fi
     sleep 3
