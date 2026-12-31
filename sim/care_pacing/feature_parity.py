@@ -18,6 +18,7 @@ import io,json,struct,sys
 import numpy as np
 import torch
 from native import observe
+from collect import WIRE
 from care_observer import geometry
 from pixel_model import PixelActor
 from policy import input_vector
@@ -37,7 +38,7 @@ for i in range(len(pack['id'])):
     x=input_vector(pose,pack['sensor_q'][i,-1],pack['sensor_prev'][i,-1],held,age)
     want=input_vector({k:pack[k][i]for k in ('mixed','axis','delta','signed','bend','margin')},pack['sensor_q'][i,-1],pack['sensor_prev'][i,-1],held,age)
     errors.append(dict(id=str(pack['id'][i]),dimensions=len(x),exact=bool(np.array_equal(x,want)),max_error=float(np.abs(x-want).max())))
-print(json.dumps(errors))
+WIRE.write((json.dumps(errors)+'\n').encode());WIRE.flush()
 '''
 
 
