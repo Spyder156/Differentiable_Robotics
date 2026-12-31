@@ -15,9 +15,10 @@ def pivot(c):
     return (16,32,48,64)[int.from_bytes(hashlib.sha256(k.encode()).digest()[:4],'little')%4]
 def roster(split):
     items=[c for c in json.loads((ROOT/'native_protocol.json').read_text())['final']['cases'] if c['init']==18]
-    if split!='test':items=[c for c in items if c['suite']!='10' and c['task'] in (0,1,2,4,6,8)]
+    if split=='repeat':items=[c for c in items if c['task'] in (0,2,4,6)]
+    if split in ('fit','validation'):items=[c for c in items if c['suite']!='10' and c['task'] in (0,1,2,4,6,8)]
     order=[0,4,2,6,1,3,5,7,8,9];items.sort(key=lambda c:(order.index(c['task']),c['suite']))
-    return [dict(c,init=i,id=f"{c['suite']}_t{c['task']:02d}_i{i}") for c in items for i in {'fit':(2,30),'validation':(14,),'test':(46,)}[split]]
+    return [dict(c,init=i,id=f"{c['suite']}_t{c['task']:02d}_i{i}") for c in items for i in {'fit':(2,30),'validation':(14,),'test':(46,),'repeat':(41,)}[split]]
 def run(envs,pool,pair,enc,norm,cases,split,role,seed,gates):
     n=len(cases);out=DEST/split/str(seed);out.mkdir(parents=True,exist_ok=True)
     def reset(k):
@@ -29,7 +30,7 @@ def run(envs,pool,pair,enc,norm,cases,split,role,seed,gates):
     hist=[deque(maxlen=5) for _ in cases];previous=[None]*n;active=np.ones(n,bool)
     prior=np.zeros((n,10,32),'f');issued=np.zeros((n,10,7),'f');alphas=np.zeros(n,'f')
     prefix=[hashlib.sha256() for _ in cases];commands=[hashlib.sha256() for _ in cases]
-    rows=[dict(q=[],actions=[],starts=[],alpha=[],issued=[],front=[],wrist=[],ticks=[]) for _ in cases]
+    rows=[dict(q=[],actions=[],starts=[],alpha=[],issued=[],front=[],wrist=[],ticks=[],decision_ticks=[],decision_values=[],decision_features=[]) for _ in cases]
     features=[None]*n;decision=[None]*n;dec_state=[None]*n;done=[False]*n
     for t in range(max(horizon)+1):
         for i in np.flatnonzero(active):
@@ -57,13 +58,15 @@ def run(envs,pool,pair,enc,norm,cases,split,role,seed,gates):
                 v=pol.vision(pol.params,rgb);pr,valid,h,_=pol.mix(pol.params,v,q,d,language,mask,prior[batch],age)
                 raw=np.asarray(pol.motor(pol.params,pr,valid,noise));plans.append(raw);physical.append(enc.physical(raw));latent=np.asarray(h)
             for j,i in enumerate(ids_active):
-                if t==at[i]:
-                    features[i]=np.r_[latent[j],q[j,-1],d[j,-1],physical[0][j].flatten(),(physical[1][j]-physical[0][j]).flatten()].astype('f')
-                    dec_state[i]=envs[i].fingerprint()
+                if t==at[i] or (split=='repeat' and t>at[i] and (t-at[i])%48==0):
+                    current=np.r_[latent[j],q[j,-1],d[j,-1],physical[0][j].flatten(),(physical[1][j]-physical[0][j]).flatten()].astype('f')
+                    if t==at[i]:
+                        features[i]=current;dec_state[i]=envs[i].fingerprint()
                     if role in ('plan','context'):
-                        decision[i]=gates[role].decide(features[i])
+                        decision[i]=gates[role].decide(current)
                     else:decision[i]=float(role)
-                alpha=(decision[i] or 0.) if at[i]<=t<at[i]+48 else 0.
+                    rows[i]['decision_ticks'].append(t);rows[i]['decision_values'].append(decision[i]);rows[i]['decision_features'].append(current)
+                alpha=(decision[i] or 0.) if t>=at[i] and (split=='repeat' or t<at[i]+48) else 0.
                 # Physical arm interpolation, tie in discrete gripper resolved by the base proposal.
                 a=(1-alpha)*physical[0][j]+alpha*physical[1][j]
                 a[:,6]=physical[1 if alpha>.5 else 0][j,:,6]
@@ -77,7 +80,7 @@ def run(envs,pool,pair,enc,norm,cases,split,role,seed,gates):
         p=out/f'{c["id"]}_{role}.npz'
         with p.with_suffix('.part').open('wb') as f:
             np.savez_compressed(f,**rows[i],case=json.dumps(c),initial=init[i],goal=int(done[i]),pivot=at[i],features=features[i] if features[i] is not None else np.zeros(219,'f'),
-                 reached=features[i] is not None,selected=-1. if decision[i] is None else decision[i],prefix_sha=prefix[i].hexdigest(),command_sha=commands[i].hexdigest(),
+                 reached=features[i] is not None,selected=rows[i]['decision_values'][0] if rows[i]['decision_values'] else -1.,prefix_sha=prefix[i].hexdigest(),command_sha=commands[i].hexdigest(),
                  decision_fingerprint=dec_state[i] or '',seed=seed,role=role)
         p.with_suffix('.part').replace(p)
 def main(phase):
@@ -86,7 +89,7 @@ def main(phase):
     envs=[Sim(30970+i,venv='/opt/aktok_recovery_sim/venv/bin/python',server=str(ROOT/'sim_server.py'),log=str(DEST/f'engine{i}.log')) for i in range(4)]
     try:
         with ThreadPoolExecutor(4) as pool:
-            for split in (('fit','validation') if phase=='source' else ('test',)):
+            for split in (('fit','validation') if phase=='source' else (phase,)):
                 roles=('0','0.5','1') if phase=='source' else ('0','1','context','plan')
                 gates={} if phase=='source' else {m:Gate.load(DEST,m) for m in ('context','plan')}
                 cases=roster(split)
