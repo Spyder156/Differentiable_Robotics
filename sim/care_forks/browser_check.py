@@ -21,7 +21,7 @@ def check(page):
         with TemporaryDirectory(dir=profile) as d,browser(Path(d)) as c:
             c.go('http://127.0.0.1:'+str(server.server_port)+'/'+page)
             script="""(async()=>{"""+PIXELS+"""
-            async function read(){await Promise.all(imgs.map(i=>i.decode()));draw();return [...document.querySelectorAll('canvas')].map(photo)}
+            async function read(){await Promise.all(imgs.map(i=>i.decode()));draw();return [...document.querySelectorAll('.views canvas')].map(photo)}
             let rows=[];let support=cases.length;for(const i of new Set([0,Math.floor(support/2),support-1])){
               el('case').selectedIndex=i;choose();let a=await read();el('time').value=el('time').max;let b=await read();
               if(a.length!==12||b.length!==12||new Set(a).size<2)throw Error('Missing synchronous views');
