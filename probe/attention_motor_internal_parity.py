@@ -15,7 +15,7 @@ def main():
         t=20;idx=t+np.arange(-8,1,2)
         q=enc.scaled(f['q'][idx],'q')[None];prev=enc.scaled(f['a'][idx-1],'a')[None];rgb=f['rgb'][idx][None]
         applied=f['a'][idx-1].tolist();jaw=f['q'][idx,-2:].tolist()
-    ids,valid=map(np.asarray,zip(*[enc.prompt(task,x) for x in q[0]]));ids=ids[None];valid=valid[None]
+    ids,valid=map(np.asarray,zip(*[enc.prompt(task,x) for x in q[0]]));ids=jnp.array(ids[None],dtype=jnp.int32);valid=jnp.array(valid[None]);q=jnp.asarray(q);prev=jnp.asarray(prev);rgb=jnp.asarray(rgb)
     rows={}
     for seed in (11,22,33):
         g,p,rest,parent=load_parent(seed);b=nnx.merge(g,p,rest);cells=b.spatial(rgb)

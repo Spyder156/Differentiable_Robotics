@@ -18,7 +18,7 @@ class Source(Encoded):
             with np.load(ROOT/'data'/f'ep{eid}.npz') as z:q=self.scaled(z['q'],'q');a=self.scaled(z['a'],'a')
             prev=np.roll(a,1,0);prev[0]=self.scaled(np.zeros(7,'f'),'a')
             tokens=[self.prompt(self.names[r['task']],p) for p in q]
-            ids,valid=map(np.asarray,zip(*tokens));n=len(a)
+            ids,valid=map(np.asarray,zip(*tokens));ids=ids.astype('int32');n=len(a)
             for name,item in zip(fields,(q,prev,a,np.full(n,start),np.full(n,start+n-1),np.full(n,r['task']),np.full(n,eid),np.full(n,r['split']),ids,valid)):fields[name].append(item)
             self.ranges.append((start,start+n,eid));start+=n
         for k,v in fields.items():setattr(self,k,np.concatenate(v))
