@@ -8,7 +8,6 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
-import time
 from register import ROOT,FORK,OLD,arms,cases,register,seal,sha
 from extensions import EXT,cohort,schedules,register_ext
 
@@ -38,7 +37,6 @@ def run(group,width,port):
             assert sha(EXT/'second.pt')==json.loads((EXT/'second_lock.json').read_text())['weights']
             src['second.pt']=(EXT/'second.pt').read_bytes()
     if name=='learned' or extra:
-        import torch
         parent=ROOT/'heads.pt'
         assert sha(parent)==json.loads((ROOT/'weights_lock.json').read_text())['weights']
         src['heads.pt']=parent.read_bytes()
