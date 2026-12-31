@@ -24,7 +24,12 @@ def main():
     html+='</table>'
     d=a['results']['all']['arms']['turn'];lo,hi=d['paired']['interval95_pp']
     html+=f"<p class=b>Relative to stock, the signed-turn adapter gained {d['rescued']} physical starts and lost {d['lost']}. The task-clustered success difference was {d['paired']['mean_pp']:+.1f} percentage points [{lo:+.1f}, {hi:+.1f}]. The excluded-instruction designation applies to the adapter; the released motor had prior LIBERO training.</p>"
-    modes=['stock','current','state','turn'];examples={}
+    modes=['stock','current','state','turn']
+    html+='<table><tr><th>Native query cost</th><th>Stock</th><th>Current observation</th><th>History state</th><th>Signed turn</th></tr>'
+    for field,label in [('median_motor_ms','Foundation motor'),('median_observer_ms','Additional observation encoder')]:
+        html+=f'<tr><td>{label}</td>'+''.join(f"<td>{np.median([case['arms'][mode][field] for case in a['cases']]):.1f} ms</td>" for mode in modes)+'</tr>'
+    html+='</table><small>Median over the 80 per-start medians, excluding the first query of each rollout. The stock motor already includes its own image processing.</small>'
+    examples={}
     for row in sorted(a['cases'],key=lambda v:v['key']):
         by=row['arms'];delta=int(by['turn']['goal'])-int(by['stock']['goal'])
         if delta:examples.setdefault('Turn succeeds, stock misses' if delta>0 else 'Stock succeeds, turn misses',row)
