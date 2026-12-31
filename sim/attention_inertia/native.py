@@ -33,8 +33,21 @@ def prepare(history):
     robot=np.r_[q,q[:3]-p[:3],angular,abs(q[6]-q[7])-abs(p[6]-p[7])].astype("f")
     return x,robot
 
+def correct_chunk(model,history,index,anchor):
+    cam,tail,net,alpha=model
+    rgb,q=prepare(history)
+    images=torch.as_tensor(rgb,device="cuda").flatten(0,1)
+    with torch.autocast("cuda",dtype=torch.bfloat16):
+        prefix=cam.prefix(images).reshape(1,3,2,65,768)
+    cells=features(tail,prefix)
+    pp=torch.as_tensor(anchor,device="cuda")[None]
+    pred,_,z=net((cells,torch.tensor([index],device="cuda")),torch.tensor(q,device="cuda")[None],pp)
+    plan=(pp+alpha*(pred[:,-1]-pp))[0].cpu().numpy()
+    unit=torch.nn.functional.normalize(z[:,1:]-z[:,:-1],dim=-1)
+    return plan,(unit[:,1]-unit[:,0])[0].cpu().numpy()
+
 @torch.inference_mode()
-def rollout(env,con,case,model,expected):
+def rollout(env,con,case,model,expected,*,noise_seed=seed_for,correct=correct_chunk):
     suite,task,layout=case
     obs=env.fresh_reset(suite,task,layout)
     assert layout<obs["n_init"]
@@ -53,23 +66,14 @@ def rollout(env,con,case,model,expected):
         if t%8==0:
             frame.append(np.stack([obs[k] for k in ("img","wrist")]))
             tm=time.perf_counter()
-            con.send(dict(img=obs["img"],wrist=obs["wrist"],state=obs["state"],task=prompt,seed=seed_for(*case,t)))
+            con.send(dict(img=obs["img"],wrist=obs["wrist"],state=obs["state"],task=prompt,seed=noise_seed(*case,t)))
             anchor=np.asarray(con.recv(),dtype="f")
             if anchor.shape!=(10,7) or not np.isfinite(anchor).all():raise ValueError("Invalid motor proposal")
             t_motor.append(time.perf_counter()-tm);base.append(anchor);ticks.append(t)
             tm=time.perf_counter();plan=anchor
             if model is not None:
-                cam,tail,net,alpha=model
-                rgb,q=prepare(history)
-                images=torch.as_tensor(rgb,device="cuda").flatten(0,1)
-                with torch.autocast("cuda",dtype=torch.bfloat16):
-                    prefix=cam.prefix(images).reshape(1,3,2,65,768)
-                cells=features(tail,prefix)
-                pp=torch.as_tensor(anchor,device="cuda")[None]
-                pred,_,z=net((cells,torch.tensor([index],device="cuda")),torch.tensor(q,device="cuda")[None],pp)
-                plan=(pp+alpha*(pred[:,-1]-pp))[0].cpu().numpy()
-                unit=torch.nn.functional.normalize(z[:,1:]-z[:,:-1],dim=-1)
-                turn.append((unit[:,1]-unit[:,0])[0].cpu().numpy())
+                plan,bend=correct(model,history,index,anchor)
+                turn.append(bend)
             if not np.isfinite(plan).all():raise ValueError("Nonfinite command")
             plans.append(plan);t_obs.append(time.perf_counter()-tm)
         command=plan[t%8].copy()
