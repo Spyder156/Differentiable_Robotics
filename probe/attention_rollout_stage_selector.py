@@ -55,7 +55,7 @@ with np.load(p/'source_check.npz') as z:
         item.size=len(content)
         tar.addfile(item,io.BytesIO(content))
     host=['bash','probe/attention_rollout_host.sh']
-    subprocess.run(host+['cd /workspace/attention_native; mkdir -p selector; tar --no-same-owner -xf -'],input=buf.getvalue(),check=True)
+    subprocess.run(host+['cd /workspace/attention_native; mkdir -p selector; tar --no-same-owner -xzf -'],input=buf.getvalue(),check=True)
     out=subprocess.check_output(host+['cd /workspace/attention_native; source code/attention_rollout_env.sh; "$py" selector/check.py'],text=True)
     actual=json.loads(out.strip().splitlines()[-1])
     err=max(abs(actual[m][opt]-expected[m][opt]) for m in methods for opt in expected[m])

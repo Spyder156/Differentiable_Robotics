@@ -29,7 +29,7 @@ def main():
         for remote,local in stage.items():
             tar.add(local,arcname=remote)
     host=['bash','probe/attention_rollout_host.sh']
-    subprocess.run(host+['cd /workspace/attention_native; tar --no-same-owner -xf -'],input=buf.getvalue(),check=True)
+    subprocess.run(host+['cd /workspace/attention_native; tar --no-same-owner -xzf -'],input=buf.getvalue(),check=True)
     remote=subprocess.check_output(host+['cd /workspace/attention_native; sha256sum '+' '.join(stage)],text=True)
     assert dict((p,h) for h,p in map(str.split,remote.splitlines()))==values
     put(NATIVE/'rolling_deployment.json',dict(files=values,lineage=digest(lineage.read_bytes())))

@@ -41,7 +41,7 @@ def stage():
     with tarfile.open(fileobj=buf,mode='w:gz') as tar:
         for k,v in files.items():tar.add(v,arcname=k)
     host=['bash',str(SRC/'attention_rollout_host.sh')]
-    subprocess.run(host+['cd /workspace/attention_native; mkdir -p credit/fit; tar --no-same-owner -xf -'],input=buf.getvalue(),check=True)
+    subprocess.run(host+['cd /workspace/attention_native; mkdir -p credit/fit; tar --no-same-owner -xzf -'],input=buf.getvalue(),check=True)
     remote=subprocess.check_output(host+['cd /workspace/attention_native; sha256sum '+' '.join(files)],text=True)
     assert dict((p,h) for h,p in map(str.split,remote.splitlines()))==vals
     put(NATIVE/'learned_deployment.json',dict(files=vals,held_lock=vals['credit/held_lock.json']))
