@@ -14,6 +14,9 @@ def build():
     create('test')
     from render_sensitivity import run
     robustness=run()
+    from physical_geometry import summarize
+    physical={k:summarize(k)for k in ('fit','validation','test')};record(ROOT/'reader/physical_geometry.json',physical)
+    record(ROOT/'physical_geometry.json',physical)
     s=json.loads((ROOT/'summary.json').read_text());out=ROOT/'reader';parts=[]
     title='Do sharp turns identify when the robot should slow down?'
     parts.append(f'<h1>{title}</h1><p>The same frozen action-chunking Transformer (ACT) drove the arm in every run. This is the mature seed-11 dual-camera motor trained for 9,600 updates in the earlier study. An independently frozen observer mixes 12 camera and robot measurements with the current action plan. At one event per episode, six simulator runs shared the complete camera, joint and command history and then took different actions. Success means every official LIBERO task clause was satisfied.</p><nav><a href="test.html">Compare all held-out camera rollouts</a> · <a href="fit.html">Source replays</a> · <a href="validation.html">Validation replays</a> · <a href="recordings/care-forks.rrd">Open the Rerun recording</a></nav>')
@@ -44,6 +47,8 @@ def build():
     if g['n']:
         a=g['any_difference'];parts.append(f"<p>At {g['n']} starts, the quiet and sharp forks have the same plan age and fall within 20 controls. Some treatment changed the goal at {a['sharp']} sharp and {a['quiet']} quiet events. Sharp alone changed at {a['greater']} starts; quiet alone at {a['less']}. Other registered starts remain in the full endpoint above.</p>")
     else:parts.append('<p>No same-age, within-20-control quiet/sharp pair met both predeclared rank cutoffs. The full-cohort table describes association across different decision times.</p>')
+    ph=physical['test'];r=ph['learned_turn_vs_hand_turn_spearman_all_moving']
+    if r is not None:parts.append(f"<p>The learned turn is measured in the plan-conditioned representation. Across {ph['physical_both_chords_over_1mm']} held-out events where both physical hand movements exceeded 1 mm, its rank correlation with the measured XYZ hand turn was {r:.2f}. <a href='physical_geometry.json'>Geometric diagnostics</a>.</p>")
     parts.append('<h2>What was held out?</h2><p>Six short instructions recur on new layouts. Twelve new short instructions and all ten long instructions had no care-return training. The motor had earlier supervised experience with the short suite. Three event times per reset may coincide; the machine-readable results separately report unique reset/time pairs.</p>')
     style='body{max-width:1050px;margin:2rem auto;padding:0 1rem;font:17px/1.5 system-ui;color:#20342e}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.7rem}h2{margin-top:2.5rem}p{max-width:85ch}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #bdc9c3;padding:.4rem;text-align:left}th{background:#e2e9e4}a{color:#056845}'
     (out/'results.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+style+'</style><main>'+''.join(parts)+'</main></html>')
