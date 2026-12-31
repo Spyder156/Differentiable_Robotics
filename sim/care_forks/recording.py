@@ -23,7 +23,8 @@ def create(split='test'):
         return bp.Vertical(bp.Tabs(bp.Vertical(row(bp.Spatial2DView,'front'),row(bp.Spatial2DView,'wrist'),name='Native cameras'),
             row(bp.TimeSeriesView,'signals'),row(bp.TensorView,'plan'),row(bp.Spatial3DView,'position'),active_tab=0),name=title)
     board=bp.Blueprint(bp.Tabs(*[pane(t,r,a)for t,r,a,_ in entries],active_tab=0),collapse_panels=True)
-    stream=rr.RecordingStream('Mecka · ACT plan progress and physical care');tmp=out/'care-forks.part.rrd';dest=out/'care-forks.rrd';stream.save(tmp,default_blueprint=board);stream.send_blueprint(board)
+    stem='care-forks' if split=='test' else split+'-care-forks'
+    stream=rr.RecordingStream('Mecka · ACT plan progress and physical care');tmp=out/(stem+'.part.rrd');dest=out/(stem+'.rrd');stream.save(tmp,default_blueprint=board);stream.send_blueprint(board)
     result=[]
     for title,r,arms,n in entries:
         source={}
@@ -41,5 +42,5 @@ def create(split='test'):
                 for k,vals in signals.items():stream.send_columns(base+'/signals/'+k,indexes=[rr.TimeColumn('control',sequence=np.arange(len(vals)))],columns=rr.Scalars.columns(scalars=np.asarray(vals,dtype=float)))
         result.append(dict(classification=title,support=n,id=r['id'],fork=r['fork'],sources=source))
     stream.flush();stream.disconnect();subprocess.run(['rerun','rrd','verify',str(tmp)],check=True);tmp.replace(dest)
-    record(out/'care-forks.json',dict(sha=digest(dest),selected='First strict held-out case in each specified outcome class (lexicographic ID). The browser viewer includes every enrolled branch.',examples=result))
+    record(out/(stem+'.json'),dict(sha=digest(dest),split=split,selected='First strict case in the specified split and outcome class (lexicographic ID). The browser viewer includes every enrolled branch.',examples=result))
 if __name__=='__main__':create()
