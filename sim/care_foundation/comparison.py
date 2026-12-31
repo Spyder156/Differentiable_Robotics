@@ -58,6 +58,9 @@ if __name__ == "__main__":
     parser.add_argument("--split",default="test")
     parser.add_argument("--arms",nargs="+",default=["fixed","learned","random"])
     args=parser.parse_args()
-    report=audit(args.root,args.split,args.arms,json.loads((args.root/"protocol.json").read_text()))
+    protocol=json.loads((args.root/"protocol.json").read_text())
+    if args.split=="confirmation":
+        protocol["splits"]["confirmation"]=json.loads((args.root/"confirmation.json").read_text())["layouts"]
+    report=audit(args.root,args.split,args.arms,protocol)
     (args.root/(args.split+"_audit.json")).write_text(json.dumps(report,indent=2))
     print(json.dumps({k:v for k,v in report.items() if k!="cases"},indent=2))

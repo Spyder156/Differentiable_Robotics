@@ -1,0 +1,10 @@
+{
+  "split":"confirmation",
+  "layouts":[1,3,8,11,14,22,24,28,35,49],
+  "suites":["spatial","object","goal","10"],
+  "tasks_per_suite":10,
+  "arms":["fixed","learned"],
+  "inputs":"Byte-identical code, released motor, signed geometry checkpoint, noise mapping and native simulation as primary. On a separate worker run fixed and the unchanged primary calibration-selected full candidate. Seal the primary checkpoint and threshold before opening confirmation outcomes.",
+  "size":400,
+  "report":"All paired starts, rescues and losses, full per-suite counts, task-cluster interval, physical steps, planning calls. The same 40 instructions occur in the source and confirmation sets. No leaderboard claim and no checkpoint or threshold changes from this cohort."
+}
