@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import subprocess
+import sys
 import numpy as np
 import rerun as rr
 import rerun.blueprint as bp
@@ -41,6 +42,6 @@ def create(split='test'):
                 if len(tar):signals['measured_held_lift']=(z['grasp'][:,tar]&(z['rise'][:,tar]>=.025)).any(1)
                 for k,vals in signals.items():stream.send_columns(base+'/signals/'+k,indexes=[rr.TimeColumn('control',sequence=np.arange(len(vals)))],columns=rr.Scalars.columns(scalars=np.asarray(vals,dtype=float)))
         result.append(dict(classification=title,support=n,id=r['id'],fork=r['fork'],sources=source))
-    stream.flush();stream.disconnect();subprocess.run(['rerun','rrd','verify',str(tmp)],check=True);tmp.replace(dest)
+    stream.flush();stream.disconnect();subprocess.run([str(Path(sys.executable).with_name('rerun')),'rrd','verify',str(tmp)],check=True);tmp.replace(dest)
     record(out/(stem+'.json'),dict(sha=digest(dest),split=split,selected='First strict case in the specified split and outcome class (lexicographic ID). The browser viewer includes every enrolled branch.',examples=result))
 if __name__=='__main__':create()
