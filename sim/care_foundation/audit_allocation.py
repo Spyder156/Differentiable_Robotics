@@ -1,0 +1,59 @@
+"""Check costs and paired tasks for the fixed-density five-control experiment."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("root",type=Path)
+    args=parser.parse_args()
+    root=args.root
+    protocol=json.loads((root/"protocol.json").read_text())
+    protocol["splits"]["reserve"]=protocol["reserve"]
+    rng=np.random.default_rng(5002)
+    reviews={}
+    for split in ("test","reserve"):
+        rows=[]
+        for suite in protocol["suites"]:
+            for task in protocol["tasks"]:
+                for layout in protocol["splits"][split]:
+                    tag=f"{suite}_t{task}_i{layout}.npz"
+                    case=dict(name=tag,suite=suite,task=task,layout=layout,arms={})
+                    initial=None
+                    for arm in ("fixed5","turn","state"):
+                        with np.load(root/"allocation"/split/arm/tag) as f:
+                            signature=f["initial"].tolist()
+                            if initial is None:initial=signature
+                            assert signature==initial
+                            n=int(f["steps"]); starts=f["starts"].tolist()
+                            assert n==len(f["actions"]) and len(starts)==int(f["calls"])
+                            for b in range(0,n,10):
+                                actual=[t-b for t in starts if b<=t<b+10]
+                                assert actual[0]==0 and len(actual)<=2
+                                if b+10<=n:assert len(actual)==2
+                                if len(actual)==2:assert actual[1] in (4,5,6)
+                            if arm=="fixed5":assert starts==list(range(0,n,5))
+                            case["arms"][arm]=dict(success=int(f["success"]),steps=n,calls=len(starts),
+                                    early=int((f["windows"]==4).sum()),late=int((f["windows"]==6).sum()))
+                    rows.append(case)
+        summary={}
+        for arm in ("fixed5","turn","state"):
+            summary[arm]={k:sum(r["arms"][arm][k] for r in rows) for k in rows[0]["arms"][arm]}
+        pairs={}
+        for arm,control in (("turn","fixed5"),("turn","state"),("state","fixed5")):
+            delta=np.asarray([r["arms"][arm]["success"]-r["arms"][control]["success"] for r in rows])
+            by_task=delta.reshape(40,-1).mean(-1)
+            draws=rng.choice(by_task,(10000,40),replace=True).mean(-1)
+            pairs[arm+"-"+control]=dict(gain=int((delta>0).sum()),loss=int((delta<0).sum()),
+                delta_pp=float(100*delta.mean()),ci95_pp=(100*np.quantile(draws,[.025,.975])).tolist())
+        reviews[split]=dict(n=len(rows),summary=summary,contrasts=pairs,rows=rows)
+    (root/"allocation"/"audit.json").write_text(json.dumps(reviews,indent=2))
+    print(json.dumps({s:{k:v for k,v in r.items() if k!="rows"} for s,r in reviews.items()},indent=2))
+
+
+if __name__=="__main__":
+    main()
