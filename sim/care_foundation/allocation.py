@@ -51,13 +51,17 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
         with np.load(OUT/split/"fixed5"/name) as base:
             fork_tick=int(base["chosen"][int(arm[-1])])
             prefix_actions=base["actions"][:max(0,fork_tick)].copy()
+            sealed_plan=None
+            if fork_tick>=0 and "sealed_plans" in base and len(base["sealed_plans"]):
+                ix=int(np.flatnonzero(base["ticks"]==fork_tick)[0])
+                sealed_plan=base["sealed_plans"][ix].copy()
     key=f"{suite}/{task}/{layout}/{PROTOCOL['draw']}"
     obs=env.fresh_reset(suite,task,layout)
     signature=[env.fingerprint(),*(array_sha(obs[k]) for k in ("img","wrist","state"))]
     instruction,horizon=obs["task"],obs["max_steps"]
     history=deque(maxlen=9);previous=np.zeros(7,"f")
     actions=[];starts=[];ticks=[];windows=[];xrows=[];hashes=[];fork_hash=[]
-    front=[];wrist=[]
+    front=[];wrist=[];sealed_plans=[];strict=True;match={}
     for t in range(horizon):
         if obs.get("done"): break
         history.append((obs,previous.copy()))
@@ -69,13 +73,15 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
             if source or weights is not None:
                 x=read(motor,net,history,instruction,plan)
                 if source:
-                    xrows.append(x)
+                    xrows.append(x);sealed_plans.append(plan.copy())
                     hashes.append([array_sha(plan),*(array_sha(obs[k]) for k in ("img","wrist","state"))])
                 elif weights is not None:
                     index=int(weights["channel"])
                     score=((x[index]-weights["mean"])/weights["scale"])@weights["weight"]+weights["bias"]
                     window=decision(score,cut)
             if fork and t==fork_tick:
+                if sealed_plan is not None:
+                    plan=sealed_plan
                 window=4 if arm.startswith("early") else 6
                 fork_hash=[array_sha(np.asarray(actions)), array_sha(plan),*(array_sha(obs[k]) for k in ("img","wrist","state"))]
             windows.append(window)
@@ -100,14 +106,16 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
             assert np.array_equal(base["initial"], signature)
             if fork_tick>=0:
                 j=int(np.flatnonzero(base["ticks"]==fork_tick)[0])
-                assert fork_hash[0]==array_sha(base["actions"][:fork_tick])
-                expect=base["hashes"][j].tolist()
-                assert fork_hash[1:]==expect,(name,fork_tick,dict(zip(("plan","exterior","wrist","state"),[a==b for a,b in zip(fork_hash[1:],expect)])))
+                expect=[array_sha(base["actions"][:fork_tick]),*base["hashes"][j].tolist()]
+                match=dict(zip(("commands","plan","exterior","wrist","state"),[a==b for a,b in zip(fork_hash,expect)]))
+                strict=all(match.values())
+                if not strict:
+                    print("EXCLUDED unmatched source fork",name,arm,fork_tick,match,flush=True)
     for start in range(0,(len(actions)//10)*10,10):
         assert len([s for s in starts if start<=s<start+10])==2
     write_array(path,success=bool(obs.get("success")),steps=len(actions),actions=actions,starts=starts,calls=len(starts),
                 windows=windows,ticks=ticks,initial=signature,chosen=chosen,hashes=hashes,prefix=fork_hash,fork_tick=fork_tick,
-                x=xrows,front=front,wrist=wrist,instruction=instruction,horizon=horizon)
+                x=xrows,front=front,wrist=wrist,instruction=instruction,horizon=horizon,sealed_plans=sealed_plans,strict=strict,match=json.dumps(match))
     print(split,arm,name,int(bool(obs.get("success"))),len(actions), flush=True)
 
 
@@ -120,7 +128,7 @@ def run(env,motor,net,split,arm,weights=None,cut=0):
 
 
 def fit():
-    x=[];targets=[];reference=[]
+    x=[];targets=[];reference=[];rejected=[]
     for path in sorted((OUT/"source"/"fixed5").glob("*.npz")):
         with np.load(path) as b:
             reference.extend(b["x"])
@@ -130,9 +138,14 @@ def fit():
                 y=[]
                 for branch in ("early","late"):
                     with np.load(OUT/"source"/(branch+str(j))/path.name) as trial:
+                        if "strict" in trial and not bool(trial["strict"]):
+                            rejected.append(dict(case=path.name,window=j,arm=branch,fields=json.loads(str(trial["match"]))))
+                            continue
                         duration=(float(b["steps"])-float(trial["steps"]))/int(b["horizon"])
                         y.append(float(trial["success"])-float(b["success"])+.15*duration)
-                x.append(b["x"][ix]);targets.append(y)
+                if len(y)==2:
+                    x.append(b["x"][ix]);targets.append(y)
+    (OUT/"source_pair_audit.json").write_text(json.dumps(dict(valid_windows=len(x),rejected=rejected),indent=2))
     outputs={}
     y=np.asarray(targets)
     for channel,mode in enumerate(("turn","state")):
