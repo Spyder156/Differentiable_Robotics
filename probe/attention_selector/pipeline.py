@@ -80,7 +80,7 @@ def process(secondary=False):
             if s in ("fit","validation") and not(local/"rewards.json").is_file() and (folder/"verified.json").is_file():
                 released(native,OUT,s);send(OUT,[s+"/rewards.json"]);did=True
         primary=OUT/"models/weights_lock.json";second=OUT/"time_models/lineage.json"
-        if all((OUT/s/"time_verified.json").is_file() and (OUT/s/"rewards.json").is_file() for s in ("fit","validation")):
+        if not secondary and all((OUT/s/"time_verified.json").is_file() and (OUT/s/"rewards.json").is_file() for s in ("fit","validation")):
             if not primary.is_file():
                 run(ENV+f"python code/fit.py {WORK}")
                 receive(["models/selector_weights.npz","models/weights_lock.json"])
@@ -100,6 +100,8 @@ def process(secondary=False):
         if (dest/"all_choices_lock.json").exists() and (BASE/"native/forks"/target/"verified.json").is_file():
             released(BASE/"native",OUT,target)
             if not secondary:grade(OUT)
+            from secondary_report import run as compare
+            compare(OUT,target)
             print("Released fully measured endpoint",target,flush=True);break
         if not did:time.sleep(10)
         if time.monotonic()-started>10*3600:raise TimeoutError("Native cohort has not arrived within guard")
