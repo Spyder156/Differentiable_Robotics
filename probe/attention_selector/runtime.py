@@ -2,7 +2,10 @@
 from pathlib import Path
 import numpy as np
 
-from features import ReturnModel
+if __package__:
+    from .features import ReturnModel
+else:
+    from features import ReturnModel
 
 OPTIONS = ("extra_pass", "refresh")
 ALIASES = {"direct": "latest", "geometry": "turn"}
