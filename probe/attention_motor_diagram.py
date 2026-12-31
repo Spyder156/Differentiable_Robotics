@@ -3,11 +3,11 @@ from html import escape
 
 
 def diagram(internal):
-    visual=('5 paired views','measured q, prior command') if internal else ('3 paired views','measured q and displacement')
+    visual=('5 paired views','measured q, prior command') if internal else ('3 paired views','8 camera regions per time')
     flow=('Noisy action suffix','10 ordered latent slots') if internal else ('Released π0.5 proposal','10 ordered arm/gripper slots')
     final=('OpenPI action expert','2 original blocks → velocity') if internal else ('Residual action write','10 revised native controls')
     caption=('The history message is inserted before the action expert on every velocity evaluation. Four Euler steps produce the final plan.'
-             if internal else 'The released motor first proposes the full plan. The optional second attention pass reuses the same observed images and the first-pass cache.')
+             if internal else 'The released motor proposes the full plan. A separate current-state token supplies measured pose, fingers and their displacement to the action attention. The second pass reuses the first-pass cache.')
     nodes=[(15,27,208,48,*visual),(15,100,208,48,'Known instruction','available before acting'),
            (260,42,214,85,'Observed state path','signed change of tangent' if internal else 'causal temporal attention'),
            (260,167,214,54,*flow),(518,91,210,70,'Recurrent attention','1 or 2 iterations'),
