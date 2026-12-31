@@ -7,7 +7,7 @@ from enrich import OUT,ARMS,digest,record
 from study import ROOT
 
 def build():
-    result=json.loads((OUT/'summary.json').read_text());rows=json.loads((OUT/'verified_cases.json').read_text());out=ROOT/'reader/jaw-factorial';out.mkdir(parents=True,exist_ok=True);images=out/'frames';images.mkdir(exist_ok=True);cases=[]
+    summary=OUT/'summary.json' if (OUT/'summary.json').is_file()else OUT/'progress.json';result=json.loads(summary.read_text());rows=json.loads((OUT/'verified_cases.json').read_text());out=ROOT/'reader/jaw-factorial';out.mkdir(parents=True,exist_ok=True);images=out/'frames';images.mkdir(exist_ok=True);cases=[]
     for c in rows:
         items=[];f=c['event']
         for key in ARMS:
@@ -20,11 +20,11 @@ def build():
                     native_jaw=a[lo:hi,6].tolist(),xyz_cmd=np.linalg.norm(a[lo:hi,:3],axis=1).tolist(),lag=lag.tolist()))
         cases.append(dict(id=c['id'],event=f,tag=c['tag'],strict=c['strict'],next_jaw=c['next_jaw'],offset=c['offset'],arms=items))
     (out/'data.js').write_text('const cases='+json.dumps(cases,separators=(',',':'))+';')
-    (out/'summary.json').write_text((OUT/'summary.json').read_text())
+    (out/'summary.json').write_text(summary.read_text())
     m=result['all'];ft=result.get('heldout_flip',{});numbers=', '.join(str(m['controls'][k]['goals'])for k in ARMS)
     intro=f"{m['n']} exact paired forks from {result['unique_starts']} native resets. Goals in the five displayed policies were {numbers}, respectively. Among held-out reversals, {ft.get('n',0)} matched events qualified. Every branch used a fresh ACT query every ten native controls."
     (out/'index.html').write_text(DOC.replace('__INTRO__',intro))
-    record(out/'verified.json',dict(cases=len(cases),films=len(cases)*len(ARMS),data=digest(out/'data.js'),native=digest(OUT/'summary.json')))
+    record(out/'verified.json',dict(cases=len(cases),films=len(cases)*len(ARMS),data=digest(out/'data.js'),native=digest(summary)))
 
 DOC='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arm and jaw timing</title><style>body{max-width:1140px;margin:2rem auto;padding:0 1rem;font:16px/1.5 system-ui;color:#233730}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:2.6rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.grid article{border:1px solid #acbbb0;padding:.65rem}.photos{display:flex}.photos canvas{width:50%;image-rendering:pixelated}.trace{width:100%;height:auto}select,button,input{font:inherit;max-width:95%}span{color:#5c6e66}.controls{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}</style><a href="../results.html">Main matched-fork study</a><h1>Was it the arm, or the gripper?</h1><p>At the first impending change in the issued jaw command, slow the arm and jaw together or separately for four controls. A nearby steady-jaw window from the same reset has the same plan age. Five independent simulator futures expose whether the robot actually delayed a gripper command and whether that changed the task.</p><p>__INTRO__</p><p>All eligible and unsupported physical starts are counted in <a href="summary.json">the native summary</a>. Selecting the stable comparison uses the original recorded plan history; it describes a diagnostic comparison.</p><div class="controls"><label>Case <select id="id"></select></label><button id="fj">Fork</button><label>Control <input id="time" type="range" min="0"></label><span id="cur"></span></div><h2 id="why"></h2><div class="grid" id="grid"></div><p>Each card shows the real exterior and wrist frames. Beneath the image, the green line shows applied jaw sign; purple shows the magnitude of the applied translation command. A vertical rule marks the physical fork.</p><script src="data.js"></script><script>
 const full=['Normal','Slow arm + jaw','Slow arm only','Slow jaw only','Hold both'];const E=x=>document.getElementById(x);let active,imgs,token=0;cases.forEach((c,i)=>E('id').add(new Option(c.id,i)));
