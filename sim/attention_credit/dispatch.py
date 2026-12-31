@@ -32,13 +32,13 @@ def receive(names):
                 data=t.extractfile(item).read();assert len(data)==item.size;part.write_bytes(data);part.replace(dest);observed.append(item.name)
         assert set(observed)==set(names) and proc.wait()==0
 
-def run(phase):
-    cmd=f"cd {REMOTE} && PYTHONPATH=$PWD/code OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -u code/run.py {phase} native out parent/two_11.pt"
+def run(phase, program="run.py"):
+    cmd=f"cd {REMOTE} && PYTHONPATH=$PWD/code OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -u code/{program} {phase} native out parent/two_11.pt"
     subprocess.run(HOST+[cmd],check=True,timeout=900)
 
 def main():
     DEST.mkdir(exist_ok=True)
-    source=list((HERE/f,"code/"+f) for f in ("run.py","mixer.py","protocol.json","live.py"))
+    source=list((HERE/f,"code/"+f) for f in ("run.py","mixer.py","protocol.json","live.py","history.py"))
     source.append((REPO/"probe/attention_motor.py","code/attention_motor.py"))
     source.extend((H/"goal_fit"/f,"parent/"+f) for f in ("two_11.pt","two_11.json"))
     stage(source)
@@ -63,14 +63,14 @@ def main():
             assert all(digest(DEST/f)==rec["models"][Path(f).stem]["sha256"] for f in files)
             print("12 source models verified",digest(DEST/"training.json"),flush=True)
         if s=="test" and not (DEST/"held_lock.json").exists():
-            run("seal");receive(["held_lock.json"])
+            run("seal");run("seal","history.py");receive(["history_lock.json","held_lock.json"])
             held=json.loads((DEST/"held_lock.json").read_text());assert len(held["all_ids"])==88 and held["training_sha"]==digest(DEST/"training.json")
             assert all(digest(folder/"exposed"/(k+".npz"))==v for k,v in held["digests"].items())
             print("Independent 88-case hold sealed",digest(DEST/"held_lock.json"),flush=True)
     folder=NATIVE/"forks/test"
     while not (folder/"verified.json").is_file():time.sleep(8)
     assert digest(folder/"rewards.json")==json.loads((folder/"verified.json").read_text())["rewards_sha"]
-    stage([(folder/"rewards.json","native/forks/test/rewards.json")]);run("score");receive(["results.json"])
+    stage([(folder/"rewards.json","native/forks/test/rewards.json")]);run("score");run("grade","history.py");receive(["results.json","history_results.json"])
     assert json.loads((DEST/"results.json").read_text())["lock_sha"]==digest(DEST/"held_lock.json")
     print("Physical outcome verification finished",flush=True)
 
