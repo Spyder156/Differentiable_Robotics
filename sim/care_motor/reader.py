@@ -51,6 +51,12 @@ def main(root):
         lo,hi=value['task_interval']
         body+=f'<tr><td>{result["variant"]}</td><td>{result["seed"]}</td><td>{value["change_vs_intact"]:+.5f} [{lo:+.5f}, {hi:+.5f}]</td></tr>'
     body+='</table><p>These outcomes measure sensitivity to command order on previously recorded trajectories. Native task completion tests whether any predictive gain also helps the robot finish its instruction.</p>'
+    physical=json.loads((root/'stages/results.json').read_text())['panels']['familiar']
+    body+='<h2>Where did the motor differences appear physically?</h2><p>A passive simulator replay checked every previously recorded action. Stage attribution requires identical initial conditions, all robot states, both cameras at each tick, terminal goal and duration. Only tasks whose placement clause names a movable target enter the table. Bilateral pad contact measures grasp. Held lift requires the same grasped object to rise more than 25 mm above its reset height.</p><table><tr><th>Comparison</th><th>Exact target pairs / enrolled</th><th>Grasps, stock / residual</th><th>Held lifts, stock / residual</th><th>Completed goals, stock / residual</th></tr>'
+    for arm,study in physical.items():
+        a,b=study['stages']['stock'],study['stages'][arm]
+        body+=f'<tr><td>{arm}</td><td>{study["named_pair"]}/{study["enrolled"]}</td><td>{a["target_grasp"]} / {b["target_grasp"]}</td><td>{a["target_lift"]} / {b["target_lift"]}</td><td>{a["goals"]} / {b["goals"]}</td></tr>'
+    body+='</table><p>On instructions with several targets these indicators mean at least one named target. They identify progress reached in replay. They cannot establish which individual command caused a later failure. <a href="../stages/results.json">All discordant endpoints, physical failure stages and parity exclusions</a>.</p>'
     foundation=json.loads((root/'foundation/scores.json').read_text())
     direction=json.loads((root/'direction/scores.json').read_text())
     body += '<h2>A signed prediction of the next sensory change</h2><p>The magnitude target assigns one value to each of 32 visual regions. The direction target keeps eight signed coordinates of motion in each region. A separate 16-start cohort at layouts 9 and 37 compares both variants and a fixed8 stock continuation. Each seed selected its candidate on source demonstrations before these native outcomes.</p><table><tr><th>Training and readout</th><th>Familiar</th><th>Excluded</th></tr>'
