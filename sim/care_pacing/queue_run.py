@@ -19,21 +19,26 @@ REMOTE='/workspace/aktok/care_study/pacing'
 PARENT='/tmp/aktok_fair_motion_credit/motor_cf561dd718b4f2bb.pt'
 
 
-def run(group,width,port):
+def run(group,width,port,confirmation=False):
     register()
     src={n:(FORK/'producer'/n).read_bytes() for n in ('collect.py','pixel_model.py','prior_actor.py','onpolicy_collect.py')}
     src['care_observer.py']=(FORK/'producer/native.py').read_bytes()
     for n in ('native.py','phase.py','policy.py'):src[n]=(HERE/n).read_bytes()
     assert src['phase.py']==(FORK/'producer/phase.py').read_bytes()
-    from queue_protocol import QROOT,roster,conditions as scheduled,register_queue
+    if confirmation:
+        from confirmation import QROOT,roster,conditions as scheduled,register_queue
+    else:
+        from queue_protocol import QROOT,roster,conditions as scheduled,register_queue
     register_queue()
-    real='/dev/shm/aktok_care_pacing';name='queue_'+group;folder=QROOT/group
-    for n in ('queue_native.py','queue_geometry.py'):src[n]=(HERE/n).read_bytes()
+    real='/dev/shm/aktok_care_pacing';name=('confirm_'if confirmation else 'queue_')+group;folder=QROOT/group
+    driver='confirm_native.py' if confirmation else 'queue_native.py'
+    for n in ((driver,) if confirmation else (driver,'queue_geometry.py')):src[n]=(HERE/n).read_bytes()
     src['heads.pt']=(ROOT/'heads.pt').read_bytes()
     assert sha(ROOT/'heads.pt')==json.loads((ROOT/'weights_lock.json').read_text())['weights']
-    if group=='test':
-        assert sha(QROOT/'second.pt')==json.loads((QROOT/'second_lock.json').read_text())['weights']
-        src['second.pt']=(QROOT/'second.pt').read_bytes()
+    if group=='test' or confirmation:
+        second_root=EXT if confirmation else QROOT
+        assert sha(second_root/'second.pt')==json.loads((second_root/'second_lock.json').read_text())['weights']
+        src['second.pt']=(second_root/'second.pt').read_bytes()
     code=folder/'producer';code.mkdir(exist_ok=True,parents=True)
     for n,b in src.items():
         if (code/n).exists():assert (code/n).read_bytes()==b,n
@@ -46,15 +51,15 @@ def run(group,width,port):
     lockfile=folder/'lock.json'
     seal(lockfile,dict(code={n:hashlib.sha256(b).hexdigest()for n,b in src.items()},protocol=sha(QROOT/'protocol.json'),
          jobs=len(rows)*len(conditions),weights=weights,head=sha(ROOT/'heads.pt'),
-         motor=checksum,program=sha(HERE/'queue_native.py')))
+         motor=checksum,program=sha(HERE/driver)))
     out=folder;target=out/'branches';target.mkdir(exist_ok=True,parents=True)
     alljobs=[dict(case=c,arm=arm)for arm in conditions for c in rows]
     while True:
         jobs=[j for j in alljobs if not (target/(j['case']['id']+'_'+j['arm']+'.npz')).is_file()][:96]
         if not jobs:break
         cmd=f'cd {REMOTE}/{name} && export PYTHONPATH=$PWD:{INPUTS} PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl LIBERO_CONFIG_PATH=/workspace/sim/cfg BASE_SIM_SERVER={INPUTS}/sim_server.py && python -u native.py --inputs {INPUTS} --parent {PARENT} --width {width} --port {port}'
-        cmd=cmd.replace('python -u native.py','python -u queue_native.py')+' --heads heads.pt --stage '+group
-        if group=='test':cmd+=' --second second.pt'
+        cmd=cmd.replace('python -u native.py','python -u '+driver)+' --heads heads.pt --stage '+group
+        if group=='test' or confirmation:cmd+=' --second second.pt'
         expected={'branches/'+j['case']['id']+'_'+j['arm']+'.npz' for j in jobs}
         with (out/'native.log').open('ab',buffering=0)as log, subprocess.Popen(SSH+[cmd],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)as p:
             p.stdin.write((json.dumps(dict(jobs=jobs,lock=sha(lockfile),weights=weights))+'\n').encode())
@@ -75,6 +80,6 @@ def run(group,width,port):
     seal(out/'collected.json',dict(count=len(alljobs),transport=sha(out/'transport.jsonl'),lock=sha(lockfile)))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('group',choices=('shadow','train','validation','test'))
+    p=argparse.ArgumentParser();p.add_argument('group',choices=('shadow','train','validation','test','stock','repeat'))
     p.add_argument('--width',type=int,default=4);p.add_argument('--port',type=int,default=27950)
-    a=p.parse_args();run(a.group,a.width,a.port)
+    a=p.parse_args();run(a.group,a.width,a.port,a.group in ('stock','repeat'))
