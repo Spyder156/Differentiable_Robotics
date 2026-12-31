@@ -3,6 +3,7 @@ import argparse,base64,io,json
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from attention_motor_diagram import diagram
 
 
 def contact_sheet(frames):
@@ -25,6 +26,7 @@ def main():
 body{max-width:1050px;margin:40px auto;padding:0 22px 40px;background:#fbfaf6;color:#163136;font:16px/1.48 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.12}h1{font-size:clamp(34px,5.5vw,60px)}h2{margin-top:35px}td,th{padding:8px;border-bottom:1px solid #c4cfcc;text-align:right}td:first-child,th:first-child{text-align:left}table{border-collapse:collapse;width:100%}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid canvas{width:100%;image-rendering:pixelated}.grid b{display:block}.small{color:#4d6364;font-size:14px}input{width:80%}a{color:#006968}.callout{padding:14px 18px;background:#eaf2ed;border-left:4px solid #34786a}@media(max-width:630px){.grid{grid-template-columns:repeat(2,1fr)}td,th{padding:4px;font-size:13px}}</style>
 <h1>Learning inside the action expert</h1><p>The miniature OpenPI policy generates ten ordered controls by solving a flow over four velocity evaluations. At each evaluation, the proposed action tokens attend to two cameras, the language instruction, the robot state and the commands already executed. The correction enters before the two original action-expert transformer blocks, so each correction can change the remaining flow trajectory.</p>
 <p class=callout>The parent, current-state continuation, and one- and two-pass motion continuations share the motor checkpoint, four flow steps, eight-control execution interval, simulator reset, and diffusion noise on matching calls. Motion uses five observed states and the full signed change of direction. The current-state control repeats its latest observation and sets the signed change to zero.</p>'''
+    s+=diagram(True)
     s+=f"<h2>Whole-task goals</h2><p>These are new closed-loop LIBERO rollouts. Each arm ran 3 training seeds on the same 32 instruction/layout combinations. The robot input includes measured finger positions and the previously applied gripper command.</p><table><tr><th>Instruction group</th>"+''.join(f'<th>{l}</th>' for l in labels.values())+"</tr>"
     for k,label in scopes.items():
         g=group[k];n=g['continue_vs_parent']['n']
