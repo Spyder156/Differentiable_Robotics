@@ -12,6 +12,8 @@ def build():
     record(ROOT/'within_scene.json',within);record(ROOT/'reader/within_scene.json',within)
     from recording import create
     create('test')
+    from render_sensitivity import run
+    robustness=run()
     s=json.loads((ROOT/'summary.json').read_text());out=ROOT/'reader';parts=[]
     title='Do sharp turns identify when the robot should slow down?'
     parts.append(f'<h1>{title}</h1><p>The same frozen action-chunking Transformer (ACT) drove the arm in every run. This is the mature seed-11 dual-camera motor trained for 9,600 updates in the earlier study. An independently frozen observer mixes 12 camera and robot measurements with the current action plan. At one event per episode, six simulator runs shared the complete camera, joint and command history and then took different actions. Success means every official LIBERO task clause was satisfied.</p><nav><a href="test.html">Compare all held-out camera rollouts</a> · <a href="fit.html">Source replays</a> · <a href="validation.html">Validation replays</a> · <a href="recordings/care-forks.rrd">Open the Rerun recording</a></nav>')
@@ -36,6 +38,8 @@ def build():
     if w['supported_resets']:
         a=w['methods']['combined'];b=w['methods']['task_time']
         parts.append(f"<p>Within the same physical scene, {w['ordered_pairs']} pairs of event times contained exactly one consequence-changing decision, across {w['supported_resets']} starts and {w['instructions']} instructions. Combined features ranked that event higher with mean concordance {a['within_reset_concordance']:.2f}; task and time scored {b['within_reset_concordance']:.2f}. Ties count half.</p>")
+    add=robustness['test'];e=add['actuation_equivalent']
+    parts.append(f"<p>{add['denominators']['raw_render_only']} additional events had identical native physics, complete applied controls and active plans, and the same measurements and mixed states at the cut, but a stored raw camera frame differed. Including those gives {e['n']} events and {e['any_different_terminal']} sensitivity cases. <a href='render_sensitivity.json'>Full sensitivity results</a>.</p>")
     geo=json.loads((ROOT/'paired_geometry.json').read_text())['test']['summary'];g=geo['same_age_time20'];parts.append('<h2>Do sharp events differ from quiet events on comparable starts?</h2>')
     if g['n']:
         a=g['any_difference'];parts.append(f"<p>At {g['n']} starts, the quiet and sharp forks have the same plan age and fall within 20 controls. Some treatment changed the goal at {a['sharp']} sharp and {a['quiet']} quiet events. Sharp alone changed at {a['greater']} starts; quiet alone at {a['less']}. Other registered starts remain in the full endpoint above.</p>")
