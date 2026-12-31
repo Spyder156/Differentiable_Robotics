@@ -20,11 +20,11 @@ def donor():
     seal(EXT/'tapes.json',tapes)
 
 
-def load_iteration(name):
+def load_iteration(name, directory=EXT, roster=cohort, return_ids=False):
     xs=[];ys=[];tasks=[];rows=[];raw=[]
-    for c in cohort(name):
+    for c in roster(name):
         keys=('normal','slow','hold')
-        fps=[EXT/name/'branches'/(c['id']+'_'+a+'.npz')for a in keys];raw.extend(sha(p)for p in fps)
+        fps=[directory/name/'branches'/(c['id']+'_'+a+'.npz')for a in keys];raw.extend(sha(p)for p in fps)
         observations=[];outcomes=[];truth=[];off=[];exact=True
         for f in fps:
             with np.load(f)as z:
@@ -40,21 +40,29 @@ def load_iteration(name):
         rows.append(dict(id=c['id'],forks=truth,g=outcomes,exact=exact,eligible=bool(strict),upstream_non_unit_controls=off))
         if strict:
             xs.append(observations[0]['x']);ys.append(outcomes);tasks.append(c['suite']+str(c['task']))
-    seal(EXT/(name+'_verified.json'),dict(rows=rows,native_sha256=raw,strict=len(xs),total=len(rows)))
-    return np.stack(xs).astype('f'),np.asarray(ys,'f'),np.asarray(tasks)
+    seal(directory/(name+'_verified.json'),dict(rows=rows,native_sha256=raw,strict=len(xs),total=len(rows)))
+    data=(np.stack(xs).astype('f'),np.asarray(ys,'f'),np.asarray(tasks))
+    return (*data,[r['id'] for r in rows if r['eligible']]) if return_ids else data
 
 
 def run():
     torch.set_num_threads(1)
     x,g,_,_,_=load('fit')
     u,ug,_=load_iteration('on_source');v,vg,groups=load_iteration('on_validation')
+    paired_fit(x,g,[('nominal_refit',x,g),('coverage_refit',u,ug)],v,vg,groups,EXT,
+               dict(registration=sha(EXT/'protocol.json'),new_source=sha(EXT/'on_source_verified.json'),
+                    new_validation=sha(EXT/'on_validation_verified.json'),original_rows=len(g),new_source_rows=len(ug),new_val_rows=len(vg)))
+
+
+def paired_fit(x,g,alternatives,v,vg,groups,directory,receipts):
     # Keep precisely the original nominal-source scaler for both competing continuations.
     original=torch.load(ROOT/'heads.pt',map_location='cpu',weights_only=True)['weighted11']
     mean,scale=original['mean'],original['scale']
     def norm(a):return ((torch.from_numpy(a)-mean)/scale).clamp(-5,5)
-    train=norm(x);new=norm(u);val=norm(v)
+    train=norm(x);val=norm(v)
     out={};result={};sweeps={};snapshots={};individual={};quant=np.random.default_rng(11).random((max(CHECKS),32))
-    for key,extra,eg in [('nominal_refit',train,g),('coverage_refit',new,ug)]:
+    for key,alternative,eg in alternatives:
+        extra=norm(alternative)
         torch.manual_seed(11);net=PaceHead(len(mean));opt=torch.optim.AdamW(net.parameters(),lr=.001,weight_decay=.02)
         # Both arms start from the exact frozen behavior policy and receive 480 equally sized additional updates.
         net.load_state_dict(original['state'])
@@ -78,11 +86,12 @@ def run():
     for key,v in selected.items():
         out[key]=dict(**snapshots[key][tick],price=v['price'])
     for n,data in [('second_individual.pt',individual),('second_final480.pt',{k:dict(**snapshots[k][max(CHECKS)],price=v['price'])for k,v in last.items()})]:
-        tmp=EXT/(n+'.part');torch.save(data,tmp);tmp.replace(EXT/n)
-    tmp=EXT/'second.part';torch.save(out,tmp);tmp.replace(EXT/'second.pt')
-    seal(EXT/'second_lock.json',dict(weights=sha(EXT/'second.pt'),registration=sha(EXT/'protocol.json'),old_weights=sha(ROOT/'heads.pt'),
-          common_step=tick,individual=result,amendment=sha(ROOT/'equal_update_protocol.json'),new_source=sha(EXT/'on_source_verified.json'),new_validation=sha(EXT/'on_validation_verified.json'),
-          original_rows=len(g),new_source_rows=len(ug),new_val_rows=len(vg),fit=selected,timing='Selections made prior to target reset.'))
+        tmp=directory/(n+'.part');torch.save(data,tmp);tmp.replace(directory/n)
+    tmp=directory/'second.part';torch.save(out,tmp);tmp.replace(directory/'second.pt')
+    seal(directory/'second_lock.json',dict(weights=sha(directory/'second.pt'),old_weights=sha(ROOT/'heads.pt'),
+          common_step=tick,individual=result,amendment=sha(ROOT/'equal_update_protocol.json'),**receipts,
+          fit=selected,timing='Selections made before the test policy runs.'))
+
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('stage',choices=('donor','fit'))

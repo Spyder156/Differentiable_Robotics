@@ -17,7 +17,9 @@ def check(path,lock):
         assert not prev[0].any() and np.array_equal(prev[1:],actual[:-1]) and len(actual)==t
         assert len(plan)==len(calls) and int(z['goal'])==z['clauses'][-1].all()
         assert (np.abs(actual[:,6])==1).all() and np.abs(actual[:,:6]).max()<=1.000001
-        if 'stage' in z:
+        if 'queue_margin' in z:
+            group,native_mode='geom','dynamic'
+        elif 'stage' in z:
             group,native_mode='fixed','dynamic'
         else:
             group,native_mode=str(z['arm']).split('-',1)
