@@ -113,4 +113,13 @@ def release(split,complete=True):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('split');p.add_argument('--partial',action='store_true');a=p.parse_args()
+    if a.split=='test':
+        import time
+        # Native ground truth is off-limits until both independent sets of choices are immutable.
+        marker=ROOT.parent/'pacing/heldout_fork_choice_lock.json'
+        while not marker.exists():time.sleep(10)
+        gate=json.loads(marker.read_text());blind=ROOT/'test/blind'
+        assert gate['blind_sensor_sha256']==digest(blind/'compact.npz')
+        assert gate['observed_manifest_sha256']==digest(blind/'observed.json')
+        assert (ROOT/'fits/decision_lock.json').is_file()
     release(a.split,not a.partial)
