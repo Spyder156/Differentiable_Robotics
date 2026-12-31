@@ -35,7 +35,7 @@ def finish():
         out=source/f.name
         if out.is_file():assert sha(out)==sha(f)
         else:shutil.copyfile(f,out)
-    files=['protocol.json','training_protocol.json','fit.json','heads.pt','weights_lock.json','primary_native.json','factorial.json',
+    files=['runtime_provenance.json','blinded_reset_audit.json','protocol.json','training_protocol.json','fit.json','heads.pt','weights_lock.json','primary_native.json','factorial.json',
            'heldout_fork_choice_lock.json','heldout_single_event.json','heldout_fork_choices.json',
            'calibration_first_pulse.json','calibration_first_pulse.png','final_first_pulse.json','final_first_pulse.png',
            'extensions/protocol.json','extensions/report.json','extensions/second_lock.json','extensions/second.pt',

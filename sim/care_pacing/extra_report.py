@@ -23,8 +23,22 @@ def reports():
                     key=f'{r["suite"]}_t{r["task"]:02d}_i{other:02d}';assert key==str(z['source'])
                     tape=tapes[key]['tape'];choice=z['choice'][z['offer']].tolist()
                     assert all(v==tape[i%len(tape)]for i,v in enumerate(choice))
-                    applied.append(dict(id=r['id'],donor=key,received=len(choice),source_length=len(tape),
-                                        replayed=int(len(choice)>len(tape))))
+                    actual_path=ROOT/'learned/branches'/(r['id']+'_fixed-weighted11.npz')
+                    with np.load(actual_path) as live:
+                        x=np.flatnonzero(z['offer']);y=np.flatnonzero(live['offer']);n=min(len(x),len(y))
+                        assert np.array_equal(x[:n],y[:n])
+                        differing=np.flatnonzero(np.asarray(choice[:n])!=live['choice'][y[:n]])
+                        j=int(differing[0])if len(differing)else -1
+                        fork=int(x[j])if j>=0 else min(int(z['steps']),int(live['steps']))
+                        before={k:np.array_equal(z[k][:fork+(k!='a')],live[k][:fork+(k!='a')])
+                                for k in ('a','q','front_hash','wrist_hash')}
+                        at4=min(fork+4,min(int(z['steps']),int(live['steps'])))
+                        distance_mm=float(1000*np.linalg.norm(live['q'][at4,:3]-z['q'][at4,:3]))
+                        applied.append(dict(id=r['id'],donor=key,received=len(choice),source_length=len(tape),
+                                replayed=int(len(choice)>len(tape)),common_offers=n,differing_offers=len(differing),
+                                first_different_ordinal=j,first_different_tick=fork if j>=0 else None,matching_prior=before,
+                                next_four_hand_difference_mm=distance_mm if j>=0 else None,
+                                live_non_normal=int(np.sum(live['choice']>0)),donor_non_normal=int(np.sum(z['choice']>0))))
         assert record['count']==len(rows)
         if stage=='donor':lookup['live']=nominal;contrasts=[('live','donated')]
         else:contrasts=[('coverage_refit','nominal_refit'),('coverage_refit','original'),('nominal_refit','original')]
