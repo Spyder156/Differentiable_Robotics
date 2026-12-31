@@ -1,0 +1,49 @@
+"""Build a portable local paired-evidence reader from checksum-verified native trials."""
+from pathlib import Path
+import html,json,sys
+from PIL import Image,ImageDraw
+import numpy as np
+
+def film(paths,out):
+    traces=[]
+    for p,name in paths:
+        with np.load(p) as z:
+            t=z['frames']; traces.append((name,t,z['front'].copy(),z['wrist'].copy(),bool(z['success'])))
+    frames=[]
+    for t in range(0,max(x[1][-1] for x in traces)+1,4):
+        image=Image.new('RGB',(260*len(traces),180),'#f6f5ee');dr=ImageDraw.Draw(image)
+        for j,(name,ts,front,wrist,goal) in enumerate(traces):
+            k=max(0,np.searchsorted(ts,t,side='right')-1)
+            for cam,pixels in enumerate([front[k],wrist[k]]):
+                image.paste(Image.fromarray(pixels).resize((128,128)),(260*j+128*cam,20))
+            dr.text((260*j+2,1),name,fill='#1c3330')
+            dr.text((260*j+2,152),f'Control {ts[k]}  '+('completed' if goal and k==len(ts)-1 else ''),fill='#1c3330')
+        frames.append(image)
+    frames[0].save(out,save_all=True,append_images=frames[1:],duration=180,loop=0,quality=79,method=2)
+
+def main(root):
+    scores=json.loads((root/'scores.json').read_text()); dest=root/'reader';dest.mkdir(exist_ok=True)
+    rows=scores['rows']; reference='stock';target='sensory'
+    table='<table><tr><th>Motor</th><th>Familiar tasks</th><th>Excluded tasks</th><th>Paired gains / losses vs continued stock, familiar</th></tr>'
+    names={'parent':'Original 38,400-update checkpoint','stock':'Continued ordinary OpenPI','residual':'Zero-write mixer, action loss','sensory':'Zero-write mixer, action + sensory loss','blind_plan':'Same sensory model, prior plan values erased'}
+    for arm,title in names.items():
+        a,b=(scores['score'][k][arm] for k in ('familiar','excluded'))
+        table+=f'<tr><td>{title}</td><td>{a["success"]}/{a["n"]}</td><td>{b["success"]}/{b["n"]}</td><td>{a["gains"]} / {a["losses"]}</td></tr>'
+    table+='</table>'
+    parts=[]
+    for diff,tag in ((1,'Gain'),(-1,'Loss'),(0,'Matched endpoint')):
+        opts=[r for r in rows if r['arms'][target]['success']-r['arms'][reference]['success']==diff]
+        if not opts:continue
+        r=opts[0];key=f"{r['suite']}_t{r['task']:02d}_i{r['init']}_nominal"
+        folder=root/'native'/str(r['seed']);name=f'paired_{diff}.webp'
+        film([(folder/f'{key}_{a}_at8.npz',names[a]) for a in (reference,target)],dest/name)
+        parts.append(f'<figure><figcaption>{tag}. {html.escape(key)}, seed {r["seed"]}. First archived case in this endpoint category. Exterior and wrist views, sampled every six controls.</figcaption><img src="{name}"></figure>')
+    body=f"""<!doctype html><meta charset="utf-8"><title>Measured motion in OpenPI</title>
+<style>body{{max-width:850px;margin:48px auto;font:18px/1.55 system-ui;color:#1f3735;background:#fafaf6}}h1,h2{{line-height:1.15}}table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{padding:10px;text-align:left;border-bottom:1px solid #c6d4ce}}figure{{margin:30px 0}}img{{width:min(100%,760px)}}a{{color:#00655e}}</style>
+<h1>Can an OpenPI motor use measured motion to improve its next action sequence?</h1>
+<p>Each policy sees an exterior camera, a wrist camera, the instruction and the current robot state. The residual mixer also observes five recent frames, measured changes in pose and gripper opening, and the final two commands of the previously issued plan. It adds a learned correction to the existing visual tokens. At initialization its write is exactly zero.</p>
+<p>All policies issue ten ordered commands and execute eight before replanning. The sensory objective asks the mixer to predict which image regions will change and how the arm will move over four controls. The target future frame is visible only during training. Source training uses prior plans from the frozen parent. During each physical rollout the policy reads its own actual previous plan.</p>
+<h2>Whole-task completion</h2>{table}<p>The 240 paired executions represent three fit seeds on 80 distinct simulator starts. Every treatment uses the same starting conditions and deterministic diffusion noise at the same control indices. The ten excluded LIBERO-10 instructions were held out of this miniature’s action training.</p>
+<h2>Watch the matched starts</h2>{''.join(parts)}<p><a href="../scores.json">All paired trials and source metrics</a> · <a href="../protocol.json">Registered design</a> · <a href="../verified.json">Verification</a></p>"""
+    (dest/'index.html').write_text(body)
+if __name__=='__main__':main(Path(sys.argv[1]))
