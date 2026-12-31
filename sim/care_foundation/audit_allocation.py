@@ -12,12 +12,13 @@ def main():
     parser.add_argument("root",type=Path)
     parser.add_argument("--confirmation",action="store_true")
     parser.add_argument("--calendar",action="store_true")
-    parser.add_argument("--split",choices=("test","reserve"))
+    parser.add_argument("--split",choices=("test","reserve","noise"))
     args=parser.parse_args()
     arms=["fixed5","turn","state"] + (["task_schedule"] if args.calendar else [])
     root=args.root
     protocol=json.loads((root/"protocol.json").read_text())
     protocol["splits"]["reserve"]=protocol["reserve"]
+    protocol["splits"]["noise"]=protocol["reserve"]
     rng=np.random.default_rng(5002)
     reviews={}
     splits=(args.split,) if args.split else ("test","reserve")

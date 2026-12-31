@@ -29,6 +29,9 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument("split");parser.add_argument("arms",nargs="+")
     parser.add_argument("--allocation",action="store_true")
     args=parser.parse_args();split=args.split
+    if split=="noise":
+        from allocation import PROTOCOL
+        PROTOCOL["draw"]=230
     root=ROOT/("allocation" if args.allocation else "outputs")/split
     anchor=(ROOT/"outputs"/split/"fixed5") if args.allocation and split=="confirmation" else (root/("fixed5" if args.allocation else "fixed"))
     sources=sorted(anchor.glob("*.npz"))

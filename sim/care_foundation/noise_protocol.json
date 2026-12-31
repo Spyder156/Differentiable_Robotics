@@ -1,0 +1,6 @@
+{
+ "purpose":"Robustness to the released stochastic motor draw after two executions of the nominally identical fixed5 policy differed on one of 120 outcomes. The 400-case primary confirmation remains sealed and unchanged.",
+ "cases":"All 40 instructions, layouts 13 and 33, new per-tick official motor noise keyed by draw 230 instead of 81. The same states are deliberately reused under another draw.",
+ "arms":["fixed5","turn","state","task_schedule"],
+ "fit":"Reuse both locked five-density readouts, thresholds and calibration donor tape. No retraining or selection on this panel. Paired initial robot/camera hashes checked before comparison. Report separately from independent layouts."
+}

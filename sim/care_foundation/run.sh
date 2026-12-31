@@ -22,7 +22,7 @@ if [[ "${1:-}" == replay || "${1:-}" == repair || "${1:-}" == calendar || "${1:-
     shift
     exec "$runtime/venv/bin/python" -u "$job.py" "$@"
 fi
-if [[ "${1:-}" == study || "${1:-}" == ablation || "${1:-}" == confirmation || "${1:-}" == stock_reference || "${1:-}" == allocation_confirmation || "${1:-}" == allocation ]]; then
+if [[ "${1:-}" == study || "${1:-}" == ablation || "${1:-}" == confirmation || "${1:-}" == noise || "${1:-}" == stock_reference || "${1:-}" == allocation_confirmation || "${1:-}" == allocation ]]; then
     exec "$runtime/venv/bin/python" -u "$1.py"
 fi
 exec "$runtime/venv/bin/python" -u rollout.py "$@"
