@@ -8,7 +8,7 @@ def film(paths,out):
     traces=[]
     for p,name in paths:
         with np.load(p) as z:
-            t=z['frames']; traces.append((name,t,z['front'].copy(),z['wrist'].copy(),bool(z['success'])))
+            t=z['frames'] if 'frames' in z else z['ticks']; outcome=z['success'] if 'success' in z else z['goal']; traces.append((name,t,z['front'].copy(),z['wrist'].copy(),bool(outcome)))
     frames=[]
     for t in range(0,max(x[1][-1] for x in traces)+1,4):
         image=Image.new('RGB',(260*len(traces),180),'#f6f5ee');dr=ImageDraw.Draw(image)
@@ -83,5 +83,13 @@ def main(root):
             body+=f'<tr><td>{label}</td><td>{a["goals"]}/{a["n"]}</td><td>{b["goals"]}/{b["n"]}</td><td>{a["gains"]} / {a["losses"]}</td><td>{a["strengths"]["0.5"]} / {a["strengths"]["1.0"]}</td></tr>'
         body+=f'</table><p><a href="../consequence/{sp}_scores.json">Matched starts, actual choices and task-cluster intervals</a></p>'
     body+='<p>At the repeated deployment, a fresh decision is made every 48 observed controls after the original eligibility tick. The source experiment trained only the single-window intervention. Each treatment queries both motor candidates and executes eight controls per paid sequence. The two motor networks increase inference work even when the selected blend is zero.</p>'
+    tab=json.loads((gate/'test_scores.json').read_text())
+    for diff,title in ((1,'Recovered completion'),(-1,'Lost completion'),(0,'Matched completion status')):
+        match=next((r for r in tab['rows'] if r['arms']['plan']['goal']-r['arms']['0']['goal']==diff and any(x>0 for x in r['arms']['plan']['selected'])),None)
+        if match is None:continue
+        key=f"{match['suite']}_t{match['task']:02d}_i{match['init']}"
+        base=gate/'test'/str(match['seed']);name=f'corrected_{diff}.webp'
+        film([(base/f'{key}_0.npz','Continued stock'),(base/f'{key}_plan.npz','Return-trained correction')],dest/name)
+        body+=f'<figure><figcaption>{title} on {key}, seed {match["seed"]}, selected strength {match["arms"]["plan"]["selected"][0]}. First intervened scene in this endpoint category.</figcaption><img src="{name}"></figure>'
     (dest/'index.html').write_text(body)
 if __name__=='__main__':main(Path(sys.argv[1]))
