@@ -9,8 +9,8 @@ from protocol import sha, save, OPTIONS
 from runtime import Selector
 
 
-def seal(root):
-    models=root/"models";dest=root/"test"
+def seal(root,part="test"):
+    models=root/"models";dest=root/part
     lock=read(models/"weights_lock.json");weights=models/"selector_weights.npz"
     assert sha(weights)==lock["weights_sha256"]
     x=load_observed(dest/"observed.npz")
@@ -49,4 +49,4 @@ def seal(root):
 
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("root",type=Path);seal(p.parse_args().root)
+    p=argparse.ArgumentParser();p.add_argument("root",type=Path);p.add_argument("--part",default="test");a=p.parse_args();seal(a.root,a.part)

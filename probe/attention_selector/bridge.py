@@ -8,12 +8,18 @@ from protocol import ARMS, BASE, OUT, save, sha
 
 PARENT="a40e03a42c1d15a8f01e793cb19ad450fc0ad99827b672c62bc790dce5464027"
 
-EXPECTED = {"fit":108,"validation":54,"test":88}
+EXPECTED = {"fit":108,"validation":54,"test":88,"disturbed":66}
 
 
 def source_paths(native, split):
     registry=native/"protocol.json"
-    roster=read(registry)["forks"][split]
+    if split=="disturbed":
+        manifest=read(native/"manifests/disturbed.json")["jobs"]
+        roster=[row["case"] for row in manifest if row["arm"]=="carry"]
+        registered=read(OUT/"disturbed/roster.json")
+        assert all(any(all(r[k]==c[k] for k in ("id","task","suite","layout","fork","pulse")) for r in registered) for c in roster)
+    else:
+        roster=read(registry)["forks"][split]
     assert len(roster)==EXPECTED[split] and len({c["id"] for c in roster})==len(roster)
     return roster,native/"forks"/split,registry
 
@@ -43,11 +49,11 @@ def observe(native, dest, split):
 
 def released(native,dest,split):
     roster,folder,registry=source_paths(native,split)
-    if split=="test":
-        lock=read(dest/"test/decision_lock.json")
-        assert sha(dest/"test/decisions.json")==lock["sha256"]
+    if split in ("test","disturbed"):
+        lock=read(dest/split/"decision_lock.json")
+        assert sha(dest/split/"decisions.json")==lock["sha256"]
         assert sha(dest/"models/weights_lock.json")==lock["weights_lock"]
-        sensor_lock=read(dest/"test/sensor_lock.json");assert lock["sensors"]==sensor_lock["observed"]
+        sensor_lock=read(dest/split/"sensor_lock.json");assert lock["sensors"]==sensor_lock["observed"]
     original=folder/"rewards.json";check=read(folder/"verified.json")
     assert check["rewards_sha"]==sha(original) and check["parent"]==PARENT and check["enrolled"]==len(roster)
     raw=read(original)
