@@ -64,6 +64,8 @@ def finish():
     members=[ROOT/f for f in files]+list((ROOT/'reader').rglob('*'))+list(source.glob('*'))+list(reusable.glob('*'))
     members.extend(compact.rglob('*'))
     members.extend(ROOT.glob('heldout_fork_*.json'))
+    for pattern in ('cursor_lag_seed*.json','query_exposure_seed*.json','fixed_clock_seed11.json','fixed_weighted11_applied_channels.json'):
+        members.extend(ROOT.glob(pattern))
     members.extend((ROOT/'sentinel/producer').glob('*.py'))
     members.extend((ROOT/'source_replay').rglob('*'))
     for base in folders:members.extend([base/'lock.json',base/'transport.jsonl',base/'collected.json'])
