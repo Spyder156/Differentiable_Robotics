@@ -1,0 +1,11 @@
+{
+  "suites": ["spatial","object","goal","10"],
+  "tasks": [0,4,2,6,8,1,3,5,7,9],
+  "splits": {"source":[6,21],"calibration":[12],"test":[5,29,47]},
+  "draw":81,
+  "intervention":"Same released pi05_libero and eight-tick launch cadence. At age four choose normal four controls or split next two commands into four half-translation/rotation commands. Discrete gripper is conserved.",
+  "source":"Shadow fresh plans at age four label imitation divergence. Per source episode one real terminal fork at the largest shadow benefit or at a hash-uniform offset, equally allocated by episode hash. Assert prefix, plan and observation parity.",
+  "selection":"Use source-only regularized linear models of causal signed geometry, state and commands. Compare shadow imitation and native fork utility labels, at source 10% and 25% activation quantiles on calibration. Rank by most completions, fewest physical steps, then fewest interventions. Compare selected candidate even if it loses to fixed.",
+  "held":"Three fresh layouts on all 40 tasks. Shared initial states, sampler noise, horizons, wall-clock action cadence across fixed, learned and random at calibration rate. Count rescues, regressions, proposals, steps, interventions, actual task success.",
+  "reserve":[13,33]
+}
