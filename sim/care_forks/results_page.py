@@ -6,6 +6,10 @@ from study import ROOT,ARMS
 from predict import METHODS
 
 def build():
+    from within_scene import evaluate,register
+    from study import record
+    register();within={k:evaluate(k)for k in ('fit','validation','test')}
+    record(ROOT/'within_scene.json',within);record(ROOT/'reader/within_scene.json',within)
     s=json.loads((ROOT/'summary.json').read_text());out=ROOT/'reader';parts=[]
     title='Do sharp turns identify when the robot should slow down?'
     parts.append(f'<h1>{title}</h1><p>One frozen RGB-and-proprioception policy drove the arm. At one event per episode, six simulator runs shared the complete camera, joint and command history and then took different actions. Success means every official LIBERO task clause was satisfied.</p><nav><a href="test.html">Compare all held-out camera rollouts</a> · <a href="fit.html">Source replays</a> · <a href="validation.html">Validation replays</a></nav>')
@@ -25,6 +29,10 @@ def build():
         a=p['predictors'][name];m=a['menus']['same_calendar'];interval=m['task_bootstrap95'];iv='—'if interval is None else ' to '.join(f'{100*v:.1f}'for v in interval);auc=a['any_change_auc']
         parts.append(f"<tr><td>{desc[name]}</td><td>{m['goals']}/{p['n']}</td><td>{m['gains']} / {m['losses']}</td><td>{100*m['mean']:+.1f} [{iv}]</td><td>{auc:.3f}</td></tr>" if auc is not None else f"<tr><td>{desc[name]}</td><td>{m['goals']}/{p['n']}</td><td>{m['gains']} / {m['losses']}</td><td>{100*m['mean']:+.1f} [{iv}]</td><td>One class</td></tr>")
     parts.append('</table><p>The interval resamples instruction identities. A sensitive state can favor ordinary execution; predicting a trajectory difference and predicting a useful intervention address different questions.</p>')
+    w=within['test']['any_change']
+    if w['supported_resets']:
+        a=w['methods']['combined'];b=w['methods']['task_time']
+        parts.append(f"<p>Within the same physical scene, {w['ordered_pairs']} pairs of event times contained exactly one consequence-changing decision, across {w['supported_resets']} starts and {w['instructions']} instructions. Combined features ranked that event higher with mean concordance {a['within_reset_concordance']:.2f}; task and time scored {b['within_reset_concordance']:.2f}. Ties count half.</p>")
     geo=json.loads((ROOT/'paired_geometry.json').read_text())['test']['summary'];g=geo['same_age_time20'];parts.append('<h2>Do sharp events differ from quiet events on comparable starts?</h2>')
     if g['n']:
         a=g['any_difference'];parts.append(f"<p>At {g['n']} starts, the quiet and sharp forks have the same plan age and fall within 20 controls. Some treatment changed the goal at {a['sharp']} sharp and {a['quiet']} quiet events. Sharp alone changed at {a['greater']} starts; quiet alone at {a['less']}. Other registered starts remain in the full endpoint above.</p>")
