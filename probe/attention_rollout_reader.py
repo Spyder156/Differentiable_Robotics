@@ -28,6 +28,19 @@ def film(path,output):
     return entry
 
 
+def development():
+    root=NATIVE/'reader'
+    records={}
+    for stage in ('fit','validation'):
+        if not (NATIVE/'forks'/stage/'verified.json').is_file():continue
+        folder=NATIVE/'raw'/stage
+        records[stage]=[film(p,root/'media'/stage/(p.stem+'.webp')) for p in sorted(folder.glob('*.npz'))]
+    template=Path(__file__).with_name('attention_rollout_reader.html').read_text()
+    template=template.replace('Native attention trials','Source attention forks').replace(
+        '<p><a href="native-compute.pdf">','<p><a href="../forks/fit/verified.json">Source fit verification</a> · <a href="../forks/validation/verified.json">Calibration verification</a></p><p hidden><a href="native-compute.pdf">')
+    payload=json.dumps(records,separators=(',',':'),ensure_ascii=True).replace('</','<\\/')
+    tmp=root/'source.tmp';tmp.write_text(template.replace('/*NATIVE_DATA*/{}',payload));tmp.replace(root/'source.html')
+
 def main():
     if not open_allowed('test'):raise RuntimeError('Held choice locks are pending.')
     root=NATIVE/'reader';root.mkdir(exist_ok=True,parents=True)
@@ -54,4 +67,6 @@ def main():
 
 
 if __name__=='__main__':
-    main()
+    import sys
+    if '--source' in sys.argv:development()
+    else:main()

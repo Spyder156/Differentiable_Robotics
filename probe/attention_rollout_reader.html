@@ -24,7 +24,7 @@ canvas{display:block;width:100%;height:auto;background:#d8e2df;image-rendering:a
 </main>
 <script>
 const source=/*NATIVE_DATA*/{};
-const labels={whole:"Original and refined motors",repeat_22:"Training seed 22",repeat_33:"Training seed 33",budget:"Fixed query budgets",live:"Repeated attention and query choices",test:"Single decision on held instructions",disturbed:"Physical disturbance",rolling:"Rolling camera windows",learned:"Return-trained temporal selectors"};
+const labels={fit:"Source fitting forks",validation:"Source calibration forks",whole:"Original and refined motors",repeat_22:"Training seed 22",repeat_33:"Training seed 33",budget:"Fixed query budgets",live:"Repeated attention and query choices",test:"Single decision on held instructions",disturbed:"Physical disturbance",rolling:"Rolling camera windows",learned:"Return-trained temporal selectors"};
 const $=id=>document.getElementById(id);
 const arms={};const imgs={};let run=null,records=[],candidates=[];
 const add=(el,text,value)=>{const opt=document.createElement("option");opt.textContent=text;opt.value=value;el.appendChild(opt)};
