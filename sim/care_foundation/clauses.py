@@ -27,13 +27,13 @@ def main():
                     assert env.fingerprint()==str(data["initial"][0])
                     native=env.replay_goals(data["actions"])
                     flags=np.asarray(native["flags"],dtype=bool)
-                    assert len(flags)==int(data["steps"])
+                    assert len(flags)==int(data["steps"])+1
                     assert bool(native["done"])==bool(data["success"])
                     record["clauses"]=native["goals"]
                     record["arms"][arm]=dict(terminal=flags[-1].tolist(),ever=flags.any(0).tolist(),
-                        first_ticks=[int(np.flatnonzero(f)[0])+1 if f.any() else None for f in flags.T],
-                        last_ticks=[int(np.flatnonzero(f)[-1])+1 if f.any() else None for f in flags.T],
-                        steps=len(flags),q_sha=native["q_digest"],terminal_sha=native["terminal_digest"])
+                        first_ticks=[int(np.flatnonzero(f)[0]) if f.any() else None for f in flags.T],
+                        last_ticks=[int(np.flatnonzero(f)[-1]) if f.any() else None for f in flags.T],
+                        steps=len(flags)-1,q_sha=native["q_digest"],terminal_sha=native["terminal_digest"])
                     certified=ROOT/"replays"/"pace"/split/path.stem/(arm+".npz")
                     if certified.exists():
                         with np.load(certified) as c:
