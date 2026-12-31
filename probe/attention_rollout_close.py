@@ -8,6 +8,7 @@ import subprocess
 from attention_rollout_protocol import NATIVE,digest
 from attention_rollout_publication import put
 from attention_rollout_reader import main as build_reader
+from attention_rollout_figure import figure
 
 ROOT='cd /workspace/attention_native; '
 HOST=['bash','probe/attention_rollout_host.sh']
@@ -53,6 +54,7 @@ def finalize():
     if sum(k.startswith('exposed/') for k in verified)!=sum(counts[s]//3 for s in FORKS):raise ValueError('Sensor enrollment mismatch')
     put(NATIVE/'native_sha256.json',verified)
     page=build_reader()
+    figure()
     meta=dict(physical_trajectories=sum(counts.values()),by_stage=counts,matches=len(verified),
               exposed=sum(counts[s]//3 for s in FORKS),native_manifest=digest((NATIVE/'native_sha256.json').read_bytes()),
               proofs={str(p.relative_to(NATIVE)):digest(p.read_bytes()) for p in ready()},
