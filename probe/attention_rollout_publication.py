@@ -53,19 +53,46 @@ def prefix(p,base):
         for k in ('initial','fork_state','reached'):strict[k]=bool(np.array_equal(z[k],ref[k]))
         return strict
 
+_CHECKED_RELEASES = set()
+
+
 def open_allowed(stage):
-    if stage not in ('test','disturbed'):return True
-    study=NATIVE.parent;sel=study/'selector'/stage
-    if stage=='disturbed':
-        additional=NATIVE/'disturbed_extra_release.json'
-        if not additional.is_file():return False
-        auth=json.loads(additional.read_text())
-        if auth.get('authorized') is not True or not auth.get('basis'):return False
+    if stage not in ('test','disturbed') or stage in _CHECKED_RELEASES:
+        return True
+    study=NATIVE.parent
+    selector=study/'selector'
+    sel=selector/stage
+    needed=[sel/'decision_lock.json',sel/'all_choices_lock.json',sel/'decisions.json',sel/'observed.npz']
     if stage=='test':
-        if not (study/'attention_credit/held_lock.json').is_file() or not (sel/'all_choices_lock.json').is_file():return False
-        all_lock=json.loads((sel/'all_choices_lock.json').read_text());assert all_lock['primary']==digest((sel/'decision_lock.json').read_bytes())
-    if not (sel/'decision_lock.json').is_file():return False
-    locked=json.loads((sel/'decision_lock.json').read_text());assert locked['sha256']==digest((sel/'decisions.json').read_bytes());return True
+        needed.extend([study/'attention_credit/held_lock.json',study/'attention_credit/history_lock.json'])
+    else:
+        needed.append(NATIVE/'disturbed_extra_release.json')
+    if not all(p.is_file() and p.stat().st_size for p in needed):
+        return False
+    read=lambda p:json.loads(p.read_text())
+    checksum=lambda p:digest(p.read_bytes())
+    try:
+        final=read(sel/'all_choices_lock.json')
+        primary=read(sel/'decision_lock.json')
+        choices=read(sel/'decisions.json')
+        expected=[j['case']['id'] for j in read(NATIVE/'manifests'/(stage+'.json'))['jobs'] if j['arm']=='carry']
+        assert set(choices['ids'])==set(expected) and len(choices['ids'])==len(expected)
+        assert final['count']==len(expected) and final['primary']==checksum(sel/'decision_lock.json')
+        assert primary['sha256']==checksum(sel/'decisions.json')
+        assert primary['weights_lock']==checksum(selector/'models/weights_lock.json')
+        assert primary['sensors']==final['sensors']==checksum(sel/'observed.npz')
+        assert all(final['secondary'][family]['choices']==checksum(sel/(family+'_decisions.json')) for family in ('time','imitation'))
+        if stage=='test':
+            cred=study/'attention_credit';lock=read(cred/'held_lock.json')
+            assert set(lock['all_ids'])==set(expected) and lock['training_sha']==checksum(cred/'training.json')
+            assert all(checksum(NATIVE/'forks/test/exposed'/(k+'.npz'))==v for k,v in lock['digests'].items())
+        else:
+            extra=read(NATIVE/'disturbed_extra_release.json')
+            assert extra.get('authorized') is True and extra.get('basis')
+    except (FileNotFoundError,json.JSONDecodeError):
+        return False
+    _CHECKED_RELEASES.add(stage)
+    return True
 
 def fork_release(stage,partial=False):
     manifest=NATIVE/'manifests'/f'{stage}.json';m=json.loads(manifest.read_text());folder=NATIVE/'raw'/stage;records=[];ids=[]
