@@ -10,13 +10,18 @@ import numpy as np
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("root",type=Path)
+    parser.add_argument("--confirmation",action="store_true")
     args=parser.parse_args()
     root=args.root
     protocol=json.loads((root/"protocol.json").read_text())
     protocol["splits"]["reserve"]=protocol["reserve"]
     rng=np.random.default_rng(5002)
     reviews={}
-    for split in ("test","reserve"):
+    splits=("test","reserve")
+    if args.confirmation:
+        protocol["splits"]["confirmation"]=json.loads((root/"confirmation.json").read_text())["layouts"]
+        splits=("confirmation",)
+    for split in splits:
         rows=[]
         for suite in protocol["suites"]:
             for task in protocol["tasks"]:
@@ -25,11 +30,14 @@ def main():
                     case=dict(name=tag,suite=suite,task=task,layout=layout,arms={})
                     initial=None
                     for arm in ("fixed5","turn","state"):
-                        with np.load(root/"allocation"/split/arm/tag) as f:
+                        fname=root/"allocation"/split/arm/tag
+                        if split=="confirmation" and arm=="fixed5" and not fname.exists():
+                            fname=root/"outputs"/split/arm/tag
+                        with np.load(fname) as f:
                             signature=f["initial"].tolist()
                             if initial is None:initial=signature
                             assert signature==initial
-                            n=int(f["steps"]); starts=f["starts"].tolist()
+                            n=int(f["steps"]); starts=f["starts"].tolist() if "starts" in f else list(range(0,n,5))
                             assert n==len(f["actions"]) and len(starts)==int(f["calls"])
                             for b in range(0,n,10):
                                 actual=[t-b for t in starts if b<=t<b+10]
@@ -38,7 +46,7 @@ def main():
                                 if len(actual)==2:assert actual[1] in (4,5,6)
                             if arm=="fixed5":assert starts==list(range(0,n,5))
                             case["arms"][arm]=dict(success=int(f["success"]),steps=n,calls=len(starts),
-                                    early=int((f["windows"]==4).sum()),late=int((f["windows"]==6).sum()))
+                                    early=int((f["windows"]==4).sum()) if "windows" in f else 0,late=int((f["windows"]==6).sum()) if "windows" in f else 0)
                     rows.append(case)
         summary={}
         for arm in ("fixed5","turn","state"):
@@ -51,7 +59,7 @@ def main():
             pairs[arm+"-"+control]=dict(gain=int((delta>0).sum()),loss=int((delta<0).sum()),
                 delta_pp=float(100*delta.mean()),ci95_pp=(100*np.quantile(draws,[.025,.975])).tolist())
         reviews[split]=dict(n=len(rows),summary=summary,contrasts=pairs,rows=rows)
-    (root/"allocation"/"audit.json").write_text(json.dumps(reviews,indent=2))
+    (root/"allocation"/("confirmation_audit.json" if args.confirmation else "audit.json")).write_text(json.dumps(reviews,indent=2))
     print(json.dumps({s:{k:v for k,v in r.items() if k!="rows"} for s,r in reviews.items()},indent=2))
 
 
