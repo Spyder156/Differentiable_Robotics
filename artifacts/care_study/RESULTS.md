@@ -23,6 +23,16 @@ This experiment uses the same released motor at full speed. Every ten controls, 
 
 On the first 120 starts, the geometric rule solved **118**, the direct mixed-state rule **113**, and querying every five controls **112**. Geometry rescued seven starts and lost one against fixed. It rescued five and lost none against the direct readout. The corresponding paired 95% task-bootstrap intervals were 0.0 to +11.7 and +0.8 to +9.2 percentage points. Total calls were 3,805, 3,938 and 3,962 respectively because faster completions consumed fewer blocks. A separate execution of fixed-five solved 113. Initial states matched on all 120 repeats, 116 entire action tapes were bit-identical, and 119 terminal outcomes repeated. [Watch the wine-bottle rescue](http://127.0.0.1:8864/timing_goal_t2_i47.mp4) · [Watch the plate regression](http://127.0.0.1:8864/timing_goal_t5_i5.mp4)
 
+| Same two proposals per ten controls | Fixed five | Geometric turn | Direct mixed state |
+|---|---:|---:|---:|
+| First 120 starts | 112 | **118** | 113 |
+| Independent 400 starts | **388** | 385 | 386 |
+| Additional 80 starts | **80** | 78 | 79 |
+| **Across 600 starts** | **580** | **581** | **578** |
+| Same reserve starts, new distribution of action-sampler draws (80) | 77 | 75 | **78** |
+
+The 400-start confirmation reversed the first result. Geometry gained eight and lost eleven against fixed, and gained seven and lost eight against the direct state readout. Across the 600 distinct starts, geometry's advantage over fixed was **one goal** (+0.17 percentage points, paired instruction interval −1.50 to +2.00). Its advantage over the direct readout was three goals (+0.50 points, −0.83 to +1.83). A second draw of the action sampler on the same 80 reserve placements produced 75 geometric successes against 77 fixed. These results support occasional state-dependent rescues and leave an average geometric advantage unestablished.
+
 ## Learning corrections to a miniature motor
 
 All three training seeds started from their own existing 38,400-update motor. Each learned variant received another 4,800 updates. Each row was deployed at the same fixed eight-control cadence, with the same 80 starts per seed. “Familiar” refers to instructions represented in the miniature’s training demonstrations. The excluded LIBERO-10 instructions were scored separately.
