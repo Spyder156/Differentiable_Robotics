@@ -70,5 +70,18 @@ def main(root):
         strength=json.loads(aux.read_text())['alpha'] if aux.exists() else int(name.startswith('full'))
         body+=f'<tr><td>{name.replace("_"," ")}</td><td>{strength:g}</td><td>{x}/{n}</td><td>{y}/{m}</td></tr>'
     body+='</table><p><a href="../foundation/scores.json">Foundation physical trials and exact zero-correction aliases</a></p>'
+    gate=root/'consequence'
+    lock=json.loads((gate/'weights_lock.json').read_text())
+    body+='<h2>Learning when to correct from actual consequences</h2><p>Two warm OpenPI motors propose ten ordered controls under the same diffusion noise. At a source-selected opportunity, the learner may execute 0%, 50% or 100% of their arm-command difference for the next six planning calls. The base is the stronger continued stock motor. A second learned readout also sees the ordered difference between both current proposals. During training, the utility targets are the completed native goals of three physically executed, same-prefix futures.</p>'
+    tr,va=lock['source'],lock['validation']
+    body+=f'<p>Source evidence covered {tr["enrolled"]} enrolled train decisions, including {tr["eligible"]} strict reached decisions and {tr["differing"]} with different branch returns. Validation had {va["enrolled"]} enrollments and {va["differing"]} informative decisions. Both policies select a threshold using validation outcomes only.</p>'
+    for sp,title in (('test','One correction opportunity, then back to stock'),('repeat','Frozen policy at repeated opportunities')):
+        val=json.loads((gate/f'{sp}_scores.json').read_text())['outcomes']
+        body+='<h3>'+title+'</h3><table><tr><th>Choice</th><th>Familiar goals</th><th>Excluded goals</th><th>Familiar gains / losses vs stock</th><th>Familiar half / full corrections</th></tr>'
+        for m,label in [('0','Always stock'),('1','Always full correction'),('context','Learned context'),('plan','Learned context and plan discrepancy')]:
+            a,b=val['familiar'][m],val['held'][m]
+            body+=f'<tr><td>{label}</td><td>{a["goals"]}/{a["n"]}</td><td>{b["goals"]}/{b["n"]}</td><td>{a["gains"]} / {a["losses"]}</td><td>{a["strengths"]["0.5"]} / {a["strengths"]["1.0"]}</td></tr>'
+        body+=f'</table><p><a href="../consequence/{sp}_scores.json">Matched starts, actual choices and task-cluster intervals</a></p>'
+    body+='<p>At the repeated deployment, a fresh decision is made every 48 observed controls after the original eligibility tick. The source experiment trained only the single-window intervention. Each treatment queries both motor candidates and executes eight controls per paid sequence. The two motor networks increase inference work even when the selected blend is zero.</p>'
     (dest/'index.html').write_text(body)
 if __name__=='__main__':main(Path(sys.argv[1]))
