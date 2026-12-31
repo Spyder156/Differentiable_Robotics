@@ -40,18 +40,21 @@ class Refiner(nn.Module):
         y=self.visual_norm(z)
         z=z+self.visual_mix(y,y,y,attn_mask=self.obs_mask,need_weights=False)[0]
         return z,z.reshape(b,3,8,WIDTH).mean(2)
-    def forward(self,rgb,robot,plan,passes=None):
+    def start(self,rgb,robot,plan):
         v,z=self.observe(rgb);q=self.robot(((robot-self.rm)/self.rs).clamp(-6,6))
-        ctx=torch.cat((v,q[:,None]),dim=1)
-        h=self.slot[None].expand(len(plan),-1,-1)
+        return torch.cat((v,q[:,None]),dim=1),z,self.slot[None].expand(len(plan),-1,-1)
+    def advance(self,ctx,h,a):
+        h=h+self.command(a)
+        h=h+self.sense(self.norms[0](h),ctx,ctx,need_weights=False)[0]
+        y=self.norms[1](h)
+        h=h+self.sequence(y,y,y,attn_mask=self.causal,need_weights=False)[0]
+        h=h+self.ff(self.norms[2](h))
+        return h,a+.20*self.write(h).tanh()
+    def forward(self,rgb,robot,plan,passes=None):
+        ctx,z,h=self.start(rgb,robot,plan)
         proposals=[];states=[];a=plan
         for _ in range(self.passes if passes is None else passes):
-            h=h+self.command(a)
-            h=h+self.sense(self.norms[0](h),ctx,ctx,need_weights=False)[0]
-            y=self.norms[1](h)
-            h=h+self.sequence(y,y,y,attn_mask=self.causal,need_weights=False)[0]
-            h=h+self.ff(self.norms[2](h));a=a+.20*self.write(h).tanh()
-            proposals.append(a);states.append(h)
+            h,a=self.advance(ctx,h,a);proposals.append(a);states.append(h)
         return torch.stack(proposals,dim=1),torch.stack(states,dim=1),z
     @classmethod
     def load(cls,path,device='cpu'):
@@ -77,3 +80,20 @@ class Refiner(nn.Module):
         return {k:(v if batched else v[0]).detach().cpu().numpy() for k,v in values.items()}
     def refine(self,rgb,robot,plan,alpha=None,passes=None):
         return self.infer(rgb,robot,plan,alpha,passes)['corrected']
+
+    def inspect(self,rgb,robot,plan,passes=1):
+        result=self.infer(rgb,robot,plan,passes=passes)
+        return dict(mixed=result['z_obs'],**result)
+    @torch.inference_mode()
+    def begin(self,rgb,robot,plan,alpha=None):
+        x,r,a=[torch.as_tensor(v,device=self.rm.device)[None] for v in (rgb,robot,plan)]
+        ctx,z,h=self.start(x,r.float(),a.float())
+        h,p=self.advance(ctx,h,a)
+        value=a+(self.scales.get(1,1.) if alpha is None else float(alpha))*(p-a)
+        return value[0].cpu().numpy(),dict(ctx=ctx,h=h,proposal=p,base=a,z_obs=z,owner=id(self))
+    @torch.inference_mode()
+    def finish(self,cache,alpha=None):
+        if cache['owner']!=id(self):raise ValueError('Cache belongs to another refiner')
+        _,p=self.advance(cache['ctx'],cache['h'],cache['proposal'])
+        a=cache['base'];value=a+(self.scales.get(2,1.) if alpha is None else float(alpha))*(p-a)
+        return value[0].cpu().numpy()
