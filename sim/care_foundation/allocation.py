@@ -46,9 +46,11 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
     source=(split=="source" and arm=="fixed5")
     fork=split=="source" and arm!="fixed5"
     fork_tick=-1
+    prefix_actions=None
     if fork:
         with np.load(OUT/split/"fixed5"/name) as base:
             fork_tick=int(base["chosen"][int(arm[-1])])
+            prefix_actions=base["actions"][:max(0,fork_tick)].copy()
     key=f"{suite}/{task}/{layout}/{PROTOCOL['draw']}"
     obs=env.fresh_reset(suite,task,layout)
     signature=[env.fingerprint(),*(array_sha(obs[k]) for k in ("img","wrist","state"))]
@@ -83,6 +85,8 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
         if t%16==0:
             front.append(obs["img"][::2,::2].copy());wrist.append(obs["wrist"][::2,::2].copy())
         previous=plan[t-starts[-1]]
+        if fork and t<fork_tick:
+            previous=prefix_actions[t]
         actions.append(previous.copy())
         obs=env.step(previous)
     chosen=[-1,-1]
@@ -97,7 +101,8 @@ def trace(env,motor,net,split,arm,layout,suite,task,weights=None,cut=0):
             if fork_tick>=0:
                 j=int(np.flatnonzero(base["ticks"]==fork_tick)[0])
                 assert fork_hash[0]==array_sha(base["actions"][:fork_tick])
-                assert fork_hash[1:]==base["hashes"][j].tolist()
+                expect=base["hashes"][j].tolist()
+                assert fork_hash[1:]==expect,(name,fork_tick,dict(zip(("plan","exterior","wrist","state"),[a==b for a,b in zip(fork_hash[1:],expect)])))
     for start in range(0,(len(actions)//10)*10,10):
         assert len([s for s in starts if start<=s<start+10])==2
     write_array(path,success=bool(obs.get("success")),steps=len(actions),actions=actions,starts=starts,calls=len(starts),
