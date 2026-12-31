@@ -11,7 +11,9 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("root",type=Path)
     parser.add_argument("--confirmation",action="store_true")
+    parser.add_argument("--calendar",action="store_true")
     args=parser.parse_args()
+    arms=["fixed5","turn","state"] + (["task_schedule"] if args.calendar else [])
     root=args.root
     protocol=json.loads((root/"protocol.json").read_text())
     protocol["splits"]["reserve"]=protocol["reserve"]
@@ -29,7 +31,7 @@ def main():
                     tag=f"{suite}_t{task}_i{layout}.npz"
                     case=dict(name=tag,suite=suite,task=task,layout=layout,arms={})
                     initial=None
-                    for arm in ("fixed5","turn","state"):
+                    for arm in arms:
                         fname=root/"allocation"/split/arm/tag
                         if split=="confirmation" and arm=="fixed5" and not fname.exists():
                             fname=root/"outputs"/split/arm/tag
@@ -49,10 +51,12 @@ def main():
                                     early=int((f["windows"]==4).sum()) if "windows" in f else 0,late=int((f["windows"]==6).sum()) if "windows" in f else 0)
                     rows.append(case)
         summary={}
-        for arm in ("fixed5","turn","state"):
+        for arm in arms:
             summary[arm]={k:sum(r["arms"][arm][k] for r in rows) for k in rows[0]["arms"][arm]}
         pairs={}
-        for arm,control in (("turn","fixed5"),("turn","state"),("state","fixed5")):
+        contrasts=[("turn","fixed5"),("turn","state"),("state","fixed5")]
+        if args.calendar:contrasts.extend([("turn","task_schedule"),("task_schedule","fixed5")])
+        for arm,control in contrasts:
             delta=np.asarray([r["arms"][arm]["success"]-r["arms"][control]["success"] for r in rows])
             by_task=delta.reshape(40,-1).mean(-1)
             draws=rng.choice(by_task,(10000,40),replace=True).mean(-1)

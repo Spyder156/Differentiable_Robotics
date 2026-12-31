@@ -27,9 +27,11 @@ class PairedStart:
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("split");parser.add_argument("arms",nargs="+")
+    parser.add_argument("--allocation",action="store_true")
     args=parser.parse_args();split=args.split
-    root=ROOT/"outputs"/split
-    sources=sorted((root/"fixed").glob("*.npz"))
+    root=ROOT/("allocation" if args.allocation else "outputs")/split
+    anchor=(ROOT/"outputs"/split/"fixed5") if args.allocation and split=="confirmation" else (root/("fixed5" if args.allocation else "fixed"))
+    sources=sorted(anchor.glob("*.npz"))
     if not sources:raise RuntimeError("Missing fixed observations")
     mismatches=[]
     for p in sources:
@@ -49,13 +51,20 @@ def main():
     receipts=[]
     try:
         for arm,name,expected,original in mismatches:
-            p=root/arm/name;dest=ROOT/"reset_mismatches"/split/arm/name;dest.parent.mkdir(parents=True,exist_ok=True)
+            p=root/arm/name;dest=ROOT/"reset_mismatches"/("allocation" if args.allocation else "pace")/split/arm/name;dest.parent.mkdir(parents=True,exist_ok=True)
             paired=PairedStart(env,expected)
             if dest.exists():raise RuntimeError(f"Already archived unmatched original {dest}")
             p.rename(dest)
             suite,tid,layout=Path(name).stem.split("_");tid=int(tid[1:]);layout=int(layout[1:])
             try:
-                if arm=="fixed5":
+                if args.allocation:
+                    from allocation import trace
+                    packet=None;cut=0
+                    if arm in ("turn","state"):
+                        cut=json.loads((ROOT/"allocation"/"selection.json").read_text())[arm]
+                        with np.load(ROOT/"allocation"/(arm+".npz")) as z:packet=dict(z)
+                    trace(paired,motor,net,split,arm,layout,suite,tid,packet,cut)
+                elif arm=="fixed5":
                     stock_reference.run(paired,motor,json.loads((ROOT/"protocol.json").read_text()),suite,tid,layout,split)
                 else:
                     model=None;spec=sel
@@ -69,7 +78,7 @@ def main():
                 raise
             receipts.append(dict(arm=arm,case=name,original=original,expected=expected,pre_action_rejections=paired.failures))
     finally:env.close()
-    path=ROOT/(split+"_reset_repairs.jsonl")
+    path=(ROOT/"allocation" if args.allocation else ROOT)/(split+"_reset_repairs.jsonl")
     with path.open("a") as f:
         for r in receipts:f.write(json.dumps(r)+"\n")
 
