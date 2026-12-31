@@ -25,9 +25,9 @@ class Source(Encoded):
         valid=(np.arange(start)%2==0)&(np.arange(start)-self.floor>=8)&(self.high-np.arange(start)>=9)
         self.sets={k:np.flatnonzero(valid&(self.split==k)) for k in ('train','validation','held')}
     def images(self,graph,theta,rest,seed):
-        dest=ROOT/'feature_cache'/f'{seed}.npy';dest.parent.mkdir(exist_ok=True)
+        dest=ROOT/'feature_cache'/f'fp32_{seed}.npy';dest.parent.mkdir(exist_ok=True)
         if not dest.is_file():
-            temp=dest.with_suffix('.part.npy');arr=np.lib.format.open_memmap(temp,mode='w+',dtype=np.float16,shape=(len(self.q),2,16,D))
+            temp=dest.with_suffix('.part.npy');arr=np.lib.format.open_memmap(temp,mode='w+',dtype=np.float32,shape=(len(self.q),2,16,D))
             run=jax.jit(lambda p,x:nnx.merge(graph,p,rest).spatial(x))
             for s,e,eid in self.ranges:
                 with np.load(ROOT/'data'/f'ep{eid}.npz') as z:rgb=z['rgb']
