@@ -21,11 +21,11 @@ def compare(rows,keys):
         effect=independent[:,i]-independent[:,0]
         result[key]=dict(task_equal_mse=float(independent[:,i].mean()),change_vs_intact=float(effect.mean()),task_interval=np.quantile(effect[bootstrap].mean(-1),[.025,.975]).tolist())
     return dict(tasks=len(independent),windows=len(rows),results=result)
-def main():
+def main(order_only=False):
     bank=Bank();raw_motion(bank);task=np.zeros(len(bank.q),int)
     for lo,hi,_,_,k,_ in bank.roster:task[lo:hi]=k
     basis=jnp.asarray(np.linalg.qr(np.random.default_rng(1842).standard_normal((64,8)))[0].astype('f'))
-    out=OUT/'forecast_audit';out.mkdir(exist_ok=True)
+    out=OUT/('forecast_order' if order_only else 'forecast_audit');out.mkdir(exist_ok=True)
     for seed in (11,22,33):
       for kind,model_type,folder,b in [('magnitude',Residual,OUT,None),('direction',DirectionResidual,OUT/'direction',basis)]:
         path=out/f'{kind}_{seed}.json'
@@ -53,12 +53,19 @@ def main():
         result={}
         for mode,plan in [('one-flow-step',one),('four-flow-steps',four)]:
             alts={'intact':plan,'reversed':plan[:,::-1].copy(),'other_window_same_task':plan[donor]}
+            if order_only:
+                first=plan.copy();first[:,:4]=first[:,:4][:,::-1]
+                tail=plan.copy();tail[:,4:]=tail[:,4:][:,::-1]
+                alts={'intact':plan,'reverse_first_four':first,'reverse_unused_tail':tail}
             errors=[]
             for name,x in alts.items():
                 preds=[np.asarray(predictor(p,hidden[i:i+n],x[i:i+n])) for i in range(0,len(ii),n)]
                 errors.append((np.concatenate(preds)-teacher[select])**2)
+            if order_only:np.testing.assert_array_equal(errors[0],errors[2])
             for dims,sl in [('camera',slice(None,-8)),('robot',slice(-8,None))]:
                 result[mode+'/'+dims]=compare(list(zip(labels,*[a[:,sl].mean(1) for a in errors])),list(alts))
         record(path,dict(seed=seed,variant=kind,weights=hashlib.sha256(ck.read_bytes()).hexdigest(),result=result))
     (out/'complete').touch()
-if __name__=='__main__':main()
+if __name__=='__main__':
+    import sys
+    main('--order-only' in sys.argv)
