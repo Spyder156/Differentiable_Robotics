@@ -1,0 +1,7 @@
+{
+ "registered":"2026-12-31, prior to any new target result inspection or signed-target training",
+ "question":"Can an aimed visual forecast preserve more actionable motion information than a region-wise change magnitude? This adds a frozen-direction continuation and source-only choice to the intact primary.",
+ "targets":"Use the identical frozen seed-specific parent camera. Independently seeded orthonormal 64x8 projection, one fixed basis shared across all patches and fit seeds, maintains signed visual displacement across four controls. Each of 32 observed regions yields eight signed target coordinates. Append actual normalized eight-dimensional proprio change. Preserve continuous action sequence, batch, sampling, objective weight, initial parent and warm start. Future observations supply targets only.",
+ "validation_choice":"Per seed select between original magnitude sensory and signed sensory based on minimum 512 source-validation plan mean arm MAE plus 0.15 gripper sign error, tie favoring primary. Report both checkpoint metrics and choice before native scoring. Selection is from three-seed source receipts only.",
+ "native":"Independent new paired layouts 9 and 37; tasks 0 and 4 in all 4 suites. Deploy ordinary continued stock, original magnitude and signed, all 3 seeds (144 physical trials). Report all candidates; selected candidate primary on this fresh secondary panel. Same physical noise and fixed8. No target-based escalation."
+}

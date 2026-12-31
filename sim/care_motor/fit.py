@@ -28,15 +28,15 @@ def raw_motion(bank):
     lo,hi=np.quantile(raw[bank.splits['train']],[.01,.99],axis=0).astype('f')
     norm=[lo.tolist(),np.maximum(hi-lo,1e-5).tolist()];record(OUT/'delta.json',norm)
     bank.prev=normalize(raw,norm)
-def init(seed,arm):
-    m=Residual(seed,arm)
+def init(seed,arm, model_type=Residual):
+    m=model_type(seed,arm)
     g,theta,rest=nnx.split(m.base,nnx.Param,...)
     parent=OUT/'parents'/f'stock_{seed}'/'step38400.msgpack'
     raw=parent.read_bytes(); sha=hashlib.sha256(raw).hexdigest()
     assert sha==json.loads(parent.with_suffix('.json').read_text())['sha256']
     m.base=nnx.merge(g,unpack(raw,theta),rest)
     return m,sha
-def source_bank(bank,seed):
+def source_bank(bank,seed, basis=None):
     """Cache only frozen-parent plans/targets on genuine fixed8 grid points."""
     m,_=init(seed,'stock'); g,p,r=nnx.split(m.base,nnx.Param,...)
     @jax.jit
@@ -46,7 +46,10 @@ def source_bank(bank,seed):
         plan=b.sample(pref,valid,noise,4)
         future=b.spatial(target_rgb); dis=future.astype(jnp.float32)-spatial[:,0].astype(jnp.float32)
         # Unnormalized patch displacement in the frozen teacher's 64-D space.
-        change=jnp.sqrt(jnp.mean(dis**2,axis=-1)+1e-8).reshape(len(q),32)
+        if basis is None:
+            change=jnp.sqrt(jnp.mean(dis**2,axis=-1)+1e-8).reshape(len(q),32)
+        else:
+            change=(dis @ basis).reshape(len(q),-1)
         return plan,change
     idx=np.concatenate([np.arange(lo,hi-H+1,8) for lo,hi,*_ in bank.roster])
     source=np.isin(idx,bank.splits['train']);gen=np.random.default_rng(seed+107)
@@ -59,11 +62,11 @@ def source_bank(bank,seed):
     mu=sensor[source].mean(0);scale=sensor[source].std(0).clip(.01,None);sensor=((sensor-mu)/scale).clip(-6,6)
     held=np.roll(ps,1,axis=0);ages=(idx>bank.floor[idx]).astype('i')*8;held[ages==0]=0
     return idx,source,held,ages,sensor
-def train_one(bank,cached,seed,arm):
+def train_one(bank,cached,seed,arm, destination=OUT, model_type=Residual):
     idx,src,held,age,sensor=cached
-    dest=OUT/'runs'/f'{arm}_{seed}';dest.mkdir(parents=True,exist_ok=True)
+    dest=destination/'runs'/f'{arm}_{seed}';dest.mkdir(parents=True,exist_ok=True)
     if (dest/'step4800.json').exists():return
-    m,sha=init(seed,arm); graph,p,rest=nnx.split(m,nnx.Param,...)
+    m,sha=init(seed,arm,model_type); graph,p,rest=nnx.split(m,nnx.Param,...)
     tx=optax.chain(optax.clip_by_global_norm(1.),optax.adamw(1e-4,weight_decay=.01)); opt=tx.init(p)
     def objective(p,obs,old,cursor,a,noise,t,ref):
         m=nnx.merge(graph,p,rest);rgb,q,d,ids,mask=obs

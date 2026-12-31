@@ -12,9 +12,9 @@ from fit import OUT,init
 from measured_feedback import increment,normalize
 
 class CarePolicy:
-    def __init__(self,seed,arm,blind=False):
-        model,_=init(seed,arm);graph,template,rest=nnx.split(model,nnx.Param,...)
-        path=OUT/'runs'/f'{arm}_{seed}'/'step4800.msgpack'
+    def __init__(self,seed,arm,blind=False,model_type=None,destination=OUT):
+        model,_=init(seed,arm) if model_type is None else init(seed,arm,model_type);graph,template,rest=nnx.split(model,nnx.Param,...)
+        path=destination/'runs'/f'{arm}_{seed}'/'step4800.msgpack'
         self.receipt=json.loads(path.with_suffix('.json').read_text());raw=path.read_bytes()
         assert hashlib.sha256(raw).hexdigest()==self.receipt['sha256']
         self.params=unpack(raw,template);self.mode='stock'
