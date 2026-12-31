@@ -123,6 +123,40 @@ def offline():
     return True
 
 
+def stop_owned_trial_engines():
+    # Verify exact node receipt before stopping only this study's independent queues/engines.
+    pod=json.loads((NATIVE/'worker/native_worker.json').read_text())['pod']
+    assert pod['id']=='cc0swpg8q69rgj' and pod['name']=='aktok-attention-native-20261231'
+    stop=r"""set -eu
+cd /workspace/attention_native
+python - <<'PY_STOP'
+import os, signal
+from pathlib import Path
+root=Path('/workspace/attention_native')
+entry={'code/attention_rollout_batch.sh','code/attention_rollout_queue.sh','code/attention_source_lanes.sh',
+       'code/rolling_queue.sh','code/learned_queue.sh','code/attention_rollout_native.py',
+       'code/attention_rollout_secondary.py','code/attention_rollout_learned.py'}
+for d in Path('/proc').glob('[0-9]*'):
+    try:
+        if (d/'cwd').resolve()!=root: continue
+        argv=(d/'cmdline').read_bytes().decode().strip('\0').split('\0')
+        if not any(x in entry for x in argv): continue
+        os.kill(int(d.name),signal.SIGTERM)
+    except (ProcessLookupError,FileNotFoundError,PermissionError):pass
+PY_STOP
+sleep 2
+"""
+    subprocess.run(HOST+[stop],check=True,timeout=40)
+
+
+def deadline():
+    if (NATIVE/'closed.json').is_file() or (NATIVE/'worker/worker_retired.json').is_file():return
+    stop_owned_trial_engines()
+    done=status()
+    opaque_backups(done)
+    snapshot(done,complete=set(STAGES)<=done)
+    close_from_escrow()
+
 def main():
     mutex=(NATIVE/'guard.lock').open('a')
     fcntl.flock(mutex,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -143,8 +177,8 @@ def main():
             if now>=CUTOFF:
                 # Stop only trial processes on this dedicated machine at a scientific file boundary.
                 # Each full episode is atomically renamed; interrupted temporary data is never counted.
-                cmd=ROOT+"pkill -TERM -f '^/opt/aktok_openpi_recovery/venv/bin/python -u code/attention_rollout_(native|secondary|learned).py' || true; sleep 2"
-                subprocess.run(HOST+[cmd],check=True,timeout=40)
+                stop_owned_trial_engines()
+                done=status()
                 snapshot(done,complete=False);close_from_escrow();return
             time.sleep(25)
     if (NATIVE/'verified.json').exists():return
@@ -152,4 +186,6 @@ def main():
         while not offline():time.sleep(45)
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    if '--deadline' in sys.argv:deadline()
+    else:main()

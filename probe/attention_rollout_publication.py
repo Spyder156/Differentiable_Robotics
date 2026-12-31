@@ -8,7 +8,7 @@ def put(path,record):
     payload=dumps(record);path.parent.mkdir(exist_ok=True,parents=True)
     if path.exists():assert path.read_bytes()==payload,path
     else:
-        tmp=path.with_suffix('.tmp');tmp.write_bytes(payload);tmp.replace(path)
+        tmp=path.with_name(path.name+'.tmp.'+str(os.getpid()));tmp.write_bytes(payload);tmp.replace(path)
 
 def sentinel():
     here=NATIVE/'raw/sentinel/spatial_t00_i19__stock.npz';old=NATIVE.parents[1]/'care_study/motor/foundation/native/spatial_0_19_unchanged.npz'
