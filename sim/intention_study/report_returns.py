@@ -114,6 +114,12 @@ def sources(root,joint):
                 stat.update(demo_windows=sum(r['bc']['expert_windows'] for r in rs),demo_updated_steps=sum(r['bc']['alpha']>0 for r in rs),
                             demo_timepoints=sum(r['bc']['expert_windows']*10 for r in rs),max_log_probability_replay_error=max(r['recompute_linf'] for r in who),
                             maximum_score_gradient_discrepancy=max(r['gaussian_gradient_linf'] for r in who))
+            by_suite={}
+            for r in who:
+                for cid, a, b in r['pairs' if joint else 'episode_goals']:
+                    bucket=by_suite.setdefault(cid.split('_t')[0],dict(episodes=0, goals=0, discordant_pairs=0))
+                    bucket['episodes']+=2;bucket['goals']+=int(a+b);bucket['discordant_pairs']+=int(a!=b)
+            stat['source_by_suite']=by_suite
             result[f'{mode}_{seed}']=stat
     return result
 
@@ -143,6 +149,8 @@ def grade(root=H,joint=False):
                 rr[c['id']]=trial(p,c,joint)
             all_rows[seed,arm]=rr
     groups={'all':cs,'held_short':[c for c in cs if c['suite']!='10' and c['task']>=6],'long':[c for c in cs if c['suite']=='10']}
+    for suite in sorted({c['suite'] for c in cs}):
+        groups['suite_'+suite]=[c for c in cs if c['suite']==suite]
     if not joint:
         groups['reward_held']=spec['held_primary'];groups['reward_seen']=spec['held_secondary']
     result={}
