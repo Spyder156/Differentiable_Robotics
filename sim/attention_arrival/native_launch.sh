@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 base=/workspace/attention_native; root=/workspace/attention_arrival
-mkdir -p "$root/logs"
+mkdir -p "$root/logs" "$root/completed"
 cd "$root"
 exec 8>engines.lock; flock -n 8 || exit 0
 until [[ -S "$base/pi.sock" && -s "$base/models/two_11.pt" && -f "$base/code/sim_checked.py" && -x /opt/aktok_recovery_sim/venv/bin/python && -d /opt/aktok_recovery_sim/LIBERO/libero/libero/assets ]];do sleep 3;done
