@@ -15,7 +15,9 @@ def read(path):
         a=z["actions"];ticks=z["ticks"];plans=z["plans"]
         if not np.array_equal(ticks,np.arange(0,len(a),8)):raise ValueError(f"Cadence changed: {path}")
         if not np.array_equal(np.concatenate(plans[:,:8])[:len(a)],a):raise ValueError(f"Recorded plan/action mismatch: {path}")
+        if not len(a) or len(a)>int(z["horizon"]) or not np.isfinite(a).all():raise ValueError(f"Invalid command trace: {path}")
         return dict(goal=int(z["success"]),controls=len(a),calls=len(ticks),initial=z["initial"].tolist(),
+                    first_proposal_sha=hashlib.sha256(z["base"][0].tobytes()).hexdigest(),
                     task=int(z["task_id"]),prompt=str(z["prompt"]),tape=hashlib.sha256(a.tobytes()).hexdigest(),
                     mean_motor_ms=float(1000*z["motor_seconds"][1:].mean()),mean_observer_ms=float(1000*z["observer_seconds"][1:].mean()))
 
@@ -30,7 +32,9 @@ def pair(rows,a,b):
 
 def summary(rows,modes,pairs):
     out={}
-    for panel,rs in (("all",rows),("source",[r for r in rows if r["seen"]]),("held",[r for r in rows if not r["seen"]])):
+    groups={"all":rows,"source":[r for r in rows if r["seen"]],"held":[r for r in rows if not r["seen"]]}
+    groups.update({suite:[r for r in rows if r["suite"]==suite] for suite in ("spatial","object","goal","10")})
+    for panel,rs in groups.items():
         out[panel]=dict(n=len(rs),arms={a:dict(goals=sum(r["arms"][a]["goal"] for r in rs),calls=sum(r["arms"][a]["calls"] for r in rs),controls=sum(r["arms"][a]["controls"] for r in rs),median_observer_ms=float(np.median([r["arms"][a]["mean_observer_ms"] for r in rs]))) for a in modes},pairs={a+"_vs_"+b:pair(rs,a,b) for a,b in pairs})
     return out
 
@@ -55,7 +59,8 @@ def grade():
     cams=[("camera_inertia_history","camera_dino_history"),("camera_inertia_current","camera_dino_current"),("camera_inertia_history","camera_inertia_current"),("camera_dino_history","camera_dino_current"),("camera_inertia_history","stock")]
     seed_pairs=[(mode,"stock") for mode in SEEDS[1:]]+[("joint_22","frozen_22"),("joint_33","frozen_33")]
     res=dict(primary=summary(primary,PRIMARY,contrasts),cameras=summary(camera,("stock",*CAMERA),cams),seeds=summary(rep,SEEDS,seed_pairs),records=records)
-    (ROOT/"scores.json").write_text(json.dumps(res,allow_nan=False,indent=2))
+    res["first_proposal_parity"]={mode:dict(total=sum(mode in r["arms"] for r in records),same=sum(r["arms"][mode]["first_proposal_sha"]==r["arms"]["stock"]["first_proposal_sha"] for r in records if mode in r["arms"])) for mode in (*PRIMARY,*CAMERA,*SEEDS[1:])}
+    tmp=ROOT/"scores.part";tmp.write_text(json.dumps(res,allow_nan=False,indent=2));tmp.replace(ROOT/"scores.json")
     for key in ("primary","cameras","seeds"):print(key,{a:x["goals"] for a,x in res[key]["all"]["arms"].items()})
 
 if __name__=="__main__":grade()
