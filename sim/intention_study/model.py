@@ -131,6 +131,9 @@ class Policy:
         h=self.model.parent.encode_tokens(*(torch.stack(x)[None] for x in zip(*hist)),to(language).reshape(1,-1))[0,-1]
         return self.step_base(h,tick,force_start,active_override)
 
+    def execution_state(self,observed):
+        return observed
+
     @torch.inference_mode()
     def step_base(self,h,tick,force_start=None,active_override=None):
         t=int(tick)
@@ -154,6 +157,7 @@ class Policy:
         if force_start is not None:launch=bool(force_start)
         if launch:
             self.token,self.proposal=self.model.open(z)
+            self.opening_observed=z
             if self.clock_teacher is not None:self.clock_token=gate.issue_token(clock_z)
             self.launch_tick=t
             if phase:self.second=True
@@ -163,7 +167,7 @@ class Policy:
         if active_override is not None:
             self.token=torch.as_tensor(active_override,device=self.device).float().reshape(D)
             self.proposal=self.model.proposal_from_token(self.token)
-        y=self.model.execute(self.token,z,age,self.proposal)
+        y=self.model.execute(self.token,self.execution_state(z),age,self.proposal)
         native=self.model.native(y)
         return native.cpu().numpy(),dict(start=launch,age=age,phase=phase,score=score,token=self.token.cpu().numpy().copy(),
               plan=self.model.native(self.proposal).cpu().numpy(),observed=z.cpu().numpy(),normalized_action=y.cpu().numpy())
