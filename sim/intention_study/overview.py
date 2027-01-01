@@ -37,6 +37,7 @@ def overview(root):
         ("object_evidence/index.html", "Explore other objects"),
         ("return/index.html", "Trace terminal reward"),
         ("return_gate/index.html", "Test learned timing"),
+        ("intention_parts.json", "Inspect component substitutions"),
         ("native/comparisons.json", "Paired outcome data"),
         ("native/no_prior/verified.json", "Previous-action control"),
         ("extra.archived.json", "Matched training control"),
@@ -99,6 +100,12 @@ def overview(root):
         blocks.append(f"""<h2>Does the mixer see the mug being left behind?</h2><p>We replayed twelve held mug attempts. In {mug['qualified']} a grasp qualified for the paired rendering. We held the robot, history and goal fixed, moved only the mug back and rendered both views again. These action tapes came from a separate policy.</p>""")
         blocks.append(table(["Image comparison","Change in 96-D turn","Change in arm command","Gripper flips"],[(name,f'{q[k]["turn_distance"]:.3f}',f'{q[k]["arm_mae"]:.5f}',f'{q[k]["jaw_changed"]:.0%}') for k,name in [("left","Mug left behind"),("shift","Image shifted one pixel"),("sham","Same scene rendered again")]]))
         blocks.append('<p class="caution">For this mature seed the representation responds to the mug. A one-pixel shift also produces a sizable response. These single-tick measurements leave autonomous recovery to the rollout experiment.</p>')
+    parts=read(root/"intention_parts.json").get("summary",{})
+    if parts:
+        blocks.append("<h2>What does a held intention actually control?</h2><p>At two physical ticks we kept the current observation fixed and substituted the previous intention in one part of the decoder at a time. The numbers show the mean absolute change in six arm outputs for the very next command, averaged over tasks.</p>")
+        blocks.append(table(["Control tick","Eligible","Replace stored forecast","Replace feedback code","Replace both"],[
+            (tick,f'{r["reached"]}/{r["enrolled"]}',*(f'{r[k]["task_macro_arm_mae"]:.3f}' for k in ("replace_program","replace_feedback_code","replace_both"))) for tick,r in parts.items()]))
+        blocks.append("<p>Both paths change the command. Replacing both often yields a smaller change than replacing the forecast alone, showing that the feedback path can counteract part of the stored command. Task completion under whole-intention substitution is measured separately in the native rollout archive.</p>")
     blocks.append("</html>")
     target=root/"index.html"
     tmp=target.with_suffix(".working")
