@@ -1,0 +1,72 @@
+"""Guard an enrolled physical worker and release only that worker after its final handshake."""
+from contextlib import contextmanager
+import fcntl
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import time
+
+R=Path('/workspace/intention_study')
+N=R/'native'
+ORIGINAL=['python','-u','code/native_run.py','--width','8','--port','31920']
+GUARDED=['python','-u','native/guard_code/native_run.py','--width','8','--port','31920','--exit-when-complete']
+
+
+def read(p):
+    return json.loads(p.read_text())
+
+
+@contextmanager
+def task_lock():
+    with (N/'runner.mutex').open('a') as handle:
+        try:
+            fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield None
+        else:
+            yield handle
+
+
+def finish_original():
+    for p in Path('/proc').glob('[0-9]*'):
+        try:
+            if p.joinpath('cwd').resolve()!=R:
+                continue
+            argv=p.joinpath('cmdline').read_bytes().decode().strip('\0').split('\0')
+            if argv==ORIGINAL:
+                os.kill(int(p.name),signal.SIGINT)
+        except (FileNotFoundError,ProcessLookupError,PermissionError):
+            continue
+
+
+def main():
+    os.chdir(R)
+    needed={}
+    for filename in ('panels.json','return_panels.json','weight_panels.json'):
+        needed.update({(v['tag'],case):True for v in read(N/filename)['variants'] for case in v['cases']})
+    assert len(needed)==3120
+    while True:
+        have={(p.parent.name,p.stem) for p in (N/'digests').glob('*/*.json')}
+        if needed.keys()<=have:
+            finish_original()
+            with task_lock() as lock:
+                if lock is not None:
+                    dest=N/'core_worker_released.json'
+                    tmp=dest.with_suffix('.tmp')
+                    tmp.write_text(json.dumps(dict(enrolled=len(needed),port=31920,mutex_released=True))+'\n')
+                    tmp.replace(dest)
+                    return
+            time.sleep(10)
+            continue
+        with task_lock() as lock:
+            if lock is not None:
+                env=dict(os.environ,PYTHONPATH=str(N/'guard_code')+':'+str(R/'code'),OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',OMP_NUM_THREADS='1')
+                with (N/'logs/runner-recovery.log').open('a') as log:
+                    print('Resuming outstanding physical files',time.time(),flush=True)
+                    subprocess.run(GUARDED,env=env,pass_fds=(lock.fileno(),),stdout=log,stderr=subprocess.STDOUT)
+        time.sleep(20)
+
+if __name__=='__main__':
+    main()

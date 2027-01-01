@@ -5,7 +5,7 @@ from native_mirror import H,save,sha
 
 def main():
     n=H/'native';keys=('core','weight','return','supplement','no_prior');com=n/'physical.verified.json';stats=n/'same_case_summaries.json';viewer=n/'reader/verified.json';comp=n/'comparisons.json'
-    while not all(p.exists() for p in (com,stats,viewer,comp)):time.sleep(15)
+    while not all(p.exists() for p in (com,stats,viewer,comp,n/'decoder_verification/verified.json')):time.sleep(15)
     expected={k:json.loads((n/(k+'.manifest.json')).read_text()) for k in keys};total=sum(len(ids) for d in expected.values() for ids in d.values());assert total==3616 and json.loads(com.read_text())['physical_trials']==total
     for group,variants in expected.items():
         for tag,ids in variants.items():
@@ -18,5 +18,5 @@ def main():
     for p in sorted(src.glob('native*')):
         if p.is_file() and p.suffix in ('.py','.sh','.md'):
             q=out/p.name;shutil.copyfile(p,q);codes[p.name]=sha(q)
-    save(out/'files.json',codes);artifacts=[com,stats,comp,viewer,n/'reader/index.html',n/'roster.json',n/'panels.json',n/'secondary.json',n/'supplement.json',n/'return_panels.json',n/'no_prior/roster.json',n/'no_prior/verified.json',out/'files.json'];receipt=dict(worker=json.loads((H/'worker/receipt.json').read_text())['id'],expected=total,verified=total,physical_trajectories=total,matched_arms=50,counts={k:sum(map(len,v.values())) for k,v in expected.items()},source_sentinel=3,all_native_digests_match=True,artifacts={str(p.relative_to(n)):sha(p) for p in artifacts},utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()));save(H/'native.archived.json',receipt)
+    save(out/'files.json',codes);artifacts=[com,stats,comp,viewer,n/'decoder_verification/verified.json',n/'reader/index.html',n/'roster.json',n/'panels.json',n/'secondary.json',n/'supplement.json',n/'return_panels.json',n/'no_prior/roster.json',n/'no_prior/verified.json',out/'files.json'];receipt=dict(worker=json.loads((H/'worker/receipt.json').read_text())['id'],expected=total,verified=total,physical_trajectories=total,matched_arms=50,counts={k:sum(map(len,v.values())) for k,v in expected.items()},source_sentinel=3,all_native_digests_match=True,artifacts={str(p.relative_to(n)):sha(p) for p in artifacts},utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()));save(H/'native.archived.json',receipt)
 if __name__=='__main__':main()
