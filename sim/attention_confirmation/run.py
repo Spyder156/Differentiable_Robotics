@@ -74,7 +74,7 @@ def main():
             roster=REPLICATION if layout==31 else PRIMARY+(CAMERAS if layout in (6,48) else ())
             for suite in ("spatial","object","goal","10"):
                 for task in range(10):
-                    if (4*task+('spatial','object','goal','10').index(suite))%args.shards!=args.shard:continue
+                    if (task+('spatial','object','goal','10').index(suite))%args.shards!=args.shard:continue
                     case=(suite,task,layout);prefix=f"{suite}_{task}_{layout}";expected=None
                     for name in roster:
                         m=modes[name];path=folder/f"{prefix}_{name}.npz"
