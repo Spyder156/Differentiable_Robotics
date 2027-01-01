@@ -63,7 +63,7 @@ def build():
 <div class="panel"><h3 id="instr"></h3><p id="caseinfo"></p><div id="photos"></div><div id="outcomes"></div></div>
 <h2>Evidence available during training</h2><p>FIT_TEXT Selectors receive time, measured robot state and the held plan. Visual models additionally receive a camera state or the full signed change of its normalized tangent, measured over three real observations. The common-position version reads the last output of each overlapping window. The native task, layout and perturbation category are withheld from the selector.</p>
 <details><summary>Native source rescues, harms and ties</summary><table><thead><tr><th>Training regime</th><th>Option</th><th>Rescues</th><th>Harms</th><th>Ties</th></tr></thead><tbody>SUPPORT_TABLE</tbody></table></details>
-<p><a href="summary.json">Full summary</a> · <a href="models/weights_lock.json">Fit and fold receipt</a> · <a href="combined_lock.json">Both prospective choices</a></p>
+<p><a href="coverage-effects.pdf">Physical support and paired effects figure</a> · <a href="summary.json">Full summary</a> · <a href="models/weights_lock.json">Fit and fold receipt</a> · <a href="combined_lock.json">Both prospective choices</a></p>
 <script type="application/json" id="data">PAYLOAD</script>
 <script>
 const P=JSON.parse(document.getElementById('data').textContent), el=id=>document.getElementById(id);
