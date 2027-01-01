@@ -21,6 +21,7 @@ def atomic_json(p,v):
     p.parent.mkdir(exist_ok=True,parents=True);tmp=p.with_suffix('.part');tmp.write_text(json.dumps(v,sort_keys=True)+'\n');tmp.replace(p)
 
 def weight_path(job):
+    if job['study']=='direct':return ROOT/'direct'/f"{job['kind']}_{job['seed']}_{job['budget']}.pt"
     if job['study']=='return':return ROOT/job['model_path']
     if job['study']=='weight':return ROOT/job['model_path']
     return ROOT/'models'/f"{job['kind']}_{job['seed']}_{job['budget']}.pt"
@@ -40,7 +41,10 @@ class Registry:
         pt=weight_path(job);rc=pt.with_suffix('.json');key=str(pt)
         if key not in self.storage:
             meta=json.loads(rc.read_text());sha=digest(pt);assert sha in (meta.get('weights'),meta.get('sha256'),meta.get('checkpoint_sha256'),meta.get('sha')),pt
-            if job['study']=='return':
+            if job['study']=='direct':
+                from direct_motor import DirectPolicy
+                maker=DirectPolicy.load(pt,'cuda',kind=job['kind'],schedule=job['schedule']);state=(maker.model,)
+            elif job['study']=='return':
                 from return_policy import ReturnPolicy
                 maker=ReturnPolicy.load(pt,'cuda');state=(maker.model,maker.issuer)
             else:
@@ -50,7 +54,10 @@ class Registry:
             assert self.identity==pin,'A core perception weight differs; shared-batch execution is invalid'
             self.storage[key]=(state,sha)
         state,sha=self.storage[key]
-        if job['study']=='return':
+        if job['study']=='direct':
+            from direct_motor import DirectPolicy
+            obj=DirectPolicy(state[0],'cuda',job['schedule'])
+        elif job['study']=='return':
             from return_policy import ReturnPolicy
             obj=ReturnPolicy(*state,device='cuda')
         else:obj=Policy(state[0],'cuda','fixed' if job['schedule']=='pinned' else job['schedule'])
@@ -93,7 +100,9 @@ class Episode:
         if launch or t==self.at:
             self.updates.append(t);self.plans.append(plan.copy())
         assert age==t-self.launch[-1]
-        if job['kind']=='command':np.testing.assert_array_equal(command,plan[age])
+        if job['kind']=='command':
+            if job['study']=='direct':np.testing.assert_allclose(command,plan[age],rtol=1e-5,atol=1e-5)
+            else:np.testing.assert_array_equal(command,plan[age])
         applied=command.copy()
         if ref is not None and t<self.at and t<len(ref['a']):applied=ref['a'][t].copy()
         self.request.append(command.copy());self.a.append(applied);self.queued.append(plan[age].copy());self.prev=applied;self.ages.append(age);self.observed.append(np.asarray(info['observed'],np.float32));self.scores.append(float('nan') if info['score'] is None else float(info['score']));self.t+=1
@@ -120,12 +129,12 @@ def all_jobs(spec,cases,extra):
 
 def run(args):
     torch.set_num_threads(1);torch.set_float32_matmul_precision('highest');torch.backends.cudnn.allow_tf32=False;torch.backends.cuda.matmul.allow_tf32=False
-    root=ROOT/'native';spec=json.loads((root/'panels.json').read_text());cases={c['id']:c for c in json.loads((root/'roster.json').read_text())['nominal']};regs=Registry();lang=Language(root/'inputs');width=args.width;pool=ThreadPoolExecutor(max_workers=width);envs=list(pool.map(lambda x:NativeEnvironment(args.port+x),range(width)));active=[None]*width;done={(p.parent.name,p.stem) for p in (root/'digests').glob('*/*.json')};extra=root/'secondary.json';tic=0;core_keys={(v['tag'],cid) for v in spec['variants'] for cid in v['cases']}
+    root=ROOT/'native';spec=json.loads((root/args.manifest).read_text());cases={c['id']:c for c in json.loads((root/'roster.json').read_text())['nominal']};regs=Registry();lang=Language(root/'inputs');width=args.width;pool=ThreadPoolExecutor(max_workers=width);envs=list(pool.map(lambda x:NativeEnvironment(args.port+x),range(width)));active=[None]*width;done={(p.parent.name,p.stem) for p in (root/'digests').glob('*/*.json')};extra=root/args.extra;tic=0;core_keys={(v['tag'],cid) for v in spec['variants'] for cid in v['cases']}
     try:
         while True:
             if any(x is None for x in active):
                 running={(x.job['tag'],x.case['id']) for x in active if x is not None};pick=[];ready={};jobs=list(all_jobs(spec,cases,extra))
-                if core_keys<=done and not (root/'core.complete').exists():atomic_json(root/'core.complete',dict(count=len(core_keys)))
+                if core_keys<=done and not (root/args.marker).exists():atomic_json(root/args.marker,dict(count=len(core_keys)))
                 unavailable=done|running
                 for job,case in jobs:
                     if (job['tag'],case['id']) in unavailable:continue
@@ -144,8 +153,7 @@ def run(args):
                     i,(_,c)=pair;return envs[i].reset(c['suite'],c['task'],c['layout'])
                 for (i,(job,c)),obs in zip(pairs,pool.map(reset,pairs)):
                     active[i]=Episode(job,c,envs[i],lang,regs,obs)
-                if len(done)==len(jobs) and not any(active):
-                    if len(jobs)==spec['total']:atomic_json(root/'core.complete',dict(count=len(done)))
+                if all((v['tag'],c['id']) in done for v,c in jobs) and not any(active):
                     if args.exit_when_complete:return
                     time.sleep(5);continue
             live=[i for i,x in enumerate(active) if x is not None]
@@ -173,4 +181,4 @@ def run(args):
         list(pool.map(lambda e:e.close(),envs));pool.shutdown()
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--width',type=int,default=8);parser.add_argument('--port',type=int,default=31920);parser.add_argument('--exit-when-complete',action='store_true');run(parser.parse_args())
+    parser=argparse.ArgumentParser();parser.add_argument('--width',type=int,default=8);parser.add_argument('--port',type=int,default=31920);parser.add_argument('--exit-when-complete',action='store_true');parser.add_argument('--manifest',default='panels.json');parser.add_argument('--extra',default='secondary.json');parser.add_argument('--marker',default='core.complete');run(parser.parse_args())

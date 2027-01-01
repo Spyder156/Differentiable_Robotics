@@ -13,7 +13,7 @@ def manifests(n):
     core=json.loads((n/'panels.json').read_text())['variants'];weight=json.loads((n/'secondary.json').read_text())['variants'];ret=json.loads((n/'return_panels.json').read_text())['variants'];return core,weight,ret
 
 def main():
-    n=H/'native';w=H/'worker';host,port=(w/'address').read_text().split();ssh=['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','ServerAliveInterval=10','-o','StrictHostKeyChecking=yes','-o',f'UserKnownHostsFile={w}/known_hosts','-i',str(Path.home()/'.runpod/ssh/runpodctl-ssh-key'),'-p',port];core,weight,ret=manifests(n);variants=core+weight+ret;expected={v['tag']:set(v['cases']) for v in variants};verified={t:{} for t in expected};mark=n/'physical.verified.json';since=time.monotonic()
+    n=H/'native';w=H/'worker';host,port=(w/'address').read_text().split();ssh=['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','ServerAliveInterval=10','-o','StrictHostKeyChecking=yes','-o',f'UserKnownHostsFile={w}/known_hosts','-i',str(Path.home()/'.runpod/ssh/runpodctl-ssh-key'),'-p',port];core,weight,ret=manifests(n);sup=json.loads((n/'supplement.json').read_text())['variants'];variants=core+weight+ret+sup;expected={v['tag']:set(v['cases']) for v in variants};verified={t:{} for t in expected};mark=n/'physical.verified.json';since=time.monotonic()
     while not mark.exists():
         def copy(sub):
             d=n/sub;d.mkdir(exist_ok=True);result=subprocess.run(['rsync','-rt','--ignore-existing','--exclude=*.part*','--timeout=80','-e',shlex.join(ssh),f'root@{host}:/workspace/intention_study/native/{sub}/',str(d)+'/'],capture_output=True,text=True)
@@ -30,12 +30,12 @@ def main():
         if not samples or ts-samples[-1][0]>=55:samples.append([ts,total])
         recent=[x for x in samples if x[1]>0 and ts-x[0]<=15*60];rate=(total-recent[0][1])*60/max(1,ts-recent[0][0]) if len(recent)>1 else None
         save(p,dict(verified=total,expected=sum(map(len,expected.values())),by_variant=counts,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),last15_rate=rate,samples=samples))
-        for label,items in [('core',core),('weight',weight),('return',ret)]:
+        for label,items in [('core',core),('weight',weight),('return',ret),('supplement',sup)]:
             done=n/(label+'.verified.json');tags=[v['tag'] for v in items]
             if not done.exists() and all(set(verified[k])==expected[k] for k in tags):
                 entries={k:verified[k] for k in tags};save(n/(label+'.manifest.json'),entries);save(done,dict(total=sum(counts[k] for k in tags),per_arm={k:counts[k] for k in tags},manifest_sha256=sha(n/(label+'.manifest.json'))))
         if all(set(verified[k])==s for k,s in expected.items()):
-            save(mark,dict(physical_trials=total,receipts={k:sha(n/(k+'.verified.json')) for k in ('core','weight','return')},worker=json.loads((w/'receipt.json').read_text())['id']));return
+            save(mark,dict(physical_trials=total,receipts={k:sha(n/(k+'.verified.json')) for k in ('core','weight','return','supplement')},worker=json.loads((w/'receipt.json').read_text())['id']));return
         time.sleep(11)
 
 if __name__=='__main__':main()

@@ -11,6 +11,22 @@ def visits(hit):
     return int(np.sum(hit&~np.r_[False,hit[:-1]]))
 
 
+def recovered_lift(hit,rise):
+    # Require a held lift, four complete controls without bilateral grasp, and two ticks of renewed grasp.
+    held_lift=False;released=0;qualified_release=False;renewed=0
+    for grip,height in zip(hit,rise):
+        if grip:
+            if qualified_release:
+                renewed+=1
+                if renewed>=2:return True
+            held_lift=held_lift or height>=.025;released=0
+        else:
+            renewed=0
+            if held_lift:released+=1
+            if released>=4:qualified_release=True
+    return False
+
+
 def score(path,c,job,hashcheck):
     with np.load(path,allow_pickle=False) as x:
         tag=job['tag'];cid=c['id'];assert (str(x['id']),str(x['tag']),str(x['suite']),int(x['layout']),int(x['task']))==(cid,tag,c['suite'],c['layout'],c['task'])
@@ -23,7 +39,9 @@ def score(path,c,job,hashcheck):
             if s+20<=n:assert len(cuts)==2
             if len(cuts)>1:assert len(cuts)==2 and 5<=cuts[1]<=15
         if job['schedule']=='fixed':np.testing.assert_array_equal(launch,np.arange(0,n,10))
-        if job['kind']=='command':np.testing.assert_array_equal(req,queued)
+        if job['kind']=='command':
+            if job['study']=='direct':np.testing.assert_allclose(req,queued,rtol=1e-5,atol=1e-5)
+            else:np.testing.assert_array_equal(req,queued)
         at=int(x['override_tick']);actual_override=(at>=0 and at<n);assert len(x['override_token'])==int(actual_override)
         if actual_override:
             ci=np.searchsorted(launch,at,side='right')-1;np.testing.assert_array_equal(x['replaced_token'][0],x['tokens'][ci]);mode=str(x['override_kind']);donor={'sham':x['tokens'][ci],'previous':x['tokens'][ci-1],'zero':np.zeros(96,'f')}[mode];np.testing.assert_array_equal(x['override_token'][0],donor);assert ages[at]==5;np.testing.assert_array_equal(up,np.sort(np.r_[launch,at]))
@@ -38,13 +56,13 @@ def score(path,c,job,hashcheck):
         else:fallback=0
         ids=x['targets'].astype(int);names=x['objects'].tolist();grasp=x['grasp'];rise=x['rise'];target=[]
         for j in ids:
-            hit=grasp[:,j];lift=hit&(rise[:,j]>=.025);target.append(dict(name=names[j],held=bool(hit.any()),lifted25mm=bool(lift.any()),max_held_lift=float(rise[hit,j].max()) if hit.any() else None,grasp_segments=visits(hit),lost_and_reacquired=visits(hit)>=2))
+            hit=grasp[:,j];lift=hit&(rise[:,j]>=.025);target.append(dict(name=names[j],held=bool(hit.any()),lifted25mm=bool(lift.any()),max_held_lift=float(rise[hit,j].max()) if hit.any() else None,grasp_segments=visits(hit),lost_and_reacquired=visits(hit)>=2,regained_after_held_lift=recovered_lift(hit,rise[:,j])))
         names_other=[i for i in range(len(names)) if i not in set(ids)];otherheld=bool(grasp[:,names_other].any()) if names_other else False
-        result=dict(id=cid,suite=c['suite'],task=int(c['task']),layout=c['layout'],reward_familiar=bool(c['source_reward_task']),goal=g,steps=n,queries=len(launch),complete_blocks=n//20,launch_phases=(launch[launch%20>0]%20).tolist(),has_named_target=bool(len(ids)),named_target_grasp=any(v['held'] for v in target),named_target_lift=any(v['lifted25mm'] for v in target),named_loss_reacquire=any(v['lost_and_reacquired'] for v in target),any_other_grasp=otherheld,targets=target,feedback_arm_mae=float(abs(queued[:,:6]-req[:,:6]).mean()),feedback_jaw_changes=int(np.sum(queued[:,6]!=req[:,6])),override=actual_override,geometry_fallback_second_calls=int(fallback),initial=x['initial'].tolist(),checkpoint=str(x['checkpoint']),file_sha256=hashcheck)
+        result=dict(id=cid,suite=c['suite'],task=int(c['task']),layout=c['layout'],reward_familiar=bool(c['source_reward_task']),goal=g,steps=n,queries=len(launch),complete_blocks=n//20,launch_phases=(launch[launch%20>0]%20).tolist(),has_named_target=bool(len(ids)),named_target_grasp=any(v['held'] for v in target),named_target_lift=any(v['lifted25mm'] for v in target),named_loss_reacquire=any(v['lost_and_reacquired'] for v in target),named_regained_after_lift=any(v['regained_after_held_lift'] for v in target),any_other_grasp=otherheld,targets=target,feedback_arm_mae=float(abs(queued[:,:6]-req[:,:6]).mean()),feedback_jaw_changes=int(np.sum(queued[:,6]!=req[:,6])),override=actual_override,geometry_fallback_second_calls=int(fallback),initial=x['initial'].tolist(),checkpoint=str(x['checkpoint']),file_sha256=hashcheck)
         if at>=0:
             p=H/'native/trials'/job['reference']/(cid+'.npz');assert str(x['parent_trace_sha'])==sha(p)
             with np.load(p) as r:
-                m=min(at,n,int(r['steps'])); reached=at<n and at<int(r['steps']);eq={k:np.array_equal(x[k][:m+(k in ('q','front','wrist'))],r[k][:m+(k in ('q','front','wrist'))]) for k in ('a','q','front','wrist')};eq['initial']=np.array_equal(x['initial'],r['initial']);eq['reached']=(at<n)==(at<int(r['steps']));eq['tokens']=np.array_equal(x['tokens'][launch<m],r['tokens'][r['launch']<m]);eq['prefix_duration']=n==int(r['steps']) if not reached else True
+                m=min(at,n,int(r['steps'])); reached=at<n and at<int(r['steps']);eq={k:np.array_equal(x[k][:m+(k in ('q','front','wrist'))],r[k][:m+(k in ('q','front','wrist'))]) for k in ('a','q','front','wrist')};eq['issued_commands']=np.array_equal(x['requested'][:m],r['a'][:m]);eq['initial']=np.array_equal(x['initial'],r['initial']);eq['reached']=(at<n)==(at<int(r['steps']));eq['tokens']=np.array_equal(x['tokens'][launch<m],r['tokens'][r['launch']<m]);eq['prefix_duration']=n==int(r['steps']) if not reached else True
                 if reached:
                     eq['fork_physics']=np.array_equal(x['fork_physics'][x['fork_tick']==at],r['fork_physics'][r['fork_tick']==at]);eq['observed_causal_state']=np.array_equal(x['observed'][at],r['observed'][at]);eq['previous_applied']=np.array_equal(x['a'][at-1],r['a'][at-1]);eq['current_phase']=int(x['age'][at])==int(r['age'][at])==5
                     stop=min(at+5,n,int(r['steps']));result.update(first_arm_delta=float(abs(a[at,:6]-r['a'][at,:6]).max()),first_jaw_delta=bool(a[at,6]!=r['a'][at,6]),end_commit_ee_mm=float(1000*np.linalg.norm(q[stop,:3]-r['q'][stop,:3])),comparison_tick=int(stop),code_shift_norm=float(np.linalg.norm(x['override_token'][0]-x['replaced_token'][0])))
@@ -57,11 +75,11 @@ def paired(a,b):
 
 
 def summarize(rows):
-    named=[r for r in rows if r['has_named_target']];return dict(n=len(rows),goals=sum(r['goal'] for r in rows),queries=sum(r['queries'] for r in rows),controls=sum(r['steps'] for r in rows),complete_blocks=sum(r['complete_blocks'] for r in rows),second_phase=dict(Counter(i for r in rows for i in r['launch_phases'])),named_eligible=len(named),named_grasp=sum(r['named_target_grasp'] for r in named),named_lift=sum(r['named_target_lift'] for r in named),named_loss_reacquired=sum(r['named_loss_reacquire'] for r in named),named_loss_reacquired_and_goal=sum(r['named_loss_reacquire'] and r['goal'] for r in named),jaw_feedback_edits=sum(r['feedback_jaw_changes'] for r in rows))
+    named=[r for r in rows if r['has_named_target']];return dict(n=len(rows),goals=sum(r['goal'] for r in rows),queries=sum(r['queries'] for r in rows),controls=sum(r['steps'] for r in rows),complete_blocks=sum(r['complete_blocks'] for r in rows),second_phase=dict(Counter(i for r in rows for i in r['launch_phases'])),named_eligible=len(named),named_grasp=sum(r['named_target_grasp'] for r in named),named_lift=sum(r['named_target_lift'] for r in named),named_loss_reacquired=sum(r['named_loss_reacquire'] for r in named),named_loss_reacquired_and_goal=sum(r['named_loss_reacquire'] and r['goal'] for r in named),named_regained_after_lift_and_goal=sum(r['named_regained_after_lift'] and r['goal'] for r in named),jaw_feedback_edits=sum(r['feedback_jaw_changes'] for r in rows))
 
 
 def main():
-    n=H/'native';a,b,c=manifests(n);variants=a+b+c;cases={x['id']:x for x in json.loads((n/'roster.json').read_text())['nominal']};done={};summary={};written=set()
+    n=H/'native';a,b,c=manifests(n);variants=a+b+c+json.loads((n/'supplement.json').read_text())['variants'];cases={x['id']:x for x in json.loads((n/'roster.json').read_text())['nominal']};done={};summary={};written=set()
     while True:
         for v in variants:
             tag=v['tag'];d=n/'audit'/tag;done.setdefault(tag,{})
@@ -70,7 +88,7 @@ def main():
                 if key in done[tag]:continue
                 p=n/'trials'/tag/(key+'.npz');q=d/(key+'.json');
                 if not p.exists():continue
-                if q.exists():r=json.loads(q.read_text())
+                if q.exists() and 'named_regained_after_lift' in json.loads(q.read_text()):r=json.loads(q.read_text())
                 else:
                     dig=sha(p);assert dig==json.loads(rc.read_text())['sha256'];r=score(p,cases[key],v,dig);save(q,r)
                 done[tag][key]=r
