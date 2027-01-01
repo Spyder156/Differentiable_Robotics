@@ -17,7 +17,7 @@ mv "$h/no_prior/producer.sha256.part" "$h/no_prior/producer.sha256"
 for file in no_prior_motor.py train_no_prior.py train_no_prior_evaluate.py no_prior_roster.json; do
    "${syncsrc[@]}" root@"$ip":/workspace/intention_study/code/"$file" "$h/no_prior/"
 done
-python3 sim/intention_study/train_no_prior_reader.py "$h"
+/home/raghav/miniconda3/bin/python sim/intention_study/train_no_prior_reader.py "$h"
 # Wait only on the other team's independently archived physical states; this uses no GPU.
 until test -s "$h/native/no_prior/verified.json"; do sleep 30; done
 /home/raghav/miniconda3/bin/python sim/intention_study/train_no_prior_reader.py "$h"

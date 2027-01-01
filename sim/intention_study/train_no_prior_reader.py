@@ -2,6 +2,7 @@
 import hashlib
 import json
 import html
+from train_no_prior_figure import render
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -33,12 +34,13 @@ for label, key in [('Hold both camera views at issue','0111'),('Hold arm pose','
     table += row(label,sensor['normal'][key]['mean'],sensor['removed'][key]['mean'])
 table += row('All ten excluded long tasks',long['mean']['normal'],long['mean']['removed'])
 native = root/'native/no_prior/verified.json'
+render(base)
 body = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Does the previous command substitute for observation?</title>
 <style>body{{margin:5vh auto;padding:1.2rem;max-width:58rem;font:18px/1.5 system-ui;color:#152f3b}}h1{{line-height:1.12;font-size:clamp(2rem,5vw,3.5rem)}}table{{border-collapse:collapse;font-size:clamp(.7rem,2vw,1rem);width:100%}}th,td{{border-bottom:1px solid #ccd8d6;padding:.5rem;text-align:right}}th:first-child{{text-align:left}}a{{color:#096768}}</style>
 <main><h1>Does the previous command substitute for observation?</h1>
 <p>Two robot motors started from the same mature weights for each of three training seeds. Both continued for 1,800 updates on identical demonstration windows and launch schedules. One received the last seven applied command values. The other received zeros in their place beginning before the stereo camera attention. Both still received the measured pose and finger positions.</p>
-<h2>Tracking the demonstrated action</h2><p>The table reports absolute normalized arm-command error and the percentage of incorrect gripper signs. Each instruction counts equally. In the familiar set, selected signals were held at their observed opening values for the remainder of each fixed ten-control chunk. The issued intention and pre-opening observations were preserved.</p>
+<figure style="margin:1em 0"><img src="matched_sensor_evidence.png" alt="Paired task comparison of the sensor interventions and per-instruction MAE on ten long tasks" style="width:100%;height:auto"><figcaption>Left, change from all measurements live across 28 familiar instructions, with paired 95% instruction-resampling intervals. Right, all 379 excluded demonstrations aggregated by instruction and averaged over three training seeds. <a href="matched_sensor_evidence.pdf">Download figure</a></figcaption></figure><h2>Tracking the demonstrated action</h2><p>The table reports absolute normalized arm-command error and the percentage of incorrect gripper signs. Each instruction counts equally. In the familiar set, selected signals were held at their observed opening values for the remainder of each fixed ten-control chunk. The issued intention and pre-opening observations were preserved.</p>
 <table><thead><tr><th></th><th colspan="2">Previous command available</th><th colspan="2">Previous command removed</th></tr><tr><th>Held expert observations</th><th>Arm MAE</th><th>Gripper error</th><th>Arm MAE</th><th>Gripper error</th></tr></thead><tbody>{table}</tbody></table>
 <p>The familiar test includes 131 episodes from 28 instructions. The long-task test includes all 379 demonstrations from ten instructions excluded from new training and selection. In both tests the robot receives the demonstrated state at each tick. The camera backbone and state encoder retain their pretrained weights. The temporal mixer, intention issuer and motor were retrained. Physically advancing the robot under its own predicted movement is a separate test.</p>
 <p><a href="sensor_scores.json">All 16 sensor conditions with paired instruction intervals</a> · <a href="long_scores.json">Long-task trial results</a> · <a href="cohort_amendment.json">Physical evaluation roster</a> · <a href="../native/no_prior/roster.json">Native trial design</a> · <a href="selected.json">Frozen checkpoint identities</a></p></main></html>"""
@@ -56,7 +58,7 @@ info = dict(utc=datetime.now(timezone.utc).isoformat(), source_episodes=1183, he
             weights=locks['weights'], matched_training_windows_and_schedules=True, sensor_conditions=16,
             measured_previous_command_invariance='all eight removal comparisons exact across all source-held tasks and fits',
             manifest=digest(base/'producer.sha256'), manifest_files=len((base/'producer.sha256').read_text().splitlines()),
-            readout=digest(base/'readout_complete.json'), reader=digest(base/'index.html'), native_receipt='native/no_prior/verified.json')
+            figure=digest(base/'matched_sensor_evidence.png'), readout=digest(base/'readout_complete.json'), reader=digest(base/'index.html'), native_receipt='native/no_prior/verified.json')
 # All producer-side fitting and verification is closed here. Native runs have an independent checkout and receipt.
 for name in ('model_verified.json',):
     tmp=(base/name).with_suffix('.part')
