@@ -143,13 +143,29 @@ def cross_worker():
     a,b=selected
     keys=set(a)&set(b)
     assert len(keys)==len(cases)==66
-    fields=("initial","front0","wrist0","fork_state","prefix_actions","prefix_states","q0")
     compared={}
-    for f in fields:
-        eligible=[k for k in keys if f in a[k]["arms"]["carry"] and f in b[k]["arms"]["carry"]]
-        if eligible:
-            compared[f]=dict(compared=len(eligible),equal=sum(a[k]["arms"]["carry"][f]==b[k]["arms"]["carry"][f] for k in eligible))
-    out=dict(cases=len(keys), observed_prefix_fields=compared,
+    raw_a=BASE/"native/raw/disturbed"
+    raw_b=STUDY/"native/raw/test"
+    different={}
+    key_times={r["id"]:r["fork"] for r in cases}
+    for cid in sorted(keys):
+        with np.load(raw_a/(cid+"__carry.npz"),allow_pickle=False) as aa, np.load(raw_b/(cid+"__carry.npz"),allow_pickle=False) as bb:
+            end=min(key_times[cid],int(aa["steps"]),int(bb["steps"]))
+            checks={}
+            for key in ("initial","fork_state","reached"):
+                checks[key]=np.array_equal(aa[key],bb[key])
+            for key in ("q","front_hash","wrist_hash","a","slot"):
+                length=end+int(key in ("q","front_hash","wrist_hash"))
+                checks[key]=np.array_equal(aa[key][:length],bb[key][:length])
+            for key,clock in (("seeds","pi_ticks"),("proposals","pi_ticks"),("plans","plan_ticks")):
+                checks[key]=np.array_equal(aa[key][aa[clock]<end],bb[key][bb[clock]<end])
+            for key,result in checks.items():
+                slot=compared.setdefault(key,dict(compared=0,equal=0))
+                slot["compared"]+=1
+                slot["equal"]+=int(result)
+            if not all(checks.values()):
+                different[cid]=[key for key,v in checks.items() if not v]
+    out=dict(cases=len(keys),exact_prefixes=len(keys)-len(different), differing_prefixes=different, observed_prefix_fields=compared,
              goals_agree={t:sum(a[k]["arms"][t]["goal"]==b[k]["arms"][t]["goal"] for k in keys) for t in opts})
     save(COVERAGE/"cross_worker.json",out)
 
