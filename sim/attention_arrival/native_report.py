@@ -1,6 +1,5 @@
 """Independent replay of actual learned edits and paired task-level native outcome summaries."""
 import argparse
-from collections import Counter
 import json
 from pathlib import Path
 import sys
@@ -47,6 +46,11 @@ def decoder_replay(split,table):
                 with np.load(N/'raw'/split/(cid+'__'+a+'.npz')) as z:
                     i=np.where(z['plan_ticks']==t)[0].item();actual=z['plans'][i];err=float(abs(pred-actual).max());assert err<.0003,(cid,a,err)
                     consumed=min(4,int(z['steps'])-t);used=slice(4,4+consumed);armdata[a]=dict(max_plan_replay_error=err,first_four_cached_slots_max=float(abs(actual[:4]-h[:4]).max()),executed_after_edit=consumed,any_consumed_jaw_switch=bool(np.any((actual[used,6]>=0)!=(h[used,6]>=0))),mean_abs_consumed_arm_edit=float(abs(actual[used,:6]-h[used,:6]).mean()))
+                    if a in ('arrival','stale'):
+                        same_weights_old_images=ed.correct(x['launch_rgb'],x['launch_rgb'],x['robot'],parent.goal_index,cache,h,x['applied_four'],alpha)
+                        delta=pred[used]-same_weights_old_images[used]
+                        armdata[a].update(same_weights_replace_arrived_with_launch_mean_arm=float(abs(delta[:,:6]).mean()),same_weights_replace_arrived_with_launch_max=float(abs(delta).max()),same_weights_image_swap_jaw_changes=int(np.sum((pred[used,6]>=0)!=(same_weights_old_images[used,6]>=0))))
+                        if a=='stale':np.testing.assert_array_equal(pred,same_weights_old_images)
             checks.append(dict(id=cid,same_launch_max_error=h_error,arms=armdata))
     save(N/'forks'/split/'decoder_replay.json',dict(n=len(checks),eligibility='All reached cases with byte-identical pre-fork state, views, applied actions and issued plans across registered arms',checks=checks))
 

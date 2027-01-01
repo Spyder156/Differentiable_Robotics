@@ -91,11 +91,22 @@ def finalize(spec):
     return True
 
 
+
+def progress():
+    by_split={s:dict(receipts=len(list((N/'hashes'/s).glob('*.json'))),sensors=len(list((N/'forks'/s/'exposed').glob('*.npz'))),paired_checks=len(list((N/'forks'/s/'checked').glob('*.json')))) for s in SPLITS}
+    n=sum(v['receipts'] for v in by_split.values());now=time.time();p=N/'acquisition_progress.json'
+    previous=json.loads(p.read_text()) if p.is_file() else {};samples=previous.get('samples',[])
+    if not samples or now-samples[-1][0]>=55:samples.append([now,n])
+    active=[(t,k) for t,k in samples if k>0 and now-t<=15*60]
+    rate=None if len(active)<2 else 60*(n-active[0][1])/max(1,now-active[0][0])
+    save(p,dict(worker=json.loads((A/'receipt.json').read_text())['id'],physical_hdd_receipts=n,expected=1770,by_split=by_split,rolling_15min_per_minute=rate,rolling_eta_utc=None if not rate else time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(now+60*(1770-n)/rate)),updated_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(now)),samples=samples))
+
 def main():
     spec=json.loads((N/'deployment.json').read_text())
     while not (A/'arrival.archived.json').exists():
         if (A/'address').exists() and (A/'known_hosts').exists():
             sync()
+            progress()
             if finalize(spec):break
         time.sleep(12)
 
