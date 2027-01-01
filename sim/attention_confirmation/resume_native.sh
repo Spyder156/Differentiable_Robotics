@@ -3,7 +3,7 @@ set -euo pipefail
 R=/workspace/attention_confirmation
 cd "$R"
 workers="${CONFIRMATION_WORKERS:-4}"
-until [[ -f camera_fits_complete.json && -e /workspace/mechanism/public.ready && -S /workspace/attention_native/pi.sock && -f /workspace/attention_native/code/sim_server.py ]];do sleep 3;done
+until [[ -f camera_fits_complete.json && -e /workspace/mechanism/public.ready && -S /workspace/attention_native/pi.sock && -f "$R/sim_server.py" ]];do sleep 3;done
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
 export PYTHONPATH="$R:/workspace/attention_native/code:/opt/aktok_recovery_sim/LIBERO"

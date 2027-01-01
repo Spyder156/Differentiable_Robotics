@@ -67,7 +67,7 @@ def main():
     if not 0<=args.shard<args.shards:raise ValueError('Invalid shard')
     torch.set_num_threads(1);modes=models();folder=ROOT/"native";folder.mkdir(exist_ok=True)
     def new_env():
-        return sim.Sim(args.port,venv=sim.VENV,server=str(sim.SCRIPTS/'sim_server.py'),log=str(ROOT/f'engine{args.shard}.log'))
+        return sim.Sim(args.port,venv=sim.VENV,server=str(ROOT/'sim_server.py'),log=str(ROOT/f'engine{args.shard}.log'))
     env=new_env();con=Client(args.socket,family="AF_UNIX")
     try:
         for layout in (6,48,21,35,31):
