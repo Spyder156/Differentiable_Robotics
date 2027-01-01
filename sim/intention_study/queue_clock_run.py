@@ -95,7 +95,7 @@ def train(mode,port):
     finally:env.close()
 
 
-def held(port):
+def held(port,shard):
     reg,motor,frozen=init()
     paths={(m,s):Q/'models'/f'{m}_{s}.pt' for s in SEEDS for m in ('signed','direct')}
     while not all(p.with_suffix('.json').is_file() for p in paths.values()):time.sleep(10)
@@ -107,11 +107,17 @@ def held(port):
         locks[p.stem]=rc['sha256']
         if mode=='signed':donors[str(seed)]=rc['donors']
     lock=Q/'held/decision_lock.json'
-    write(lock,dict(registration=sha(Q/'protocol.json'),motor_state=frozen,heads=locks,donors=donors,held=reg['held'],draws={str(s):{c['id']:seed_for('queue-held-v1',s,c['id']) for c in reg['held']} for s in SEEDS}),True)
+    packet=dict(registration=sha(Q/'protocol.json'),motor_state=frozen,heads=locks,donors=donors,held=reg['held'],draws={str(s):{c['id']:seed_for('queue-held-v1',s,c['id']) for c in reg['held']} for s in SEEDS})
+    if shard==0:
+        write(lock,packet,True)
+    else:
+        while not lock.is_file():time.sleep(2)
+        assert read(lock)==packet
     env=pool(port)
     try:
         variants=[('fixed10','signed',11,'fixed')]+[(f'{method}_{s}',mode,s,clock) for s in SEEDS for method,mode,clock in (('signed','signed','live'),('direct','direct','live'),('donor','signed','donor'))]
-        for tag,mode,seed,clock in variants:
+        for j,(tag,mode,seed,clock) in enumerate(variants):
+            if j%2!=shard:continue
             out=Q/'held'/tag;rc=out/'verified.json'
             if rc.is_file():continue
             jobs=[dict(**c,rep=0,noise_seed=seed_for('queue-held-v1',seed,c['id']),path=out/(c['id']+'.npz')) for c in reg['held']]
@@ -121,10 +127,12 @@ def held(port):
             write(rc,dict(cases=44,goals=sum(int(r['goal']) for r in rows.values()),decision_lock=sha(lock),motor_state=frozen,files={str(j['path'].relative_to(Q)):sha(j['path']) for j in jobs}),True)
             print(tag,'held complete',flush=True)
     finally:env.close()
+    if shard: return
+    while len(list((Q/'held').glob('*/verified.json')))!=10:time.sleep(4)
     write(Q/'finished.json',dict(source=1728,held=440,producer={str(p.relative_to(Q)):sha(p) for p in sorted((Q/'held').glob('*/verified.json'))},registration=sha(Q/'protocol.json')),True)
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('role',choices=('signed','direct','held'));p.add_argument('port',type=int);a=p.parse_args()
-    if a.role=='held':held(a.port)
+    p=argparse.ArgumentParser();p.add_argument('role',choices=('signed','direct','held0','held1'));p.add_argument('port',type=int);a=p.parse_args()
+    if a.role.startswith('held'):held(a.port,int(a.role[-1]))
     else:train(a.role,a.port)

@@ -6,7 +6,7 @@ for attempt in 1 2 3 4; do
  if [[ "$1" == shadow ]]; then
     if python -u queue_clock/qualified/held_code/queue_clock_shadow.py; then exit 0; fi
  else
-    if python -u queue_clock/qualified/held_code/queue_clock_run.py held 31930; then exit 0; fi
+    if python -u queue_clock/qualified/held_code/queue_clock_run.py "$1" "$2"; then exit 0; fi
  fi
  sleep 8
 done
