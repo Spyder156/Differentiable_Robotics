@@ -16,8 +16,14 @@ def close(reason):
     subprocess.run([sys.executable,str(Path(__file__).with_name("worker.py")),"retire"],check=True)
 def monitor():
     if (ROOT/"retired.json").exists() or not (ROOT/"receipt.json").exists():return
-    if all((ROOT/(role+".archived.json")).is_file() for role in ("arrival","confirmation","selector")):
-        close("All three archive receipts are present");return
+    if all((ROOT/(role+".archived.json")).is_file() for role in ("arrival","confirmation")):
+        arrival=json.loads((ROOT/"arrival.archived.json").read_text())
+        confirmation=json.loads((ROOT/"confirmation.archived.json").read_text())
+        if (arrival.get("worker")==json.loads((ROOT/"receipt.json").read_text())["id"]
+                and arrival.get("all_producer_digests_matched") and arrival.get("physical_trajectories")==1770
+                and confirmation.get("counts")==dict(primary=160,cameras=80,seeds=40)
+                and confirmation.get("actor_and_episode_manifest")):
+            close("Both GPU studies verified on HDD; remaining selector grading runs locally");return
     dest=ROOT/"progress_watch.json"
     previous=json.loads(dest.read_text()) if dest.is_file() else {}
     probe=r"""python - <<'PYREMOTE'
