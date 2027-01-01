@@ -103,6 +103,12 @@ def overview(root):
 <p class="weak">The expert’s previous command is a strong shortcut. On fixed-ten histories, copying it achieves 0.02333 arm error. The mature live decoder gets 0.02638. Holding the previous command at its opening value raises the decoder’s error to 0.07803. At the exact ticks when the expert switches the gripper, the decoder misses the new sign 52.7% of the time.</p>""")
     if (root/"no_prior/model_verified.json").exists():
         blocks.append('<p>We then retrained both ways on identical batches. Removing the previous command raised fixed-timing arm error from 0.02564 to 0.07110 on familiar expert trajectories and from 0.06859 to 0.18793 on excluded long ones. The refit used the measured arm pose more. Freezing both cameras between openings still had little measurable effect on this error.</p>')
+    if (root/"return.archived.json").exists():
+        blocks.append('<h2>Can the final task outcome teach timing?</h2><p class="finding">Same-start attempts that ended differently produced a real gradient into the mixer. The token-only experiment had 158 such pairs out of 432. A second experiment learned both when to issue an intention and which intention to issue. The only reward was whether the physical task ended successfully.</p>')
+        blocks.append(table(["Held outcome test","Training or timing choice","Completed tasks"],[
+            ("Train intention · 44 starts × 3 fits","Terminal reward","58 / 132"),("","Continued imitation","54 / 132"),("","Unchanged starting motor","21 / 44"),
+            ("Train intention and timing · 44 new starts × 3 fits","Geometric gate","60 / 132"),("","Direct gate","61 / 132"),("","Same geometric issuer, fixed timing","65 / 132")]))
+        blocks.append('<p class="caution">The physical reward reaches the timing model. On the held starts, geometric timing did not improve success. Each live gate had one successful task after a confirmed drop and regrasp.</p>')
     if mug:
         q=mug["models"]["intention_11_5400"]["macro"]
         blocks.append(f"""<h2>Does the mixer see the mug being left behind?</h2><p>We replayed twelve held mug attempts. In {mug['qualified']} a grasp qualified for the paired rendering. We held the robot, history and goal fixed, moved only the mug back and rendered both views again. These action tapes came from a separate policy.</p>""")
