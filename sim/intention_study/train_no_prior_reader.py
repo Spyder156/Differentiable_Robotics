@@ -2,6 +2,7 @@
 import hashlib
 import json
 import html
+import os
 from train_no_prior_figure import render
 from datetime import datetime, timezone
 from pathlib import Path
@@ -62,11 +63,11 @@ info = dict(utc=datetime.now(timezone.utc).isoformat(), source_episodes=1183, he
             figure=digest(base/'matched_sensor_evidence.png'), readout=digest(base/'readout_complete.json'), reader=digest(base/'index.html'), native_receipt='native/no_prior/verified.json')
 # All producer-side fitting and verification is closed here. Native runs have an independent checkout and receipt.
 for name in ('model_verified.json',):
-    tmp=(base/name).with_suffix('.part')
+    tmp=(base/name).with_suffix(f'.{os.getpid()}.part')
     tmp.write_text(json.dumps(info,indent=2)+'\n');tmp.replace(base/name)
 if native.is_file():
     info['paired_native_scores']=digest(base/'native_scores.json')
     info['native_sha256']=digest(native)
     if (base/'online_mask_parity.json').exists(): info['online_mask_check_sha256']=digest(base/'online_mask_parity.json')
     info['native_coverage']=load(native)
-    tmp=root/'extra.archived.part';tmp.write_text(json.dumps(info,indent=2)+'\n');tmp.replace(root/'extra.archived.json')
+    tmp=root/f'extra.archived.{os.getpid()}.part';tmp.write_text(json.dumps(info,indent=2)+'\n');tmp.replace(root/'extra.archived.json')
