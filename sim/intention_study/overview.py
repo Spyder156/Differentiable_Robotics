@@ -44,6 +44,14 @@ def overview(root):
     ]
     blocks.append('<nav class="links" aria-label="Study readers">' + "".join(
         f'<a href="{path}">{label}</a>' for path,label in links if (root / path).exists()) + '</nav>')
+    examples=read(root/"reruns/selection.json").get("examples",[])
+    if examples:
+        blocks.append("<details><summary>Open four synchronized Rerun recordings</summary><p>Each file contains both cameras and both clocks on the same physical start. Chunk colors mark real boundaries. The first three principal components trace the mixed state in space. The fourth has its own time series. The controller uses all 96 dimensions. These examples were selected by outcome.</p><ul>")
+        for e in examples:
+            a="solved" if e["fixed"] else "failed"
+            b="solved" if e["geometry"] else "failed"
+            blocks.append(f'<li><a href="reruns/{escape(e["file"])}">{escape(e["instruction"])}</a> · fixed {a}, geometry {b}</li>')
+        blocks.append("</ul></details>")
     blocks.append("""<h2>One forward pass</h2><ol>
 <li><b>Observe.</b> Exterior and wrist cameras, measured arm and finger positions, the preceding applied command and the instruction describe the current tick. The compact motor uses a pretrained visual front end.</li>
 <li><b>Mix.</b> The causal mixer produces a 96-coordinate state. It can use the observations already available when the action is due.</li>
