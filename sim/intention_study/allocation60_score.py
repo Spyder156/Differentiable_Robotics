@@ -2,6 +2,7 @@
 from collections import Counter,defaultdict
 from pathlib import Path
 import hashlib
+from functools import lru_cache
 import json
 import math
 import os
@@ -25,13 +26,60 @@ def block_measure(opens,n):
     assert max(np.diff(np.r_[opens,n]))<=20
     return phases
 
+@lru_cache(maxsize=None)
+def ways(total,k):
+    """Bounded composition count, by inclusion-exclusion independently of the simulator DP."""
+    if k==0:return int(total==0)
+    v=total-k
+    if v<0:return 0
+    return sum((-1)**j*math.comb(k,j)*math.comb(v-20*j+k-1,k-1) for j in range(min(k,v//20)+1))
+
+@lru_cache(maxsize=None)
+def option_counts(phase,last,remaining):
+    age=phase-last
+    if not remaining:return 0,int(60-last<=20)
+    a=ways(60-phase,remaining) if age<=20 else 0
+    b=sum(ways(60-last-gap,remaining) for gap in range(age+1,21))
+    return a,b
+
+def verify_law(z):
+    opens=set(z['launch'].tolist());n=int(z['steps']);cs=[];bs=[];ps=[];events=[]
+    for t in range(n):
+        phase=t%60
+        if not phase:
+            assert t in opens
+            last=0;rem=5
+            continue
+        a,b=option_counts(phase,last,rem)
+        assert a if t in opens else b
+        if a and b:
+            cs.append(t);bs.append([(phase-last)/20,rem/5,phase/60]);ps.append(math.log(a/b));events.append(int(t in opens))
+        if t in opens:last=phase;rem-=1
+    if str(z['clock'])=='live':
+        np.testing.assert_array_equal(z['candidate'],cs)
+        np.testing.assert_allclose(z['budget'],np.asarray(bs).reshape(-1,3),rtol=1e-6)
+        np.testing.assert_allclose(z['prior'],ps,rtol=1e-6)
+        np.testing.assert_array_equal(z['event'],events)
+        seed=int(z['noise_seed'])
+        uniforms=[(int.from_bytes(hashlib.sha256(f'alloc60-open/{seed}/{t}'.encode()).digest()[:8],'big')+.5)/2**64 for t in cs]
+        np.testing.assert_array_equal(np.asarray(uniforms)<(1/(1+np.exp(-z['old_logit']))),events)
+    else:assert len(z['candidate'])==0
+
+def checkpoint_state(path):
+    import torch
+    state=torch.load(path,map_location='cpu',weights_only=True)['head']
+    h=hashlib.sha256()
+    for k,arr in sorted(state.items()):
+        h.update(k.encode());h.update(np.ascontiguousarray(arr.numpy()).tobytes())
+    return h.hexdigest()
+
 def trace(path,weights,motor_id,retained):
     with np.load(path,allow_pickle=False) as z:
         start=str(z['start']);end=int(z['goal']);n=int(z['steps']);opens=z['launch'].astype(int);a=z['a']
         assert str(z['motor_sha'])==motor_id and str(z['policy_sha'])==weights
         ids=opens.searchsorted(np.arange(n),'right')-1
         np.testing.assert_array_equal(a,z['plans'][ids,np.arange(n)-opens[ids]])
-        blocks=block_measure(opens,n)
+        blocks=block_measure(opens,n);verify_law(z)
         if not retained:return dict(start=start,end=end)
         assert bool(z['clauses'][-1].all())==bool(end)
         occupancy=[np.bincount(x//20,minlength=3).tolist() for x in blocks]
@@ -41,6 +89,7 @@ def trace(path,weights,motor_id,retained):
         assert grsp.shape==rst.shape and grsp.shape[0]==n+1
         return dict(id=str(z['id']),suite=str(z['suite']),task=int(z['task']),layout=int(z['layout']),start=start,goal=end,ticks=n,openings=opens.tolist(),
                 full_blocks=[x.tolist() for x in blocks],occupancy=occupancy,gripper_change_ticks=change.tolist(),complete_ticks=(n//60)*60,
+                named_target_observed=bool(len(targets)),named_grasp=bool(grsp[:,targets].any()) if len(targets) else False,named_25mm_lift=bool(((rst[:,targets]>=.025)&grsp[:,targets]).any()) if len(targets) else False,
                 candidates=len(z['candidate']),conditional_opens=int(z['event'].sum()),terminal_partial_ticks=n%60)
 
 def difference(rows,a,b,short=None):
@@ -63,13 +112,14 @@ def difference(rows,a,b,short=None):
 def main(o):
     reg=read(o/'protocol.json');end=read(o/'finished.json');lock=read(o/'held/decision_lock.json')
     assert sha(o/'protocol.json')==end['protocol']==lock['protocol'] and sha(o/'held/decision_lock.json')==end['decision_lock']
-    checked={};cases={};source={};modes=('signed','direct')
+    checked={};cases={};source={};clock_states={};modes=('signed','direct')
     def check(path,target):
         p=o/path;value=sha(p);assert value==target,path;checked[str(path)]=value;return p
     for seed in (11,22):
         for mode in modes:
             a=f'{mode}_{seed}';p=o/'models'/f'{a}.json';rc=read(p);check(Path('models')/f'{a}.pt',rc['sha256']);assert lock['models'][a]==rc['sha256']
             checked[str(p.relative_to(o))]=sha(p)
+            clock_states[a]=checkpoint_state(o/'models'/f'{a}.pt')
             rounds=[];pairs=[]
             for rnd in range(16):
                 name=f'training/{a}/r{rnd:02d}.json';j=read(o/name);checked[name]=sha(o/name);rr=j['result'];rounds.append(rr)
@@ -99,8 +149,7 @@ def main(o):
                 key=cid['id'];path=f'held/{tag}/{key}.npz';p=check(path,sr['files'][path])
                 sed=11 if tag=='fixed10' else int(tag.split('_')[1])
                 which='direct' if tag.startswith('direct') else 'signed'
-                # The torch module fingerprint includes immutable reference buffers. The stored model file independently binds it.
-                with np.load(p) as z:pol=str(z['policy_sha'])
+                pol=clock_states[f'{which}_{sed}']
                 x=trace(p,pol,reg['motor_sha256'],True);assert x['id']==key;records[key]=x
                 if tag=='fixed10':assert x['openings']==list(range(0,x['ticks'],10))
                 if tag.startswith('donor'):
@@ -122,6 +171,7 @@ def main(o):
                 off_fixed_launch_fraction=sum(int(k%10!=0) for r in records.values() for k in r['openings'])/calls,
                 fraction_20_subwindows_unequal_to_two=float((occ!=2).mean()),fraction_60_blocks_reallocated=float(np.any(occ!=2,axis=-1).mean()),
                 occupancy_counts=dict(sorted(Counter(int(v) for v in occ.ravel()).items())),occupancy_ordered=({str(tuple(k)):int(v) for k,v in Counter(map(tuple,occ.tolist())).items()}),
+                named_eligible=sum(r['named_target_observed'] for r in records.values()),named_grasp=sum(r['named_grasp'] for r in records.values()),named_25mm_lift=sum(r['named_25mm_lift'] for r in records.values()),
                 gap_counts=dict(sorted(gaps.items())),gripper_command_switches=len(changes),switch_at_paid_calls=sum(t in opens for t,opens in changes))
     comparisons={}
     for a,b in [('signed','direct'),('signed','fixed10'),('direct','fixed10'),('signed','donor')]:
