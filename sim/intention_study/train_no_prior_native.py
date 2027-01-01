@@ -40,7 +40,13 @@ def score(root):
             per_task[c['suite'],c['task']].append(ds);subsets[c['suite']]+=line
     t=np.array([np.mean(v) for v in per_task.values()])
     rng=np.random.default_rng(14);boot=t[rng.integers(0,len(t),(20000,len(t)))].mean(1)
-    return dict(total=96,starts=16,instructions=8,training_seeds=3,arm_order=['normal','removed'],
+    tasks=sorted(per_task)
+    pair_table=np.asarray([[np.mean([values['removed',seed,c['id']]-values['normal',seed,c['id']] for c in registry['cases'] if (c['suite'],c['task'])==t]) for t in tasks] for seed in (11,22,33)])
+    rng=np.random.default_rng(20270101)
+    seed_index=rng.integers(3,size=(10000,3))
+    task_index=rng.integers(len(tasks),size=(10000,len(tasks)))
+    joint=pair_table[seed_index[:,:,None],task_index[:,None,:]].mean((1,2))
+    return dict(paired_task_seed_ci95=np.quantile(joint,[.025,.975]).tolist(),total=96,starts=16,instructions=8,training_seeds=3,arm_order=['normal','removed'],
                 goals=np.sum(list(byseed.values()),axis=0).tolist(),by_seed=byseed,by_suite={k:v.tolist() for k,v in subsets.items()},
                 paired_removal_gains=wins,paired_removal_losses=losses,removed_minus_normal=float(t.mean()),
                 paired_instruction_ci95=np.quantile(boot,[.025,.975]).tolist(),

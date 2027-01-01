@@ -50,8 +50,9 @@ if native.is_file():
     (base/'native_scores.json').write_text(json.dumps(outcomes,indent=2)+'\n')
     n,m=outcomes['goals']
     low,high=outcomes['paired_instruction_ci95']
+    jointlow,jointhigh=outcomes['paired_task_seed_ci95']
     table=''.join(f'<tr><th>{html.escape(k)}</th><td>{v[0]}/12</td><td>{v[1]}/12</td></tr>' for k,v in outcomes['by_suite'].items())
-    live=f'<h2>Autonomous task completion</h2><p>With its own previous command, the motor completed {n}/48 goals. The refit with that input removed completed {m}/48. The paired difference was {100*outcomes["removed_minus_normal"]:+.1f} percentage points, with a 95% instruction-resampling interval of [{100*low:+.1f}, {100*high:+.1f}]. Each training seed was deployed from the same sixteen physical starts, spread over eight instructions and two layouts. Each policy launched every ten controls.</p><table><tr><th>Suite</th><th>Prior available</th><th>Prior removed</th></tr>{table}</table><p><a href="native_scores.json">Paired task totals and independent physical checks</a></p>'
+    live=f'<h2>Autonomous task completion</h2><p>With its own previous command, the motor completed {n}/48 goals. The refit with that input removed completed {m}/48. The paired difference was {100*outcomes["removed_minus_normal"]:+.1f} percentage points, with a 95% interval of [{100*jointlow:+.1f}, {100*jointhigh:+.1f}] when instructions and training seeds are both resampled. Conditioning on these three fitted seeds and resampling instructions alone gives [{100*low:+.1f}, {100*high:+.1f}]. Each training seed was deployed from the same sixteen physical starts, spread over eight instructions and two layouts. Each policy launched every ten controls.</p><table><tr><th>Suite</th><th>Prior available</th><th>Prior removed</th></tr>{table}</table><p><a href="native_scores.json">Paired task totals and independent physical checks</a></p>'
     body=body.replace('</main>',live+'</main>')
 (base/'index.html').write_text(body)
 info = dict(utc=datetime.now(timezone.utc).isoformat(), source_episodes=1183, held_familiar=131, excluded_long=379,
@@ -66,5 +67,6 @@ for name in ('model_verified.json',):
 if native.is_file():
     info['paired_native_scores']=digest(base/'native_scores.json')
     info['native_sha256']=digest(native)
+    if (base/'online_mask_parity.json').exists(): info['online_mask_check_sha256']=digest(base/'online_mask_parity.json')
     info['native_coverage']=load(native)
     tmp=root/'extra.archived.part';tmp.write_text(json.dumps(info,indent=2)+'\n');tmp.replace(root/'extra.archived.json')
