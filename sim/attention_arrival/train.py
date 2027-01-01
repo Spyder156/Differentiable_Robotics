@@ -1,24 +1,26 @@
 """Fit action-identical fresh and stale camera readers using source demonstrations only."""
 from pathlib import Path
-import hashlib,json
+import hashlib,io,json,os,sys,zipfile
 import torch
 import numpy as np
 from torch.nn import functional as F
 from attention_motor import Refiner
 from adapter import Arrival
 
-ROOT=Path("/workspace/attention_arrival")
+ROOT=Path(os.environ.get("ARRIVAL_ROOT","/workspace/attention_arrival"))
 def write_json(p,data):
     tmp=p.with_suffix(".part");tmp.write_text(json.dumps(data,indent=2,allow_nan=False));tmp.replace(p)
 def hashfile(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def bank(parent):
+def bank(parent,archive=None):
     manifest=json.loads((ROOT/"parent/source.json").read_text());fields={k:[] for k in ("launch","arrive","q","goal","task","h","held","action","split")}
     for label in ("train","validation"):
         for file,checksum in sorted(manifest[label+"_files"].items()):
             p=ROOT/"calibration"/file
-            if hashfile(p)!=checksum:raise ValueError(p)
+            original=p.read_bytes() if archive is None else archive.read("calibration/"+file)
+            arrival=(ROOT/"arrived"/file).read_bytes() if archive is None else archive.read("arrived/"+file)
+            if hashlib.sha256(original).hexdigest()!=checksum:raise ValueError(p)
             task=int(p.stem.split("_")[1])
-            with np.load(p) as z,np.load(ROOT/"arrived"/file) as arrived:
+            with np.load(io.BytesIO(original)) as z,np.load(io.BytesIO(arrival)) as arrived:
                 if not np.array_equal(arrived["ticks"],z["ticks"]+4):raise ValueError(file)
                 rgb=torch.as_tensor(z["rgb"],device="cuda")
                 curr=torch.as_tensor(np.concatenate((z["rgb"][:,-1:],arrived["arrival_rgb"]),axis=1),device="cuda")
@@ -65,7 +67,10 @@ def fit(parent,ds,seed,stale):
     info=dict(mode=name,sha=hashfile(ck),alpha=alpha,step=picked,points=stats,gradient=grad,train=len(tr),validation=len(va))
     write_json(ck.with_suffix(".json"),info);print(name,picked,alpha,best,flush=True)
 if __name__=="__main__":
-    parent=Refiner.load(ROOT/"parent/two_11.pt","cuda");torch.set_num_threads(1);ds=bank(parent)
+    parent=Refiner.load(ROOT/"parent/two_11.pt","cuda");torch.set_num_threads(1)
+    if "--stdin" in sys.argv:
+        with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:ds=bank(parent,archive)
+    else:ds=bank(parent)
     for seed in (11,22,33):
         for stale in (False,True):fit(parent,ds,seed,stale)
     write_json(ROOT/"fit_complete.json",dict(models=6,parent=hashfile(ROOT/"parent/two_11.pt")))
