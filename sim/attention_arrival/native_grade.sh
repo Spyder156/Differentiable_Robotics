@@ -6,3 +6,4 @@ for part in validation fit test; do
   python -u sim/attention_arrival/native_report.py "$part"
 done
 python -u sim/attention_arrival/native_viewer.py
+python -u sim/attention_arrival/native_replication.py
