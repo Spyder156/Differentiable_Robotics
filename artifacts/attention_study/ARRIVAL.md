@@ -30,6 +30,23 @@ INERTIA concentrates the turns considerably more. Subtracting the mean turn of e
 
 The paired 95% task interval for the INERTIA–DINO arm-error difference spans −0.000018 to +0.000033. All four head designs made the same 0.75% gripper sign error on the ten-command prediction. The six-command revision test above uses a different decision point and horizon.
 
+## Did the encoder pilot replicate in whole-task rollouts?
+
+We kept the released π0.5 motor and its eight-control execution cadence fixed. Every alternative got the same initial robot state and camera views. This tests the encoder and the action correction it produces. The learned geometric chunk boundary is a separate component.
+
+| Encoder confirmation | Stock π0.5 | Frozen INERTIA | Action-trained INERTIA |
+|---|---:|---:|---:|
+| Source-selected correction strengths, all 160 starts | 157 | 157 | 154 |
+| Same correction strength 0.25, all 160 starts | 157 | 157 | 156 |
+| Same correction strength 0.50, all 160 starts | 157 | 151 | 154 |
+| Source-selected strengths, 88 starts with instructions held from the new heads | 86 | 86 | 84 |
+
+The action-trained encoder rescued two starts and lost five versus stock at its source-selected strength. Its change in whole-task success was −1.88 percentage points, with a 95% instruction-bootstrap interval of −5.00 to +1.25. Matched-strength comparisons changed sign with strength. The 24-start pilot's two extra successes did not replicate across the larger panel.
+
+In a separate matched camera comparison over 80 of those starts, DINO with history solved 78, INERTIA with history solved 79, and stock solved 79. INERTIA with history rescued two and lost one versus DINO with history. Against stock it rescued one and lost one. Current-image-only DINO solved 79 and current-image-only INERTIA solved 78. These 80 starts overlap the 160 and cannot be added as independent evidence.
+
+On 40 further starts, stock solved 38. Action-trained INERTIA solved 38 for each of two independent training seeds. Frozen INERTIA solved 39 and 38. The complete paired scores, controls, and replay reader are under `attention_confirmation/` on the project HDD.
+
 ## Did fresh images improve recovery in LIBERO?
 
 Each of 22 held instructions contributed three starts with a negative horizontal pulse, a neutral control, or a positive pulse. Five alternatives ran from each start on the same machine. The policy reached the decision on 63 of 66 starts. On 60 starts, all alternatives reached it with exactly matching camera, robot and action histories. The first column includes every registered start.
