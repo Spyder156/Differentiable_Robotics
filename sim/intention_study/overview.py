@@ -38,6 +38,7 @@ def overview(root):
         ("return/index.html", "Trace terminal reward"),
         ("return_gate/index.html", "Test learned timing"),
         ("queue_clock/reader/index.html", "Isolate timing on a frozen command policy"),
+        ("allocation60/index.html", "Inspect six flexible openings in 60 controls"),
         ("intention_parts.json", "Inspect component substitutions"),
         ("native/comparisons.json", "Paired outcome data"),
         ("native/no_prior/verified.json", "Previous-action control"),
@@ -45,6 +46,8 @@ def overview(root):
     ]
     blocks.append('<nav class="links" aria-label="Study readers">' + "".join(
         f'<a href="{path}">{label}</a>' for path,label in links if (root / path).exists()) + '</nav>')
+    if (root/"allocation60/verified.json").is_file():
+        blocks.append('<h2>What the overnight run established</h2><p><b>Task outcomes trained the robot to change when it plans.</b> In the six-openings-per-sixty test, the learned geometric clock changed 58–69% of its original schedules. It solved 37/88 held deployments, alongside 38/88 for a conventional direct gate. Training changed timing without a measurable improvement in task completion.</p><p><b>The replicated gain was in the action decoder’s inputs.</b> Removing the previous-command channel raised the familiar-plus-long confirmation score from 33/96 to 54/96. The gain occurred on familiar tasks. The ten long instructions remained the common failure across the study.</p>')
     examples=read(root/"reruns/selection.json").get("examples",[])
     if examples:
         blocks.append("<details><summary>Open four synchronized Rerun recordings</summary><p>Each file contains both cameras and both clocks on the same physical start. Chunk colors mark real boundaries. The first three principal components trace the mixed state in space. The fourth has its own time series. The controller uses all 96 dimensions. These examples were selected by outcome.</p><ul>")
@@ -114,6 +117,10 @@ def overview(root):
         blocks.append('<h2>What if only the clock can change?</h2><p>We froze the stronger ordered command policy. Only the private temporal mixer and clock readout learned from terminal outcomes. Independent replay reproduced every held command, token and ordered forecast under the same calendar. Sixty diagnostic rollouts exposed a frozen-gradient configuration error before the formal runs. They were excluded. All six formal fits updated the clock mixer.</p>')
         blocks.append(table(["Frozen queued motor · reward-excluded starts","Completed tasks"],[("Signed geometric timing","56 / 132"),("Direct state timing","59 / 132"),("Same-budget source-sampled timing","54 / 132"),("Fixed ten controls · one shared physical reference","21 / 44")]))
         blocks.append('<p class="caution">Geometric minus direct timing was −2.3 percentage points, with a paired 95% interval of −9.1 to +3.0. Each full twenty-control block allowed two openings. This experiment tests local cut placement.</p>')
+    if (root/"allocation60/verified.json").exists():
+        blocks.append('<h2>Can the robot save planning calls during a carry?</h2><p>In this test the six calls in sixty controls could be spaced one to twenty controls apart. The two learned clocks used the same strong frozen motor. They could spend several calls close together and compensate elsewhere in the sixty-control block.</p>')
+        blocks.append(table(["Timing choice","Held task completions"],[("Signed geometry","37 / 88"),("Direct state","38 / 88"),("Source-sampled calendar","38 / 88"),("Fixed · one shared reference","20 / 44")]))
+        blocks.append('<p class="caution">The signed clock changed 58–69% of its initial schedules under identical random draws. It gained four goals and lost five versus the direct gate. The paired difference was −1.1 points [−11.4,+11.4]. Both seeds used exactly six calls in every complete block. A neutral clock already has uneven spending across the twenty-control subdivisions in 75.6% of blocks.</p><figure style="margin:12px 0"><a href="allocation60/index.html"><img style="max-width:100%;height:auto" src="allocation60/six_openings.png" alt="Actual opening ticks across three subdivisions of 60 controls"></a><figcaption>Observed schedules from the wider-budget study. Open the figure for camera footage and the selection rule.</figcaption></figure>')
     if mug:
         q=mug["models"]["intention_11_5400"]["macro"]
         blocks.append(f"""<h2>Does the mixer see the mug being left behind?</h2><p>We replayed twelve held mug attempts. In {mug['qualified']} a grasp qualified for the paired rendering. We held the robot, history and goal fixed, moved only the mug back and rendered both views again. These action tapes came from a separate policy.</p>""")
