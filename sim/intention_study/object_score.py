@@ -56,7 +56,8 @@ def case(m, packet):
         assert torch.equal(queue, torch.zeros_like(queue))
         diffs[k] = dict(state_rms=float(state.square().mean().sqrt()), turn_distance=float(turn.norm()),
                         arm_mae=float(act[:6].abs().mean()), jaw_changed=bool(act[6]),
-                        gate_change=float(hazard),cut_flipped=bool((out[k][-1]>m.threshold)!=(out["held"][-1]>m.threshold)))
+                        gate_change=float(hazard),cut_flipped=bool((out[k][-1]>m.threshold)!=(out["held"][-1]>m.threshold)),
+                        action_delta=act.tolist(), turn_delta=turn.tolist())
     return dict(tick=t, age=age, object=str(packet["name"]), task=str(packet["instruction"]),
                 observation_changed=bool(np.any(images["left"]!=held)), diffs=diffs)
 
