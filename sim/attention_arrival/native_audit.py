@@ -30,9 +30,10 @@ def numbers(path, case, arm, spec):
         execute=command.copy();m=(t>=fork-8)&(t<fork)
         if case['shift']=='lag':execute[m]=command[t[m]-4]
         if case['shift']=='drift':
-            j=case['axis'];execute[m,j]=np.clip(command[m,j]+.45*case['sign'],-1,1)
+            # NumPy 1.26 on the physical worker promotes scalar + Python float to float64.
+            j=case['axis'];execute[m,j]=np.clip(command[m,j].astype(np.float64)+.45*case['sign'],-1,1)
         m=(t>=fork-4)&(t<fork)
-        if case.get('perturb',0):execute[m,0]=np.clip(execute[m,0]+.15*case['perturb'],-1,1)
+        if case.get('perturb',0):execute[m,0]=np.clip(execute[m,0].astype(np.float64)+.15*case['perturb'],-1,1)
         np.testing.assert_array_equal(a,execute);assert np.isfinite(a).all()
         subpasses=int(z['cached_passes'])+int(z['arrival_passes'])+int(z['stale_passes']);assert subpasses==int(arm in ('extra_pass','arrival','stale') and reached)
         assert int(z['motor_passes'])==len(pi)+subpasses
