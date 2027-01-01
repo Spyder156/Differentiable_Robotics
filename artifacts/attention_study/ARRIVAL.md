@@ -30,6 +30,24 @@ INERTIA concentrates the turns considerably more. Subtracting the mean turn of e
 
 The paired 95% task interval for the INERTIA–DINO arm-error difference spans −0.000018 to +0.000033. All four head designs made the same 0.75% gripper sign error on the ten-command prediction. The six-command revision test above uses a different decision point and horizon.
 
+## Did fresh images improve recovery in LIBERO?
+
+Each of 22 held instructions contributed three starts with a negative horizontal pulse, a neutral control, or a positive pulse. Five alternatives ran from each start on the same machine. The policy reached the decision on 63 of 66 starts. On 60 starts, all alternatives reached it with exactly matching camera, robot and action histories. The first column includes every registered start.
+
+| Action at the decision | Goals / 66 enrolled | Goals / 60 exact, reached |
+|---|---:|---:|
+| Keep the current plan | 64 | 58 |
+| Run a second pass on the cached scene | 64 | 58 |
+| Ask π0.5 for a fresh plan | 63 | 57 |
+| Revise using older images | 64 | 58 |
+| Revise using fresh images | 60 | 54 |
+
+The fresh reader lost four starts that its separately trained older-camera control solved and rescued zero. All four losses occurred under signed pulses. The task-bootstrap interval for its difference versus the older-camera control was −13.6 to 0 percentage points. With the fresh reader’s weights held fixed, substituting its launch images changed executed arm commands by a mean absolute 0.000084 and changed zero gripper decisions across the 60 exact cases. The four losses cannot be attributed to the image swap alone.
+
+Training selectors on both ordinary and perturbed source examples gave an apparent gain on the historical strict panel. At 30 fresh-plan offers, direct-state selection improved from 57 to 60 goals out of 60, and turn-based selection improved from 57 to 59. On the repeat panel both went from 59 to 57. Continuous physical prefixes differed across machines even with the same enrolled instructions, layouts and seeds. Each reported policy contrast uses alternatives run on the same machine.
+
+The complete recovery experiment produced 1,152 source, 288 validation and 330 held trajectories, with all 1,770 matched to producer digests. Trace tables and camera replays are under `attention_arrival/native/presentation/index.html`. The independently locked selector comparisons and their visualizations are under `attention_arrival/selector_coverage/index.html`.
+
 ## Where this sits in the project
 
 - **Encoder.** On 24 simulated starts, stock π0.5 completed 22, the frozen INERTIA variant completed 23, and the action-trained INERTIA variant completed 24. Both gains over stock came from different layouts of the same two-pot instruction. This motivated the all-instruction confirmation.
