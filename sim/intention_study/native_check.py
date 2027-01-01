@@ -11,20 +11,24 @@ def visits(hit):
     return int(np.sum(hit&~np.r_[False,hit[:-1]]))
 
 
-def recovered_lift(hit,rise):
+def first_reacquisition(hit,rise):
     # Require a held lift, four complete controls without bilateral grasp, and two ticks of renewed grasp.
     held_lift=False;released=0;qualified_release=False;renewed=0
-    for grip,height in zip(hit,rise):
+    for tick,(grip,height) in enumerate(zip(hit,rise)):
         if grip:
             if qualified_release:
                 renewed+=1
-                if renewed>=2:return True
+                if renewed>=2:return tick
             held_lift=held_lift or height>=.025;released=0
         else:
             renewed=0
             if held_lift:released+=1
             if released>=4:qualified_release=True
-    return False
+    return None
+
+
+def recovered_lift(hit,rise):
+    return first_reacquisition(hit,rise) is not None
 
 
 def score(path,c,job,hashcheck):
