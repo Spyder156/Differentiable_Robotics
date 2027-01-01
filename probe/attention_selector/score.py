@@ -33,8 +33,8 @@ def auroc(labels,scores):
     return float((np.sum(d>0)+.5*np.sum(d==0))/d.size)
 
 
-def grade(root):
-    d=root/"test";decision=read(d/"decisions.json");dl=read(d/"decision_lock.json")
+def grade(root, part="test"):
+    d=root/part;decision=read(d/"decisions.json");dl=read(d/"decision_lock.json")
     assert sha(d/"decisions.json")==dl["sha256"]
     assert sha(root/"models/weights_lock.json")==dl["weights_lock"]
     rewards=reward_rows(d/"rewards.json")
@@ -88,9 +88,9 @@ def grade(root):
         result["panels"][name]=dict(n=len(ii),tasks=len(per_task),per_task=per_task,
             physical_goals=y[ii].sum(0).tolist(),best_any_measured=int(y[ii].max(1).sum()),
             pairwise=strata,policies=report)
-    save(root/"results.json",result)
+    save((root if part=="test" else d)/"results.json",result)
     return result
 
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("root",type=Path);grade(p.parse_args().root)
+    p=argparse.ArgumentParser();p.add_argument("root",type=Path);p.add_argument("--part",choices=("test","disturbed"),default="test");a=p.parse_args();grade(a.root,a.part)
