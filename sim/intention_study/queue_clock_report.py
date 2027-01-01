@@ -151,7 +151,7 @@ def render(results,out):
 
 
 def main():
-    while not (Q/'audit/verified.json').is_file():time.sleep(12)
+    while not (Q/'audit/verified.json').is_file() or not (R/'exact_replay_complete.json').is_file():time.sleep(12)
     tables={p.stem:read(p) for p in (Q/'audit/held').glob('*.json')}
     assert len(tables)==10
     source=source_evidence();pairs=[('signed','direct'),('signed','donor'),('signed','fixed10'),('direct','fixed10'),('donor','fixed10')]
@@ -165,7 +165,7 @@ def main():
         max_held_logit_replay_error=max(r['held_logit_replay_error'] for r in all_episodes))
     assert replay['episodes']==2168
     results=dict(comparisons=comparisons,per_seed=per_seed,source=source,held_dose={k:dose(v) for k,v in tables.items()},motor_replay=replay,
-        physical_cameras='Exterior and wrist RGB sampled every 12 native controls and at termination for each held trial. Full applied commands, state, issued tokens and plans retained on each native tick or launch.',
+        exact_same_calendar_gpu_replay=read(R/'exact_replay_complete.json'),physical_cameras='Exterior and wrist RGB sampled every 12 native controls and at termination for each held trial. Full applied commands, state, issued tokens and plans retained on each native tick or launch.',
         source_scope='Identities outside the 18 return-fitting tasks; standard 30 familiar warm-motor tasks includes 12 of these 22 target instructions, and 10 long instructions are new to action training.')
     save(Q/'results.json',results)
     out=Q/'reader';out.mkdir(exist_ok=True);figures(tables,source,comparisons,out);render(dict(**results,tables=tables),out)
@@ -174,13 +174,13 @@ def main():
     archive=Q/'portable';archive.mkdir(exist_ok=True)
     for f in Path(__file__).parent.glob('queue_clock*'):
         if f.is_file() and f.suffix in ('.py','.sh','.md'):shutil.copyfile(f,archive/f.name)
-    dependencies={str(p.relative_to(Q)):sha(p) for pattern in ('portable/*','qualified/code/*.py','qualified/models/*','qualified/training/*/preflight.json','qualified/training/*/calibration.json','qualified/training/*/r??.json','qualified/held/*/verified.json','reader/shots/*/*.webp') for p in Q.glob(pattern) if p.is_file()}
+    dependencies={str(p.relative_to(Q)):sha(p) for pattern in ('portable/*','qualified/code/*.py','qualified/held_code/*.py','qualified/exact_replay/*.json','qualified/models/*','qualified/training/*/preflight.json','qualified/training/*/calibration.json','qualified/training/*/r??.json','qualified/held/*/verified.json','reader/shots/*/*.webp') for p in Q.glob(pattern) if p.is_file()}
     save(Q/'files.json',dependencies)
     receipt=dict(source=1728,held=440,verified_physical_trajectories=2168,formal_source_updates=144,clock_fits=6,
         worker=read(H/'worker/receipt.json')['id'],motor_sha256=read(Q/'protocol.json')['motor_sha256'],
         excluded_diagnostic_paths=len(list((Q/'source').glob('*/*/*.npz'))),same_schedule_parity=True,
         archive_sha256={str(p.relative_to(Q)):sha(p) for p in (Q/'implementation_amendment.json',Q/'protocol.json',Q/'results.json',Q/'prefixes.json',Q/'files.json',
-            Q/'audit/verified.json',Q/'audit/trajectory_hashes.json',R/'held/decision_lock.json',R/'finished.json',out/'index.html',out/'training_support.png',out/'outcomes_and_timing.png')},
+            Q/'audit/verified.json',Q/'audit/trajectory_hashes.json',R/'held/decision_lock.json',R/'finished.json',R/'exact_replay_complete.json',out/'index.html',out/'training_support.png',out/'outcomes_and_timing.png')},
         utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
     save(Q/'verified.json',receipt)
 

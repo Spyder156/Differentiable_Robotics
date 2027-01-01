@@ -48,6 +48,7 @@ class QueueCollector(Collector):
                 base=motor.parent.encode_tokens(*encoder_inputs,text)[:,-1]
                 commands=[]
                 for c,h in zip(items,base):
+                    if measure:c['store'].setdefault('base_native',[]).append(h.cpu().numpy().copy())
                     action,info=c['policy'].step_base(h,tick)
                     commands.append(action)
                     c['store']['a'].append(action.copy());c['previous']=action.copy()
