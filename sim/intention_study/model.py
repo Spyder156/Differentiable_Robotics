@@ -98,7 +98,7 @@ class IntentMotor(nn.Module):
 
 class Policy:
     def __init__(self,model,device='cuda',schedule='fixed'):
-        self.model=model.eval();self.device=torch.device(device);self.schedule=schedule
+        self.model=model.eval();self.device=torch.device(device);self.schedule=schedule;self.clock_teacher=None
         self.reset()
 
     @classmethod
@@ -106,7 +106,14 @@ class Policy:
         if kind is None and Path(path).name.startswith('command_'):kind='command'
         return cls(IntentMotor.load(path,device,kind),device,schedule)
 
+    def set_clock_teacher(self,path):
+        """Reuse a source-trained timing surface on this actor's actual history."""
+        if self.last_tick>=0:raise ValueError('Attach the teacher before the first tick')
+        self.clock_teacher=IntentMotor.load(path,self.device)
+        return self
+
     def reset(self):
+        self.clock_obs=deque(maxlen=5);self.clock_token=None
         self.frames=deque(maxlen=12);self.base=deque(maxlen=12);self.observed=deque(maxlen=5)
         self.token=None;self.proposal=None;self.launch_tick=None;self.last_tick=-1;self.second=False
 
@@ -132,18 +139,22 @@ class Policy:
         self.base.append(h)
         z=self.model.mix(torch.stack(list(self.base))[None])[0,-1]
         self.observed.append(z)
+        gate=self.clock_teacher if self.clock_teacher is not None else self.model
+        clock_z=gate.mix(torch.stack(list(self.base))[None])[0,-1] if self.clock_teacher is not None else z
+        self.clock_obs.append(clock_z)
         if phase==0:self.second=False
         eligible=not self.second and FIRST<=phase<=LAST
         score=None
         if eligible:
-            obs=list(self.observed)
+            obs=list(self.clock_obs)
             triple=torch.stack([obs[max(0,len(obs)-k-1)] for k in (4,2,0)])
-            score=float(self.model.energy(triple,self.token))
+            score=float(gate.energy(triple,self.clock_token if self.clock_teacher is not None else self.token))
         if self.schedule not in ('fixed','geometry'):raise ValueError(self.schedule)
-        launch=phase==0 or (eligible and (phase==10 if self.schedule=='fixed' else phase==LAST or score>float(self.model.threshold)))
+        launch=phase==0 or (eligible and (phase==10 if self.schedule=='fixed' else phase==LAST or score>float(gate.threshold)))
         if force_start is not None:launch=bool(force_start)
         if launch:
             self.token,self.proposal=self.model.open(z)
+            if self.clock_teacher is not None:self.clock_token=gate.issue_token(clock_z)
             self.launch_tick=t
             if phase:self.second=True
         if self.token is None:raise ValueError('Missing initial token')

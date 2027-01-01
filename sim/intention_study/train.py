@@ -113,8 +113,12 @@ def perturbation_context(m,clean,shift):
 
 @torch.no_grad()
 def evaluate(m,bank,pinned=None):
-    rows=[];hard,thr=get_cuts(m,bank,'validation');m.threshold.fill_(thr)
-    modes=('fixed','geometry','pinned') if pinned is not None else ('fixed','geometry')
+    rows=[]
+    if pinned is None:
+        hard,thr=get_cuts(m,bank,'validation');m.threshold.fill_(thr)
+    else:
+        hard=pinned[bank.ids['validation']];thr=float(m.threshold)
+    modes=('fixed','pinned') if pinned is not None else ('fixed','geometry')
     for start in range(0,len(hard),100):
         ix=bank.ids['validation'][start:start+100]
         h,shift,a=bank.batch(ix);ycmd,yint,lg,mixed,_,_=predictions(m,h)
@@ -161,11 +165,14 @@ def save(m,bank,seed,step,branch,prior,draw,audit,elapsed,trace,pinned):
               draw_sha256=draw.hexdigest(),actual_updates=step,batch=BATCH,train_blocks=len(bank.ids['train']),
               validation=val,gradients=audit,seconds=elapsed,trace=trace,joint_kind_override=True)
     if pinned is not None:info['schedule_sha256']=hashlib.sha256(pinned.tobytes()).hexdigest()
+    if pinned is not None:info['gate_source']='Use set_clock_teacher(models/intention_11_5400.pt) for live inference; replay saved indices for the matched weighting comparison.'
     write(main.with_suffix('.json'),info);write(cmd.with_suffix('.json'),info)
     print('SAVED',branch,seed,step,round(elapsed,1),{k:round(v,5)for k,v in val.items() if isinstance(v,float) and ('fixed_arm' in k or 'split' in k)},flush=True)
 
 def train(bank,seed,branch='primary',pinned=None):
-    m,opt=make(seed);rng=np.random.default_rng(9300+seed)
+    m,opt=make(seed)
+    if pinned is not None:m.threshold.fill_(float(IntentMotor.load(R/'models/intention_11_5400.pt',device='cpu').threshold))
+    rng=np.random.default_rng(9300+seed)
     draw=hashlib.sha256();prior=sha(R/'inputs/fixed_11_9600.pt');tic=time.monotonic();trace=[];audit={}
     for step in range(1,max(BUDGETS)+1):
         ids=rng.choice(bank.ids['train'],BATCH,replace=False);draw.update(ids.tobytes())
