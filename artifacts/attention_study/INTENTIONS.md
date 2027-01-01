@@ -1,0 +1,27 @@
+# Does learned geometry improve action timing?
+
+The hypothesis is that a task-conditioned robot can learn an embedding in which a change in direction signals that it is worth choosing a new action chunk. In this LIBERO miniature, each controller buys exactly two planning calls per complete block of twenty controls. The fixed clock spends them at controls zero and ten. The geometric clock spends the second one between controls five and fifteen using the full 96-dimensional mixed trajectory.
+
+## What the robot actually accomplished
+
+Each mature row below covers 40 instructions, two initial layouts and three training seeds. The 240 deployments therefore represent 80 distinct task/layout starts per condition. Success is LIBERO’s terminal task predicate.
+
+| How a chunk produces actions | Fixed clock | Geometric clock |
+|---|---:|---:|
+| Issue an ordered sequence and execute it | 165/240 | 165/240 |
+| Hold an intention and update each action from the latest observation | 74/240 | 64/240 |
+
+Geometry changed which cases succeeded. With queued commands, ten starts improved and ten regressed. Equal weighting per variable-length chunk gave 83/240 solves versus 86/240 for equal weighting per frame, using matched opening schedules. All four main conditions scored zero on the ten excluded long instructions.
+
+## What the mechanism tests established
+
+- **The intention carries causal information.** Replacing the active code with the preceding code at control 15 took the seed-11 controller from 21/80 to 11/80 solves compared with the sham substitution. The median hand displacement over the following five controls was 22 mm among exact matched forks.
+- **An imitation shortcut reversed the ranking in deployment.** Repeating the preceding expert command alone yielded arm error 0.02333 on held familiar demonstrations. The mature live decoder reached 0.02638. Removing the previous-command channel before the observer during both training and execution worsened expert imitation but increased autonomous success from 11/48 to 23/48 on the pilot. On a separately registered 32-instruction replication the same frozen models improved from 33/96 to 54/96, a gain of 21.9 points with a 95% instruction-and-seed bootstrap interval of +6.3 to +38.5. Both arms scored zero on excluded long tasks. The intervention also affects the visual encoder’s conditioning. Sensor tests showed increased dependence on measured arm pose.
+- **The image comparison detects a real but modest response.** Eleven of twelve separately enrolled mug replays produced a qualifying lift. Moving the mug back while keeping the robot pose and history fixed shifted the mature seed-11 mixed turn by 0.352 on the study’s turn-distance metric. A one-pixel camera shift produced 0.287. Neither changed the commanded gripper sign. These were paired renders of action tapes produced by a separate controller.
+- **Terminal success can update the mixer.** On 864 native source trials, 158/432 same-start independent pairs ended with different official rewards. The stochastic intention learner took 67 nonzero updates. Across three fits on reward-excluded starts it achieved 58/132 versus 54/132 for resource-matched continued imitation. The frozen starting controller solved 21/44 unique starts, equivalent to 63/132 if repeated across fits. Neither adapted arm completed a goal after a confirmed drop and same-target reacquisition.
+
+## Scope and reproduction
+
+The starting model was a compact pretrained dual-camera controller with 56-pixel inputs. These tests trained temporal and motor components using 1,183 demonstration episodes from 30 instructions. The source imitation evaluation held out 131 episodes. An additional 379 expert episodes from all ten long instructions were scored after fitting. Robot outcomes came from independent closed-loop deployments. This design establishes effect sizes for the miniature and does not estimate performance against a fully trained π0.5 or a LIBERO leaderboard entry.
+
+The canonical local study directory is `/media/raghav/HardDrive1/ActionTokenisation/intention_study`. Open its `index.html` directly for the full paired outcomes, camera films, action and embedding traces, plots, and Rerun selections. The main native archive independently verified 3,808 trial files and replayed 992,987 actions. Every gripper sign matched, with maximum continuous discrepancy under one millionth. The project’s `sim/intention_study` directory contains the registrations, runners, audits, reporting and recording exporters.
