@@ -32,6 +32,7 @@ def overview(root):
         ("training/index.html", "Scrub observations and intentions"),
         ("mug_evidence/index.html", "Inspect paired mug images"),
         ("no_prior/index.html", "Test the previous-command shortcut"),
+        ("native/no_prior_confirmation/reader/index.html", "View independent replication"),
         ("object_evidence/index.html", "Explore other objects"),
         ("return/index.html", "Trace terminal reward"),
         ("return_gate/index.html", "Test learned timing"),
@@ -63,7 +64,9 @@ def overview(root):
         ("chunk_minus_frame_pooled","Equal chunk vs equal frame weight, identical openings"),
         ("pg_minus_bc_pooled","Terminal reward vs imitation, fixed timing"),
         ("direct_intent_minus_command_geometry","Direct live intention vs direct queued commands"),
+        ("direct_command_fixed_minus_warm","Independent queued decoder vs starting controller"),
         ("removed_minus_normal_pooled","Remove vs keep previous command, eight-instruction pilot"),
+        ("confirm_removed_minus_normal_pooled","Remove vs keep previous command, independent 32-instruction confirmation"),
     ]:
         for band,name in [("all","All tasks"),("unseen-long","Held long tasks")]:
             result=contrasts.get(key,{}).get("groups",{}).get(band)
@@ -73,6 +76,8 @@ def overview(root):
     if rows:
         blocks.append(table(["Comparison","Tasks","First","Second","Difference in points [95%]"],rows))
         blocks.append("<small>Matched simulator starts. Intervals resample instructions and, for three-seed comparisons, training seeds. Repeated seeds use the same physical layouts.</small>")
+        if "confirm_removed_minus_normal_pooled" in contrasts:
+            blocks.append('<p class="finding"><b>Independent replication.</b> On 32 instructions excluded from the pilot, removing the previous-command channel improved autonomous completion by 21.9 points. All three seeds improved. Target lifts were nearly equal, 52/93 versus 53/93 eligible cases. The completion gain came from familiar instructions. Both models scored 0/24 on long tasks.</p>')
     else:
         blocks.append('<p class="caution">The paired outcome table fills when both arms finish their complete registered panels. Demonstration errors below measure a different question.</p>')
     if fit and sensors:
