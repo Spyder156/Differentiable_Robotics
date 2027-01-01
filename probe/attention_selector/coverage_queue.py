@@ -41,5 +41,24 @@ def run():
             time.sleep(15)
 
 
+def render():
+    from coverage_reader import build
+    from coverage_plot import figure
+    from coverage_qa import check
+    from closeout import build as original_reader
+    from protocol import sha
+    receipt=COVERAGE/"presentation_verified.json"
+    if receipt.exists():
+        return
+    figure()
+    build()
+    check()
+    original_reader(OUT,"complete")
+    save(receipt,dict(archive=sha(COVERAGE/"verified.json"),reader=sha(COVERAGE/"index.html"),
+        browser=sha(COVERAGE/"browser_verified.json"),pdf=sha(COVERAGE/"coverage-effects.pdf"),
+        old_disturbance=sha(OUT/"disturbed.html")))
+
+
 if __name__=="__main__":
     run()
+    render()
