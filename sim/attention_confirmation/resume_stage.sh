@@ -14,4 +14,6 @@ tar -C "$H/dec29_workers/cache/vision/workspace/aktok" -cf - tasks.json text_cli
 tar -C "$H/attention_inertia" -cf - fit | "${remote[@]}" "tar --no-same-owner -C $R -xf -"
 tar -C "$H/dec28_straight" -cf - dino | "${remote[@]}" "tar --no-same-owner -C $R -xf -"
 tar -C "$H/dec29_workers/cache/vision/workspace/aktok" -cf - encoder_v1c/encoder_v1c_step6000.pt | "${remote[@]}" "tar --no-same-owner -C $R -xf -"
-"${remote[@]}" "cd $R; touch inputs.ready; { nohup bash -c 'set -eu; until test -e camera_env.ready;do sleep 2;done; /opt/confirmation-vision/bin/python -u cameras.py $R $R/calibration' >camera_fit.log 2>&1 </dev/null & }"
+until test -e "$H/attention_confirmation/camera_source_4090.receipt.json"; do sleep 4; done
+tar -cf - -C "$H/attention_confirmation" cameras camera_source_4090.receipt.json camera_fits_complete.json | "${remote[@]}" "tar --no-same-owner -C $R -xf -"
+"${remote[@]}" "cd $R; touch inputs.ready"
