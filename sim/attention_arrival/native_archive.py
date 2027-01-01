@@ -85,7 +85,8 @@ def finalize(spec):
     totals={s:len(rows(spec,s))*len(spec['arms'][s]) for s in SPLITS}
     assert len(expected)==1770 and totals=={'fit':1152,'validation':288,'test':330}
     save(N/'archive_manifest.json',files)
-    record=dict(worker='jmmg07kp7u3mcw',physical_trajectories=1770,physical=1770,by_split=totals,exposed=426,sealed_held=330,manifest_sha256=digest(N/'archive_manifest.json'),deployment_sha256=digest(N/'deployment.json'),simulation_complete=True,all_producer_digests_matched=True,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
+    worker=json.loads((A/'receipt.json').read_text())
+    record=dict(worker=worker['id'],worker_receipt_sha256=digest(A/'receipt.json'),physical_trajectories=1770,physical=1770,by_split=totals,exposed=426,sealed_held=330,manifest_sha256=digest(N/'archive_manifest.json'),deployment_sha256=digest(N/'deployment.json'),simulation_complete=True,all_producer_digests_matched=True,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
     save(N/'verified_storage.json',record);save(A/'arrival.archived.json',record)
     return True
 

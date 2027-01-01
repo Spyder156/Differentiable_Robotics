@@ -1,0 +1,30 @@
+"""Build a self-contained offline held-case viewer from the actual sampled simulator cameras."""
+import io
+import json
+import base64
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from native_archive import N,digest
+
+
+def main():
+    base=N/'forks/test';summary=json.loads((base/'outcomes_summary.json').read_text())
+    assert (N/'held_release_authorization.json').exists();table=json.loads((base/'rewards.json').read_text());assert len(table)==66
+    methods=['carry','extra_pass','refresh','arrival','stale'];out=N/'presentation';out.mkdir(parents=True,exist_ok=True);cases=[]
+    for row in table:
+        cid=row['id'];item=dict(id=cid,strict=row['strict'],reached=row['reached'],arms={})
+        for m in methods:
+            value=row['arms'][m];file=N/'raw/test'/(cid+'__'+m+'.npz');assert digest(file)==value['sha256']
+            with np.load(file,allow_pickle=False) as data:
+                shots=data['frames'];ticks=data['frame_ticks'];height,width=shots.shape[2:4];columns=8;tile=Image.new('RGB',(2*width*columns,height*((len(ticks)+columns-1)//columns)))
+                for k,pair in enumerate(shots):tile.paste(Image.fromarray(np.concatenate(pair,axis=1)),((k%columns)*2*width,(k//columns)*height))
+                buf=io.BytesIO();tile.save(buf,format='WEBP',quality=76,method=2);img=base64.b64encode(buf.getvalue()).decode('ascii')
+                item['arms'][m]=dict(ticks=ticks.tolist(),w=2*width,h=height,goals=int(value['goal']),steps=value['steps'],calls=value['pi_calls'],passes=value['passes'],inspections=value['inspections'],image=img)
+                item['fork']=int(data['candidate']);item['instruction']=str(data['instruction']);item['pulse']=int(data['perturb'])
+        cases.append(item)
+    html='''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arrival observations and native task outcomes</title><style>body{font:16px system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#152926}h1{line-height:1.15;font-size:2rem}section{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}article{border-top:1px solid #aac1b9;padding:.8rem 0;display:grid;grid-template-columns:minmax(160px,1fr) minmax(230px,2fr) minmax(155px,1fr);align-items:center;gap:.5rem}label{display:block}canvas{display:block;width:100%;max-width:320px;image-rendering:pixelated}button,select{font:inherit;padding:.35rem}input{max-width:500px;width:68vw}#fact{min-height:2em}small{display:block}@media(max-width:620px){article{grid-template-columns:1fr 1fr}article b{grid-column:1/-1}}</style><h1>Does a second look change the outcome?</h1><p id="counts"></p><label>Registered physical case <select id="cases"></select></label><h2 id="goal"></h2><p id="fact"></p><section><button id="play">Play</button><label>Control <output id="now"></output> <input type="range" min="0" step="1" id="time"></label></section><p>Left image shows the exterior view. Right image shows the wrist. Each row displays its most recent recorded view at or before the selected control. The simulator runs at 20 Hz. The archive samples every eight controls, at the intervention, and at termination.</p><div id="arms"></div><script>const data=__DATA__;const names={carry:'Continue original plan',extra_pass:'Repeat cached attention',refresh:'Request a new π plan',arrival:'Read arrived images',stale:'Reread launch images'};const get=id=>document.getElementById(id),sel=get('cases'),timer=get('time');let a,images={},clock,selected=0;for(const c of data){const o=document.createElement('option');o.text=c.id;sel.add(o)}get('counts').textContent=Object.entries(names).map(([k,v])=>v+' '+data.reduce((z,c)=>z+c.arms[k].goals,0)+'/66').join(' · ');function draw(){let t=+timer.value;get('now').textContent=t;for(const [name,rec] of Object.entries(a.arms)){const img=images[name];if(!img||!img.complete||!img.naturalWidth)continue;let i=0;while(i+1<rec.ticks.length&&rec.ticks[i+1]<=t)i++;get('c'+name).getContext('2d').drawImage(img,rec.w*(i%8),rec.h*Math.floor(i/8),rec.w,rec.h,0,0,rec.w,rec.h);get('t'+name).textContent='Shown control '+rec.ticks[i]+(t>=rec.steps?' · terminal':'');}}function change(){if(clock)clearInterval(clock);clock=null;get('play').textContent='Play';a=data[sel.selectedIndex];images={};get('goal').textContent=a.instruction;get('fact').textContent='Fork control '+a.fork+' · preceding X pulse '+(a.pulse*.15).toFixed(2)+' · '+(a.reached?'opportunity reached':'ended before opportunity')+' · '+(a.strict?'all pre-fork checks matched':'at least one pre-fork check differed');timer.max=Math.max(...Object.values(a.arms).map(v=>v.steps));timer.value=Math.max(0,a.fork-8);const target=get('arms');target.replaceChildren();for(const [name,r] of Object.entries(a.arms)){const row=document.createElement('article'),b=document.createElement('b'),c=document.createElement('canvas'),detail=document.createElement('div'),tick=document.createElement('small');b.textContent=names[name];c.id='c'+name;c.width=r.w;c.height=r.h;detail.append(document.createTextNode((r.goals?'Official goal reached':'Official goal missed')+' · '+r.steps+' controls · '+r.calls+' π calls · '+r.passes+' motor passes · '+r.inspections+' inspection'));tick.id='t'+name;detail.append(tick);row.append(b,c,detail);target.append(row);let im=new Image();images[name]=im;im.onload=draw;im.src='data:image/webp;base64,'+r.image;}draw()}timer.oninput=draw;sel.onchange=change;get('play').onclick=()=>{if(clock){clearInterval(clock);clock=null;get('play').textContent='Play';return}get('play').textContent='Pause';clock=setInterval(()=>{if(+timer.value>=+timer.max){clearInterval(clock);clock=null;get('play').textContent='Play';return}timer.value=Math.min(+timer.value+4,+timer.max);draw()},200)};change();</script>'''
+    page=out/'index.html';tmp=page.with_suffix('.part');tmp.write_text(html.replace('__DATA__',json.dumps(cases,separators=(',',':')).replace('</','<\\/')));tmp.replace(page)
+    return digest(page)
+
+if __name__=='__main__':print(main())

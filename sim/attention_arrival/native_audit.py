@@ -87,11 +87,14 @@ def publish(split,spec):
 def authority(spec):
     c=H/'attention_arrival/selector_coverage';joint=c/'combined_lock.json'
     if not joint.is_file():return False
-    r=json.loads(joint.read_text());expected={row['id'] for row in rows(spec,'test')}
+    r=json.loads(joint.read_text());assert r['registration']==digest(c/'protocol.json');expected={row['id'] for row in rows(spec,'test')}
     assert r['weights_lock']==digest(c/'models/weights_lock.json')
     original=H/'attention_motor/selector/disturbed/all_choices_lock.json';assert r['original_preexisting']==digest(original)
     for key in ('arrival_test','original_disturbed'):
         lock=c/key/'decision_lock.json';assert r[key]==digest(lock);d=json.loads(lock.read_text());assert d['weights_lock']==r['weights_lock'] and d['enrolled']==66
+        if key=='arrival_test':assert d['observed']=={'combined':digest(c/'sensors/test/sensor_lock.json')}
+        else:
+            folder=H/'attention_motor/selector/disturbed';assert d['observed']=={'base':digest(folder/'sensor_lock.json'),'time':digest(folder/'time_verified.json')}
         choices=c/key/'decisions.json';assert digest(choices)==d['decisions'];v=json.loads(choices.read_text());assert set(v['ids'])==expected
     save(N/'held_release_authorization.json',dict(authorized=True,combined_sha256=digest(joint),**r));return True
 
