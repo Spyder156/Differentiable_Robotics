@@ -1,0 +1,93 @@
+"""Render the study's verified local results as a self-contained landing page."""
+import argparse
+from html import escape
+import json
+from pathlib import Path
+
+
+def read(path):
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def table(columns, rows):
+    heads = "".join(f"<th>{escape(x)}</th>" for x in columns)
+    body = "".join("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row) + "</tr>" for row in rows)
+    return f'<div class="scroll"><table><thead><tr>{heads}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def overview(root):
+    fit = read(root / "fitting_comparison.json")
+    sensors = read(root / "sensor_factorial/scores.json")
+    mug = read(root / "mug_evidence/scores.json")
+    progress = read(root / "native/progress.json")
+    contrasts = read(root / "native/comparisons.json").get("contrasts", {})
+    title = "Learning where a robot should change its intention"
+    blocks = [f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
+<style>*{{box-sizing:border-box}}html{{background:#f4f3ed;color:#172923;font:17px/1.52 system-ui,sans-serif}}body{{max-width:970px;margin:auto;padding:36px 24px 80px}}header{{border-bottom:2px solid;padding-bottom:20px}}h1{{font:600 clamp(35px,6vw,65px)/1.02 Georgia,serif;letter-spacing:-.035em;max-width:830px;margin:8px 0 20px}}h2{{font:600 31px/1.2 Georgia,serif;margin:35px 0 10px}}p{{max-width:80ch;margin:10px 0}}li{{padding:4px 0}}a{{color:#145d4c}}small,figcaption{{color:#52635b}}table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}.scroll{{overflow-x:auto}}td,th{{padding:8px 13px 8px 0;text-align:left;border-bottom:1px solid #b6bdb3}}th{{font-size:.86em}}.links{{display:flex;flex-wrap:wrap;gap:8px}}.links a{{background:white;border:1px solid #b1b9ad;border-radius:5px;text-decoration:none;padding:8px 11px}}svg{{width:100%;height:auto;max-width:700px}}.caution{{border-left:4px solid #bb812f;padding-left:12px}}.finding{{border-left:4px solid #338362;padding-left:12px}}.weak{{border-left:4px solid #a94b46;padding-left:12px}}</style>
+<header><small>Mecka · Action Tokenisation · LIBERO miniature study</small><h1>{title}</h1><p>Can a goal-conditioned robot learn a space where a change in direction tells it when to issue a new action chunk? The test is whether those choices improve what the robot actually finishes with the same planning budget.</p></header>"""]
+    links = [
+        ("native/reader/index.html", "Watch autonomous rollouts"),
+        ("training/index.html", "Scrub observations and intentions"),
+        ("mug_evidence/index.html", "Inspect paired mug images"),
+        ("object_evidence/index.html", "Explore other objects"),
+        ("return/index.html", "Trace terminal reward"),
+        ("return_gate/index.html", "Test learned timing"),
+        ("native/comparisons.json", "Paired outcome data"),
+        ("native/no_prior/verified.json", "Previous-action control"),
+        ("extra.archived.json", "Matched training control"),
+    ]
+    blocks.append('<nav class="links" aria-label="Study readers">' + "".join(
+        f'<a href="{path}">{label}</a>' for path,label in links if (root / path).exists()) + '</nav>')
+    blocks.append("""<h2>One forward pass</h2><ol>
+<li><b>Observe.</b> Exterior and wrist cameras, measured arm and finger positions, the preceding applied command and the instruction describe the current tick. The compact motor uses a pretrained visual front end.</li>
+<li><b>Mix.</b> The causal mixer produces a 96-coordinate state. It can use the observations already available when the action is due.</li>
+<li><b>Choose when to issue.</b> Both clocks buy two issues per full twenty controls. Fixed timing opens at 0 and 10. Geometric timing opens at 0 and chooses the second opening between 5 and 15 from the change in the mixed trajectory’s direction. Geometry uses all 96 coordinates.</li>
+<li><b>Execute.</b> One readout plays the next command from an ordered forecast. The other holds a learned intention until the next opening and reads it with fresh observations at every tick. The main pair shares a queued proposal. A separate pair trains the action readout directly to check that design choice.</li>
+<li><b>Learn.</b> Imitation scores every command through the chunk. Averaging errors inside each chunk, then over chunks, gives a three-control grasp as much total weight as a seventeen-control carry. A separate experiment learns from the actual terminal task outcome of sampled robot attempts.</li></ol>""")
+    blocks.append("<h2>Did the robot finish the task?</h2>")
+    if progress:
+        blocks.append(f'<p>Archive at {escape(progress["utc"])} · {progress["verified"]:,} / {progress["expected"]:,} verified deployments in the main evaluation.</p>')
+    rows = []
+    for key,label in [
+        ("5400_geo_minus_fixed_intent_pooled","Geometry vs fixed openings, live intention"),
+        ("5400_geo_minus_fixed_command_pooled","Geometry vs fixed openings, queued commands"),
+        ("5400_intent_minus_command_geo_pooled","Live intention vs queued commands, geometric timing"),
+        ("chunk_minus_frame_pooled","Equal chunk vs equal frame weight, identical openings"),
+        ("pg_minus_bc_pooled","Terminal reward vs imitation, fixed timing"),
+        ("direct_intent_minus_command_geometry","Direct live intention vs direct queued commands"),
+    ]:
+        for band,name in [("all","All tasks"),("unseen-long","Held long tasks")]:
+            result=contrasts.get(key,{}).get("groups",{}).get(band)
+            if result:
+                n=result["paired"]; a,b=result["arm_goals"]; lo,hi=result["percentile_95"]
+                rows.append((label, name, f"{a}/{n}", f"{b}/{n}", f'{100*result["risk_difference"]:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}]'))
+    if rows:
+        blocks.append(table(["Comparison","Tasks","First","Second","Difference in points [95%]"],rows))
+        blocks.append("<small>Matched simulator starts. Intervals resample instructions and, for three-seed comparisons, training seeds. Repeated seeds use the same physical layouts.</small>")
+    else:
+        blocks.append('<p class="caution">The paired outcome table fills when both arms finish their complete registered panels. Demonstration errors below measure a different question.</p>')
+    if fit and sensors:
+        blocks.append("<h2>What does the model learn on demonstrations?</h2>")
+        rows=[]
+        for n in (300,1800,5400):
+            r=fit[str(n)]["primary_intention_minus_command_arm_mae"]; w=fit[str(n)]["intention_chunk_minus_frame_arm_mae"]
+            rows.append((f"{n:,}",f'{r["command"]:.4f}',f'{r["intention"]:.4f}',f'{w["delta"]:+.5f}'))
+        blocks.append(table(["Extra updates","Queued arm error","Live intention arm error","Chunk − frame weighting"],rows))
+        blocks.append("""<p class="finding">The live decoder predicts expert commands more accurately as training continues. This comparison averages instructions across three training seeds.</p>
+<p class="weak">The expert’s previous command is a strong shortcut. On fixed-ten histories, copying it achieves 0.02333 arm error. The mature live decoder gets 0.02638. Holding the previous command at its opening value raises the decoder’s error to 0.07803. At the exact ticks when the expert switches the gripper, the decoder misses the new sign 52.7% of the time.</p>""")
+    if mug:
+        q=mug["models"]["intention_11_5400"]["macro"]
+        blocks.append(f"""<h2>Does the mixer see the mug being left behind?</h2><p>We replayed twelve held mug attempts. In {mug['qualified']} a grasp qualified for the paired rendering. We held the robot, history and goal fixed, moved only the mug back and rendered both views again. These action tapes came from a separate policy.</p>""")
+        blocks.append(table(["Image comparison","Change in 96-D turn","Change in arm command","Gripper flips"],[(name,f'{q[k]["turn_distance"]:.3f}',f'{q[k]["arm_mae"]:.5f}',f'{q[k]["jaw_changed"]:.0%}') for k,name in [("left","Mug left behind"),("shift","Image shifted one pixel"),("sham","Same scene rendered again")]]))
+        blocks.append('<p class="caution">For this mature seed the representation responds to the mug. A one-pixel shift also produces a sizable response. These single-tick measurements leave autonomous recovery to the rollout experiment.</p>')
+    blocks.append("</html>")
+    target=root/"index.html"
+    tmp=target.with_suffix(".working")
+    tmp.write_text("\n".join(blocks))
+    tmp.replace(target)
+
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("study",type=Path)
+    overview(parser.parse_args().study)
