@@ -42,6 +42,41 @@ def option_counts(phase,last,remaining):
     b=sum(ways(60-last-gap,remaining) for gap in range(age+1,21))
     return a,b
 
+def neutral_clock(seed,n):
+    launch=[]
+    for t in range(n):
+        phase=t%60
+        if phase==0:
+            last=0;remaining=5;launch.append(t);continue
+        op,wait=option_counts(phase,last,remaining)
+        u=(int.from_bytes(hashlib.sha256(f'alloc60-open/{seed}/{t}'.encode()).digest()[:8],'big')+.5)/2**64
+        if u<op/(op+wait):
+            launch.append(t);last=phase;remaining-=1
+    return launch
+
+
+def exact_neutral():
+    total=ways(60,6)
+    transition={(0,(1,0,0)):1}
+    for ordinal in range(1,6):
+        nxt=Counter()
+        for (phase,occ),count in transition.items():
+            for gap in range(1,21):
+                t=phase+gap
+                if t>=60 or not ways(60-t,6-ordinal):continue
+                cell=list(occ);cell[t//20]+=1
+                nxt[t,tuple(cell)]+=count
+        transition=nxt
+    occup=Counter()
+    for (t,occ),count in transition.items():occup[occ]+=count
+    assert sum(occup.values())==total
+    marginal=[1.]+[sum(ways(t,j)*ways(60-t,6-j) for j in range(1,6))/total for t in range(1,60)]
+    assert abs(sum(marginal)-6)<1e-9
+    return dict(feasible_calendars=total,expected_phase_open_probability=marginal,
+                fraction_blocks_reallocated=1-occup[(2,2,2)]/total,
+                subdivision_probability=[sum(count*sum(v==k for v in occ) for occ,count in occup.items())/(3*total) for k in range(7)],
+                gap_probability=[ways(60-g,5)/total for g in range(1,21)])
+
 def verify_law(z):
     opens=set(z['launch'].tolist());n=int(z['steps']);cs=[];bs=[];ps=[];events=[]
     for t in range(n):
@@ -87,7 +122,7 @@ def trace(path,weights,motor_id,retained):
         grsp=z['grasp'];rst=z['rise'];targets=z['targets'].astype(int)
         # Production metrics store a boolean target vector or IDs depending on the simulator.
         assert grsp.shape==rst.shape and grsp.shape[0]==n+1
-        return dict(id=str(z['id']),suite=str(z['suite']),task=int(z['task']),layout=int(z['layout']),start=start,goal=end,ticks=n,openings=opens.tolist(),
+        return dict(initialized_same_draw_openings=neutral_clock(int(z['noise_seed']),n) if str(z['clock'])=='live' else [],id=str(z['id']),suite=str(z['suite']),task=int(z['task']),layout=int(z['layout']),start=start,goal=end,ticks=n,openings=opens.tolist(),
                 full_blocks=[x.tolist() for x in blocks],occupancy=occupancy,gripper_change_ticks=change.tolist(),complete_ticks=(n//60)*60,
                 named_target_observed=bool(len(targets)),named_grasp=bool(grsp[:,targets].any()) if len(targets) else False,named_25mm_lift=bool(((rst[:,targets]>=.025)&grsp[:,targets]).any()) if len(targets) else False,
                 candidates=len(z['candidate']),conditional_opens=int(z['event'].sum()),terminal_partial_ticks=n%60)
@@ -173,15 +208,29 @@ def main(o):
                 occupancy_counts=dict(sorted(Counter(int(v) for v in occ.ravel()).items())),occupancy_ordered=({str(tuple(k)):int(v) for k,v in Counter(map(tuple,occ.tolist())).items()}),
                 named_eligible=sum(r['named_target_observed'] for r in records.values()),named_grasp=sum(r['named_grasp'] for r in records.values()),named_25mm_lift=sum(r['named_25mm_lift'] for r in records.values()),
                 gap_counts=dict(sorted(gaps.items())),gripper_command_switches=len(changes),switch_at_paid_calls=sum(t in opens for t,opens in changes))
+    for method in ('signed','direct'):
+        for seed in (11,22):
+            tag=f'{method}_{seed}';rs=list(cases[tag].values())
+            trained=[np.asarray(b) for r in rs for b in r['full_blocks']]
+            initial=[b for r in rs for b in block_measure(np.asarray(r['initialized_same_draw_openings']),r['ticks'])]
+            assert len(trained)==len(initial)
+            occ=np.array([np.bincount(q//20,minlength=3) for q in initial])
+            ph=lambda rows: (np.bincount(np.concatenate(rows),minlength=60)/len(rows)).tolist()
+            summaries[tag]['initialized_same_draw']=dict(complete_blocks=len(initial),
+                fraction_blocks_reallocated=float(np.any(occ!=2,axis=1).mean()),
+                fraction_schedules_changed=float(np.mean([not np.array_equal(x,y) for x,y in zip(trained,initial)])),
+                paid_ticks_in_common_fraction=float(np.mean([len(set(x)&set(y))/6 for x,y in zip(trained,initial)])),
+                initial_phase_open_probability=ph(initial),deployed_phase_open_probability=ph(trained),
+                initial_occupancy_counts=dict(sorted(Counter(int(v) for v in occ.ravel()).items())))
     comparisons={}
     for a,b in [('signed','direct'),('signed','fixed10'),('direct','fixed10'),('signed','donor')]:
         for group,short in [('all',None),('reward_held_short',True),('action_held_long',False)]:
             aes=[f'{a}_{s}' for s in (11,22)];bes=[f'{b}_{s}' if b!='fixed10' else b for s in (11,22)]
             comparisons[f'{a}_minus_{b}_{group}']=difference(cases,aes,bes,short)
     assert len({s['num_params'] for s in source.values()})==1
-    store(o/'cases.json',cases);store(o/'scores.json',dict(source=source,held=summaries,comparisons=comparisons))
+    store(o/'cases.json',cases);store(o/'scores.json',dict(source=source,held=summaries,comparisons=comparisons,exact_neutral=exact_neutral()))
     store(o/'file_checksums.json',checked)
     return dict(source=768,held=308,overall=1076,verified_source_pairs=384,held_unique_cases=44,per_trial_checksum=sha(o/'file_checksums.json'),
-                score=sha(o/'scores.json'),raw_schedules=sha(o/'cases.json'),protocol=sha(o/'protocol.json'),held_decision_lock=sha(o/'held/decision_lock.json'))
+                score=sha(o/'scores.json'),raw_schedules=sha(o/'cases.json'),protocol=sha(o/'protocol.json'),execution=sha(o/'runtime.json'),example_rule=sha(o/'display_protocol.json'),held_decision_lock=sha(o/'held/decision_lock.json'))
 if __name__=='__main__':
     out=Path(sys.argv[1]);store(out/'numeric_verified.json',main(out))
