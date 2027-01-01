@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 
-def paired_views(native, initial):
+def paired_views(native, initial, contains=""):
     import numpy as np
     from robosuite import macros
     from robosuite.utils.mjcf_utils import IMAGE_CONVENTION_MAPPING
@@ -17,6 +17,8 @@ def paired_views(native, initial):
         return np.stack(views)
 
     for name, (joint, pose) in sorted(initial.items()):
+        if contains not in name:
+            continue
         live = np.asarray(native.sim.data.get_joint_qpos(joint)).copy()
         rise = live[2] - pose[2]
         if rise < .025 or not native._check_grasp(native.robots[0].gripper, native.objects_dict[name]):
@@ -44,5 +46,5 @@ if __name__ == "__main__":
     marker = '    elif m["cmd"] == "fingerprint":'
     assert body.count(marker) == body.count(init) == 1
     body = body.replace(init, inspect.getsource(paired_views) + "\n" + init)
-    branch = '    elif m["cmd"] == "object_evidence":\n        send(conn, paired_views(env.env, initial))\n'
+    branch = '    elif m["cmd"] == "object_evidence":\n        send(conn, paired_views(env.env, initial, m.get("contains", "")))\n'
     dest.write_text(body.replace(marker, branch + marker))

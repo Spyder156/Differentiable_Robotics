@@ -54,6 +54,8 @@ function show(){const r=rows[Number(el('case').value)];el('detail').textContent=
 el('scores').replaceChildren();for(const [k,title] of [['left','Object moved'],['shift','One-pixel camera shift'],['sham','Restored original pose']]){const d=r.changes[k],tr=document.createElement('tr');for(const v of [title,d.turn_distance.toFixed(4),d.arm_mae.toFixed(5),d.jaw_changed?'Yes':'No']){const cell=document.createElement('td');cell.textContent=v;tr.append(cell)}el('scores').append(tr)}
 const v=r.changes.left.turn_delta,cv=el('turn'),ctx=cv.getContext('2d'),m=Math.max(1e-9,...v.map(Math.abs));ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='#9ba7a6';ctx.fillRect(0,64,cv.width,1);v.forEach((x,i)=>{const h=58*x/m;ctx.fillStyle=h>=0?'#196d71':'#b85037';ctx.fillRect(i*cv.width/96,65-h,cv.width/96-2,h)})}
 el('case').onchange=show;show();</script></html>"""
+    if root.name=="mug_evidence":
+        page=page.replace("A frozen parent motor produced each physical grasp.", "Previously recorded stock π0.5 commands drove a fresh physical simulation. The new mixer observed those movements. The panel includes all twelve registered mug-task tapes.")
     payload=json.dumps(dict(enrolled=study["enrolled"],data=data),separators=(",",":")).replace("</","<\\/")
     tmp=root/"reader.part";tmp.write_text(page.replace("DATA_PAYLOAD",payload));tmp.replace(root/"index.html")
 

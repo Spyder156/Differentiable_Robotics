@@ -65,7 +65,8 @@ def case(m, packet):
 def main(folder, weights, output):
     torch.set_num_threads(1)
     records = sorted(folder.glob("*_*.json"))
-    if len(records) != 80:
+    expected = 12 if folder.name=="mug_evidence" else 80
+    if len(records) != expected:
         raise ValueError(f"Expected every source acquisition receipt; found {len(records)}")
     qualified = []
     for file in records:
