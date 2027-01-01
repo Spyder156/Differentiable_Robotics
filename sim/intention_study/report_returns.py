@@ -23,11 +23,18 @@ def intervals(flags):
 def named_events(z):
     targets=z['targets'].astype(int);names=z['objects'].astype(str);grasp=z['grasp'];rise=z['rise']
     assert grasp.shape==rise.shape and len(grasp)==int(z['steps'])+1
-    events=[];lift=False;touch=False
+    events=[];lift=False;touch=False;released=False;dropped=False
     for i in targets:
         bits=grasp[:,i].astype(bool);elevation=rise[:,i];touch|=bool(bits.any())
         held=[(a,b) for a,b in intervals(bits) if b-a>=3]
         lift|=any(elevation[a:b].max()>=.025 for a,b in held)
+        for a,b in held:
+            peak=float(elevation[a:b].max())
+            for u,v in intervals(~bits[b:]):
+                if v-u>=3:
+                    released=True
+                    if peak>=.025 and peak-float(elevation[b+u:b+v].min())>=.01:
+                        dropped=True
         for ri,(start,stop) in enumerate(held):
             if elevation[start:stop].max()<.025:continue
             for a,b in reversed(held[:ri]):
@@ -41,7 +48,7 @@ def named_events(z):
                 # An earlier qualifying held segment may identify a measurable fall missed by the latest one.
                 if strict:break
     return dict(named=bool(len(targets)),named_grasp=bool(touch),named_lift=bool(lift),reacquired=bool(events),
-        drop_reacquired=any(ev['drop_reacquisition'] for ev in events),events=events)
+        measured_release=bool(released),measured_drop=bool(dropped),drop_reacquired=any(ev['drop_reacquisition'] for ev in events),events=events)
 
 
 def trial(p,case,conditional):
@@ -69,6 +76,7 @@ def stats(rows):
         controls=sum(r['steps'] for r in rows),full_blocks=sum(r['complete_blocks'] for r in rows),
         observed_second_phase_histogram=dict(Counter(phases)),mean_second_phase=float(np.mean(phases)) if phases else None,
         named_target_cases=len(eligible),named_grasps=sum(r['named_grasp'] for r in eligible),
+        measured_releases=sum(r['measured_release'] for r in eligible),measured_drops=sum(r['measured_drop'] for r in eligible),
         named_lifts=sum(r['named_lift'] for r in eligible),reacquired=sum(r['reacquired'] for r in eligible),
         reacquired_and_goal=sum(r['reacquired'] and r['goal'] for r in eligible),
         drop_reacquired=sum(r['drop_reacquired'] for r in eligible),

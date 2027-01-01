@@ -1,4 +1,5 @@
 """Portable side-by-side rollouts and model accounts with indexed real camera frames."""
+import hashlib
 from html import escape
 import json
 from pathlib import Path
@@ -48,6 +49,26 @@ def make(root=H,joint=False):
                     meta=camera(trajectory,out);art[k]=dict(meta,image=str(out.relative_to(base)),goal=r['goal'],steps=r['steps'],
                         named=r['named'],lift=r['named_lift'],events=r['events'],drop=r['drop_reacquired'])
                 data.setdefault(cid,{}).setdefault(str(seed),{})[arm]=k
+    snapshots=[]
+    if not joint:
+        held_ids={r['id'] for r in spec['held_primary']}
+        def example(left,right):
+            for seed in SEEDS:
+                for cid in held_ids:
+                    p=scores['cases'][f'{seed}/pg'][cid];b=scores['cases'][f'{seed}/bc'][cid]
+                    if (p['goal'],b['goal'])==(left,right):yield (cid,seed,0)
+        def drop_examples():
+            for seed in SEEDS:
+                for cid in held_ids:
+                    for arm in ('pg','bc','prior'):
+                        for ev in scores['cases'][f'{seed}/{arm}'][cid]['events']:
+                            if ev['drop_reacquisition']:yield (cid,seed,ev['next_lift'])
+        for description,opts in [('Return-only success',example(1,0)),('Imitation-only success',example(0,1)),('Measured regrasp after a drop',drop_examples())]:
+            options=sorted(opts,key=lambda v:hashlib.sha256(f'intention-return-examples-v1/{v[0]}/{v[1]}/{v[2]}'.encode()).hexdigest())
+            if options:
+                cid,seed,t=options[0]
+                snapshots.append(dict(description=description,id=cid,seed=seed,tick=t))
+    example_buttons=' '.join(f'<button type="button" onclick="jump({i})">{escape(r["description"])}</button>' for i,r in enumerate(snapshots))
     rows=[]
     for title,panel in [('Held short',groups['held_short']),('Withheld long',groups['long'])]+(
             [] if joint else [('Reward-source instructions',groups['reward_seen'])]):
@@ -75,10 +96,10 @@ def make(root=H,joint=False):
     cohort=('The 44 starts use 22 instructions and layouts 11 and 37.' if joint else 'The primary 44 starts use 22 instructions and layouts 16 and 46. A separate 36 starts use instructions seen during reward training.')
     body=f'''<header><a href="../index.html">Intention study</a><h1>{title}</h1><p>{lead}</p><p>{cohort} The twelve short instructions were excluded from reward fitting and had appeared in the original motor demonstrations. All ten long instructions were absent from both. Fit seeds 11, 22 and 33 share a single pretrained motor.</p></header>
     <section><h2>Official task completion</h2><a href="figures/held.pdf"><img src="figures/held.png" class="figure" alt="Official task success and paired differences"></a>{compare}<p>Each held start contributes once per fit. Intervals resample instructions, keeping both layouts and all fit seeds together. The original starting checkpoint is shared across all three comparisons.</p></section>
-    <section><h2>Watch the same physical start</h2><p>The exterior and wrist cameras are synchronized by applied control tick. Each film stops at its own terminal state.</p><div class="controls"><label>Start <select id="case"></select></label><label>Fit seed <select id="seed"></select></label><button id="play">Play</button><label>Control <output id="time">0</output> <input id="scrub" type="range" min="0" value="0" step="1"></label></div><h3 id="instruction"></h3><div id="films"></div></section>
+    <section><h2>Watch the same physical start</h2><p>The exterior and wrist cameras are synchronized by applied control tick. Each film stops at its own terminal state.</p><div class="controls">{example_buttons}</div><div class="controls"><label>Start <select id="case"></select></label><label>Fit seed <select id="seed"></select></label><button id="play">Play</button><label>Control <output id="time">0</output> <input id="scrub" type="range" min="0" value="0" step="1"></label></div><h3 id="instruction"></h3><div id="films"></div></section>
     <section><h2>Named-object behavior</h2>{target}<p>A regrasp requires at least three measured ticks of bilateral contact, three unheld ticks, then another three-tick hold that lifts the same task target at least 25 mm above reset. The stricter drop also requires a previous held lift and a fall of at least 10 mm while unheld. Eligibility requires an identifiable movable source object in an official placement clause. The policy saw camera and robot measurements only. These counts describe behavior on nominal starts.</p></section><section><h2>Actual training exposure</h2>{source}<p>Each policy-gradient batch uses independent trajectory pairs from the same task and initial layout. Only the official final success difference enters the update. Every trainable issuer shares the same frozen camera encoder, ordered action generator and low-level executor.</p><a href="figures/source.pdf"><img class="figure" src="figures/source.png" alt="Measured source goals and differing-return pair counts"></a></section>
     <footer><a href="protocol.json">Frozen experiment</a> · <a href="outcomes.json">Per-case outcomes, costs and paired estimates</a> · <a href="../return.archived.json">Producer archive verification</a></footer>'''
-    payload=json.dumps(dict(cases=data,media=art,arms=arms,names=NAMES),separators=(',',':')).replace('</','<\\/')
+    payload=json.dumps(dict(cases=data,media=art,arms=arms,names=NAMES,examples=snapshots),separators=(',',':')).replace('</','<\\/')
     page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+CSS+'</style><main>'+body+'</main><script>const D='+payload+';'+JS+'</script></html>'
     (base/'index.html').write_text(page)
     write(base/'reader_receipt.json',dict(html=sha(base/'index.html'),films=len(art),starts=len(data),dimensions='dual native cameras',
@@ -101,6 +122,7 @@ function reload(){pause();el('films').replaceChildren();cards=[];
  const rows=D.cases[cs.value][ss.value];
  for(const mode of D.arms){const m=D.media[rows[mode]],card=document.createElement('article'),h=document.createElement('h4'),c=document.createElement('canvas'),txt=document.createElement('small'),img=new Image();card.className='film';h.textContent=D.names[mode];c.width=m.width;c.height=m.height;card.append(h,c,txt);el('films').append(card);cards.push([m,c,txt,img]);img.onload=draw;img.src=m.image;el('instruction').textContent=m.instruction;}
  bar.max=Math.max(...cards.map(x=>x[0].steps));bar.value=0;draw();}
+function jump(i){const e=D.examples[i];cs.value=e.id;ss.value=e.seed;reload();bar.value=e.tick;draw()}
 cs.onchange=ss.onchange=reload;bar.oninput=draw;el('play').onclick=()=>{if(timer){pause();return}el('play').textContent='Pause';timer=setInterval(()=>{if(+bar.value>=+bar.max){pause();return}bar.value=Math.min(+bar.max,+bar.value+2);draw()},75)};reload();
 """
 
