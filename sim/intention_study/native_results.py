@@ -53,6 +53,7 @@ def summaries(n):
     for method in ('command','intention'):
         add(f'{method}_vs_warm',[[f'{method}_11_5400_fixed','warm_fixed_11_9600']],[1,-1])
         add(f'direct_{method}_geo_minus_fixed',[[f'direct_{method}_11_selected_geometry',f'direct_{method}_11_selected_fixed']],[1,-1])
+        add(f'direct_{method}_fixed_minus_warm',[[f'direct_{method}_11_selected_fixed','warm_fixed_11_9600']],[1,-1])
     for schedule in ('fixed','geometry'):
         add('direct_intent_minus_command_'+schedule,[[f'direct_intention_11_selected_{schedule}',f'direct_command_11_selected_{schedule}']],[1,-1])
     for seed in (11,22,33):
