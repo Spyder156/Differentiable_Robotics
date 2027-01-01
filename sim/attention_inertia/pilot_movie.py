@@ -1,4 +1,4 @@
-"""Synchronize verified native recordings and display the two LIBERO task predicates."""
+"""Synchronize verified native recordings and display each LIBERO task predicate."""
 import argparse
 import json
 from pathlib import Path
@@ -29,7 +29,10 @@ def movie(root,layout):
                 d.text((x,66),label[mode],font=body,fill="white")
                 canvas.paste(Image.fromarray(z["front"][j]),(x,93));canvas.paste(Image.fromarray(z["wrist"][j]),(x,351))
                 flags=z["flags"][physical]
-                d.text((x,616),f"Placement predicates met   {int(np.sum(flags))}/{len(flags)}",font=small,fill="#c6d6d7")
+                for col,(name,met) in enumerate(zip(("Pot 1","Pot 2","Stove on"),flags)):
+                    dx=x+col*79
+                    d.ellipse((dx,619,dx+9,628),fill="#75e6a2" if met else "#57656a")
+                    d.text((dx+13,614),name,font=small,fill="#d9e4e5")
                 status=f"Complete at {last}" if bool(z["success"]) else f"Time limit at {last}"
                 d.text((x,643),status if step>=last else "Executing",font=body,fill=("#8aefb0" if bool(z["success"]) else "#ffada2") if step>=last else "white")
             proc.stdin.write(canvas.tobytes())
