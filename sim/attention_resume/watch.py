@@ -75,11 +75,20 @@ PYREMOTE"""
         if p.returncode==0 and any(int(x)>0 for x in p.stdout.split() if x.isdigit()):return
         if now-since<60*60:return
     if report["state"] is None:
-        # Do not infer a dead computation from one unavailable SSH path.
+        # Provider telemetry stays available when the SSH endpoint moves.
         pod=worker.lookup(json.loads((ROOT/"receipt.json").read_text())["id"])
-        if pod and pod.get("runtime") and now-since<60*60:return
+        if pod is None:
+            close("Provider already removed the receipted worker");return
+        runtime=(pod or {}).get("runtime") or {}
+        if not runtime and not (ROOT/"address").exists():
+            close("Provider never started the worker or exposed a port");return
+        if any((gpu.get("gpuUtilPercent") or 0)>0 for gpu in runtime.get("gpus",[])):
+            report.update(last_progress=now,idle_seconds=0,provider_compute_active=True)
+            worker.save(dest,report)
+            return
+        if runtime and now-since<60*60:return
     # Give mirror processes one more cycle. Only dedicated study results are copied.
     safe=subprocess.run(["bash","sim/attention_resume/salvage.sh"],timeout=360,check=False)
-    if safe.returncode!=0 and now-since<90*60:return
+    if safe.returncode!=0 and (report["state"] is None or now-since<90*60):return
     close("No advancing study artifacts or productive job observed; final archive attempted")
 if __name__=="__main__":monitor()

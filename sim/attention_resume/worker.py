@@ -14,7 +14,7 @@ def ledger(s):
     with (base["ROOT"]/"runpod_ledger.log").open("a") as f:
         fcntl.flock(f,fcntl.LOCK_EX);f.write(stamp()+" "+s+"\n")
 def lookup(id):
-    return api('{pod(input:{podId:'+json.dumps(id)+'}){id name costPerHr runtime{ports{privatePort publicPort ip isIpPublic}}}}')["pod"]
+    return api('{pod(input:{podId:'+json.dumps(id)+'}){id name costPerHr runtime{ports{privatePort publicPort ip isIpPublic} gpus{gpuUtilPercent memoryUtilPercent}}}}')["pod"]
 def retire():
     receipt=ROOT/"receipt.json"
     if (ROOT/"retired.json").exists():return
