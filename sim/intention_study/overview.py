@@ -3,6 +3,7 @@ import argparse
 from html import escape
 import json
 from pathlib import Path
+import time
 
 
 def read(path):
@@ -90,4 +91,10 @@ def overview(root):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study",type=Path)
-    overview(parser.parse_args().study)
+    parser.add_argument("--follow",action="store_true",help="Refresh while verified rollouts arrive.")
+    args=parser.parse_args()
+    while True:
+        overview(args.study)
+        if not args.follow or (args.study/"worker/retired.json").is_file():
+            break
+        time.sleep(90)
