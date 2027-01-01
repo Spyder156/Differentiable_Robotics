@@ -142,10 +142,13 @@ def run(args):
                     key=str(weight_path(job))
                     if key not in ready:ready[key]=Path(key).with_suffix('.json').exists()
                     if not ready[key]:continue
+                    if any(not (ROOT/sibling).is_file() for sibling in job.get('required_siblings',[])):continue
                     if p.exists():
                         if not receipt.exists():atomic_json(receipt,dict(sha256=digest(p),bytes=p.stat().st_size))
                         done.add((tag,cid));continue
-                    if 'reference' in job and (job['reference'],cid) not in done:continue
+                    if 'reference' in job and (job['reference'],cid) not in done:
+                        if not (root/'digests'/job['reference']/(cid+'.json')).is_file():continue
+                        done.add((job['reference'],cid))
                     pick.append((job,case));
                     if len(pick)==active.count(None):break
                 free=[i for i in range(width) if active[i] is None];pairs=list(zip(free,pick))
@@ -161,7 +164,8 @@ def run(args):
             eps=[active[i] for i in live];front=[];wrist=[]
             for e in eps:
                 e.record_observation();front.append(rgb56(e.obs['img']));wrist.append(rgb56(e.obs['wrist']))
-            pad=width-len(eps)
+            pad=(args.batch_width or width)-len(eps)
+            assert pad>=0
             with torch.inference_mode():
                 def to(x):return torch.as_tensor(np.stack(x),device='cuda')
                 f,w=regs.base.frame_tokens(to(front+front[-1:]*pad),to(wrist+wrist[-1:]*pad));hist=[]
@@ -181,4 +185,4 @@ def run(args):
         list(pool.map(lambda e:e.close(),envs));pool.shutdown()
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--width',type=int,default=8);parser.add_argument('--port',type=int,default=31920);parser.add_argument('--exit-when-complete',action='store_true');parser.add_argument('--manifest',default='panels.json');parser.add_argument('--extra',default='secondary.json');parser.add_argument('--marker',default='core.complete');run(parser.parse_args())
+    parser=argparse.ArgumentParser();parser.add_argument('--width',type=int,default=8);parser.add_argument('--port',type=int,default=31920);parser.add_argument('--batch-width',type=int,default=None);parser.add_argument('--exit-when-complete',action='store_true');parser.add_argument('--manifest',default='panels.json');parser.add_argument('--extra',default='secondary.json');parser.add_argument('--marker',default='core.complete');run(parser.parse_args())

@@ -49,13 +49,19 @@ def main():
     assert len(needed)==3120
     while True:
         have={(p.parent.name,p.stem) for p in (N/'digests').glob('*/*.json')}
-        if needed.keys()<=have:
+        assigned=needed.keys()
+        routing=N/'parallel_assignment.json'
+        if routing.is_file():
+            transfer=set(read(routing)['external_tags'])
+            assigned={key for key in needed if key[0] not in transfer}
+            assert len(assigned)==2640
+        if assigned<=have:
             finish_original()
             with task_lock() as lock:
                 if lock is not None:
                     dest=N/'core_worker_released.json'
                     tmp=dest.with_suffix('.tmp')
-                    tmp.write_text(json.dumps(dict(enrolled=len(needed),port=31920,mutex_released=True))+'\n')
+                    tmp.write_text(json.dumps(dict(enrolled=len(assigned),port=31920,mutex_released=True))+'\n')
                     tmp.replace(dest)
                     return
             time.sleep(10)
