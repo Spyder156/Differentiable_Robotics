@@ -26,7 +26,7 @@ def numbers(p):
         assert np.array_equal(orig,z['source_query'][ix]) and np.array_equal(z['slot'],t-orig) and (z['slot']<10).all()
         actual=z['plans'][ix,z['slot']].copy();candidate=int(z['candidate']);sgn=int(z['perturb'])if 'perturb'in z else 0
         if sgn:
-            mask=(t>=candidate-4)&(t<candidate);actual[mask,0]=np.clip(actual[mask,0]+.15*sgn,-1,1)
+            mask=(t>=candidate-4)&(t<candidate);actual[mask,0]=np.clip(actual[mask,0].astype(np.float64)+.15*sgn,-1,1)
         np.testing.assert_array_equal(actual,a);models=str(z['model']);depth=int(z['depth']);cadence=int(z['cadence'])
         kinds=z['update_kind'].tolist();checks=z['inspect_ticks'];events=z['event_ticks']
         count_regular=kinds.count('regular');count_extra=kinds.count('extra_refresh');count_second=kinds.count('cached_second');assert len(launch)==count_regular+count_extra
