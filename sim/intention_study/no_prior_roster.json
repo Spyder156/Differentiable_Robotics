@@ -1,0 +1,1 @@
+{"reason":"Parent reserved layout 7 for a separate diagnostic and simulator selected layout 8 in its place, before any no-prior deployment or outcome. All other source, model and measurement choices are preserved.","native_layouts":[8,32],"suites":["spatial","object","goal","10"],"task_indices":[0,4],"fixed_interval":10,"fit_seeds":[11,22,33],"enrolled_trajectories":96}
