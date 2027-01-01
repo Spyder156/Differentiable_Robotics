@@ -11,6 +11,7 @@ from return_gate_policy import GateIssuer,uniform
 class ClockHead(GateIssuer):
     def __init__(self,motor,mode,seed):
         super().__init__(motor,mode,seed)
+        self.motion.requires_grad_(True)
         self.issue.requires_grad_(False)
 
 

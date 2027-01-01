@@ -16,7 +16,7 @@ from return_train import save_train,sha
 from return_protocol import write
 
 R=Path('/workspace/intention_study')
-Q=R/'queue_clock'
+Q=R/'queue_clock/qualified'
 SEEDS=(11,22,33)
 
 
@@ -66,6 +66,9 @@ def train(mode,port):
             if receipt.exists():
                 assert sha(final)==read(receipt)['sha256'];continue
             head=ClockHead(motor,mode,seed).cuda()
+            assert all(p.requires_grad for p in head.motion.parameters()) and not any(p.requires_grad for p in head.issue.parameters())
+            assert not any(p.requires_grad for p in motor.parameters())
+            assert {p.data_ptr() for p in head.motion.parameters()}.isdisjoint(p.data_ptr() for p in motor.parameters())
             calibration=calibrate(head,bank,'cuda')
             write(out/'calibration.json',calibration,True)
             write(out/'preflight.json',dict(motor_state=frozen,motor_file=reg['motor_sha256'],same_schedule=parity(motor,head,bank),trainable=sum(p.numel() for p in head.parameters() if p.requires_grad)),True)
