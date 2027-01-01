@@ -34,18 +34,28 @@ def retire():
             save(ROOT/"retired.json",dict(id=id,utc=stamp()));ledger("TERMINATE "+id+" "+NAME+" verified absent");return
         time.sleep(2)
     raise RuntimeError("Termination unconfirmed")
-def create(gpu="NVIDIA L40S"):
+def create(gpu,cloud="SECURE"):
     if (ROOT/"receipt.json").exists() or (ROOT/"retired.json").exists():raise ValueError("Receipt already exists")
     subprocess.run(["systemctl","--user","is-active","--quiet","aktok-jan01-watch.timer"],check=True)
-    quota=api('{gpuTypes(input:{id:'+json.dumps(gpu)+'}){securePrice}}')["gpuTypes"][0]["securePrice"]
+    price_field={"SECURE":"securePrice","COMMUNITY":"communityPrice"}[cloud]
+    quota=api('{gpuTypes(input:{id:'+json.dumps(gpu)+'}){'+price_field+'}}')["gpuTypes"][0][price_field]
     if quota is None or not 0<float(quota)<=1.10:raise ValueError("Invalid GPU quote")
     if any(p["name"]==NAME for p in api("{myself{pods{name}}}")["myself"]["pods"]):raise ValueError("Pod name already in use")
     public=(Path.home()/".runpod/ssh/runpodctl-ssh-key.pub").read_text().strip()
-    q='mutation {podFindAndDeployOnDemand(input:{name:'+json.dumps(NAME)+',cloudType:SECURE,gpuCount:1,gpuTypeId:'+json.dumps(gpu)+',minMemoryInGb:64, imageName:"runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",containerDiskInGb:65,volumeInGb:50,volumeMountPath:"/workspace",ports:"22/tcp",startSsh:true,supportPublicIp:true,env:[{key:"PUBLIC_KEY",value:'+json.dumps(public)+'}]}){id name costPerHr}}'
+    q='mutation {podFindAndDeployOnDemand(input:{name:'+json.dumps(NAME)+',cloudType:'+cloud+',gpuCount:1,gpuTypeId:'+json.dumps(gpu)+',minMemoryInGb:64, imageName:"runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",containerDiskInGb:65,volumeInGb:50,volumeMountPath:"/workspace",ports:"22/tcp",startSsh:true,supportPublicIp:true,env:[{key:"PUBLIC_KEY",value:'+json.dumps(public)+'}]}){id name costPerHr}}'
     pod=api(q)["podFindAndDeployOnDemand"];save(ROOT/"receipt.json",pod);ledger("CREATE "+pod["id"]+" "+NAME+" hourly="+str(pod["costPerHr"]))
     rate=lookup(pod["id"])["costPerHr"] or pod.get("costPerHr")
     if not rate or not 0<float(rate)<=1.10:retire();raise ValueError("Unverified hourly rate")
     print(pod,flush=True)
+def create_available():
+    for cloud,gpu in (("SECURE","NVIDIA A40"),("SECURE","NVIDIA RTX A6000"),("SECURE","NVIDIA L40"),("COMMUNITY","NVIDIA L40S"),("COMMUNITY","NVIDIA RTX 6000 Ada Generation")):
+        try:
+            create(gpu,cloud)
+            return
+        except RuntimeError as error:
+            if "SUPPLY_CONSTRAINT" not in str(error):raise
+            print("Unavailable:",cloud,gpu,flush=True)
+    raise RuntimeError("No suitable single-GPU instance available")
 def replace_unstarted():
     receipt=ROOT/"receipt.json"
     if (ROOT/"address").exists() or (ROOT/"retired.json").exists():
@@ -61,7 +71,7 @@ def replace_unstarted():
     for name in ("receipt.json","retired.json","progress_watch.json","shutdown_reason.json"):
         path=ROOT/name
         if path.exists():path.rename(archived/name)
-    create("NVIDIA A40")
+    create_available()
 def address():
     pod=lookup(json.loads((ROOT/"receipt.json").read_text())["id"])
     for row in (pod.get("runtime") or {}).get("ports",[]):
@@ -71,4 +81,4 @@ if __name__=="__main__":
     ROOT.mkdir(exist_ok=True)
     with (ROOT/"lifecycle.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        {"retire":retire,"create":create,"replace-unstarted":replace_unstarted,"address":address}[sys.argv[1]]()
+        {"retire":retire,"create":create_available,"replace-unstarted":replace_unstarted,"address":address}[sys.argv[1]]()
