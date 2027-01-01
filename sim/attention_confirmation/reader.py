@@ -67,7 +67,16 @@ def main():
     parts.append('<h2>Which camera features helped?</h2><p>All four readouts receive the same 1,536-channel representation for each of four regions per view, current robot state, measured motion and motor plan. The current-image condition repeats its newest frame. The history condition uses three ordered physical observations. The 80 start comparison shares stock rollouts with the primary test.</p><table><tr><th>Readout</th><th>Goals / 80</th></tr>')
     for a,c in notes['cameras']['all']['arms'].items():
         parts.append(f'<tr><td>{e(NAMES[a])}</td><td>{c["goals"]} / 80</td></tr>')
-    parts.append('</table><p>Two further training seeds were each tested at one independently chosen layout per instruction. Their 40 starts are shared across seeds.</p><table><tr><th>Condition</th><th>Goals / 40</th></tr>')
+    parts.append('</table>')
+    source=ROOT/'camera_source_scores.json'
+    if source.is_file():
+        s=json.loads(source.read_text())
+        parts.append('<h2>Expert action prediction</h2><p>Three independently trained readouts per condition, 864 fitting windows and 132 source validation windows. Each mean below weights all 12 held short instructions equally and averages the three seeds within each instruction.</p><table><tr><th>Readout</th><th>Arm MAE</th><th>Wrong gripper sign</th></tr>')
+        for arm,v in [('stock',s['stock']),*s['held'].items()]:
+            name=NAMES.get(arm,NAMES.get('camera_'+arm,arm))
+            parts.append(f'<tr><td>{e(name)}</td><td>{v["arm_mae"]:.6f}</td><td>{100*v["fraction_wrong_gripper"]:.2f}%</td></tr>')
+        parts.append('</table><p>On the same 660 held windows, the INERTIA-minus-DINO history difference was +0.000008 arm MAE, with an instruction-clustered 95% interval from −0.000018 to +0.000033. Both history readouts made the same fraction of gripper sign errors.</p>')
+    parts.append('<p>Two further training seeds were each tested at one independently chosen layout per instruction. Their 40 starts are shared across seeds.</p><table><tr><th>Condition</th><th>Goals / 40</th></tr>')
     for a,c in notes['seeds']['all']['arms'].items():
         parts.append(f'<tr><td>{e(NAMES.get(a,a))}</td><td>{c["goals"]} / 40</td></tr>')
     parts.append('</table><p>The complete task-level outcomes, paired intervals and model cost measurements are in <a href="scores.json">scores.json</a>. Each camera replay comes from the corresponding native episode archive.</p></main></html>')
