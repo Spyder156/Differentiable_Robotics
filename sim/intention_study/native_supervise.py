@@ -36,7 +36,9 @@ def finish_original():
                 continue
             argv=p.joinpath('cmdline').read_bytes().decode().strip('\0').split('\0')
             if argv==ORIGINAL:
-                os.kill(int(p.name),signal.SIGINT)
+                status=dict(line.split(':',1) for line in p.joinpath('status').read_text().splitlines() if ':' in line)
+                ignores_interrupt=bool(int(status['SigIgn'].strip(),16)&(1<<(signal.SIGINT-1)))
+                os.kill(int(p.name),signal.SIGTERM if ignores_interrupt else signal.SIGINT)
         except (FileNotFoundError,ProcessLookupError,PermissionError):
             continue
 
@@ -60,13 +62,17 @@ def main():
             transfer=set(read(weight_route)['all_tags'])
             assigned={key for key in assigned if key[0] not in transfer}
             assert len(assigned)==2160
-        if assigned<=have:
+        if assigned<=have and (N/'core.complete').is_file():
             finish_original()
             with task_lock() as lock:
                 if lock is not None:
+                    listening={int(row.split()[1].split(':')[-1],16) for table in ('/proc/net/tcp','/proc/net/tcp6') for row in Path(table).read_text().splitlines()[1:] if row.split()[3]=='0A'}
+                    if any(port in listening for port in range(31920,31928)):
+                        time.sleep(3)
+                        continue
                     dest=N/'core_worker_released.json'
                     tmp=dest.with_suffix('.tmp')
-                    tmp.write_text(json.dumps(dict(enrolled=len(assigned),port=31920,mutex_released=True))+'\n')
+                    tmp.write_text(json.dumps(dict(enrolled=len(assigned),port=31920,mutex_released=True,all_eight_simulators_unbound=True))+'\n')
                     tmp.replace(dest)
                     return
             time.sleep(10)
