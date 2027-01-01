@@ -30,6 +30,7 @@ def overview(root):
         ("native/reader/index.html", "Watch autonomous rollouts"),
         ("training/index.html", "Scrub observations and intentions"),
         ("mug_evidence/index.html", "Inspect paired mug images"),
+        ("no_prior/index.html", "Test the previous-command shortcut"),
         ("object_evidence/index.html", "Explore other objects"),
         ("return/index.html", "Trace terminal reward"),
         ("return_gate/index.html", "Test learned timing"),
@@ -46,6 +47,11 @@ def overview(root):
 <li><b>Execute.</b> One readout plays the next command from an ordered forecast. The other holds a learned intention until the next opening and reads it with fresh observations at every tick. The main pair shares a queued proposal. A separate pair trains the action readout directly to check that design choice.</li>
 <li><b>Learn.</b> Imitation scores every command through the chunk. Averaging errors inside each chunk, then over chunks, gives a three-control grasp as much total weight as a seventeen-control carry. A separate experiment learns from the actual terminal task outcome of sampled robot attempts.</li></ol>""")
     blocks.append("<h2>Did the robot finish the task?</h2>")
+    warm=read(root/"native/scores/warm_fixed_11_9600.json")
+    if warm:
+        known=warm["familiar-short"]
+        novel=warm["unseen-long"]
+        blocks.append(f'<p><b>Starting controller, fixed timing.</b> It completed {known["goals"]}/{known["n"]} familiar-task starts and {novel["goals"]}/{novel["n"]} starts on the ten excluded long instructions. Each task used two enrolled initial layouts.</p>')
     if progress:
         blocks.append(f'<p>Archive at {escape(progress["utc"])} · {progress["verified"]:,} / {progress["expected"]:,} verified deployments in the main evaluation.</p>')
     rows = []
@@ -76,6 +82,8 @@ def overview(root):
         blocks.append(table(["Extra updates","Queued arm error","Live intention arm error","Chunk − frame weighting"],rows))
         blocks.append("""<p class="finding">The live decoder predicts expert commands more accurately as training continues. This comparison averages instructions across three training seeds.</p>
 <p class="weak">The expert’s previous command is a strong shortcut. On fixed-ten histories, copying it achieves 0.02333 arm error. The mature live decoder gets 0.02638. Holding the previous command at its opening value raises the decoder’s error to 0.07803. At the exact ticks when the expert switches the gripper, the decoder misses the new sign 52.7% of the time.</p>""")
+    if (root/"no_prior/model_verified.json").exists():
+        blocks.append('<p>We then retrained both ways on identical batches. Removing the previous command raised fixed-timing arm error from 0.02564 to 0.07110 on familiar expert trajectories and from 0.06859 to 0.18793 on excluded long ones. The refit used the measured arm pose more. Freezing both cameras between openings still had little measurable effect on this error.</p>')
     if mug:
         q=mug["models"]["intention_11_5400"]["macro"]
         blocks.append(f"""<h2>Does the mixer see the mug being left behind?</h2><p>We replayed twelve held mug attempts. In {mug['qualified']} a grasp qualified for the paired rendering. We held the robot, history and goal fixed, moved only the mug back and rendered both views again. These action tapes came from a separate policy.</p>""")
