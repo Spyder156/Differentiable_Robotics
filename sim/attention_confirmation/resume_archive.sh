@@ -10,6 +10,7 @@ while :;do
     sleep 25
 done
 /home/raghav/miniconda3/bin/python sim/attention_confirmation/score.py >"$dest/summary.log"
+/home/raghav/miniconda3/bin/python sim/attention_confirmation/reader.py
 bash sim/attention_resume/host.sh 'cd /workspace/attention_confirmation && find native cameras fit -type f \( -name "*.npz" -o -name "*.pt" -o -name "*.json" -o -name "*.alias" \) -print0 | sort -z | xargs -0 sha256sum' >"$dest/producer.sha256"
 (cd "$dest"; sha256sum --quiet -c producer.sha256)
 /home/raghav/miniconda3/bin/python - <<'PY'
@@ -19,5 +20,5 @@ base=Path('/media/raghav/HardDrive1/ActionTokenisation');p=base/'attention_confi
 h=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 d=json.loads((p/'scores.json').read_text());counts={k:d[k]['all']['n'] for k in ('primary','cameras','seeds')}
 assert counts==dict(primary=160,cameras=80,seeds=40)
-q=out.with_suffix('.part');q.write_text(json.dumps(dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),counts=counts,physical=len(list((p/'native').glob('*.npz'))),aliases=len(list((p/'native').glob('*.alias'))),scores=h(p/'scores.json'),actor_and_episode_manifest=h(p/'producer.sha256')),indent=2)+'\n');q.replace(out)
+q=out.with_suffix('.part');q.write_text(json.dumps(dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),counts=counts,physical=len(list((p/'native').glob('*.npz'))),aliases=len(list((p/'native').glob('*.alias'))),scores=h(p/'scores.json'),reader=h(p/'index.html'),replays={f.name:h(f) for f in sorted((p/'reader').glob('*.webp'))},actor_and_episode_manifest=h(p/'producer.sha256')),indent=2)+'\n');q.replace(out)
 PY
