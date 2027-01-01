@@ -55,7 +55,7 @@ def main():
     study=folder.parent
     proofs=[study/name for name in ("fit.archived.json","extra.archived.json","native.archived.json","return.archived.json",
                                     "object_evidence/verified.json","mug_evidence/verified.json","intention_parts.json",
-                                    "queue_clock/verified.json")]
+                                    "queue_clock/verified.json","allocation60/verified.json")]
     if runtime and all(p.is_file() and p.stat().st_mtime>=receipt.stat().st_mtime for p in proofs):
         if science_processes()!=0 or any(g.get("gpuUtilPercent",0) for g in runtime.get("gpus",[])):
             return
