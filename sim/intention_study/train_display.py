@@ -20,7 +20,7 @@ def main():
     pts=np.concatenate(rows);mu=pts.mean(0);_,s,basis=np.linalg.svd(pts-mu,full_matrices=False);basis=basis[:3]
     labels=json.loads((R/'inputs/tasks.json').read_text())
     chosen=[]
-    for task in (10,19,24,31):
+    for task in (10,18,24,31):
         eps=[r for r in design['validation'] if r['task']==task]
         chosen.append(min(eps,key=lambda r:r['id']))
     reports=[]
