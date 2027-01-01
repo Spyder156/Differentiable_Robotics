@@ -38,7 +38,7 @@ def contrast(tables,coeff,strict=False):
 def summaries(n):
     tables={};outputs={};by_seed={};keys=['goal','queries','steps','named_target_lift','named_regained_after_lift']
     for path in (n/'scores').glob('*.json'):
-        name=path.stem;table={p.stem:read(p) for p in (n/'audit'/name).glob('*.json')};assert len(table)==80;tables[name]=table
+        name=path.stem;table={p.stem:read(p) for p in (n/'audit'/name).glob('*.json')};assert len(table)==(16 if name.startswith('prior_') else 80);tables[name]=table
     def add(name,sets,coeff,strict=False):
         if all(k in tables for group in sets for k in group):outputs[name]=dict(arms_by_seed=sets,coefficients=coeff,strict_reached=strict,groups=contrast([[tables[k] for k in group] for group in sets],coeff,strict))
     for steps,seeds in ((300,[11]),(1800,[11]),(5400,[11,22,33])):
@@ -59,10 +59,13 @@ def summaries(n):
         add(f'chunk_minus_frame_{seed}',[[f'weight_chunk_{seed}_5400_pinned',f'weight_frame_{seed}_5400_pinned']],[1,-1]);add(f'pg_minus_bc_{seed}',[[f'return_pg_{seed}',f'return_bc_{seed}']],[1,-1])
     add('chunk_minus_frame_pooled',[[f'weight_chunk_{s}_5400_pinned',f'weight_frame_{s}_5400_pinned'] for s in (11,22,33)],[1,-1]);add('pg_minus_bc_pooled',[[f'return_pg_{s}',f'return_bc_{s}'] for s in (11,22,33)],[1,-1]);
     for method in ('pg','bc'):add(f'{method}_minus_frozen_prior_pooled',[[f'return_{method}_{s}','return_prior'] for s in (11,22,33)],[1,-1])
+    prior_pairs=[[f'prior_removed_{seed}_1800',f'prior_normal_{seed}_1800'] for seed in (11,22,33)]
+    for seed,pair in zip((11,22,33),prior_pairs):add(f'removed_minus_normal_{seed}',[pair],[1,-1])
+    add('removed_minus_normal_pooled',prior_pairs,[1,-1])
     for tag,table in tables.items():
         if tag.startswith('swap_'):
             strict=[r for r in table.values() if r.get('strict_prefix') and r.get('reached')];by_seed[tag]=dict(all=len(table),executed=sum(r['override'] for r in table.values()),exact=len(strict),first_jaw_differences=sum(r['first_jaw_delta'] for r in strict),first_arm_delta_median=float(np.median([r['first_arm_delta'] for r in strict])) if strict else None,mm_at_next_query_median=float(np.median([r['end_commit_ee_mm'] for r in strict])) if strict else None,prefix_difference_counts=dict(Counter(k for r in table.values() for k,v in r['prefix'].items() if not v)))
-    out=n/'comparisons.json';save(out,dict(completed_80case_arms=len(tables),contrasts=outputs,swap_mechanism=by_seed,uncertainty='10,000 paired bootstrap replicates. Resample whole instructions with all physical layouts, plus whole training seeds for pooled contrasts. Registered held subset has 22 instructions; 10 long tasks were absent from motor fitting.'))
+    out=n/'comparisons.json';save(out,dict(completed_80case_arms=sum(len(t)==80 for t in tables.values()),completed_all_arms=len(tables),contrasts=outputs,swap_mechanism=by_seed,uncertainty='10,000 paired bootstrap replicates. Resample whole instructions with all physical layouts, plus whole training seeds for pooled contrasts. Registered held subset has 22 instructions; 10 long tasks were absent from motor fitting.'))
     return len(tables)
 
 if __name__=='__main__':
