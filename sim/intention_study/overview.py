@@ -37,6 +37,7 @@ def overview(root):
         ("object_evidence/index.html", "Explore other objects"),
         ("return/index.html", "Trace terminal reward"),
         ("return_gate/index.html", "Test learned timing"),
+        ("queue_clock/reader/index.html", "Isolate timing on a frozen command policy"),
         ("intention_parts.json", "Inspect component substitutions"),
         ("native/comparisons.json", "Paired outcome data"),
         ("native/no_prior/verified.json", "Previous-action control"),
@@ -109,6 +110,10 @@ def overview(root):
             ("Train intention · 44 starts × 3 fits","Terminal reward","58 / 132"),("","Continued imitation","54 / 132"),("","Unchanged starting motor","21 / 44"),
             ("Train intention and timing · 44 new starts × 3 fits","Geometric gate","60 / 132"),("","Direct gate","61 / 132"),("","Same geometric issuer, fixed timing","65 / 132")]))
         blocks.append('<p class="caution">The physical reward reaches the timing model. On the held starts, geometric timing did not improve success. Each live gate had one successful task after a confirmed drop and regrasp.</p>')
+    if (root/"queue_clock/verified.json").exists():
+        blocks.append('<h2>What if only the clock can change?</h2><p>We froze the stronger ordered command policy. Only the private temporal mixer and clock readout learned from terminal outcomes. Independent replay reproduced every held command, token and ordered forecast under the same calendar. Sixty diagnostic rollouts exposed a frozen-gradient configuration error before the formal runs. They were excluded. All six formal fits updated the clock mixer.</p>')
+        blocks.append(table(["Frozen queued motor · reward-excluded starts","Completed tasks"],[("Signed geometric timing","56 / 132"),("Direct state timing","59 / 132"),("Same-budget source-sampled timing","54 / 132"),("Fixed ten controls · one shared physical reference","21 / 44")]))
+        blocks.append('<p class="caution">Geometric minus direct timing was −2.3 percentage points, with a paired 95% interval of −9.1 to +3.0. Each full twenty-control block allowed two openings. This experiment tests local cut placement.</p>')
     if mug:
         q=mug["models"]["intention_11_5400"]["macro"]
         blocks.append(f"""<h2>Does the mixer see the mug being left behind?</h2><p>We replayed twelve held mug attempts. In {mug['qualified']} a grasp qualified for the paired rendering. We held the robot, history and goal fixed, moved only the mug back and rendered both views again. These action tapes came from a separate policy.</p>""")
