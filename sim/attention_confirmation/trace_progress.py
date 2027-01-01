@@ -29,6 +29,6 @@ while True:
                     checked_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
         p=folder/'trace_progress.json';tmp=p.with_suffix('.part')
         tmp.write_text(json.dumps(report,indent=2));tmp.replace(p)
-    if (folder/'complete.json').exists():
+    if (folder/'complete.json').exists() and len(records)+len(list((folder/'native').glob('*.alias')))==1320:
         break
     time.sleep(20)
