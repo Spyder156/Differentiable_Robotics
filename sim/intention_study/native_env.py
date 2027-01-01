@@ -62,4 +62,9 @@ class NativeEnvironment:
         self.client._send({'cmd':'attention_terminal'});success=bool(self.client._recv()['success']);assert bool(self.obs.get('done',False))==success
         return success
 
+    def metrics(self):
+        self.client._send({'cmd':'intention_metrics'});result=self.client._recv()
+        assert len(result['grasp'])==len(result['rise'])==len(result['clauses'])==self.steps+1
+        return result
+
     def close(self):self.client.close()
