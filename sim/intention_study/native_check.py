@@ -69,7 +69,9 @@ def score(path,c,job,hashcheck):
                 m=min(at,n,int(r['steps'])); reached=at<n and at<int(r['steps']);eq={k:np.array_equal(x[k][:m+(k in ('q','front','wrist'))],r[k][:m+(k in ('q','front','wrist'))]) for k in ('a','q','front','wrist')};eq['issued_commands']=np.array_equal(x['requested'][:m],r['a'][:m]);eq['initial']=np.array_equal(x['initial'],r['initial']);eq['reached']=(at<n)==(at<int(r['steps']));eq['tokens']=np.array_equal(x['tokens'][launch<m],r['tokens'][r['launch']<m]);eq['prefix_duration']=n==int(r['steps']) if not reached else True
                 if reached:
                     eq['fork_physics']=np.array_equal(x['fork_physics'][x['fork_tick']==at],r['fork_physics'][r['fork_tick']==at]);eq['observed_causal_state']=np.array_equal(x['observed'][at],r['observed'][at]);eq['previous_applied']=np.array_equal(x['a'][at-1],r['a'][at-1]);eq['current_phase']=int(x['age'][at])==int(r['age'][at])==5
-                    stop=min(at+5,n,int(r['steps']));result.update(first_arm_delta=float(abs(a[at,:6]-r['a'][at,:6]).max()),first_jaw_delta=bool(a[at,6]!=r['a'][at,6]),end_commit_ee_mm=float(1000*np.linalg.norm(q[stop,:3]-r['q'][stop,:3])),comparison_tick=int(stop),code_shift_norm=float(np.linalg.norm(x['override_token'][0]-x['replaced_token'][0])))
+                    stop=min(at+5,n,int(r['steps']));base_grasp=r['grasp'][:,ids];base_rise=r['rise'][:,ids];actual_grasp=grasp[:,ids]
+                    result.update(named_at_fork=bool(base_grasp[at].any()),named_pre_fork=bool(base_grasp[:at+1].any()),named_lift_at_fork=bool((base_grasp[at]&(base_rise[at]>=.025)).any()),named_eligible_at_fork=bool(len(ids)),named_during_five=bool(actual_grasp[at+1:stop+1].any()),baseline_named_during_five=bool(base_grasp[at+1:stop+1].any()))
+                    result.update(first_arm_delta=float(abs(a[at,:6]-r['a'][at,:6]).max()),first_jaw_delta=bool(a[at,6]!=r['a'][at,6]),end_commit_ee_mm=float(1000*np.linalg.norm(q[stop,:3]-r['q'][stop,:3])),comparison_tick=int(stop),code_shift_norm=float(np.linalg.norm(x['override_token'][0]-x['replaced_token'][0])))
                 result.update(reached=reached,strict_prefix=all(eq.values()),prefix=eq)
         return result
 
@@ -92,7 +94,8 @@ def main():
                 if key in done[tag]:continue
                 p=n/'trials'/tag/(key+'.npz');q=d/(key+'.json');
                 if not p.exists():continue
-                if q.exists() and 'named_regained_after_lift' in json.loads(q.read_text()):r=json.loads(q.read_text())
+                cached=json.loads(q.read_text()) if q.exists() else {}
+                if 'named_regained_after_lift' in cached and (not cached.get('reached',False) or 'named_at_fork' in cached):r=cached
                 else:
                     dig=sha(p);assert dig==json.loads(rc.read_text())['sha256'];r=score(p,cases[key],v,dig);save(q,r)
                 done[tag][key]=r
