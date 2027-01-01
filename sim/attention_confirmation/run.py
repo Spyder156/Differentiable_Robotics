@@ -1,5 +1,8 @@
 """Independent confirmation on all tasks with a fixed physical cadence and noise stream."""
+import argparse
 import copy
+import os
+import time
 import hashlib
 import json
 from multiprocessing.connection import Client
@@ -57,13 +60,21 @@ def models():
     return modes
 
 def main():
-    torch.set_num_threads(2);modes=models();folder=ROOT/"native";folder.mkdir(exist_ok=True)
-    env=sim.open_env();con=Client(str(ROOT/"motor.sock"),family="AF_UNIX")
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--shard',type=int,default=0);parser.add_argument('--shards',type=int,default=1)
+    parser.add_argument('--port',type=int,default=31720);parser.add_argument('--socket',default='/workspace/attention_native/pi.sock')
+    args=parser.parse_args()
+    if not 0<=args.shard<args.shards:raise ValueError('Invalid shard')
+    torch.set_num_threads(1);modes=models();folder=ROOT/"native";folder.mkdir(exist_ok=True)
+    def new_env():
+        return sim.Sim(args.port,venv=sim.VENV,server=str(sim.SCRIPTS/'sim_server.py'),log=str(ROOT/f'engine{args.shard}.log'))
+    env=new_env();con=Client(args.socket,family="AF_UNIX")
     try:
-        for layout in (6,21,35,48,31):
+        for layout in (6,48,21,35,31):
             roster=REPLICATION if layout==31 else PRIMARY+(CAMERAS if layout in (6,48) else ())
             for suite in ("spatial","object","goal","10"):
                 for task in range(10):
+                    if (4*task+('spatial','object','goal','10').index(suite))%args.shards!=args.shard:continue
                     case=(suite,task,layout);prefix=f"{suite}_{task}_{layout}";expected=None
                     for name in roster:
                         m=modes[name];path=folder/f"{prefix}_{name}.npz"
@@ -73,14 +84,14 @@ def main():
                             try:row=sim.rollout(env,con,case,m,expected,noise_seed=noise_seed,correct=correct)
                             except ValueError as exc:
                                 if str(exc)!="Initial-state mismatch":raise
-                                env.close();env=sim.open_env();row=sim.rollout(env,con,case,m,expected,noise_seed=noise_seed,correct=correct)
+                                env.close();env=new_env();row=sim.rollout(env,con,case,m,expected,noise_seed=noise_seed,correct=correct)
                             tmp=path.with_suffix(".part")
                             with tmp.open("wb") as f:np.savez_compressed(f,**row)
                             tmp.replace(path)
                             print(prefix,name,int(row["success"]),len(row["actions"]),flush=True)
                         if name=="stock":
                             with np.load(path) as z:expected=z["initial"].tolist()
-            write_json(ROOT/f"layout_{layout}.json",dict(layout=layout,tasks=40,arms=roster))
-        write_json(ROOT/"complete.json",dict(primary_starts=160,replication_starts=40,camera_starts=80))
-    finally:con.send(None);con.close();env.close()
+            write_json(ROOT/f"layout_{layout}_shard{args.shard}.json",dict(layout=layout,shard=args.shard,shards=args.shards,arms=roster))
+        write_json(ROOT/f"shard{args.shard}.json",dict(shard=args.shard,shards=args.shards))
+    finally:con.close();env.close()
 if __name__=="__main__":main()
