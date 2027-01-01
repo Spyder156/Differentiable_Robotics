@@ -35,21 +35,27 @@ for folder in b.glob('attention*'):
    except FileNotFoundError:continue
    n+=1; newest=max(newest,int(s.st_mtime));logs+=s.st_size if n0.endswith('.log') else 0
  state[folder.name]=[n,newest,logs]
-jobs=[]
+jobs=[];work_ticks={}
 for f in Path('/proc').glob('[0-9]*/cmdline'):
  try:
   a=f.read_bytes().split(b'\0')
   if len(a)>1 and b'python' in os.path.basename(a[0]) and any(v.endswith(b'.py') for v in a[1:]):
-   jobs.extend(os.path.basename(v).decode(errors='replace') for v in a[1:] if v.endswith(b'.py') and b'/' not in v[-3:])
+   names=[os.path.basename(v).decode(errors='replace') for v in a[1:] if v.endswith(b'.py')]
+   jobs.extend(names)
+   if set(names).intersection(('train.py','cameras.py','run.py','native.py','parity.py')):
+    stat=(f.parent/'stat').read_text().rsplit(')',1)[1].split()
+    work_ticks[f.parent.name+'/'+stat[19]]=int(stat[11])+int(stat[12])
  except (FileNotFoundError,PermissionError):pass
-print(json.dumps(dict(state=state,jobs=sorted(set(jobs)))))
+print(json.dumps(dict(state=state,jobs=sorted(set(jobs)),work_ticks=work_ticks,ticks_per_second=os.sysconf('SC_CLK_TCK'))))
 PYREMOTE"""
     try:
         ret=subprocess.run(["bash","sim/attention_resume/host.sh",probe],text=True,capture_output=True,timeout=40,check=True)
         report=json.loads(ret.stdout.strip())
     except (OSError,ValueError,subprocess.SubprocessError) as error:
         report=dict(state=None,jobs=[],connection=type(error).__name__)
-    changed=(report["state"] is not None and previous.get("state")!=report["state"])
+    previous_ticks=previous.get("work_ticks",{})
+    productive_cpu=sum(max(0,value-previous_ticks[pid]) for pid,value in report.get("work_ticks",{}).items() if pid in previous_ticks)
+    changed=(report["state"] is not None and previous.get("state")!=report["state"]) or productive_cpu>2*report.get("ticks_per_second",100)
     since=now if changed else previous.get("last_progress",now)
     # Initial bootstrap needs a grace period even before a first reachable SSH address.
     if not previous:since=now
