@@ -17,6 +17,19 @@ The last row isolates the visual input with identical weights and robot feedback
 
 Only 67 of 3,960 target commands switched gripper sign relative to the preceding command. The deployed seed changed zero gripper signs relative to carrying the proposal. Aggregate gripper accuracy can therefore look strong while saying little about grasp recovery. All percentages above give each instruction equal weight.
 
+## Does INERTIA preserve enough kinds of turns?
+
+We fitted 12 matched action heads, crossing DINO or INERTIA with current or historical camera input across three seeds. Both encoders with history saw exactly the same frames. We measured how variation in the resulting 96-coordinate turns was distributed across directions, using all 660 held windows.
+
+| With camera history | Arm error ↓ | Turn variation in first three principal directions | Directions needed for 90% |
+|---|---:|---:|---:|
+| DINO | 0.017704 | 28–31% | 53–54 of 96 |
+| INERTIA | 0.017713 | 65–68% | 10–13 of 96 |
+
+INERTIA concentrates the turns considerably more. Subtracting the mean turn of each instruction leaves nearly identical percentages, so differences between instruction averages do little to explain the concentration. The head still uses directions beyond the first three. These measurements describe the enriched **turns** on this panel, and do not measure how much information survives in the entire image embedding.
+
+The paired 95% task interval for the INERTIA–DINO arm-error difference spans −0.000018 to +0.000033. All four head designs made the same 0.75% gripper sign error on the ten-command prediction. The six-command revision test above uses a different decision point and horizon.
+
 ## Where this sits in the project
 
 - **Encoder.** On 24 simulated starts, stock π0.5 completed 22, the frozen INERTIA variant completed 23, and the action-trained INERTIA variant completed 24. Both gains over stock came from different layouts of the same two-pot instruction. This motivated the all-instruction confirmation.
