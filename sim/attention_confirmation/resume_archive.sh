@@ -6,7 +6,7 @@ until test -s "$worker/address";do sleep 4;done
 read -r ip port < "$worker/address"
 transport="ssh -p $port -i $HOME/.runpod/ssh/runpodctl-ssh-key -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=10 -o UserKnownHostsFile=$worker/known_hosts"
 while :;do
-    if rsync -raq --partial --safe-links --exclude='*.part' --include='/native/***' --include='/cameras/***' --include='/fit/***' --include='/*.json' --include='/*.log' --exclude='*' -e "$transport" "root@$ip:/workspace/attention_confirmation/" "$dest/" && [[ -s "$dest/complete.json" ]];then break;fi
+    if rsync -raq --partial --safe-links --exclude='*.part' --include='/native/***' --include='/*.json' --include='/*.log' --exclude='*' -e "$transport" "root@$ip:/workspace/attention_confirmation/" "$dest/" && [[ -s "$dest/complete.json" ]];then break;fi
     sleep 25
 done
 /home/raghav/miniconda3/bin/python sim/attention_confirmation/score.py >"$dest/summary.log"
