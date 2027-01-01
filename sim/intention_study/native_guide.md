@@ -15,6 +15,7 @@ The native server recreates the official scene, sets the enrolled initialization
 | Reference | Original 9,600-update fixed10 actor through its unmodified RGB-to-command API. | 80 |
 | Independent decoder | Separately fitted open-loop and feedback readouts at their common source-selected budget under fixed and geometric timing. | 320 |
 | Previous action | Three matched 1,800-update continuations trained and deployed with actual or zeroed prior commands. Eight instructions, fresh study layouts 8 and 32, fixed10. | 96 |
+| Separate confirmation | The frozen six previous-action models evaluated on the other 32 instruction identities, one newly selected layout per task. All 192 cases enter a distinct paired analysis by suite. | 192 |
 
 Three separate source smoke-test episodes qualify the warm parent. They do not enter any case estimates. The learned geometric clock commits at the start of each 20-control block and once more between phases 5 and 15. Fixed10 spends exactly the same number of calls in every completed block. Partial final blocks and success-dependent episode lengths are retained, so actual total calls differ across policies. All 7D controls execute the actual native actuator mapping.
 
@@ -30,4 +31,5 @@ A swap reproduces the same baseline command tape up to its specified control whi
 - `native/comparisons.json` contains task-paired estimates and 10,000 instruction-cluster bootstrap intervals. Pooled estimates also resample the three training seeds. The small number of independent seeds limits precision.
 - `native/reader/index.html` shows the synchronized actual exterior and wrist views, control clock, outcomes and query count. A 64-pixel display frame represents the last archived render at or before the selected control.
 - `native/no_prior/roster.json` and `native/no_prior/verified.json` identify the distinct sixteen-start supplementary cohort. No motor shares precomputed robot/history features between the ordinary and input-restricted conditions.
-- `native.archived.json` certifies all 3,616 native traces after the raw bytes, independent case-level audits, CPU replay, aggregate summaries and reader are present on HDD.
+- `native/no_prior_confirmation/roster.json`, `native/no_prior_confirmation/verified.json` and `native/no_prior_confirmation/reader/index.html` contain the prospectively enrolled follow-up, its physical receipts and synchronized camera playback. Its comparison remains separate from the pilot.
+- `native.archived.json` certifies all 3,808 native traces after the raw bytes, independent case-level audits, CPU replay, aggregate summaries and reader are present on HDD.

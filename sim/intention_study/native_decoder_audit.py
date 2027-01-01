@@ -80,7 +80,7 @@ def check(path,job,model,weight_hash):
 def main():
     torch.set_num_threads(1)
     n=H/'native';out=n/'decoder_verification';variants=[]
-    for manifest in ('panels.json','secondary.json','return_panels.json','supplement.json','no_prior/roster.json'):
+    for manifest in ('panels.json','secondary.json','return_panels.json','supplement.json','no_prior/roster.json','no_prior_confirmation/roster.json'):
         variants+=read(n/manifest)['variants']
     actors={};by_tag={}
     while True:

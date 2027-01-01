@@ -20,6 +20,7 @@ def groups():
         out[f'Frame and chunk weighting · seed {seed}']=[f'weight_{r}_{seed}_5400_pinned' for r in ('frame','chunk')]
         out[f'Terminal return and imitation · seed {seed}']=['return_prior',f'return_pg_{seed}',f'return_bc_{seed}']
         out[f'Applied command history · seed {seed}']=[f'prior_{r}_{seed}_1800' for r in ('normal','removed')]
+    for seed in (11,22,33):out[f'Independent confirmation · applied command history · seed {seed}']=[f'confirm_{r}_{seed}_1800' for r in ('normal','removed')]
     return out
 
 
@@ -45,7 +46,7 @@ def main():
         if len(seen)!=last:
             page=PAGE.replace('__DATA__',json.dumps(data,sort_keys=True,separators=(',',':'))).replace('__GROUPS__',json.dumps(groups()))
             p=out/'cases.html';tmp=p.with_suffix('.part');tmp.write_text(page);tmp.replace(p);last=len(seen)
-        if len(seen)==3616:
+        if len(seen)==3808:
             save(out/'case_table.verified.json',dict(physical_paths=len(seen),separate_starts=len(data),page_sha256=sha(out/'cases.html')))
             return
         time.sleep(22)

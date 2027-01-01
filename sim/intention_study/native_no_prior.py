@@ -32,14 +32,14 @@ class LiveActor:
         return self.reply
 
 
-def run(slot,width,port):
+def run(slot,width,port,cohort):
     torch.set_num_threads(1)
     torch.set_float32_matmul_precision('highest')
     torch.backends.cuda.matmul.allow_tf32=False
     torch.backends.cudnn.allow_tf32=False
     root=ROOT/'native'
     model_root=ROOT/'no_prior'
-    packet=json.loads((root/'no_prior/roster.json').read_text())
+    packet=json.loads((root/cohort/'roster.json').read_text())
     while not (model_root/'selected.json').is_file():
         time.sleep(15)
     frozen=json.loads((model_root/'selected.json').read_text())['weights']
@@ -50,6 +50,7 @@ def run(slot,width,port):
             name=job['condition']+'_'+str(job['seed'])
             path=model_root/'models'/(name+'_1800.pt')
             assert frozen[name]==digest(path)
+            if 'checkpoint_sha256' in job:assert job['checkpoint_sha256']==frozen[name]
             actor=LiveActor(path,json.loads(path.with_suffix('.json').read_text()),job)
             for case in packet['cases'][slot::width]:
                 key=case['id']
@@ -77,5 +78,6 @@ if __name__=='__main__':
     p.add_argument('--slot',type=int,required=True)
     p.add_argument('--width',type=int,required=True)
     p.add_argument('--port',type=int,required=True)
+    p.add_argument('--cohort',choices=('no_prior','no_prior_confirmation'),default='no_prior')
     args=p.parse_args()
-    run(args.slot,args.width,args.port)
+    run(args.slot,args.width,args.port,args.cohort)

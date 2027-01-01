@@ -13,20 +13,21 @@ def main():
     n=H/'native'
     out=n/'lane_status.json'
     samples=load(out)['samples'] if out.exists() else []
-    route={'main':2640,'direct':320,'warm':80,'no_prior':96,'terminal_adaptation':480}
+    route={'main':2640,'direct':320,'warm':80,'no_prior':96,'terminal_adaptation':480,'confirmation':192}
     while not (H/'native.archived.json').exists():
         p=load(n/'progress.json');counts=dict.fromkeys(route,0);now=time.time()
         for tag,completed in p['by_variant'].items():
             role='main'
             if tag.startswith('prior_'):role='no_prior'
             elif tag.startswith('direct_'):role='direct'
+            elif tag.startswith('confirm_'):role='confirmation'
             elif tag.startswith('warm_'):role='warm'
             elif tag.startswith(('return_pg_','return_bc_')):role='terminal_adaptation'
             counts[role]+=completed
         if not samples or now-samples[-1][0]>=55:samples.append([now,counts])
         lanes={}
         for name,count in counts.items():
-            recent=[(t,v[name]) for t,v in samples if v[name]>0 and now-t<=25*60]
+            recent=[(t,v[name]) for t,v in samples if v.get(name,0)>0 and now-t<=25*60]
             rate=None
             if len(recent)>=5 and now-recent[0][0]>=240:
                 rate=(count-recent[0][1])*60/(now-recent[0][0])

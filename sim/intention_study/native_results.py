@@ -9,11 +9,11 @@ from native_mirror import save,sha
 
 def read(path):return json.loads(path.read_text())
 
-def bands(r):return ['all','familiar-short' if r['suite']!='10' else 'unseen-long','reward-familiar' if r['reward_familiar'] else 'reward-held']
+def bands(r):return ['all',r['suite'],'familiar-short' if r['suite']!='10' else 'unseen-long','reward-familiar' if r['reward_familiar'] else 'reward-held']
 
 def contrast(tables,coeff,strict=False):
     # Each seed contributes the same fixed instruction and layout roster. Resample instructions and seeds independently.
-    results={};rng=np.random.default_rng(20270101);labels=['all','familiar-short','unseen-long','reward-familiar','reward-held']
+    results={};rng=np.random.default_rng(20270101);labels=['all','familiar-short','unseen-long','reward-familiar','reward-held','spatial','object','goal','10']
     for label in labels:
         sel=[]
         for tab in tables:
@@ -38,7 +38,7 @@ def contrast(tables,coeff,strict=False):
 def summaries(n):
     tables={};outputs={};by_seed={};keys=['goal','queries','steps','named_target_lift','named_regained_after_lift']
     for path in (n/'scores').glob('*.json'):
-        name=path.stem;table={p.stem:read(p) for p in (n/'audit'/name).glob('*.json')};assert len(table)==(16 if name.startswith('prior_') else 80);tables[name]=table
+        name=path.stem;table={p.stem:read(p) for p in (n/'audit'/name).glob('*.json')};assert len(table)==(16 if name.startswith('prior_') else 32 if name.startswith('confirm_') else 80);tables[name]=table
     def add(name,sets,coeff,strict=False):
         if all(k in tables for group in sets for k in group):outputs[name]=dict(arms_by_seed=sets,coefficients=coeff,strict_reached=strict,groups=contrast([[tables[k] for k in group] for group in sets],coeff,strict))
     for steps,seeds in ((300,[11]),(1800,[11]),(5400,[11,22,33])):
@@ -62,6 +62,9 @@ def summaries(n):
     prior_pairs=[[f'prior_removed_{seed}_1800',f'prior_normal_{seed}_1800'] for seed in (11,22,33)]
     for seed,pair in zip((11,22,33),prior_pairs):add(f'removed_minus_normal_{seed}',[pair],[1,-1])
     add('removed_minus_normal_pooled',prior_pairs,[1,-1])
+    confirm_pairs=[[f'confirm_removed_{s}_1800',f'confirm_normal_{s}_1800'] for s in (11,22,33)]
+    for seed,pair in zip((11,22,33),confirm_pairs):add(f'confirm_removed_minus_normal_{seed}',[pair],[1,-1])
+    add('confirm_removed_minus_normal_pooled',confirm_pairs,[1,-1])
     for tag,table in tables.items():
         if tag.startswith('swap_'):
             strict=[r for r in table.values() if r.get('strict_prefix') and r.get('reached')];by_seed[tag]=dict(all=len(table),executed=sum(r['override'] for r in table.values()),exact=len(strict),named_target_at_fork=sum(r['named_at_fork'] for r in strict),named_target_lifted_at_fork=sum(r['named_lift_at_fork'] for r in strict),named_target_touched_by_grasp_before_fork=sum(r['named_pre_fork'] for r in strict),new_named_acquisitions_during_five=sum(r['named_during_five'] and not r['named_at_fork'] for r in strict),baseline_new_named_acquisitions_during_five=sum(r['baseline_named_during_five'] and not r['named_at_fork'] for r in strict),changed_first_arm=sum(r['first_arm_delta']>1e-5 for r in strict),median_token_displacement=float(np.median([r['code_shift_norm'] for r in strict])) if strict else None,first_jaw_differences=sum(r['first_jaw_delta'] for r in strict),first_arm_delta_median=float(np.median([r['first_arm_delta'] for r in strict])) if strict else None,mm_at_next_query_median=float(np.median([r['end_commit_ee_mm'] for r in strict])) if strict else None,prefix_difference_counts=dict(Counter(k for r in table.values() for k,v in r['prefix'].items() if not v)))

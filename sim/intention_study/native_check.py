@@ -85,7 +85,7 @@ def summarize(rows):
 
 
 def main():
-    n=H/'native';a,b,c=manifests(n);variants=a+b+c+json.loads((n/'supplement.json').read_text())['variants'];cases={x['id']:x for x in json.loads((n/'roster.json').read_text())['nominal']};extra=json.loads((n/'no_prior/roster.json').read_text());variants+=extra['variants'];cases.update({x['id']:x for x in extra['cases']});done={};summary={};written=set()
+    n=H/'native';a,b,c=manifests(n);variants=a+b+c+json.loads((n/'supplement.json').read_text())['variants'];cases={x['id']:x for x in json.loads((n/'roster.json').read_text())['nominal']};extra=json.loads((n/'no_prior/roster.json').read_text());variants+=extra['variants'];cases.update({x['id']:x for x in extra['cases']});confirm=json.loads((n/'no_prior_confirmation/roster.json').read_text());variants+=confirm['variants'];cases.update({x['id']:x for x in confirm['cases']});done={};summary={};written=set()
     while True:
         for v in variants:
             tag=v['tag'];d=n/'audit'/tag;done.setdefault(tag,{})
