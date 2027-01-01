@@ -81,10 +81,14 @@ def main():
                         if m is None and name!="stock":
                             write_json(path.with_suffix(".alias"),dict(source=f"{prefix}_stock.npz"));continue
                         if not path.exists():
-                            try:row=sim.rollout(env,con,case,m,expected,noise_seed=noise_seed,correct=correct)
-                            except ValueError as exc:
-                                if str(exc)!="Initial-state mismatch":raise
-                                env.close();env=new_env();row=sim.rollout(env,con,case,m,expected,noise_seed=noise_seed,correct=correct)
+                            for attempt in range(40):
+                                try:
+                                    row=sim.rollout(env,con,case,m,expected,noise_seed=noise_seed,correct=correct)
+                                    break
+                                except ValueError as exc:
+                                    if str(exc)!="Initial-state mismatch" or attempt==39:raise
+                                    print("Recreate unmatched initial observation",case,name,attempt+1,flush=True)
+                                    env.close();env=new_env()
                             tmp=path.with_suffix(".part")
                             with tmp.open("wb") as f:np.savez_compressed(f,**row)
                             tmp.replace(path)
