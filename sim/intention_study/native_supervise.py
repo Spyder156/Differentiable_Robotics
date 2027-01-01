@@ -55,6 +55,11 @@ def main():
             transfer=set(read(routing)['external_tags'])
             assigned={key for key in needed if key[0] not in transfer}
             assert len(assigned)==2640
+        weight_route=N/'weight_assignment.json'
+        if weight_route.is_file():
+            transfer=set(read(weight_route)['all_tags'])
+            assigned={key for key in assigned if key[0] not in transfer}
+            assert len(assigned)==2160
         if assigned<=have:
             finish_original()
             with task_lock() as lock:

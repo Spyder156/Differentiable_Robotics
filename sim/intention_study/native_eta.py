@@ -12,8 +12,9 @@ def load(p):
 def main():
     n=H/'native'
     out=n/'lane_status.json'
-    samples=load(out)['samples'] if out.exists() else []
-    route={'main':2640,'direct':320,'warm':80,'no_prior':96,'terminal_adaptation':480,'confirmation':192}
+    previous=load(out) if out.exists() else {}
+    samples=previous.get('samples',[]) if 'weight' in previous.get('lanes',{}) else []
+    route={'main':2160,'weight':480,'direct':320,'warm':80,'no_prior':96,'terminal_adaptation':480,'confirmation':192}
     while not (H/'native.archived.json').exists():
         p=load(n/'progress.json');counts=dict.fromkeys(route,0);now=time.time()
         for tag,completed in p['by_variant'].items():
@@ -23,6 +24,7 @@ def main():
             elif tag.startswith('confirm_'):role='confirmation'
             elif tag.startswith('warm_'):role='warm'
             elif tag.startswith(('return_pg_','return_bc_')):role='terminal_adaptation'
+            elif tag.startswith('weight_'):role='weight'
             counts[role]+=completed
         if not samples or now-samples[-1][0]>=55:samples.append([now,counts])
         lanes={}
