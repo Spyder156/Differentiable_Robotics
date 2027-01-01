@@ -35,6 +35,23 @@ def contrast(tables,coeff,strict=False):
     return results
 
 
+def acquisition_strata(tables,pairs):
+    """Condition descriptively on the two physically realized lifting outcomes."""
+    if not all(k in tables for pair in pairs for k in pair):
+        return None
+    strata={}
+    for left,right in pairs:
+        for cid,l in tables[left].items():
+            r=tables[right][cid]
+            assert l['has_named_target']==r['has_named_target']
+            eligible=l['has_named_target']
+            key=('lift' if l['named_target_lift'] else 'no-lift')+'/'+('lift' if r['named_target_lift'] else 'no-lift') if eligible else 'ineligible'
+            row=strata.setdefault(key,dict(cases=0,removed_goals=0,ordinary_goals=0,removed_wins=0,removed_losses=0))
+            row['cases']+=1;row['removed_goals']+=int(l['goal']);row['ordinary_goals']+=int(r['goal'])
+            row['removed_wins']+=int(l['goal'] and not r['goal']);row['removed_losses']+=int(r['goal'] and not l['goal'])
+    return dict(strata=strata,description='Post hoc matched grouping based on both policies’ realized named-object bilateral grasp and 25 mm lift. These outcome-conditioned groups describe where official goals differ; they do not identify the isolated causal effect of a post-lift stage.')
+
+
 def summaries(n):
     tables={};outputs={};by_seed={};keys=['goal','queries','steps','named_target_lift','named_regained_after_lift']
     for path in (n/'scores').glob('*.json'):
@@ -69,7 +86,7 @@ def summaries(n):
     for tag,table in tables.items():
         if tag.startswith('swap_'):
             strict=[r for r in table.values() if r.get('strict_prefix') and r.get('reached')];by_seed[tag]=dict(all=len(table),executed=sum(r['override'] for r in table.values()),exact=len(strict),named_target_at_fork=sum(r['named_at_fork'] for r in strict),named_target_lifted_at_fork=sum(r['named_lift_at_fork'] for r in strict),named_target_touched_by_grasp_before_fork=sum(r['named_pre_fork'] for r in strict),new_named_acquisitions_during_five=sum(r['named_during_five'] and not r['named_at_fork'] for r in strict),baseline_new_named_acquisitions_during_five=sum(r['baseline_named_during_five'] and not r['named_at_fork'] for r in strict),changed_first_arm=sum(r['first_arm_delta']>1e-5 for r in strict),median_token_displacement=float(np.median([r['code_shift_norm'] for r in strict])) if strict else None,first_jaw_differences=sum(r['first_jaw_delta'] for r in strict),first_arm_delta_median=float(np.median([r['first_arm_delta'] for r in strict])) if strict else None,mm_at_next_query_median=float(np.median([r['end_commit_ee_mm'] for r in strict])) if strict else None,prefix_difference_counts=dict(Counter(k for r in table.values() for k,v in r['prefix'].items() if not v)))
-    out=n/'comparisons.json';save(out,dict(completed_80case_arms=sum(len(t)==80 for t in tables.values()),completed_all_arms=len(tables),contrasts=outputs,swap_mechanism=by_seed,uncertainty='10,000 paired bootstrap replicates. Resample whole instructions with all physical layouts, plus whole training seeds for pooled contrasts. Registered held subset has 22 instructions; 10 long tasks were absent from motor fitting.'))
+    out=n/'comparisons.json';save(out,dict(completed_80case_arms=sum(len(t)==80 for t in tables.values()),completed_all_arms=len(tables),contrasts=outputs,swap_mechanism=by_seed,confirmation_acquisition=acquisition_strata(tables,confirm_pairs),uncertainty='10,000 paired bootstrap replicates. Resample whole instructions with all physical layouts, plus whole training seeds for pooled contrasts. Registered held subset has 22 instructions; 10 long tasks were absent from motor fitting.'))
     return len(tables)
 
 if __name__=='__main__':
