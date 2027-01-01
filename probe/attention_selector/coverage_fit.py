@@ -29,9 +29,24 @@ def fit():
         rows, verification = read_native(NATIVE / part, cases, ("carry", *OPTIONS))
         groups = eligible(cases, rows)
         sources[part] = (obs, rows, groups)
+        eligible_rows = {cid for pair in groups.values() for cid in pair.values()}
+        by_condition = {}
+        for c in cases:
+            for tag in {"all", c["condition"], c["shift"]}:
+                by_condition.setdefault(tag, []).append(c["id"])
+        strata = {}
+        for key, cids in by_condition.items():
+            selected = [cid for cid in cids if cid in eligible_rows]
+            if not selected:
+                continue
+            goals = np.array([[rows[cid]["arms"][a]["goal"] for a in ("carry",*OPTIONS)] for cid in selected], int)
+            strata[key] = dict(registered=len(cids), paired_eligible=len(selected),
+                               goals=dict(zip(("carry",*OPTIONS),map(int,goals.sum(0)))),
+                               discordant=int((np.ptp(goals,axis=1)>0).sum()),
+                               support={a:support(goals[:,j]-goals[:,0]) for j,a in enumerate(OPTIONS,1)})
         seals[part] = dict(sensors=sensor, physical=verification, enrolled=len(cases),
                            reached=len(obs["ids"]), strict=sum(r["strict"] and r["reached"] for r in rows.values()),
-                           eligible_groups=len(groups), registered_groups=len(cases)//2)
+                           eligible_groups=len(groups), registered_groups=len(cases)//2, physical_strata=strata)
     train, labels, groups = sources["fit"]
     valid, vlabels, vgroups = sources["validation"]
     assert len(groups) and len(vgroups) and set(groups).isdisjoint(vgroups)
