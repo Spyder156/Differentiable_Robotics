@@ -28,6 +28,7 @@ def overview(root):
 <header><small>Mecka · Action Tokenisation · LIBERO miniature study</small><h1>{title}</h1><p>Can a goal-conditioned robot learn a space where a change in direction tells it when to issue a new action chunk? The test is whether those choices improve what the robot actually finishes with the same planning budget.</p></header>"""]
     links = [
         ("native/reader/index.html", "Watch autonomous rollouts"),
+        ("native/reader/cases.html", "Compare the same starting scene"),
         ("training/index.html", "Scrub observations and intentions"),
         ("mug_evidence/index.html", "Inspect paired mug images"),
         ("no_prior/index.html", "Test the previous-command shortcut"),
@@ -62,6 +63,7 @@ def overview(root):
         ("chunk_minus_frame_pooled","Equal chunk vs equal frame weight, identical openings"),
         ("pg_minus_bc_pooled","Terminal reward vs imitation, fixed timing"),
         ("direct_intent_minus_command_geometry","Direct live intention vs direct queued commands"),
+        ("removed_minus_normal_pooled","Remove vs keep previous command, eight-instruction pilot"),
     ]:
         for band,name in [("all","All tasks"),("unseen-long","Held long tasks")]:
             result=contrasts.get(key,{}).get("groups",{}).get(band)
