@@ -7,6 +7,9 @@ def main():
     n=H/'native';keys=('core','weight','return','supplement','no_prior','no_prior_confirmation');com=n/'physical.verified.json';stats=n/'same_case_summaries.json';viewer=n/'reader/verified.json';comp=n/'comparisons.json'
     while not all(p.exists() for p in (com,stats,viewer,comp,n/'reader/case_table.verified.json',n/'decoder_verification/verified.json',n/'no_prior/reader/verified.json',n/'no_prior_confirmation/reader/verified.json')):time.sleep(15)
     expected={k:json.loads((n/(k+'.manifest.json')).read_text()) for k in keys};total=sum(len(ids) for d in expected.values() for ids in d.values());assert total==3808 and json.loads(com.read_text())['physical_trials']==total
+    for name,value in json.loads(com.read_text())['producer_files'].items():
+        assert sha(n/'producer'/name)==value
+    assert json.loads((n/'producer/core_worker_released.json').read_text())['enrolled']==2160
     for group,variants in expected.items():
         for tag,ids in variants.items():
             assert len(ids)==(16 if group=='no_prior' else 32 if group=='no_prior_confirmation' else 80)

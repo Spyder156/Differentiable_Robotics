@@ -19,6 +19,9 @@ def main():
             d=n/sub;d.mkdir(exist_ok=True);result=subprocess.run(['rsync','-rt','--ignore-existing','--exclude=*.part*','--timeout=80','-e',shlex.join(ssh),f'root@{host}:/workspace/intention_study/native/{sub}/',str(d)+'/'],capture_output=True,text=True)
             if result.returncode and 'No such file or directory' not in result.stderr:print(sub,result.stderr[-300:],flush=True)
         with ThreadPoolExecutor(3) as ex:list(ex.map(copy,['trials','digests','sentinel']))
+        paper=n/'producer';paper.mkdir(exist_ok=True)
+        metadata=['bootstrap.sha256','parallel_assignment.json','weight_assignment.json','weight_drained.json','padding_parity.json','core.complete','direct.complete','return_external.complete','weight_external.complete','core_worker_released.json']
+        subprocess.run(['rsync','-rt','--timeout=45',*['--include=/'+x for x in metadata],'--exclude=*','-e',shlex.join(ssh),f'root@{host}:/workspace/intention_study/native/',str(paper)+'/'],capture_output=True)
         for tag,ids in expected.items():
             for r in (n/'digests'/tag).glob('*.json'):
                 cid=r.stem;assert cid in ids
@@ -38,8 +41,8 @@ def main():
             save(n/'no_prior/verified.json',dict(**json.loads((n/'no_prior.verified.json').read_text()),roster_sha256=sha(n/'no_prior/roster.json')))
         if (n/'no_prior_confirmation.verified.json').is_file() and not (n/'no_prior_confirmation/verified.json').is_file():
             save(n/'no_prior_confirmation/verified.json',dict(**json.loads((n/'no_prior_confirmation.verified.json').read_text()),roster_sha256=sha(n/'no_prior_confirmation/roster.json')))
-        if all(set(verified[k])==s for k,s in expected.items()):
-            save(mark,dict(physical_trials=total,receipts={k:sha(n/(k+'.verified.json')) for k in ('core','weight','return','supplement','no_prior','no_prior_confirmation')},worker=json.loads((w/'receipt.json').read_text())['id']));return
+        if all(set(verified[k])==s for k,s in expected.items()) and all((paper/k).is_file() for k in metadata):
+            save(mark,dict(physical_trials=total,producer_files={k:sha(paper/k) for k in metadata},receipts={k:sha(n/(k+'.verified.json')) for k in ('core','weight','return','supplement','no_prior','no_prior_confirmation')},worker=json.loads((w/'receipt.json').read_text())['id']));return
         time.sleep(11)
 
 if __name__=='__main__':main()
