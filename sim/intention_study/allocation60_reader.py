@@ -75,7 +75,7 @@ def render(out):
     for name in ('signed_minus_direct','signed_minus_fixed10','signed_minus_donor'):
         a=comp[name+'_all'];v=a['task_seed_ci95']
         values.append(f'<tr><th>{escape(name.replace("_"," "))}</th><td>{a["paired_wins"]}/{a["paired_losses"]}</td><td>{100*a["delta"]:+.1f} pp</td><td>[{100*v[0]:+.1f}, {100*v[1]:+.1f}]</td></tr>')
-    train=''.join(f'<tr><th>{name}</th><td>{v["source_discordant"]}/96</td><td>{v["mixer_changed"]}/16</td><td>{v["first_nonzero_mixer_update"]}</td></tr>' for name,v in s['source'].items())
+    train=''.join(f'<tr><th>{name}</th><td>{v["discordant_pairs"]}/96</td><td>{v["mixer_changed"]}/16</td><td>{v["first_nonzero_mixer_update"]}</td></tr>' for name,v in s['source'].items())
     pics=''.join(f'<img src="{name}" alt="Real native exterior and wrist images alongside actual motor commands and renewal times">' for name in figs)
     html=f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Six renewals over sixty controls</title><style>
 body{{font:16px/1.52 system-ui;color:#172f2b;background:#f8f7f2;margin:0}}main{{max-width:970px;margin:auto;padding:3rem 1.1rem}}h1{{font-size:clamp(1.9rem,5vw,3.6rem);line-height:1.08}}h2{{margin-top:2.2rem}}img{{width:100%;height:auto}}table{{width:100%;border-collapse:collapse}}th,td{{border-bottom:1px solid #bdccc1;text-align:left;padding:.5rem}}a{{color:#165f50}}</style><main><h1>Can a robot save renewals during a carry and spend them during manipulation?</h1>
