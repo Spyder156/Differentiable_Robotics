@@ -103,6 +103,7 @@ class Policy:
 
     @classmethod
     def load(cls,path,device='cuda',kind=None,schedule='fixed'):
+        if kind is None and Path(path).name.startswith('command_'):kind='command'
         return cls(IntentMotor.load(path,device,kind),device,schedule)
 
     def reset(self):
