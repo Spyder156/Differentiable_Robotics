@@ -54,7 +54,7 @@ def main(prior_only=False):
                 metadata[cid][tag]=record
         count=sum(map(len,metadata.values()))
         if count!=last:
-            page=HTML.replace('__DATA__',json.dumps(metadata,separators=(',',':')).replace('</','<\\/')).replace('__PANELS__',json.dumps(panels));tmp=out/'index.part';tmp.write_text(page);tmp.replace(out/'index.html');last=count
+            page=HTML.replace('<nav>',('<p><a href="../../reader/cases.html">Verified outcomes and costs by initial state</a></p>' if prior_only else '<p><a href="cases.html">Verified outcomes and costs by initial state</a></p>')+'<nav>').replace('__DATA__',json.dumps(metadata,separators=(',',':')).replace('</','<\\/')).replace('__PANELS__',json.dumps(panels));tmp=out/'index.part';tmp.write_text(page);tmp.replace(out/'index.html');last=count
         if count==len(tags)*len(cases):save(out/'verified.json',dict(physical_tapes=count,case_count=len(cases),named_target_events=True,html_sha256=sha(out/'index.html'),actual_stereo_images=True));return
         time.sleep(20)
 if __name__=='__main__':
