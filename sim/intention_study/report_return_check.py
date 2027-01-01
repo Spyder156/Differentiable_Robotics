@@ -1,5 +1,9 @@
 """Verify the entire film roster, paired camera pixels, timeline and fit switching offline."""
 import sys
+from functools import partial
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from contextlib import contextmanager
 import tempfile
 from pathlib import Path
 
@@ -8,13 +12,23 @@ from return_protocol import write
 
 REPO=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(REPO/'artifacts/overnight_physics'))
-from check_bundle import PIXELS, browser
+from check_bundle import PIXELS, browser, LocalHandler
+
+
+@contextmanager
+def localhost(root):
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(root)))
+    worker=Thread(target=server.serve_forever,daemon=True);worker.start()
+    try:
+        yield f'http://127.0.0.1:{server.server_port}'
+    finally:
+        server.shutdown();server.server_close();worker.join()
 
 
 def check(joint=False):
     base=H/('return_gate' if joint else 'return')
-    with tempfile.TemporaryDirectory() as profile, browser(Path(profile)) as chrome:
-        chrome.go((base/'index.html').as_uri())
+    with tempfile.TemporaryDirectory() as profile, browser(Path(profile)) as chrome, localhost(base) as host:
+        chrome.go(host+'/index.html')
         query='''(async()=>{'''+PIXELS+'''
         const seen=new Set();let pairs=0,frames=0,stereo=0;
         function half(c,n){const piece=document.createElement('canvas');piece.width=c.width/2;piece.height=c.height;piece.getContext('2d').drawImage(c,n*piece.width,0,piece.width,c.height,0,0,piece.width,c.height);return photo(piece);}
@@ -46,7 +60,7 @@ def check(joint=False):
         assert result['case_count']==(44 if joint else 80)
         assert result['distinct_films']==(660 if joint else 560)
         assert not chrome.errors and not chrome.http_failures,(chrome.errors,chrome.http_failures)
-        assert all(not v.startswith(('http:','https:')) for v in chrome.requests)
+        assert all(v.startswith(host+'/') or not v.startswith(('http:','https:')) for v in chrome.requests)
         chrome.screenshot(base/'figures/browser.png')
     write(base/'browser_verified.json',dict(**result,index_sha256=sha(base/'index.html'),external_requests=0,console_errors=0))
 
