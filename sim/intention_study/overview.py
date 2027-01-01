@@ -4,6 +4,7 @@ from html import escape
 import json
 from pathlib import Path
 import time
+from plot_held import plot
 
 
 def read(path):
@@ -74,6 +75,8 @@ def overview(root):
                 n=result["paired"]; a,b=result["arm_goals"]; lo,hi=result["percentile_95"]
                 rows.append((label, name, f"{a}/{n}", f"{b}/{n}", f'{100*result["risk_difference"]:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}]'))
     if rows:
+        if plot(root,contrasts):
+            blocks.append('<figure style="margin:16px 0"><a href="native/held-effects.pdf"><img style="max-width:100%;height:auto" src="native/held-effects.png" alt="Paired success differences with 95 percent intervals on completed comparisons"></a><figcaption>Each dot is a paired difference. Green and red intervals exclude zero. Amber intervals include zero. The exact counts appear below. Click the figure for the PDF.</figcaption></figure>')
         blocks.append(table(["Comparison","Tasks","First","Second","Difference in points [95%]"],rows))
         blocks.append("<small>Matched simulator starts. Intervals resample instructions and, for three-seed comparisons, training seeds. Repeated seeds use the same physical layouts.</small>")
         if "confirm_removed_minus_normal_pooled" in contrasts:
