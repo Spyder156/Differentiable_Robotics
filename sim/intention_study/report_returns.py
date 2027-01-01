@@ -132,6 +132,26 @@ def sources(root,joint):
     return result
 
 
+def validate_source_layout(base):
+    answers={}
+    resets={}
+    for p in sorted((base/'validation').glob('*.json')):
+        row=load(p);paths=list((p.parent/p.stem).glob('*.npz'))
+        assert len(paths)==row['n']==18
+        goals={};ticks=queries=equal=0
+        for path in sorted(paths):
+            with np.load(path,allow_pickle=False) as z:
+                cid=str(z['id']);assert cid==path.stem and int(z['layout'])==28 and float(z['sigma'])==0.
+                goals[cid]=int(z['goal']);ticks+=int(z['steps']);queries+=len(z['launch'])
+                signature=z['start'].astype(str).tolist()
+                if cid not in resets:resets[cid]=signature
+                equal+=signature==resets[cid]
+        assert goals==row['cases'] and ticks==row['steps'] and queries==row['queries']
+        answers[p.stem]=dict(goals=sum(goals.values()),n=len(goals),steps=ticks,queries=queries,exact_shared_initial=equal)
+    assert len(answers)==7
+    return answers
+
+
 def grade(root=H,joint=False):
     base=root/('return_gate' if joint else 'return')
     spec=load(base/'protocol.json')
@@ -172,7 +192,8 @@ def grade(root=H,joint=False):
             lr=[all_rows[s,a][k] for s in SEEDS for k in ix];rr=[all_rows[s,b][k] for s in SEEDS for k in ix]
             contrasts[a+'_minus_'+b]=dict(pooled=paired(lr,rr),per_seed={str(s):paired([all_rows[s,a][k] for k in ix],[all_rows[s,b][k] for k in ix]) for s in SEEDS})
         result[name]=dict(unique_starts=len(ix),fits=per,comparisons=contrasts)
-    write(base/'outcomes.json',dict(registration=sha(base/'protocol.json'),panels=result,source=sources(base,joint),
+    development=validate_source_layout(base) if not joint else {}
+    write(base/'outcomes.json',dict(independent_source_layout=development,registration=sha(base/'protocol.json'),panels=result,source=sources(base,joint),
         cases={f'{s}/{a}':r for (s,a),r in all_rows.items()}))
 
 
