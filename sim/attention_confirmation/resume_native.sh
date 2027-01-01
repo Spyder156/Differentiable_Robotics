@@ -16,6 +16,7 @@ init_states: $lib/init_files
 assets: $lib/assets
 datasets: /opt/aktok_recovery_sim/LIBERO
 EOF
+/opt/confirmation-vision/bin/python -u parity.py >parity.log 2>&1
 pids=()
 for ((i=0;i<workers;i++));do
   (
