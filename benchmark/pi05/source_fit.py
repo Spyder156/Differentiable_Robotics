@@ -1,0 +1,204 @@
+"""On-policy terminal-only Monte Carlo updates with an immutable full-size flow executor."""
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import time
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import optax
+
+from benchmark_runtime import NativePolicy
+from enroll import enroll
+from native_env import start, terminal, signature
+from package import publish
+from pilot_data import digest, write
+import return_law as law
+
+
+RUNGS=(128,512,2048)
+GROUP_SIZE=20
+BATCH=16
+LR=3e-4
+
+
+def arrays(path, **values):
+    tmp=path.with_suffix('.partial')
+    with tmp.open('wb') as f:np.savez_compressed(f,**values)
+    tmp.replace(path)
+
+
+def snapshot_state(path, state):
+    arrays(path,**{f'a{i}':np.asarray(v) for i,v in enumerate(jax.tree.leaves(state))})
+
+
+def load_state(path, template):
+    leaves,structure=jax.tree.flatten(template)
+    with np.load(path,allow_pickle=False) as d:
+        assert len(leaves)==len(d.files)
+        restored=[jnp.asarray(d[f'a{i}']) for i in range(len(leaves))]
+    for a,b in zip(restored,leaves):assert a.shape==b.shape and a.dtype==b.dtype
+    return jax.tree.unflatten(structure,restored)
+
+
+def when_collected(env, policy, row, folder, behavior):
+    case=row['id']; receipt=folder/(case+'.json'); sensors=folder/(case+'.npz'); public=folder/(case+'.summary.npz')
+    if receipt.exists():
+        r=json.loads(receipt.read_text());assert r['behavior']==behavior and r['model']==policy.base_sha
+        assert r['raw_sha256']==digest(sensors) and r['compact_sha256']==digest(public) and r['case']==row
+        return r
+    obs=env.fresh_reset(row['suite'],row['task'],row['layout'])
+    assert obs['max_steps']==row['horizon'] and row['layout']<obs['n_init']
+    initial=signature(env,obs);name=obs['task'];policy.reset(name,row['noise']);policy.record=True
+    previous=np.zeros(7,'f'); actions=[]; robot=[]; photos=[]; photo_ticks=[]; plan=[]; phase=[]
+    for t in range(row['horizon']):
+        if obs.get('done',False):break
+        robot.append(np.asarray(obs['state']).copy())
+        if t%32==0:
+            photos.append(np.stack((obs['img'][::4,::4],obs['wrist'][::4,::4])));photo_ticks.append(t)
+        command,logs=policy.step(obs['img'],obs['wrist'],obs['state'],previous,t)
+        if logs['launch']:plan.append(logs['plan']);phase.append(t)
+        np.testing.assert_array_equal(command,plan[-1][logs['age']])
+        previous=np.clip(command,-1,1);actions.append(previous.copy());obs=env.step(previous)
+    outcome=terminal(env,obs);n=len(actions);draws=policy.draws;choices=policy.choices
+    assert [d[0] for d in draws]==phase and n>0
+    assert bool(outcome['goal']) or n==row['horizon']
+    for k in range(n//10):
+        issued=[t-10*k for t in phase if 10*k<=t<10*(k+1)]
+        assert issued[0]==0 and len(issued)==2 and 2<=issued[1]<=8
+        if not policy.mixed:assert issued[1]==5
+    for tick,parent,age,*_ in choices:
+        assert tick>parent>=0 and age in range(2,8) and parent==max(t for t in phase if t<tick)
+    h=np.stack([d[1] for d in draws]);noise=np.stack([d[2] for d in draws]);logp=np.array([d[3] for d in draws],np.float32)
+    paths=np.stack([v[3] for v in choices]) if choices else np.empty((0,3,law.WIDTH),'f')
+    orient=np.stack([v[4] for v in choices]) if choices else np.empty((0,law.WIDTH),'f')
+    common=dict(open=np.array(phase,'i'),logp_noise=logp,choice_tick=np.array([v[0] for v in choices],'i'),
+                choice_chunk=np.array([v[1] for v in choices],'i'),age=np.array([v[2] for v in choices],'i'),
+                answer=np.array([v[6] for v in choices],bool),logp_choice=np.array([v[7] for v in choices],'f'))
+    chunk_logp=logp.astype(np.float64).copy()
+    np.add.at(chunk_logp,np.searchsorted(phase,common['choice_chunk']),common['logp_choice'])
+    np.testing.assert_allclose(chunk_logp.sum(),logp.sum(dtype=np.float64)+common['logp_choice'].sum(dtype=np.float64),atol=1.e-8)
+    common.update(chunk_logp=chunk_logp,played_controls_per_chunk=np.diff(np.r_[phase,n]))
+    arrays(sensors,history=h,noise=noise,path=paths,orientation=orient,bias=np.array([v[5] for v in choices],'f'),**common)
+    arrays(public,a=actions,q=robot,plans=plan,photos=photos,photo_ticks=photo_ticks,**common)
+    r=dict(case=row,instruction=name,initial=initial,final=signature(env,obs),goal=bool(outcome['goal']),steps=n,
+           raw_sha256=digest(sensors),compact_sha256=digest(public),behavior=behavior,model=policy.base_sha,
+           draws=len(draws),choices=len(choices),survivals=sum(not v[6] for v in choices),
+           elective_open=sum(v[6] for v in choices),partial_block_length=n%10,
+           final_observed_survivals=sum(v[1]==phase[-1] and not v[6] for v in choices),
+           official_clauses=outcome['clauses'],official_flags=outcome['flags'])
+    write(receipt,r);return r
+
+
+def make_grad(fn):
+    @jax.jit
+    def accumulate(params,running,args,weights):
+        def objective(p):
+            lp=fn(p,*args)
+            return -(lp*weights).sum()/(law.RETURN_SCALE*GROUP_SIZE),lp
+        (_,lp),grad=jax.value_and_grad(objective,has_aux=True)(params)
+        return jax.tree.map(jnp.add,running,grad),lp
+    return accumulate
+
+
+noise_grad=make_grad(law.gaussian_log_prob)
+clock_grad=make_grad(law.bernoulli_log_prob)
+
+
+def add_terms(head, running, fn, features, expected, reward):
+    max_error=0.
+    for first in range(0,len(expected),BATCH):
+        n=min(BATCH,len(expected)-first)
+        values=[]
+        for x in features:
+            part=x[first:first+n]
+            values.append(jnp.asarray(np.pad(part,[(0,BATCH-n)]+[(0,0)]*(part.ndim-1))))
+        weights=np.zeros(BATCH,'f');weights[:n]=reward
+        running,observed=fn(head,running,tuple(values),weights)
+        obtained=np.asarray(observed)[:n]
+        max_error=max(max_error,float(np.max(np.abs(obtained-expected[first:first+n]))))
+    assert max_error<.004, ('Historical likelihood drift',max_error)
+    return running,max_error
+
+
+def update(policy,opt,opt_state,group,folder):
+    head=policy.head;before=law.digest(head);grads=jax.tree.map(jnp.zeros_like,head)
+    source=[];max_noise=0.;max_clock=0.
+    for row in group:
+        r=json.loads((folder/(row['id']+'.json')).read_text());assert r['behavior']==before and r['model']==policy.base_sha
+        reward=1. if r['goal'] else -1.
+        with np.load(folder/(row['id']+'.npz'),allow_pickle=False) as d:
+            grads,err=add_terms(head,grads,noise_grad,[d['history'],d['noise']],d['logp_noise'],reward)
+            max_noise=max(max_noise,err)
+            n=len(d['age'])
+            if n:
+                assert policy.mixed
+                args=[d['path'],d['orientation'],d['age'],np.full(n,policy.threshold,'f'),d['bias'],d['answer']]
+                grads,err=add_terms(head,grads,clock_grad,args,d['logp_choice'],reward);max_clock=max(max_clock,err)
+        source.append(r)
+    norms={k:float(jnp.linalg.norm(v)) for k,v in grads.items()}
+    assert np.isfinite(list(norms.values())).all() and norms['noise']>0
+    changes,new_state=opt.update(grads,opt_state,head)
+    next_head=optax.apply_updates(head,changes);jax.block_until_ready(next_head)
+    assert law.digest(next_head)!=before
+    stats=dict(before=before,after=law.digest(next_head),behavior_motor=policy.base_sha,
+               gradient_norms=norms,step_norms={k:float(jnp.linalg.norm(v)) for k,v in changes.items()},
+               max_replayed_gaussian_logp_error=max_noise,max_replayed_bernoulli_logp_error=max_clock,
+               episodes=len(group),goals=sum(r['goal'] for r in source),applied_controls=sum(r['steps'] for r in source),
+               issued_chunks=sum(r['draws'] for r in source),timing_decisions=sum(r['choices'] for r in source),
+               source_cases=[r['case']['id'] for r in source],episode_rewards=[1 if r['goal'] else -1 for r in source],
+               per_event_coefficient_absolute=1/(law.RETURN_SCALE*GROUP_SIZE),
+               duration_multiplier=False,motor_parameters_updated=0)
+    return next_head,new_state,stats
+
+
+def run(root,arm,rung,port):
+    rix=RUNGS.index(rung);out=root/'outputs'/arm/f'step{rung:06d}'; out.mkdir(parents=True,exist_ok=True)
+    if (out/'receipt.json').is_file():return
+    evidence=root/'return_evidence'/arm/f'step{rung:06d}';evidence.mkdir(parents=True,exist_ok=True)
+    groups=enroll(root/'registry')[str(rung)]
+    assert [len(g) for g in groups]==[GROUP_SIZE,GROUP_SIZE]
+    source_plan=root/'return_evidence/source_plan.json'
+    if source_plan.exists():assert json.loads(source_plan.read_text())==enroll(root/'registry')
+    else:write(source_plan,enroll(root/'registry'))
+    base=root/'outputs'/('turn' if arm=='geometry_return' else 'stock')/f'step{rung:06d}'
+    before_load=time.monotonic();head=law.initial();opt=optax.adam(LR)
+    opt_state=opt.init(head)
+    if rix:
+        prev=root/'outputs'/arm/f'step{RUNGS[rix-1]:06d}'
+        prevrec=json.loads((prev/'receipt.json').read_text());head=law.load(prev/'law.npz')
+        assert law.digest(head)==prevrec['law_sha256']
+        opt_state=load_state(prev/'return_optimizer.npz',opt_state)
+    policy=NativePolicy.from_motor(root,arm,base,head);load_seconds=time.monotonic()-before_load
+    env=start(port);summaries=[]
+    try:
+        for i,group in enumerate(groups):
+            folder=evidence/f'batch{i}';folder.mkdir(exist_ok=True);summary=folder/'update.json'
+            if summary.exists():
+                historic=json.loads(summary.read_text());assert historic['before']==law.digest(policy.head) and historic['behavior_motor']==policy.base_sha
+                policy.head=law.load(folder/'after.npz');assert law.digest(policy.head)==historic['after']
+                opt_state=load_state(folder/'optimizer.npz',opt_state);summaries.append(historic);continue
+            bh=law.digest(policy.head);since=time.monotonic()
+            for j,row in enumerate(group):
+                r=when_collected(env,policy,row,folder,bh)
+                print('Source',arm,rung,i,j+1,row['id'],r['goal'],r['draws'],flush=True)
+            collect_seconds=time.monotonic()-since;since=time.monotonic()
+            policy.head,opt_state,stats=update(policy,opt,opt_state,group,folder)
+            stats.update(source_collection_wall_seconds=collect_seconds,update_wall_seconds=time.monotonic()-since,
+                         optimizer='Adam',learning_rate=LR,baseline_value=0.,behavior_version=f'{arm}-{rung}-{i}')
+            law.save(folder/'after.npz',policy.head);snapshot_state(folder/'optimizer.npz',opt_state)
+            write(summary,stats);summaries.append(stats)
+    finally:env.close()
+    hs=law.save(out/'law.npz',policy.head);snapshot_state(out/'return_optimizer.npz',opt_state)
+    record=dict(arm=arm,step=rung,model=policy.base_sha,final_law=hs,motor_load_seconds=load_seconds,
+                source_registration=digest(source_plan),updates=summaries)
+    write(evidence/'verified.json',record);publish(root,arm,rung,hs,digest(evidence/'verified.json'))
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('arm',choices=['native_return','geometry_return']);p.add_argument('rung',type=int,choices=RUNGS)
+    p.add_argument('--port',type=int,default=33220);p.add_argument('--root',type=Path,default=Path('/workspace/libero_backend_v1'))
+    run(**vars(p.parse_args()))
