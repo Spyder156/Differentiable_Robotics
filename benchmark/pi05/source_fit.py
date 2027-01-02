@@ -123,36 +123,47 @@ clock_grad=make_grad(law.bernoulli_log_prob)
 
 
 def add_terms(head, running, fn, features, expected, reward):
-    max_error=0.
-    for first in range(0,len(expected),BATCH):
-        n=min(BATCH,len(expected)-first)
-        values=[]
-        for x in features:
-            part=x[first:first+n]
-            values.append(jnp.asarray(np.pad(part,[(0,BATCH-n)]+[(0,0)]*(part.ndim-1))))
-        weights=np.zeros(BATCH,'f');weights[:n]=reward
-        running,observed=fn(head,running,tuple(values),weights)
-        obtained=np.asarray(observed)[:n]
-        max_error=max(max_error,float(np.max(np.abs(obtained-expected[first:first+n]))))
-    assert max_error<.004, ('Historical likelihood drift',max_error)
-    return running,max_error
+    def score(batch_size):
+        summed=running;max_error=0.
+        for first in range(0,len(expected),batch_size):
+            n=min(batch_size,len(expected)-first)
+            values=[]
+            for x in features:
+                part=x[first:first+n]
+                values.append(jnp.asarray(np.pad(part,[(0,batch_size-n)]+[(0,0)]*(part.ndim-1))))
+            weights=np.zeros(batch_size,'f');weights[:n]=reward
+            summed,observed=fn(head,summed,tuple(values),weights)
+            obtained=np.asarray(observed)[:n]
+            max_error=max(max_error,float(np.max(np.abs(obtained-expected[first:first+n]))))
+        return summed,max_error
+    summed,batched_error=score(BATCH)
+    error=batched_error
+    if batched_error>=.004:
+        # Single physical actions/choices were sampled with a leading dimension of one.
+        # Some CUDA matrix products select a different accumulation method at batch 16.
+        # Recompute the entire case from its unmodified incoming gradient accumulator.
+        summed,error=score(1)
+    assert error<.004, ('Historical likelihood drift',error,batched_error)
+    return summed,error,batched_error
 
 
 def update(policy,opt,opt_state,group,folder):
     head=policy.head;before=law.digest(head);motor_grad=jax.tree.map(jnp.zeros_like,head)
     duration_grad=jax.tree.map(jnp.zeros_like,head)
-    source=[];max_noise=0.;max_clock=0.
+    source=[];max_noise=0.;max_clock=0.;fallback=[]
     for row in group:
         r=json.loads((folder/(row['id']+'.json')).read_text());assert r['behavior']==before and r['model']==policy.base_sha
         reward=1. if r['goal'] else -1.
         with np.load(folder/(row['id']+'.npz'),allow_pickle=False) as d:
-            motor_grad,err=add_terms(head,motor_grad,noise_grad,[d['history'],d['noise']],d['logp_noise'],reward)
+            motor_grad,err,batched=add_terms(head,motor_grad,noise_grad,[d['history'],d['noise']],d['logp_noise'],reward)
             max_noise=max(max_noise,err)
+            if batched>=.004:fallback.append(dict(id=row['id'],route='noise',batched_error=batched,singleton_error=err))
             n=len(d['age'])
             if n:
                 assert policy.mixed
                 args=[d['path'],d['orientation'],d['age'],np.full(n,policy.threshold,'f'),d['bias'],d['answer']]
-                duration_grad,err=add_terms(head,duration_grad,clock_grad,args,d['logp_choice'],reward);max_clock=max(max_clock,err)
+                duration_grad,err,batched=add_terms(head,duration_grad,clock_grad,args,d['logp_choice'],reward);max_clock=max(max_clock,err)
+                if batched>=.004:fallback.append(dict(id=row['id'],route='duration',batched_error=batched,singleton_error=err))
         source.append(r)
     grads=jax.tree.map(jnp.add,motor_grad,duration_grad)
     route_norms={name:{k:float(jnp.linalg.norm(v)) for k,v in tree.items()}
@@ -165,6 +176,7 @@ def update(policy,opt,opt_state,group,folder):
     stats=dict(before=before,after=law.digest(next_head),behavior_motor=policy.base_sha,
                gradient_norms=norms,gradient_route_norms=route_norms,step_norms={k:float(jnp.linalg.norm(v)) for k,v in changes.items()},
                max_replayed_gaussian_logp_error=max_noise,max_replayed_bernoulli_logp_error=max_clock,
+               singleton_replay_fallbacks=fallback,
                episodes=len(group),goals=sum(r['goal'] for r in source),applied_controls=sum(r['steps'] for r in source),
                synchronized_policy_wall_seconds=sum(r['synchronized_policy_wall_seconds'] for r in source),
                physics_step_seconds=sum(r['physics_step_seconds'] for r in source),
