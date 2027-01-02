@@ -50,19 +50,21 @@ def when_collected(env, policy, row, folder, behavior):
         r=json.loads(receipt.read_text());assert r['behavior']==behavior and r['model']==policy.base_sha
         assert r['raw_sha256']==digest(sensors) and r['compact_sha256']==digest(public) and r['case']==row
         return r
-    obs=env.fresh_reset(row['suite'],row['task'],row['layout'])
+    reset_time=time.monotonic();obs=env.fresh_reset(row['suite'],row['task'],row['layout']);reset_time=time.monotonic()-reset_time
     assert obs['max_steps']==row['horizon'] and row['layout']<obs['n_init']
     initial=signature(env,obs);name=obs['task'];policy.reset(name,row['noise']);policy.record=True
     previous=np.zeros(7,'f'); actions=[]; robot=[]; photos=[]; photo_ticks=[]; plan=[]; phase=[]
+    inference_seconds=0.;physics_seconds=0.
     for t in range(row['horizon']):
         if obs.get('done',False):break
         robot.append(np.asarray(obs['state']).copy())
         if t%32==0:
             photos.append(np.stack((obs['img'][::4,::4],obs['wrist'][::4,::4])));photo_ticks.append(t)
-        command,logs=policy.step(obs['img'],obs['wrist'],obs['state'],previous,t)
+        started=time.monotonic();command,logs=policy.step(obs['img'],obs['wrist'],obs['state'],previous,t);inference_seconds+=time.monotonic()-started
         if logs['launch']:plan.append(logs['plan']);phase.append(t)
         np.testing.assert_array_equal(command,plan[-1][logs['age']])
-        previous=np.clip(command,-1,1);actions.append(previous.copy());obs=env.step(previous)
+        previous=np.clip(command,-1,1);actions.append(previous.copy())
+        started=time.monotonic();obs=env.step(previous);physics_seconds+=time.monotonic()-started
     outcome=terminal(env,obs);n=len(actions);draws=policy.draws;choices=policy.choices
     assert [d[0] for d in draws]==phase and n>0
     assert bool(outcome['goal']) or n==row['horizon']
@@ -88,6 +90,7 @@ def when_collected(env, policy, row, folder, behavior):
     r=dict(case=row,instruction=name,initial=initial,final=signature(env,obs),goal=bool(outcome['goal']),steps=n,
            raw_sha256=digest(sensors),compact_sha256=digest(public),behavior=behavior,model=policy.base_sha,
            draws=len(draws),choices=len(choices),survivals=sum(not v[6] for v in choices),
+           reset_seconds=reset_time,synchronized_policy_wall_seconds=inference_seconds,physics_step_seconds=physics_seconds,
            elective_open=sum(v[6] for v in choices),partial_block_length=n%10,
            mean_gaussian_kl_vs_standard=float(np.mean(common['gaussian_kl_vs_standard'])),
            final_observed_survivals=sum(v[1]==phase[-1] and not v[6] for v in choices),
@@ -150,6 +153,8 @@ def update(policy,opt,opt_state,group,folder):
                gradient_norms=norms,step_norms={k:float(jnp.linalg.norm(v)) for k,v in changes.items()},
                max_replayed_gaussian_logp_error=max_noise,max_replayed_bernoulli_logp_error=max_clock,
                episodes=len(group),goals=sum(r['goal'] for r in source),applied_controls=sum(r['steps'] for r in source),
+               synchronized_policy_wall_seconds=sum(r['synchronized_policy_wall_seconds'] for r in source),
+               physics_step_seconds=sum(r['physics_step_seconds'] for r in source),
                issued_chunks=sum(r['draws'] for r in source),timing_decisions=sum(r['choices'] for r in source),
                source_cases=[r['case']['id'] for r in source],episode_rewards=[1 if r['goal'] else -1 for r in source],
                per_event_coefficient_absolute=1/(law.RETURN_SCALE*GROUP_SIZE),

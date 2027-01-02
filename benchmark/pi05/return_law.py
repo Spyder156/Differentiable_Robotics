@@ -30,7 +30,16 @@ def mix(params, histories):
     # Repeated current vectors on the conventional arm expose no new history.
     normalized = unit(histories) * jnp.sqrt(WIDTH)
     prefix = jnp.cumsum(normalized, axis=-2) / jnp.arange(1, histories.shape[-2]+1)[:, None]
-    return histories + (prefix @ params['mix']) / jnp.sqrt(WIDTH)
+    state = histories + (prefix @ params['mix']) / jnp.sqrt(WIDTH)
+    if 'attention_out' in params:
+        normalized = unit(state) * jnp.sqrt(WIDTH)
+        q=normalized @ params['attention_q'];k=normalized @ params['attention_k']
+        value=normalized @ params['attention_v']
+        logits=jnp.einsum('...td,...sd->...ts',q,k)/jnp.sqrt(WIDTH)
+        causal=jnp.tril(jnp.ones(logits.shape[-2:],bool))
+        weights=jax.nn.softmax(jnp.where(causal,logits,-1.e30),axis=-1)
+        state=state+(weights @ value) @ params['attention_out']
+    return state
 
 
 def mean(params, histories):

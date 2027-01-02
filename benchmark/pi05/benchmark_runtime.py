@@ -74,7 +74,7 @@ class NativePolicy:
     @classmethod
     def from_motor(cls, root, arm, base, head=None):
         self=cls(); self.root=Path(root); self.arm=arm; self.base=Path(base)
-        self.mixed=arm=='geometry_return'
+        self.mixed=arm in ('geometry_return','geometry_attention')
         motor=json.loads((self.base/'receipt.json').read_text())
         assert motor['mode']==('turn' if self.mixed else 'stock') and motor['full_random'] and not motor['any_pretrained_weights']
         make_split=lambda s:nnx.split(make(s,motor['mode']),nnx.Param,...)
@@ -87,7 +87,7 @@ class NativePolicy:
         self.threshold=float(motor['calibration']['threshold'])
         self.head=law.initial() if head is None else head
         self.transform=Transform(self.root,json.loads((self.root/'outputs/norm.json').read_text()))
-        self.record=False;self.parity_file=None
+        self.record=False;self.parity_file=None;self.force_fixed_timing=False
         return self
 
     @classmethod
@@ -96,7 +96,12 @@ class NativePolicy:
         base=root/r['base']; assert digest(base/'receipt.json')==r['base_receipt_sha256']
         head=None if r['arm']=='native' else law.load(snapshot/'law.npz')
         if head is not None:assert law.digest(head)==r['law_sha256']
-        return cls.from_motor(root,r['arm'],base,head)
+        policy=cls.from_motor(root,r['arm'],base,head)
+        if schedule not in (None,'fixed','fixed5','adaptive'):
+            raise ValueError(f'Unknown native schedule {schedule!r}')
+        if schedule in ('fixed','fixed5'):policy.force_fixed_timing=True
+        if schedule=='adaptive' and not policy.mixed:raise ValueError('Fixed stock motor has no geometric timing law')
+        return policy
 
     def reset(self,instruction,seed):
         self.instruction=instruction; self.seed=int(seed); self.buf=deque(maxlen=5)
@@ -115,7 +120,7 @@ class NativePolicy:
         if phase==0:self.spent=False
         opening=phase==0; score=None
         if 2<=phase<=8 and not self.spent:
-            if not self.mixed:opening=phase==5
+            if not self.mixed or self.force_fixed_timing:opening=phase==5
             elif phase==8:opening=True
             else:
                 path,orient,bias=self.clock(self.motor,b,self.normal[None],np.array([phase],np.int32))
