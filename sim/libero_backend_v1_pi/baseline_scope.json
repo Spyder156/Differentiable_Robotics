@@ -1,0 +1,12 @@
+{
+  "revision": "2027-01-02T17:51Z",
+  "scope": "Ordinary full-size pi0.5 baseline training and official native held deployment only.",
+  "arm": "native",
+  "underlying_fit": "stock",
+  "steps": [128, 512, 2048],
+  "seed": 11,
+  "held": 80,
+  "registry_sha256": "7c07382b0879575784a6cc9fe3ae8dd66e1c09aff38a0f82c0106dcb49acadbb",
+  "withdrawn": ["native_return","geometry_return","geometry_return_at_fixed5","geometry_attention","native_cost_return","additional on-policy source, qualification or exploratory jobs"],
+  "archive": "Retain completed prior treatment records privately as paused work. Final baseline tables count ordinary native episodes only. Release early as soon as all authorized ordinary stages are reconciled, byte-verified and idle."
+}

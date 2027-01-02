@@ -21,13 +21,14 @@ FILENAME = re.compile(r"[0-9a-f]{32}\.bin")
 
 
 def snapshot_receipts():
+    baseline_only = (STUDY / "baseline_only.json").is_file()
     for step in ORDER:
-        for mode in ("stock", "turn"):
+        for mode in (("stock",) if baseline_only else ("stock", "turn")):
             receipt = OUTPUT / mode / f"step{step:06d}" / "receipt.json"
             if receipt.exists():
                 yield (0 if step == 2048 else ORDER.index(step) + 1), receipt
     cost = OUTPUT / "native_cost_return/supervised.json"
-    if cost.exists():
+    if cost.exists() and not baseline_only:
         matched = json.loads(cost.read_text())
         step = int(matched["actual_supervised_updates"])
         checkpoint = OUTPUT / "stock" / f"step{step:06d}"

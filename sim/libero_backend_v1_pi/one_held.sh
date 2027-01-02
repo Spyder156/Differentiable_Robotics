@@ -5,6 +5,7 @@ step=$1
 arm=$2
 case "$step" in 128|512|2048) ;; *) exit 2;; esac
 case "$arm" in native|native_return|geometry_return) ;; *) exit 2;; esac
+if [[ -e activity/baseline_only && "$arm" != native ]]; then exit 75; fi
 printf -v budget '%06d' "$step"
 target="native/trials/$arm/step$budget"
 exec 8>"activity/held_${arm}_${step}.lock"
