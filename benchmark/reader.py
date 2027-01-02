@@ -133,10 +133,11 @@ def build(root, path, receipt_paths):
         text.append("<h2>What signal did the robot actually train on?</h2><p>These starts were set aside for collecting experience. A failed attempt supplies a negative coefficient to each chunk it issued. A group with only failures exercises that update but gives no observed example of a successful alternative. Ordinary ACT records these visits and discards their returns.</p>")
         text.append(table(["Family","Policy","Imitation updates","Source solves","Source attempts","Chunks issued"],
                           ([family,LABELS[arm],step,wins,n,k] for family,arm,step,wins,n,k in source)))
-    diagnostic=root/"act/profiles/issued_refresh_10000.json"
-    if diagnostic.is_file():
+        if (path/"act_source_credit_10000.png").is_file():
+            text.append('<img src="act_source_credit_10000.png" alt="Two real training attempts with an equal signed coefficient on every issued chunk"><p>Each bar spans one actual chunk. Its area is one unit of coefficient magnitude. Its height shows how that unit would divide across the commands it covers. The optimizer scores the joint action and timing of the chunk. Its actual gradient also depends on the action and the timing probabilities. The two examples are the first successful and first failed spatial task in case order at 10,000 updates.</p>')
+    for diagnostic in sorted((root/"act/profiles").glob("issued_refresh_*.json")):
         q=json.loads(diagnostic.read_text())
-        text.append("<h2>What did the 10,000-update ACT policies do differently?</h2><p>For each matched start, compare both policies up to the first one’s terminal time. The previous plan and the new plan both specify a command for the replanning tick. Their difference measures how much a refresh actually changed the command. The expert error comes from the same 160 separate validation demonstrations.</p>")
+        text.append(f"<h2>What did the {q['step']:,}-update ACT policies do differently?</h2><p>For each matched start, compare both policies up to the first one’s terminal time. The previous plan and the new plan both specify a command for the replanning tick. Their difference measures how much a refresh actually changed the command. Expert error is measured on the same 160 validation demonstrations.</p>")
         overview=[]
         for arm in ("native_return","geometry_return"):
             physical=q["rollout_case_means"][arm]
@@ -145,7 +146,13 @@ def build(root, path, receipt_paths):
                              f"{physical['arm_refresh_change']:.3f}",f"{100*physical['jaw_reversal_fraction']:.1f}%"])
         text.append(table(["Policy","First-ten arm error","Commands from queue index 11 or later (1-based)",
                            "Mean arm change on refresh","Refreshes reversing jaw command"],overview))
-        text.append("<p>The two policies predicted the first ten expert commands with similar arm error. They deployed those predictions differently. The same-weight fixed-clock test isolates the effect of changing the opening times.</p>")
+    neutral=root/"act/neutral_clock"
+    if (neutral/"verified.json").is_file():
+        stats=json.loads((neutral/"scores.json").read_text())
+        text.append("<h2>Does the learned turn add information beyond random timing?</h2><p>Both policies use the same final ACT weights and can issue six plans in 60 controls. On 80 fresh starts, one also uses the learned turn when choosing a boundary. The other draws each boundary using only the remaining time and plan budget.</p>")
+        text.append(table(["Opening rule","Solved /80","Plans /100 controls"],
+                          ([label,stats[key]["solves"],round(stats[key]["calls_per100"],2)] for key,label in (("learned","Learned turn"),("neutral","Random within the same budget")))))
+        text.append(f'<p>The learned turn gained {stats["learned_only"]} solves and lost {stats["neutral_only"]} on paired starts. <a href="../act/neutral_clock/paired.csv">Inspect all 80 pairs</a></p>')
     rollin=root/"pi/extension/source_bank_end.json"
     if rollin.is_file():
         seen=json.loads(rollin.read_text())["records"]
