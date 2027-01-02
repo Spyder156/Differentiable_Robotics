@@ -24,7 +24,8 @@ def make(case,obs,initial):
        realq=[],action=[],launch=[],optional=[],renew=[],age=[],left=[],due=[],body=[],z=[],mean=[],zlp=[],clp=[],owner=[],film=[],film_ticks=[],
        left_now=0,last=None,queue=None,active=True,queries=0,delta=None,wall=time.monotonic())
 @torch.inference_mode()
-def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
+def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,force_fixed=False,sample_mode=None):
+    adaptive=m.geometric and not force_fixed
     def reset(i):
         c=group[i];o=engines[i].fresh_reset(c['suite'],c['task'],c['layout']);assert c['layout']<o['n_init'] and c['horizon']==o['max_steps']
         return make(c,o,engines[i].fingerprint())
@@ -51,7 +52,7 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
             if i not in sense_index:x['body'].append(np.zeros(D,'f'))
             last_due=x['queue'][min(age,K-1)].copy() if x['queue'] is not None else np.zeros(7,'f')
             opt=False;lp=0.;owner=x['queries']-1
-            if m.geometric:
+            if adaptive:
                 if phase==0:x['left_now']=6;opened=True
                 else:
                     yes,no=feasible(phase,age,x['left_now']);opt=bool(yes and no)
@@ -66,7 +67,8 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
             ids=[sense_index[i] for i in openings];p=pst[ids] if m.geometric else None
             mean=m.mean(body[ids,None],p)
             noise=th([common_noise(tr[i]['case']['noise'],stage,tr[i]['queries'],'latent') for i in openings])
-            z=mean+SIGMA*noise if role=='source' else mean
+            if sample_mode=='zero':mean=torch.zeros_like(mean)
+            z=mean+SIGMA*noise if role=='source' or sample_mode is not None else mean
             motor=motor_p[ids] if m.geometric else None
             with torch.autocast('cuda',dtype=torch.bfloat16):
                 y=m.plan(v[ids],q[ids],g[ids],motor,z).clamp(-1,1)
@@ -78,7 +80,7 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
                         tr[openings[0]]['anchor']=(v[ids].clone(),q[ids].clone(),g[ids].clone(),None if win is None else win[ids].clone(),z.clone(),y.clone(),mean.clone())
             y[:,:,-1]=torch.where(y[:,:,-1]>0,1.,-1.)
             for j,i in enumerate(openings):
-                x=tr[i];x['queue']=y[j].cpu().numpy();x['last']=tick;x['queries']+=1;x['left_now']-=int(m.geometric)
+                x=tr[i];x['queue']=y[j].cpu().numpy();x['last']=tick;x['queries']+=1;x['left_now']-=int(adaptive)
                 x['launch'].append(tick);x['z'].append(z[j].cpu().numpy());x['mean'].append(mean[j].cpu().numpy());x['zlp'].append(float(logz(z[j],mean[j])))
         acts=[]
         for i in active:
@@ -90,7 +92,7 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
     for i,x in enumerate(tr):
         engines[i]._send(dict(cmd='act_goal'));flags=engines[i]._recv();success=bool(all(flags));assert success==x['obs']['success']
         x['success']=success;steps=len(x['action']);la=np.asarray(x['launch'])
-        if m.geometric:
+        if adaptive:
             for b in range(steps//60):assert sum((la>=60*b)&(la<60*(b+1)))==6
         else:assert la.tolist()==list(range(0,steps,cadence))
         c=x['case'];p=out/(c['id']+'.npz');p.parent.mkdir(exist_ok=True,parents=True)
@@ -103,5 +105,5 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
                     if tensor is not None:data[f'anchor_{k}']=tensor.detach().float().cpu().numpy()
         with p.with_suffix('.part').open('wb') as f:np.savez_compressed(f,**data)
         p.with_suffix('.part').replace(p)
-        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=time.monotonic()-x['wall'],latent_action_rms=x['delta'],noise=c['noise']))
+        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=time.monotonic()-x['wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],cadence=('learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
     return tr

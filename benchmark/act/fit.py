@@ -23,18 +23,19 @@ def sd_hash(m,keys=None):
 def weights(path,data):
     temp=path.with_suffix('.part');torch.save(data,temp);temp.replace(path)
 class Bank:
-    def __init__(self,r):
+    def __init__(self,r,only_split=None):
         self.rows={};self.parts={};self.stats=json.loads((r/'stats.json').read_text());self.pool=ThreadPoolExecutor(8)
         for x in json.loads((r/'source/episodes.json').read_text()):
+            if only_split is not None and x['split']!=only_split:continue
             eid=x['id']
             with np.load(r/'data'/f'{eid}.npz') as a:self.rows[eid]=(x['task'],a['q'],a['a'],a['ix'],np.memmap(r/'data'/f'{eid}.bin',mode='r',dtype=np.uint8))
             self.parts.setdefault(x['split'],[]).append(eid)
-    def sample(self,step,arm,bs,split='train'):
+    def sample(self,step,arm,bs,split='train',episode_ids=None):
         rng=np.random.default_rng((821279 if split=='train' else 660933)+step)
         selections=[];targets=[];q=[];ids=[];task=[];pad=[]
         frames=5 if arm=='geometry_return' else 1
         for j in range(bs):
-            eid=int(rng.choice(self.parts[split]));g,qs,a,ix,blob=self.rows[eid];t=int(rng.integers(len(qs)));hist=np.clip(t+np.arange(1-frames,1),0,None);future=t+np.arange(K)
+            eid=int(rng.choice(self.parts[split])) if episode_ids is None else episode_ids[j];g,qs,a,ix,blob=self.rows[eid];t=int(rng.integers(len(qs)));hist=np.clip(t+np.arange(1-frames,1),0,None);future=t+np.arange(K)
             ids.append((eid,t));task.append(g);q.append(qs[hist]);targets.append(a[future.clip(max=len(a)-1)]);pad.append(future>=len(a))
             for k in hist:
                 for c in (0,1):

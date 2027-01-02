@@ -6,6 +6,8 @@ from fit import R,ARMS,weights,sha,dump
 from model import Policy
 from physical import init_pool,collect
 from credit import apply
+from validation import val
+from fit import Bank
 def read(p):return json.loads(p.read_text())
 def subset(m):
     names={id(p) for p in m.return_params()}
@@ -46,15 +48,17 @@ def source(step,index,cases,ens,pool,goals):
         else:os.link(bc,dst) if not dst.exists() else None
         dump(dst.with_suffix('.json'),dict(**{k:v for k,v in read(bc.with_suffix('.json')).items() if k!='sha256'},sha256=sha(dst),imitation_parent=base,native_source_trials=len(cases),return_updates=(0 if arm=='native' else len(list(ledger.glob('*.json')))),source_groups={p.name:sha(p) for p in ledger.glob('*.json')}))
         del m,ro;torch.cuda.empty_cache()
-def held(step,index,cases,ens,pool,goals,cadence=10):
-    arms=('native',) if cadence!=10 else ARMS
+def held(step,index,cases,ens,pool,goals,cadence=10,alternative=None):
+    arms={'fixed100':('native',),'geometry_fixed10':('geometry_return',),'sample_learned':('native_return',),'sample_zero':('native_return',)}.get(alternative,ARMS)
     for arm in arms:
         path=R/'models'/f'{arm}_{step}.pt';m=load(path);ch=sha(path)
-        out=R/'runs'/('fixed100' if cadence!=10 else 'held')/arm/str(step)
+        if alternative is None and not (R/'profiles'/f'validation_{arm}_{step}.json').exists():
+            val(m,step,_val_bank)
+        out=R/'runs'/(alternative or 'held')/arm/str(step)
         for g in range(0,len(cases),len(ens)):
             if (R/'drain').exists():raise SystemExit('scoped drain')
             part=[c for c in cases[g:g+len(ens)] if not (out/(c['id']+'.json')).exists()]
-            if part:collect(m,part,ens[:len(part)],pool,index,'held',out,ch,goals,cadence=cadence)
+            if part:collect(m,part,ens[:len(part)],pool,index,(alternative or 'held'),out,ch,goals,cadence=cadence,force_fixed=(alternative=='geometry_fixed10'),sample_mode=({'sample_zero':'zero','sample_learned':'learned'}.get(alternative)))
         del m;torch.cuda.empty_cache()
 def wait(path):
     while not path.exists():
@@ -64,7 +68,7 @@ def main():
     torch.set_num_threads(1);torch.backends.cuda.matmul.allow_tf32=False
     wait(R/'sim.ready');wait(R/'profiles/budgets.json');schedule=read(R/'profiles/budgets.json')['checkpoints']
     src=read(R/'registry/source_starts.json')['cases'];test=read(R/'registry/held.json')['cases'];goals=read(R/'stats.json')['goals']
-    wait(R/'profiles'/f'fit_{schedule[0]}.ready');pool,ens=init_pool(8)
+    wait(R/'profiles'/f'fit_{schedule[0]}.ready');global _val_bank;_val_bank=Bank(R,only_split='validation');pool,ens=init_pool(8)
     try:
         for j,step in enumerate(schedule):
             wait(R/'profiles'/f'fit_{step}.ready');cases=[c for c in src if c['layout']==(3,13,23)[j]]
@@ -73,8 +77,9 @@ def main():
             held(step,j,test,ens,pool,goals)
             dump(R/'profiles'/f'source_{step}.ready',dict(step=step,source=120,held=240))
         dump(R/'profiles/main_native.json',dict(source=360,held=720,checkpoints=schedule))
-        held(schedule[-1],len(schedule)-1,test,ens,pool,goals,cadence=100)
-        dump(R/'profiles/native_complete.json',dict(source=360,primary_held=720,sensitivity=80))
+        for name in ('geometry_fixed10','fixed100','sample_zero','sample_learned'):
+            held(schedule[-1],len(schedule)-1,test,ens,pool,goals,cadence=(100 if name=='fixed100' else 10),alternative=name)
+        dump(R/'profiles/native_complete.json',dict(source=360,primary_held=720,sensitivity=320))
     finally:
         list(pool.map(lambda s:s.close(),ens));pool.shutdown()
 if __name__=='__main__':main()
