@@ -5,12 +5,13 @@ from collections import defaultdict
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 from score import DEFAULT,read
+from figures import figures
 def table(head,rows):
     return '<table><thead><tr>'+''.join('<th>'+html.escape(str(v))+'</th>' for v in head)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+html.escape(str(v))+'</td>' for v in row)+'</tr>' for row in rows)+'</tbody></table>'
 def render(root):
     arms=('native','native_return','geometry_return')
     names={'native':'ACT imitation','native_return':'ACT + terminal return','geometry_return':'Causal turn + terminal return','geometry_wide':'Full-queue turn'}
-    report=read(root/'results.json');exp=read(root/'profiles/data_exposure.json')
+    report=read(root/'results.json');figures(root,report);exp=read(root/'profiles/data_exposure.json')
     native=[x for x in report['rows'] if x['role']=='held'];rows=[]
     for x in sorted(native,key=lambda a:(a['step'],arms.index(a['arm']))):
         c=read(root/'models'/f"{x['arm']}_{x['step']}.json");v=read(root/'profiles'/f"validation_{x['arm']}_{x['step']}.json")['episode_mean']
@@ -18,6 +19,7 @@ def render(root):
     html_parts=['<h1>Full-capacity ACT on 40 LIBERO instructions</h1><p>Each result counts an official whole-task solve before its native time limit. All 40 instructions occur in the 800 training demonstrations. Each policy uses the original 256 × 256 exterior and wrist images and measured robot state. The native decoder predicts 100 ordered commands.</p>',
         '<h2>Paired placement tests</h2><p>The two initial placements per instruction are 17 and 43. The same 80 starts recur at each checkpoint. Each suite contributes 20 episodes. CUDA hours cover gradient updates. The final two columns measure action error on 160 separate expert histories.</p>',
         table(['Updates','Policy','Goals','Spatial / object / goal / long solves','Calls / 100 controls','Training GPU h','First 10 arm MAE','First 10 jaw error'],rows)]
+    if (root/'learning_curve.png').exists():html_parts+=['<img width="900" style="max-width:100%;height:auto" src="learning_curve.png" alt="Whole-task solves against both optimizer updates and accelerator time on the 80 paired starts.">']
     comparison=[[q['step'],names[q['arm']],names[q['reference']],q['wins'],q['losses'],f"{q['paired_pp']:.2f}",' to '.join(f'{a:.1f}' for a in q['task_bootstrap95'])] for q in sorted(report['comparisons'],key=lambda x:x['step'])]
     html_parts+=[table(['Updates','Policy','Reference','Only policy solves','Only reference solves','Difference, pp','40-task bootstrap 95%, pp'],comparison)]
     source=report['native_return_source'];srows=[]
@@ -38,6 +40,8 @@ def render(root):
     if (root/'wide/scores.json').exists():
         w=read(root/'wide/scores.json')['methods'];html_parts+=['<h2>Can the policy use the full 100-command queue?</h2><p>The separate clock knows the official suite horizon and gets one budget for that entire horizon. It can open a new chunk after 1 to 100 steps. These fresh paired starts use placements 25 and 49. Completed widths below exclude the final observed suffix of each episode.</p>',
         table(['Policy','Goals / 80','Calls / 100','Completed gaps','≤5 controls','≥40 controls','Median gap','Longest gap'],[[names[a],v['solves'],round(v['calls_per100'],2),v['complete_interopening']['n'],v['complete_interopening']['le5'],v['complete_interopening']['ge40'],v['complete_interopening']['quantiles_0_10_50_90_100'][2],v['complete_interopening']['quantiles_0_10_50_90_100'][-1]] for a,v in w.items()])]
+    if (root/'wide/actual_openings.png').exists():
+        html_parts+=['<img width="1050" style="max-width:100%;height:auto" src="wide/actual_openings.png" alt="Observed opening times on the preregistered spatial task 0 layout 25, with one horizontal row per frozen motor and clock."><p>The example was fixed before the new trials. Each row begins at the same measured initial state and follows its own actual subsequent physics.</p>']
     if (root/'followup/verified.json').exists():
         extra=read(root/'followup/verified.json');html_parts+=['<h2>Source-selected follow-up</h2><p>'+html.escape(str(extra.get('selected')))+' was chosen using the preregistered 40,000-update source criterion. The complete source decision and its coverage are available below.</p>']
         if (root/'followup/scores.json').exists():
