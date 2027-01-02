@@ -59,6 +59,13 @@ def run(args):
     print('Initialized',mode,total_params,trunksha,'seconds',elapsed['setup'],flush=True)
     if total_params<2_500_000_000:raise RuntimeError('Full-size parameter guard failed')
     first=0
+    seconds_target = None
+    if args.match_gpu_receipt is not None:
+        assert mode == 'stock' and not args.replay_only
+        reference = json.loads(args.match_gpu_receipt.read_text())
+        assert reference['mode'] == 'turn' and reference['seed'] == seed and reference['updates'] > 0
+        assert reference['source_manifest_sha'] == digest(root/'source/episodes.json')
+        seconds_target = float(reference['train_gpu_seconds'])
     resume=out/'resume'
     if not (resume/'ready.json').is_file() and (out/'resume.older/ready.json').is_file():
         resume=out/'resume.older'
@@ -102,6 +109,8 @@ def run(args):
             records.append(last)
             with journal.open('a') as stream:stream.write(json.dumps(last)+'\n')
             if step<=3 or step%8==0:print(mode,step,'loss',values[0],'GPU sec',round(elapsed['train'],1),flush=True)
+        if seconds_target is not None and elapsed['train'] >= seconds_target:
+            caps.append(step)
         if step not in caps:continue
         folder=out/f'step{step:06d}';previous=folder/'receipt.json'
         if args.replay_only:
@@ -157,6 +166,11 @@ def run(args):
             calibration=cal,device=device.device_kind,memory_stats={k:int(v) for k,v in (device.memory_stats() or {}).items() if isinstance(v,int)},
             measurement_columns=['objective','upstream_flow','ordered_loss','hazard_loss','mean_open','gradient/vision','gradient/language_and_expert','gradient/action_projections','gradient/clock','gradient/history'],
             first_update=records[0] if records else None,last_update=last,code={s.name:digest(s) for s in Path(__file__).parent.glob('*.py')})
+        if seconds_target is not None:
+            details['compute_match'] = dict(signed_receipt=digest(args.match_gpu_receipt),target_gpu_seconds=seconds_target,
+                    reached=elapsed['train'] >= seconds_target,actual_gpu_seconds=elapsed['train'],
+                    previous_gpu_seconds=records[-2]['train_gpu_seconds'] if len(records)>1 else 0.,
+                    rule='First completed uninterrupted stock optimizer update crossing the frozen signed training-only clock.')
         t=time.monotonic();save(params,folder,root,seed,step,meta,details);elapsed['checkpoint']+=time.monotonic()-t
         print('Frozen',folder,'wall',int(time.monotonic()-total_start),'sec',flush=True)
         write(out/'progress.json',dict(mode=mode,step=step,seconds=elapsed,receipt_sha=digest(previous)))
@@ -165,11 +179,12 @@ def run(args):
             t=time.monotonic()
             save_optimizer(opt,out,step,dict(snapshot_sha=digest(previous),seconds=elapsed))
             print('Optimizer saved',mode,step,round(time.monotonic()-t,2),flush=True)
-        if stop:break
+        if stop or (seconds_target is not None and elapsed['train'] >= seconds_target):break
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',default=str(ROOT));p.add_argument('--mode',choices=MODES,required=True)
     p.add_argument('--seed',type=int,default=11);p.add_argument('--batch',type=int,default=1)
     p.add_argument('--caps',nargs='+',type=int,default=[8,32]);p.add_argument('--validation-batches',type=int,default=4)
-    p.add_argument('--save-resume',action='store_true');p.add_argument('--replay-only',action='store_true');run(p.parse_args())
+    p.add_argument('--save-resume',action='store_true');p.add_argument('--replay-only',action='store_true')
+    p.add_argument('--match-gpu-receipt',type=Path);run(p.parse_args())

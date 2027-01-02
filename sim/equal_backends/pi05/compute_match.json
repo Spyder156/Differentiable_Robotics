@@ -1,0 +1,7 @@
+{
+  "status": "Secondary. Registered before reviewing native scores. The equal-update principal comparison and its highest complete native treatment take precedence.",
+  "allocation": "On the existing A100 only. Admit when both principal models and complete or safely scheduled native evaluation fit their original limit. Use the largest common attained signed checkpoint, considered in the fixed order 2048, 512, 128.",
+  "stock_source": "Continue the identical stock AdamW run with its restored state and the immutable source/noise order, through the first completed update at which cumulative measured optimizer GPU seconds reach or exceed those of the signed checkpoint. The maximum allowed updates are three times the common rung. Count all additional supervised windows. No optimizer or model change.",
+  "native": "The same 16 enrolled initializations, instruction/seed and fixed-five original deployment. No new states or condition selection. Preserve the closest lower integer-step clock and actual crossing overshoot, report wall time separately. If not executed, report observed equal-update figures and separate GPU times.",
+  "archive": "Retain model receipt, realized exposures and per-leaf SHAs. A full trained-weight replay of the original eight source updates per mode is independent of this optional continuation."
+}

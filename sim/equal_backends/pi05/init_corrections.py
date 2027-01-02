@@ -1,5 +1,6 @@
 """Measure and round-trip A100 initializer differences on a pinned CPU backend."""
 import argparse
+import gc
 import hashlib
 import json
 from pathlib import Path
@@ -33,17 +34,34 @@ def run(ir, files, patches, decode, manifest_name):
             if digest(cpu) != known['cpu_sha256']:
                 results[name] = {'verified': False, 'different_cpu': True}
                 continue
-            packed = path.read_bytes()
-            assert digest(packed) == known['patch_sha256']
-            delta = np.frombuffer(zlib.decompress(packed), dtype=known['delta_dtype'])
-            restored = (integers.astype(np.int64) + delta).astype(np.uint32)
-            ok = digest(restored) == spec['sha256']
+            dtype = np.dtype(known['delta_dtype'])
+            files.mkdir(exist_ok=True, parents=True)
+            tmp = files / (key + '.patching')
+            sha_packed, sha_result = hashlib.sha256(), hashlib.sha256()
+            decoder = zlib.decompressobj()
+            start, remaining = 0, b''
+            with path.open('rb') as src, tmp.open('wb') as dest:
+                while compressed := src.read(1 << 20):
+                    sha_packed.update(compressed)
+                    while compressed:
+                        data = remaining + decoder.decompress(compressed, 4 << 20)
+                        compressed = decoder.unconsumed_tail
+                        consumed = (len(data) // dtype.itemsize) * dtype.itemsize
+                        remaining = data[consumed:]
+                        delta = np.frombuffer(data, dtype=dtype, count=consumed // dtype.itemsize)
+                        stop = start + len(delta)
+                        restored = (integers[start:stop].astype(np.int64) + delta).astype(np.uint32)
+                        dest.write(restored.tobytes())
+                        sha_result.update(restored)
+                        start = stop
+            assert not remaining and decoder.eof and start == len(integers)
+            assert sha_packed.hexdigest() == known['patch_sha256']
+            ok = sha_result.hexdigest() == spec['sha256']
             results[name] = {'verified': ok, 'bytes': cpu.nbytes, 'different_cpu': False}
             if ok:
-                files.mkdir(exist_ok=True, parents=True)
-                tmp = files / (key + '.patching')
-                restored.tofile(tmp)
                 tmp.replace(files / key)
+            else:
+                tmp.unlink()
         else:
             gpu = np.memmap(files / key, mode='r', dtype=np.float32)
             assert digest(gpu) == spec['sha256']
@@ -77,7 +95,9 @@ def run(ir, files, patches, decode, manifest_name):
                               'max_integer_difference': max_value}
             part = manifest_path.with_suffix('.part')
             part.write_text(json.dumps(manifest, indent=2)); part.replace(manifest_path)
+        del integers, cpu, model
         jax.clear_caches()
+        gc.collect()
     if decode:
         (patches / 'local_verification.json').write_text(json.dumps(results, indent=2))
         print('Exact local leaves', sum(v['verified'] for v in results.values()), '/', len(results))
