@@ -129,6 +129,19 @@ def build(root, path, receipt_paths):
         text.append("<h2>What signal did the robot actually train on?</h2><p>These starts were set aside for collecting experience. A failed attempt supplies a negative coefficient to each chunk it issued. A group with only failures exercises that update but gives no observed example of a successful alternative. Ordinary ACT records these visits and discards their returns.</p>")
         text.append(table(["Family","Policy","Imitation updates","Source solves","Source attempts","Chunks issued"],
                           ([family,LABELS[arm],step,wins,n,k] for family,arm,step,wins,n,k in source)))
+    diagnostic=root/"act/profiles/issued_refresh_10000.json"
+    if diagnostic.is_file():
+        q=json.loads(diagnostic.read_text())
+        text.append("<h2>What did the 10,000-update ACT policies do differently?</h2><p>For each matched start, compare both policies up to the first one’s terminal time. The previous plan and the new plan both specify a command for the replanning tick. Their difference measures how much a refresh actually changed the command. The expert error comes from the same 160 separate validation demonstrations.</p>")
+        overview=[]
+        for arm in ("native_return","geometry_return"):
+            physical=q["rollout_case_means"][arm]
+            expert=q["source_validation"][arm]
+            overview.append([LABELS[arm],f"{expert['first10_arm']:.4f}",f"{100*physical['late_command_fraction']:.1f}%",
+                             f"{physical['arm_refresh_change']:.3f}",f"{100*physical['jaw_reversal_fraction']:.1f}%"])
+        text.append(table(["Policy","First-ten arm error","Commands from queue index 11 or later (1-based)",
+                           "Mean arm change on refresh","Refreshes reversing jaw command"],overview))
+        text.append("<p>The two policies predicted the first ten expert commands with similar arm error. They deployed those predictions differently. The same-weight fixed-clock test isolates the effect of changing the opening times.</p>")
     rollin=root/"pi/extension/source_bank_end.json"
     if rollin.is_file():
         seen=json.loads(rollin.read_text())["records"]
