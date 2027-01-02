@@ -33,8 +33,16 @@ def attention_map(p,h):
     return jax.nn.softmax(jnp.where(jnp.tril(jnp.ones((3,3),bool)),logits,-1.e30),axis=-1)
 
 
-def run(root,port):
+def run(root,port,check_capacity=False):
     assert (root/'native/paired_reset.ready').exists()
+    if check_capacity:
+        deadline=json.loads((root/'code/billing_clock.json').read_text())['deadline_epoch']
+        prior_cost=json.loads((root/'return_evidence/geometry_return/step002048/verified.json').read_text())['exclusive_device_wall_seconds']
+        projected=prior_cost*1.35+180
+        available=deadline-time.time()-45*60
+        write(root/'return_evidence/attention_capacity.json',dict(measured_previous_source_seconds=prior_cost,
+            projected_seconds=projected,remaining_before_drain_seconds=available,admitted=projected<=available))
+        if projected>available:return
     base=root/'outputs/turn/step002048'; prior=root/'outputs/geometry_return/step000512'
     ref=root/'outputs/geometry_return/step002048';out=root/'outputs/geometry_attention/step002048'
     if (out/'receipt.json').exists():return
@@ -86,4 +94,5 @@ def run(root,port):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path('/workspace/libero_backend_v1'));p.add_argument('--port',type=int,default=33220)
+    p.add_argument('--check-capacity',action='store_true')
     run(**vars(p.parse_args()))
