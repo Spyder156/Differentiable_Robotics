@@ -25,6 +25,23 @@ def write(path, content):
     tmp.replace(path)
 
 
+def measured_imitation(root, row):
+    arm, step = row["arm"], row["step"]
+    if row["family"].lower()=="act":
+        path = root/"act/models"/f"{arm}_{step}.json"
+        field = "train_gpu_seconds"
+    elif row["family"].lower() in ("pi05","pi0.5","π0.5"):
+        path = root/"pi/outputs"/arm/f"step{step:06d}"/"receipt.json"
+        field = "supervised_gpu_seconds"
+    else:
+        return
+    if path.is_file() and row["seed"]==11:
+        data = json.loads(path.read_text())
+        if int(data["step"])!=step or data["arm"]!=arm:
+            raise ValueError(f"Checkpoint identity mismatch for cost at {path}")
+        row["imitation_gpu_hours"] = float(data[field])/3600
+
+
 def build(root, path, receipt_paths):
     cases = held_cases(root / "registry")
     runs = read_runs(receipt_paths, cases)
@@ -32,6 +49,7 @@ def build(root, path, receipt_paths):
     costs = resources(receipt_paths)
     for r in rows:
         r.update(costs[r["family"], r["arm"], r["seed"], r["step"]])
+        measured_imitation(root,r)
     effects = paired(runs, cases)
     path.mkdir(parents=True, exist_ok=True)
     write(path/"results.json", json.dumps(dict(checkpoints=rows,comparisons=effects),indent=2)+"\n")
@@ -65,6 +83,9 @@ def build(root, path, receipt_paths):
         if any("training_gpu_hours" in r for r in complete):
             plot(complete,path/"success_by_gpu_hour.png",axis="training_gpu_hours")
             text.append('<img src="success_by_gpu_hour.png" alt="Success versus cumulative training GPU hours">')
+        elif any("imitation_gpu_hours" in r for r in complete):
+            plot(complete,path/"success_by_imitation_gpu_hour.png",axis="imitation_gpu_hours")
+            text.append('<img src="success_by_imitation_gpu_hour.png" alt="Success versus measured demonstration-training GPU hours"><p>Demonstration training time excludes collecting robot experience, terminal updates, compilation and evaluation.</p>')
     if effects:
         text.append("<h2>Changes on matched starts</h2><p>Gains count starts solved only by the first policy. Losses count the reverse. The interval resamples instructions, keeping each pair of starts together. Each row is one training seed.</p>")
         text.append(table(["Family","Policy","Reference","Seed","Updates","Gains","Losses","Change (pp)","95% task interval (pp)"],

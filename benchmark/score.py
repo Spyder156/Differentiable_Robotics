@@ -136,7 +136,9 @@ def plot(rows, target, axis="step"):
                              and r["complete"] and axis in r)
                 if pts:
                     ax.plot(*zip(*pts), marker="o", color=colors[arm], label=f"{arm} · seed {seed}")
-        ax.set(title=family, xlabel="Imitation updates" if axis=="step" else "Training GPU hours",
+        name={"step":"Imitation updates","training_gpu_hours":"Training GPU hours",
+              "imitation_gpu_hours":"Demonstration training GPU hours"}
+        ax.set(title=family, xlabel=name[axis],
                ylim=(-3, 103))
         ax.grid(axis="y", alpha=.25)
         if ax.lines:
