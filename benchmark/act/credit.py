@@ -2,7 +2,7 @@
 import math,time
 import numpy as np,torch
 from torch.nn import functional as F
-from model import feasible
+from model import feasible,episode_feasible
 def apply(m,trajectories,optimizer):
     from physical import th,logz
     started=time.monotonic();start=torch.cuda.Event(enable_timing=True);end=torch.cuda.Event(enable_timing=True);start.record()
@@ -20,9 +20,10 @@ def apply(m,trajectories,optimizer):
         opt=np.flatnonzero(x['optional'])
         if m.geometric and len(opt):
             age=th(np.asarray(x['age'])[opt]).float();left=th(np.asarray(x['left'])[opt]).float()
-            prior=[]
+            prior=[];horizon=x.get('wide_horizon',0)
             for i in opt:
-                a,b=feasible(i%60,x['age'][i],x['left'][i]);prior.append(math.log(a/b))
+                a,b=(episode_feasible(horizon,int(i),int(x['age'][i]),int(x['left'][i])) if horizon else feasible(i%60,x['age'][i],x['left'][i]));prior.append(math.log(a/b))
+            if horizon:age=age*.2;left=left*(6/(horizon//10))
             logits=m.clock(ptr[opt],th(np.asarray(x['due'],'f')[opt]),age,left)+th(np.array(prior,'f'))
             decisions=th(np.array(x['renew'],bool)[opt]);clp=F.logsigmoid(torch.where(decisions,logits,-logits))
             err=float((clp.detach()-th(np.array(x['clp'],'f')[opt])).abs().max());assert err<.008,('clock replay',err)
@@ -44,5 +45,10 @@ def apply(m,trajectories,optimizer):
         motor=m.states(win,route=False) if m.geometric else None
         with torch.autocast('cuda',dtype=torch.bfloat16):after=m.plan(v,q,g,motor,z).clamp(-1,1)
         drift=float((before-after).abs().max());assert drift==0.,('conditional action changed',drift)
+        if m.geometric:
+            final_mean=m.mean(win,m.states(win,route=True))
+            mean_change=float((final_mean-old_mean).abs().max())
+            assert mean_change>0
+        else:mean_change=None
     
-    return dict(episode_terms=summary,loss=objective,gradient_norm=raw,component_norms=norms,conditional_action_drift=drift,return_update_gpu_seconds=gpu_seconds,return_update_wall_seconds=wall_seconds)
+    return dict(episode_terms=summary,loss=objective,gradient_norm=raw,component_norms=norms,conditional_action_drift=drift,anchor_latent_mean_change=mean_change,return_update_gpu_seconds=gpu_seconds,return_update_wall_seconds=wall_seconds)

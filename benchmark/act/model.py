@@ -103,3 +103,27 @@ def common_noise(seed,stage,number,kind):
     bits=int.from_bytes(hashlib.sha256(f'act-full/{seed}/{stage}/{number}/{kind}'.encode()).digest()[:8],'little')
     rng=np.random.default_rng(bits)
     return rng.normal(size=Z).astype('f') if kind=='latent' else float(rng.random())
+
+@lru_cache(None)
+def episode_table(horizon=520):
+    # Exact integers. Each column sums the preceding 1..100 positions of the last column.
+    table=[[0]*(horizon+1) for _ in range(horizon//10+1)]
+    table[0][0]=1
+    for count in range(1,len(table)):
+        previous=table[count-1];current=table[count];running=0
+        for duration in range(1,horizon+1):
+            running+=previous[duration-1]
+            if duration>K:running-=previous[duration-K-1]
+            current[duration]=running
+    return table
+
+def episode_compositions(duration,count):
+    if duration<0 or duration<count or duration>K*count:return 0
+    return episode_table()[count][duration]
+@lru_cache(None)
+def episode_feasible(horizon,tick,age,left):
+    if not left:return 0,int(horizon-tick+age<=K)
+    yes=episode_compositions(horizon-tick,left) if age<=K else 0
+    wait=sum(episode_compositions(horizon-tick+age-g,left) for g in range(age+1,K+1))
+    assert yes+wait>0
+    return yes,wait
