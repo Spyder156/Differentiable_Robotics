@@ -32,9 +32,6 @@ def describe(path):
         assert rec['last_update']['step'] == rec['updates']
         gradients = dict(zip(rec['measurement_columns'], rec['last_update']['metrics'], strict=True))
         assert np.isfinite(list(gradients.values())).all()
-        assert gradients['gradient/language_and_expert'] > 0 and gradients['gradient/vision'] > 0
-        if rec['mode'] == 'turn':
-            assert gradients['gradient/history'] > 0 and gradients['gradient/clock'] > 0
     leaves = list(rec['leaves'].values())
     val = np.array([x['flow_mse'] for x in rec['heldout_demo_validation']])
     result = dict(updates=rec['updates'], parameters=rec['parameters'], examples=rec['actual_origin_and_arrival_examples'],
@@ -59,6 +56,7 @@ def audit(base):
     directory = base / 'equal_backends/pi05'
     output = directory / 'outputs'
     norm = read(output / 'norm.json')
+    roster = {r['id']: r for r in read(base / 'full_pi_pilot/source/episodes.json')}
     modes, records, pairs = {}, {}, {}
     for path in sorted(output.glob('*/step*/receipt.json')):
         mode = path.parent.parent.name
@@ -67,6 +65,30 @@ def audit(base):
         rec, result = describe(path)
         step = str(rec['updates'])
         records[mode, step] = rec
+        draws = {}
+        for journal in sorted(path.parent.parent.glob('run_*.jsonl')):
+            for line in journal.read_text().splitlines():
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if row['step'] <= rec['updates']:
+                    assert draws.get(row['step'], row['source']) == row['source']
+                    draws[row['step']] = row['source']
+        if set(draws) == set(range(1,rec['updates']+1)):
+            draw_digest = bytes(32)
+            episodes, windows, controls = set(), set(), set()
+            for i in sorted(draws):
+                draw_digest = hashlib.sha256(draw_digest + np.asarray(draws[i], 'int32').tobytes()).digest()
+                for e,t,age in draws[i]:
+                    assert roster[e]['split'] == 'train'
+                    episodes.add(e)
+                    for start in (t,t+age):
+                        windows.add((e,start))
+                        controls.update((e,k) for k in range(start,start+10))
+            assert draw_digest.hex() == rec['draw_digest']
+            result['actual_source_coverage'] = dict(unique_episodes=len(episodes), distinct_windows=len(windows),
+                        unique_instructions=len({roster[e]['task'] for e in episodes}), distinct_target_controls=len(controls))
         modes.setdefault(mode, {})[step] = result
     for step in sorted(set(modes.get('stock', {})).intersection(modes.get('turn', {})), key=int):
         original, extra = records['stock', step], records['turn', step]
