@@ -25,6 +25,28 @@ def load(path):
     return json.loads(path.read_text())
 
 
+def verify_geometry(path, raw, case, checkpoint):
+    with np.load(path, allow_pickle=False) as g:
+        assert json.loads(str(g["case"])) == case and str(g["checkpoint_sha256"]) == checkpoint
+        assert sha(path.parent / "instrumentation_parity.json") == str(g["parity_sha256"])
+        np.testing.assert_array_equal(g["open_tick"], raw["launch_tick"])
+        ticks = np.flatnonzero(np.isfinite(raw["uniform_draw"]))
+        np.testing.assert_array_equal(g["decision_tick"], ticks)
+        np.testing.assert_array_equal(g["uniform"], raw["uniform_draw"][ticks])
+        np.testing.assert_array_equal(g["probability"], raw["open_probability"][ticks].astype(np.float32))
+        np.testing.assert_array_equal(g["score"], raw["score"][ticks].astype(np.float32))
+        np.testing.assert_array_equal(g["elective_open"], np.isin(ticks, raw["launch_tick"]))
+        past = np.searchsorted(raw["launch_tick"], ticks, side="left") - 1
+        assert (past >= 0).all()
+        np.testing.assert_array_equal(g["active_open_tick"], raw["launch_tick"][past])
+        assert g["prefix"].shape == (len(raw["launch_tick"]), 2048)
+        if bool(g["exact_tap_qualified"]):
+            assert g["signed_turn"].shape == (len(ticks), 2048)
+            assert g["mixed_path"].shape == (len(ticks), 3, 2048)
+        else:
+            assert g["raw_clock_path"].shape == (len(ticks), 3, 2048)
+
+
 def verify(root):
     source_seal = root.parent/"registry/registration.json"
     registry_sha = sha(source_seal)
@@ -94,6 +116,8 @@ def verify(root):
                         assert str(scene["raw_sha256"])==receipt["raw_sha256"]
                         assert np.array_equal(scene["ticks"],np.r_[np.arange(0,int(row["control_steps"]),5),int(row["control_steps"])])
                 with np.load(path,allow_pickle=False) as raw:
+                    if traced:
+                        verify_geometry(geometry, raw, case, receipt["checkpoint_sha256"])
                     assert json.loads(str(raw["case"]))==case
                     assert str(raw["checkpoint_sha256"])==r_sha(receipt,row,seal)
                     key=tuple(raw["initial"].tolist())
