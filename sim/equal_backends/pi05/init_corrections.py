@@ -16,7 +16,7 @@ def digest(x):
     return hashlib.sha256(x).hexdigest()
 
 
-def run(ir, files, patches, decode, manifest_name):
+def run(ir, files, patches, decode, manifest_name, key_only=None):
     specs = json.loads((ir / manifest_name).read_text())
     patches.mkdir(exist_ok=True, parents=True)
     manifest_path = patches / 'corrections.json'
@@ -24,6 +24,8 @@ def run(ir, files, patches, decode, manifest_name):
     results = {}
     for name, spec in specs.items():
         key = spec['name']
+        if key_only is not None and key_only != key:
+            continue
         model = export.deserialize(bytearray((ir / (key + '.jax')).read_bytes()))
         cpu = np.ascontiguousarray(jax.jit(model.call)(jnp.uint32(11))).reshape(-1)
         assert cpu.dtype == np.float32 and cpu.nbytes == spec['bytes']
@@ -99,7 +101,8 @@ def run(ir, files, patches, decode, manifest_name):
         jax.clear_caches()
         gc.collect()
     if decode:
-        (patches / 'local_verification.json').write_text(json.dumps(results, indent=2))
+        target = patches / (key_only + '.verified.json' if key_only is not None else 'local_verification.json')
+        target.write_text(json.dumps(results, indent=2))
         print('Exact local leaves', sum(v['verified'] for v in results.values()), '/', len(results))
     else:
         manifest_path.write_text(json.dumps(manifest, indent=2))
@@ -113,4 +116,5 @@ if __name__ == '__main__':
         parser.add_argument(arg, type=Path)
     parser.add_argument('--decode', action='store_true')
     parser.add_argument('--manifest-name', default='sample.json')
+    parser.add_argument('--key-only')
     run(**vars(parser.parse_args()))
