@@ -22,7 +22,7 @@ def verify(root):
         st[x['case_id']].add((x['initial_sha256'],x['sensors_sha256'],x.get('handoff_sha256')))
         with np.load(b) as d:
             assert len(d['action'])==x['controls'] and np.array_equal(d['coefficient'],np.full(x['plans'],2*x['success']-1))
-        key=f"{x['arm']}_{x['stage']}" if selected=='seed22' else p.parent.name+'_'+x['case_id'].rsplit('_',1)[1]
+        key=f"{x['arm']}_{p.parent.name}" if selected=='seed22' else p.parent.name+'_'+x['case_id'].rsplit('_',1)[1]
         a=sr[key];a[0]+=1;a[1]+=x['success'];a[2]+=x['plans']
     assert all(len(x)==1 for x in st.values())
     lock=read(r/'weights_lock.json')['models'];cases=defaultdict(dict);initial=defaultdict(set);receipts={};rows=[]
@@ -48,7 +48,21 @@ def verify(root):
         contrasts[m]=dict(reference=baseline,pp=100*float(np.mean(T)),bootstrap_tasks95=ci.tolist(),wins=sum(v>0 for v in delta.values()),losses=sum(v<0 for v in delta.values()))
     with (f/'held.csv').open('w') as stream:
         writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
-    save(f/'scores.json',dict(selected=selected,success={m:sum(v.values()) for m,v in cases.items()},n=80,contrasts=contrasts,source_episodes_solves_plans=dict(sr)))
+    replication={}
+    if selected=='seed22':
+        primary={m:{cid:read(root/'runs/held'/m/'40000'/(cid+'.json')) for cid in vals} for m,vals in cases.items()}
+        for arm,ref in [('native_return','native'),('geometry_return','native_return'),('geometry_return','native')]:
+            task_effects=defaultdict(list);same=0;seed_deltas=[[],[]]
+            for cid,item in primary[arm].items():
+                d11=item['success']-primary[ref][cid]['success'];d22=cases[arm][cid]-cases[ref][cid]
+                task_effects[cid.rsplit('_i',1)[0]].append((d11+d22)/2)
+                seed_deltas[0].append(d11);seed_deltas[1].append(d22)
+                same+=int((item['initial_sha256'],item['sensors_sha256']) in initial[cid])
+            v=[np.mean(x) for x in task_effects.values()];ci=100*np.quantile(np.random.default_rng(441).choice(v,(10000,40)).mean(1),[.025,.975])
+            replication[arm+' minus '+ref]=dict(cases_per_seed=80,distinct_instructions=40,observed_seeds=[11,22],
+                paired_percentage_points_by_seed=[float(100*np.mean(x)) for x in seed_deltas],pooled_pp=float(100*np.mean(v)),
+                task_bootstrap_fixed_two_seeds95=ci.tolist(),exact_cross_seed_reset_count=same)
+    save(f/'scores.json',dict(selected=selected,success={m:sum(v.values()) for m,v in cases.items()},n=80,contrasts=contrasts,combined_full_policy_seeds=replication,source_episodes_solves_plans=dict(sr)))
     save(f/'held_tape_sha.json',receipts)
     save(f/'verified.json',dict(selection_sha=sha(f/'selection.json'),selected=selected,result=result,scores_sha=sha(f/'scores.json'),csv_sha=sha(f/'held.csv'),tapes_sha=sha(f/'held_tape_sha.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
 if __name__=='__main__':verify(DEFAULT)
