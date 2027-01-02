@@ -10,8 +10,5 @@ from pathlib import Path
 path=Path("native/sanity/verified.json")
 data=json.loads(path.read_text())
 assert data["goal"] and data["expected_goal"] and data["actual_steps"]==data["expected_steps"]
-root=Path("/workspace/mechanism")
-tmp=root/"native-scoring-verification.tmp"
-tmp.write_bytes(path.read_bytes())
-tmp.replace(root/"public.ready")
+
 PY
