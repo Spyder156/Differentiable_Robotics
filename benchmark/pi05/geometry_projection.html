@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two layouts on source-fitted axes · π0.5</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;background:#f7f8f5;color:#172931}body{max-width:1080px;margin:auto;padding:2rem 1rem}h1{font:600 clamp(1.9rem,4vw,3rem)/1.13 Georgia,serif;max-width:25em}p{max-width:87ch}a{color:#155962}label,button{font:inherit}input{width:min(55vw,520px);vertical-align:middle}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}article{background:white;border:1px solid #cbd3d2;padding:1rem}h2{margin-top:0}figure{margin:.4rem 0}canvas{display:block;width:100%;height:auto;background:#fbfbf8}figcaption,small{color:#40585a}img{width:50%;aspect-ratio:1}details{margin-top:1.5rem}button{padding:.15rem .65rem;border-radius:.3rem;background:#fff;border:1px solid #95aaa9;color:inherit}a:focus,button:focus,input:focus{outline:3px solid #b45a25}#step{font-variant-numeric:tabular-nums;min-width:5em;display:inline-block}@media(max-width:680px){main{grid-template-columns:1fr}}
+</style>
+<h1>Two robot layouts on the same source-fitted axes</h1>
+<p id="summary"></p>
+<p>The green line connects the three observations as mixed at one actual decision. The rust arrow is the outgoing unit tangent minus the incoming unit tangent. Its projection retains its original length in these axes. The lower view shows the same projected vectors from zero at a closer scale.</p>
+<label for="time">Native control tick</label> <button id="prev" aria-label="Previous decision">−</button> <input id="time" type="range" min="0" value="0" step="1"> <button id="next" aria-label="Next decision">+</button> <output id="step"></output>
+<main id="panels"></main>
+<details><summary>Projection method and source files</summary>
+<p>The source basis uses each actual motor opening once. Clock states include the held plan and the learned return mixer. Both layouts use the source mean for state coordinates and the same three orthonormal axes. Turn vectors project without centering. Percentages for states and turns measure the fraction of their own squared norm retained by PC1 and PC2. The visible path uses real decisions only. Each photograph is the latest saved pair at or before that layout’s displayed decision.</p>
+<p><a href="geometry_projection.png">Figure</a> · <a href="geometry_projection.pdf">PDF</a> · <a href="projection.json">Projected observations</a> · <a href="source_axes.json">40 source tape receipts</a> · <a href="axes.npz">PCA basis</a> · <a href="verified.json">File digests</a></p>
+</details>
+<script>
+const study=DATA_PLACEHOLDER;
+const source=study.source, cases=study.cases, timeline=[...new Set(cases.flatMap(r=>r.ticks))].sort((a,b)=>a-b);
+const pct=x=>x===null?'undefined':(100*x).toFixed(2)+'%';
+document.querySelector('#summary').textContent='The axes were fitted to '+source.source_openings+' real openings across '+source.source_episodes+' source rollouts. PC1 and PC2 retain '+pct(source.variance_ratio[0]+source.variance_ratio[1])+' of source opening variance. Each held layout is projected into this frozen basis.';
+const slider=document.querySelector('#time');slider.max=timeline.length-1;slider.value=Math.floor(timeline.length/2);
+for(const r of cases){
+ const box=document.createElement('article');box.innerHTML='<h2>Layout '+r.case.layout+'</h2><p class="status"></p><figure><canvas width="580" height="320" aria-label="Source-centred clock states"></canvas><figcaption>PC1 horizontally, PC2 vertically. Gray points mark the latest state at each inspected decision.</figcaption></figure><figure><canvas width="580" height="230" aria-label="Signed turn vectors from zero"></canvas><figcaption>Turn from zero, same axes and scale across layouts.</figcaption></figure><figure><img alt="Actual exterior view"><img alt="Actual wrist view"><figcaption class="photo"></figcaption></figure><small class="energy"></small>';document.querySelector('main').append(box);
+}
+function bounds(points){
+ const x=points.map(v=>v[0]),y=points.map(v=>v[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);
+ return [(x0+x1)/2,(y0+y1)/2,Math.max(.00001,(x1-x0)*.58),Math.max(.00001,(y1-y0)*.58)];
+}
+const stateBounds=bounds(cases.flatMap(r=>r.path.flatMap((p,i)=>p.concat([[p[2][0]+r.turn[i][0],p[2][1]+r.turn[i][1]]]))));
+const turnBounds=bounds([[0,0],...cases.flatMap(r=>r.turn)]);
+function draw(canvas,region,cloud,chain,start,v){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,m=30;
+ c.clearRect(0,0,w,h);
+ const [cx,cy,dx,dy]=region,s=Math.min((w-2*m)/(2*dx),(h-2*m)/(2*dy));
+ const pos=a=>[w/2+(a[0]-cx)*s,h/2-(a[1]-cy)*s];
+ const dot=(a,color,n)=>{const [x,y]=pos(a);c.fillStyle=color;c.beginPath();c.arc(x,y,n,0,7);c.fill()};
+ const lines=(pts,color,n)=>{c.strokeStyle=color;c.lineWidth=n;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...pos(p)):c.moveTo(...pos(p)));c.stroke()};
+ cloud.forEach(a=>dot(a,'#b0bbbd',2));lines(chain,'#166f74',2);chain.forEach(a=>dot(a,'#166f74',3.5));
+ const [x,y]=pos(start),[tx,ty]=pos([start[0]+v[0],start[1]+v[1]]),al=Math.hypot(tx-x,ty-y);
+ c.strokeStyle='#a64e22';c.fillStyle='#a64e22';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();
+ if(al>.5){let ex=(tx-x)/al,ey=(ty-y)/al,n=Math.min(8,al*.6);c.beginPath();c.moveTo(tx,ty);c.lineTo(tx-ex*n-ey*n/2,ty-ey*n+ex*n/2);c.lineTo(tx-ex*n+ey*n/2,ty-ey*n-ex*n/2);c.fill()}else dot(start,'#a64e22',1.5);
+ c.fillStyle='#374e51';c.font='13px system-ui';const length=Math.pow(10,Math.floor(Math.log10(w/(6*s))));c.fillRect(m,h-12,length*s,1);c.fillText(length.toPrecision(2)+' PC units',m,h-17);
+}
+function render(){
+ const t=timeline[+slider.value];document.querySelector('#step').value=t;
+ document.querySelectorAll('article').forEach((el,k)=>{
+ const r=cases[k],i=r.ticks.findLastIndex(x=>x<=t);if(i<0){el.hidden=true;return}el.hidden=false;
+ const at=r.ticks[i],photo=r.photos.findLast(x=>x<=at),p=r.path[i],v=r.turn[i],c=el.querySelectorAll('canvas');
+ draw(c[0],stateBounds,r.path.map(q=>q[2]),p,p[2],v);draw(c[1],turnBounds,r.turn,[[0,0]],[0,0],v);
+ el.querySelector('.status').textContent='Decision at '+at+' · plan age '+r.age[i]+' · '+(r.opened[i]?'opened':'continued')+' · opening probability '+r.probability[i].toFixed(3);
+ el.querySelectorAll('img').forEach((im,j)=>im.src='photos/'+r.id+'/'+photo+'_'+['front','wrist'][j]+'.webp');
+ el.querySelector('.photo').textContent='Exterior and wrist · actual sampled control '+photo;
+ el.querySelector('.energy').textContent='Across the full rollout, PC1 and PC2 retain '+pct(r.retained_energy.clock_states[0])+' of centred clock-state energy and '+pct(r.retained_energy.turns[0])+' of signed-turn energy. '+r.control_steps+' applied controls; '+r.opening_tick.length+' plans; official goal '+(r.goal?'reached.':'unreached.');
+ });
+}
+slider.oninput=render;for(const [id,delta] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{slider.value=+slider.value+delta;render()};render();
+</script></html>
