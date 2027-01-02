@@ -44,6 +44,15 @@ def summarize(directory):
     for i,j in itertools.combinations(range(6),2):
         diff=np.abs(reference[i][1:].astype(np.int16)-reference[j][1:].astype(np.int16))
         maxima.append(diff.max(axis=(2,3,4)));counts.append(np.any(diff,axis=-1).sum(axis=(2,3)))
+    accepted=[i for i,r in enumerate(rows) if max(r["first_max"])<=1]
+    rejected=[i for i,r in enumerate(rows) if max(r["first_max"])>1]
+    strict_comparisons=[]
+    for i in accepted:
+        for j in rejected:
+            delta=np.abs(reference[i][1:].astype(np.int16)-reference[j][1:].astype(np.int16))
+            raw_max=delta.max(axis=(2,3,4))
+            strict_comparisons.append(dict(accepted=i,above_bound=j,max_by_view=raw_max.max(axis=0).tolist(),
+                                           controls_with_raw_difference=(raw_max>0).sum(axis=0).tolist()))
     report=dict(case=produced["case"],source_sha256=sha(old),producer_sha256=sha(verified),
                 controls_per_replica=30,recorded_outcomes=0,policy_queries=0,replicas=rows,
                 all_11_settle_states_equal=True,all_31_control_states_equal=True,
@@ -53,7 +62,8 @@ def summarize(directory):
                 downstream_max_by_view=np.max(maxima,axis=(0,1)).tolist(),
                 downstream_affected_versus_all_pairs_ticks=np.count_nonzero(np.asarray(maxima),axis=(0,1)).tolist(),
                 downstream_max_changed_pixels_per_view=np.max(counts,axis=(0,1)).tolist(),
-                all_raw_stereo_frames_retained=True)
+                strict_vs_above_bound=strict_comparisons, all_raw_stereo_frames_retained=True,
+                archived_64px_method="Use strided_source_first_max (exact study source four-pixel stride). The optional producer downsample comparison used a different resizer; this field supersedes it.")
     tmp=directory/"independent.partial";tmp.write_text(json.dumps(report,indent=2));tmp.replace(directory/"independent.json")
     return report
 

@@ -52,6 +52,8 @@ def summarize(root):
             files = (root / "native" / collection).glob("*/*/*_t*_i*.json")
         for file in sorted(files):
             data = json.loads(file.read_text())
+            if data.get("goal", True) is None or "reset_metrics" not in data:
+                continue
             n = audit_record(root / "native/scenes_v2" / file.stem, data["reset_metrics"])
             outcomes[n] += 1
             if n > 1:

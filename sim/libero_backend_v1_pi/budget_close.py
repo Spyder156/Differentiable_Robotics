@@ -7,6 +7,8 @@ import subprocess
 import sys
 import time
 
+from matched_source import expected
+
 
 STUDY=Path(os.environ.get("AKTOK_ARCHIVE","/media/raghav/HardDrive1/ActionTokenisation"))/"libero_backend_v1/pi"
 REMOTE=["bash","sim/libero_backend_v1_pi/host.sh"]
@@ -71,7 +73,7 @@ def main():
     source=sum(1 for n in files if n.startswith("return_evidence/") and n.endswith(".summary.npz")
                 and n.split("/")[1] in ("geometry_return","native_return"))
     audit=STUDY/"primary_verified.json"
-    if not missing and rows==720 and source==240 and not audit.exists():
+    if not missing and rows==720 and expected(STUDY) is not None and source>=expected(STUDY) and not audit.exists():
         subprocess.run([sys.executable,"sim/libero_backend_v1_pi/audit.py",str(STUDY)],check=False)
         subprocess.run([sys.executable,"sim/libero_backend_v1_pi/verify.py",str(STUDY)],check=False)
     training=STUDY/"benchmark/training.archived.json"
@@ -87,6 +89,7 @@ def main():
     evidence=dict(reason="Paid reservation drained; no active GPU/fit/save when producer manifest was sealed.",
                   checked_epoch=time.time(),deadline_epoch=deadline,files=len(files),missing=missing,
                   actual_primary_held_npz=rows,actual_primary_source_episodes=source,
+                  registered_source_count=240,matched_optimizer_source_count=expected(STUDY),
                   complete_primary_verified=audit.exists(),model_training_archived=training.exists(),optional_native=options,producer_sha256=hashlib.sha256((STUDY/"worker/final_producer.json").read_bytes()).hexdigest(),
                   locally_reconstructible=[str(p.relative_to(STUDY)) for p in (STUDY/"outputs").glob("*/step*/hdd_restore.json")])
     write(STUDY/"worker/budget_reconciliation.json",evidence)

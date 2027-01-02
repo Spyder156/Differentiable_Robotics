@@ -8,6 +8,7 @@ import time
 
 from gallery import render
 from verify import verify
+from matched_source import expected
 
 
 ROOT=Path(os.environ.get("AKTOK_ARCHIVE","/media/raghav/HardDrive1/ActionTokenisation"))/"libero_backend_v1/pi"
@@ -57,7 +58,7 @@ def optional(name,table,expected,primary):
 def run():
     while not (ROOT/"worker/retired.json").exists():
         held=rows("held.csv");source=rows("source_returns.csv")
-        if len(held)==720 and len(source)==240:
+        if len(held)==720 and len(source)==expected(ROOT):
             if not (ROOT/"primary_verified.json").is_file():
                 try:verify(ROOT)
                 except FileNotFoundError:time.sleep(10);continue

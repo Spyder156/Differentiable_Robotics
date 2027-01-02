@@ -8,6 +8,8 @@ from statistics import median
 
 import numpy as np
 
+from matched_source import ids, expected
+
 
 ARMS = ("native","native_return","geometry_return")
 STEPS = (128,512,2048)
@@ -79,7 +81,11 @@ def verify(root):
                 assert sha(source/"verified.json")==r["source_return_receipt_sha256"]
                 for b, group in enumerate(plans[str(step)]):
                     assert len(group)==20
-                    for case in group:
+                    accepted = ids(root, step, b, require_release=True)
+                    assert accepted is not None
+                    update = load(source/"verified.json")["updates"][b]
+                    assert update["source_cases"] == accepted
+                    for case in (c for c in group if c["id"] in accepted):
                         path=source/f"batch{b}"/(case["id"]+".json")
                         item=load(path)
                         assert item["case"]==case and case["layout"] in (3,13,23,33)
@@ -167,8 +173,9 @@ def verify(root):
                                 actual_renders_different_from_shared_at_reset=raw_scatter,
                                 actual_224_input_difference=raw224,actual_56_input_difference=raw56,
                                 total_changed_stereo_pixels=changed_pixels,max_raw_channel_delta=largest_pixel_delta))
-    assert len(source_rows)==240
-    result=dict(trials=len(heldrows),case_count=len(cases),source_trials=len(source_rows),native=results,
+    assert len(source_rows) == expected(root)
+    assert len(source_registry)*2 == len(source_rows)
+    result=dict(trials=len(heldrows),case_count=len(cases),registered_source=240,source_trials=len(source_rows),native=results,
                 source=source_rows,delivered_stereo_reset_hashes_identical=sum(len(v)==1 for v in initial_all.values()),
                 actual_stereo_reset_hashes_identical=sum(len(v)==1 for v in actual_stereo.values()),
                 all_physical_fingerprints_identical=True,held_csv_sha256=sha(csv_path),registry_sha256=registry_sha)

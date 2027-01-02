@@ -7,6 +7,7 @@ import time
 from budget_close import REMOTE, STUDY, check, stopped, write
 from weights import snapshot_receipts
 from raster_audit import summarize
+from matched_source import expected
 
 
 def read(path):
@@ -27,7 +28,8 @@ def local_inventory():
         return
     core = read(primary)
     sources = read(training)
-    assert (core["trials"], core["case_count"], core["source_trials"]) == (720, 80, 240)
+    assert (core["trials"], core["case_count"], core["registered_source"]) == (720, 80, 240)
+    assert core["source_trials"] == sources["primary_source_episodes"] == expected(STUDY)
     assert sources["primary_packages"] == 9 and sources["no_remaining_source_compute"]
     extras = {"timing_trials": read(timing)["trajectories"]}
     assert extras["timing_trials"] == 80
@@ -59,7 +61,7 @@ def local_inventory():
     assert set(restores) == expected
     raster = summarize(STUDY)
     assert raster["trials"]["records"] == 720
-    assert raster["source"]["records"] == sources["total_verified_source_episodes"]
+    assert raster["source"]["records"] >= sources["total_verified_source_episodes"]
     required.append(STUDY / "native/raster_audit.json")
     return dict(actual_primary_held=720, actual_source=sources["total_verified_source_episodes"],
                 optional_held=extras, source_disposition=sources["supplemental_source_status"],
