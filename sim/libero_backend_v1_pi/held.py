@@ -127,8 +127,9 @@ def rollout(env, policy, case, destination, checkpoint_sha, capture=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=("qualify","score"))
-    parser.add_argument("--arm", choices=ARMS + ("geometry_attention",))
+    parser.add_argument("--arm", choices=ARMS + ("geometry_attention","native_cost_return"))
     parser.add_argument("--confirmation", action="store_true")
+    parser.add_argument("--cost-control", action="store_true")
     parser.add_argument("--timing-control", action="store_true")
     parser.add_argument("--step", type=int, choices=BUDGETS)
     parser.add_argument("--port", type=int, default=33210)
@@ -152,11 +153,15 @@ def main():
         assert (ROOT/"native/sanity/verified.json").exists()
         snapshot = ROOT/"outputs"/args.arm/f"step{args.step:06d}"
         checkpoint_sha = file_sha(snapshot/"receipt.json")
-        training_hours=float(json.loads((snapshot/"receipt.json").read_text())["training_device_hours"])
+        package=json.loads((snapshot/"receipt.json").read_text())
+        training_hours=float(package["training_device_hours"])
         assert training_hours>=0
         if args.timing_control:
             assert args.arm == "geometry_return" and args.step == 2048
-        if args.confirmation:
+        if args.cost_control:
+            assert not args.confirmation and not args.timing_control and args.arm=="native_cost_return" and args.step==2048
+            assert "actual_supervised_updates" in package
+        elif args.confirmation:
             assert not args.timing_control and args.arm in ("geometry_return","geometry_attention") and args.step==2048
         else:
             assert args.arm in ARMS
@@ -164,6 +169,8 @@ def main():
         dataset = "timing_trials" if args.timing_control else "trials"
         if args.confirmation:
             dataset = "confirmation_trials"
+        if args.cost_control:
+            dataset = "cost_trials"
         destination = ROOT/"native"/dataset/tag/snapshot.name
         destination.mkdir(parents=True, exist_ok=True)
         if args.timing_control:
@@ -182,7 +189,8 @@ def main():
                 if dataset=="trials" and args.step==2048 and case["id"]=="spatial_t00_i17":
                     capture = ROOT/"native/gallery"/tag/(case["id"]+".npz")
                 row = rollout(env, policy, case, destination, checkpoint_sha, capture)
-                row.update(family="pi05", arm=tag, step=args.step, seed=11, gpu_hours=training_hours)
+                row.update(family="pi05", arm=tag, step=args.step, seed=11, gpu_hours=training_hours,
+                           actual_supervised_updates=package.get("actual_supervised_updates",args.step))
                 write(receipt, row)
                 print(case["id"], "seconds", round(row["elapsed_s"],2), flush=True)
             results[case["id"]] = row["raw_sha256"]

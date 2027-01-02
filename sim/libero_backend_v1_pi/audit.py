@@ -19,6 +19,7 @@ def update(root, collection="trials", filename="held.csv"):
     assert hashlib.sha256(held.read_bytes()).hexdigest() == seal["files"]["held.json"]
     cases = {c["id"]:c for c in json.loads(held.read_text())["cases"]}
     old = root/filename
+    columns=COLUMNS + (("actual_supervised_updates",) if collection=="cost_trials" else ())
     rows = []
     if old.exists():
         with old.open() as stream:
@@ -43,10 +44,10 @@ def update(root, collection="trials", filename="held.csv"):
             if collection == "timing_trials":
                 assert np.array_equal(d["launch_tick"],np.arange(0,len(d["a"]),5))
         seen[k] = item["raw_sha256"]
-        rows.append({key:item[key] for key in COLUMNS})
+        rows.append({key:item[key] for key in columns})
     temporary = old.with_suffix(".csv.tmp")
     with temporary.open("w") as stream:
-        writer = csv.DictWriter(stream, fieldnames=COLUMNS)
+        writer = csv.DictWriter(stream, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
     temporary.replace(old)
@@ -63,3 +64,5 @@ if __name__ == "__main__":
         update(root, "timing_trials", "timing_fixed5.csv")
     if (root/"native/confirmation_trials").is_dir():
         update(root, "confirmation_trials", "confirmation.csv")
+    if (root/"native/cost_trials").is_dir():
+        update(root, "cost_trials", "cost_control.csv")
