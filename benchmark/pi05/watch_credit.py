@@ -8,6 +8,7 @@ import traceback
 
 import credit_audit
 import credit_figure
+import finish_training
 import replay_credit
 
 
@@ -46,6 +47,7 @@ def run(root):
                 print(json.dumps(status),flush=True)
             else:
                 status=None
+            finish_training.verify(root)
         except Exception:
             status=dict(checked_epoch=time.time(),error=traceback.format_exc())
             print(status['error'],flush=True)
