@@ -65,6 +65,32 @@ def summarize(runs, cases):
     return output
 
 
+def resources(paths):
+    groups = defaultdict(list)
+    for path in paths:
+        with path.open(newline="") as stream:
+            for r in csv.DictReader(stream):
+                groups[r["family"], r["arm"], int(r["seed"]), int(r["step"])].append(r)
+    out = {}
+    for key, values in groups.items():
+        measures = {}
+        for field in ("control_steps", "plans"):
+            if all(r.get(field) not in (None,"") for r in values):
+                counts = [int(r[field]) for r in values]
+                if min(counts) <= 0:
+                    raise ValueError(f"Invalid {field} for {key}")
+                measures[field] = sum(counts)
+        if "plans" in measures and "control_steps" in measures:
+            measures["plans_per_100_controls"] = 100 * measures["plans"] / measures["control_steps"]
+        hours = {float(r["gpu_hours"]) for r in values if r.get("gpu_hours")}
+        if len(hours) > 1 or (hours and min(hours) < 0):
+            raise ValueError(f"Inconsistent training GPU hours for {key}")
+        if hours:
+            measures["training_gpu_hours"] = hours.pop()
+        out[key] = measures
+    return out
+
+
 def paired(runs, cases):
     out = []
     for (family, arm, seed, step), newer in sorted(runs.items()):
@@ -91,7 +117,7 @@ def paired(runs, cases):
     return out
 
 
-def plot(rows, target):
+def plot(rows, target, axis="step"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -105,11 +131,13 @@ def plot(rows, target):
         for arm in ARMS:
             seeds = sorted({r["seed"] for r in rows if r["family"] == family and r["arm"] == arm})
             for seed in seeds:
-                pts = sorted((r["step"], 100*r["success_rate"]) for r in rows
-                             if (r["family"], r["arm"], r["seed"]) == (family, arm, seed) and r["complete"])
+                pts = sorted((r[axis], 100*r["success_rate"]) for r in rows
+                             if (r["family"], r["arm"], r["seed"]) == (family, arm, seed)
+                             and r["complete"] and axis in r)
                 if pts:
                     ax.plot(*zip(*pts), marker="o", color=colors[arm], label=f"{arm} · seed {seed}")
-        ax.set(title=family, xlabel="Imitation updates", ylim=(-3, 103))
+        ax.set(title=family, xlabel="Imitation updates" if axis=="step" else "Training GPU hours",
+               ylim=(-3, 103))
         ax.grid(axis="y", alpha=.25)
         if ax.lines:
             ax.legend(fontsize=8)
@@ -127,10 +155,15 @@ def main():
     cases = held_cases(args.registry)
     runs = read_runs(args.receipts, cases)
     rows = summarize(runs, cases)
+    costs = resources(args.receipts)
+    for r in rows:
+        r.update(costs[r["family"], r["arm"], r["seed"], r["step"]])
     args.output.mkdir(parents=True, exist_ok=True)
     data = dict(checkpoints=rows, comparisons=paired(runs, cases))
     (args.output / "results.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
     plot(rows, args.output / "success.png")
+    if any(r["complete"] and "training_gpu_hours" in r for r in rows):
+        plot(rows, args.output / "success_by_gpu_hour.png", axis="training_gpu_hours")
 
 
 if __name__ == "__main__":

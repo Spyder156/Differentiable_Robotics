@@ -1,0 +1,89 @@
+"""Build the offline study page from verified held CSVs and the frozen registry."""
+import argparse
+import csv
+import html
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from benchmark.score import held_cases, paired, plot, read_runs, resources, summarize
+
+
+LABELS = {"native":"Native policy", "native_return":"Fixed chunks + episode outcome",
+          "geometry_return":"Motion chunks + episode outcome"}
+
+
+def table(head, rows):
+    cells = lambda v: html.escape(str(v))
+    return ("<div class=scroll><table><thead><tr>"+"".join(f"<th>{cells(k)}</th>" for k in head)
+            +"</tr></thead><tbody>"+"".join("<tr>"+"".join(f"<td>{cells(k)}</td>" for k in row)
+            +"</tr>" for row in rows)+"</tbody></table></div>")
+
+
+def write(path, content):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(content)
+    tmp.replace(path)
+
+
+def build(root, path, receipt_paths):
+    cases = held_cases(root / "registry")
+    runs = read_runs(receipt_paths, cases)
+    rows = summarize(runs, cases)
+    costs = resources(receipt_paths)
+    for r in rows:
+        r.update(costs[r["family"], r["arm"], r["seed"], r["step"]])
+    effects = paired(runs, cases)
+    path.mkdir(parents=True, exist_ok=True)
+    write(path/"results.json", json.dumps(dict(checkpoints=rows,comparisons=effects),indent=2)+"\n")
+    complete = [r for r in rows if r["complete"]]
+    now = datetime.now(timezone.utc).strftime("%d %b %Y %H:%M UTC")
+    text = ["""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Motion chunks | LIBERO benchmark</title>
+<style>*{box-sizing:border-box}body{background:#f5f4ef;color:#162722;font:16px/1.5 system-ui,sans-serif;margin:auto;max-width:1080px;padding:4vw}h1{font-size:clamp(30px,5vw,58px);line-height:1.03;max-width:22ch;margin:.4em 0}h2{margin:2em 0 .5em;font-size:23px}p{max-width:82ch}.scroll{overflow-x:auto}table{border-collapse:collapse;background:white;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 11px;text-align:left;border-bottom:1px solid #d5dcd7}th{color:#23423b;font-size:.85em}small,footer{color:#4d6159}a{color:#006957}img{max-width:100%;display:block}.note{border-left:4px solid #b97b22;padding-left:1em}section{margin:1em 0}dt{font-weight:bold}dd{margin:0 0 .6em}code{font-size:.9em}</style>
+<header><small>LIBERO · FROM RANDOM INITIALIZATION</small><h1>Can learned motion geometry improve task completion?</h1></header>
+<p>The robot encodes its camera views, gripper state and goal over time. A turn in the enriched representation can change when it issues its next sequence of commands. Within each policy family, the original action decoder produces every movement.</p>
+<h2>What the experiment changes</h2><dl><dt>Native policy</dt><dd>Learn ordered commands from demonstrations. Execute on a fixed schedule.</dd>
+<dt>Fixed chunks + episode outcome</dt><dd>Keep the fixed schedule. Learn from the final success or failure of the robot’s own attempts.</dd>
+<dt>Motion chunks + episode outcome</dt><dd>Learn a full-width temporal representation. Use its signed changes to time decisions. Every issued chunk shares the same episode outcome coefficient, however long that chunk lasted.</dd></dl>
+<p>Each checkpoint faces all 40 instructions on two registered starting layouts. A solve means the robot satisfied the full instruction in the simulator. The two layouts were held out of outcome training. These instructions are represented in the demonstrations.</p>"""]
+    text.append(f"<h2>Completed tasks</h2><p>{sum(r['evaluated'] for r in rows)} held rollout receipts · {len(complete)} complete checkpoint panels · updated {now}.</p>")
+    if rows:
+        entries=[]
+        for r in rows:
+            suites = [f"{r['suites'][s]['solves']}/{r['suites'][s]['evaluated']}" if s in r['suites'] else "—"
+                      for s in ("spatial","object","goal","10")]
+            entries.append([r["family"],LABELS[r["arm"]],r["seed"],r["step"],
+                            f"{r['solves']}/{r['evaluated']}" + ("" if r["complete"] else " in progress"),
+                            r["tasks_solved_on_both_starts"] if r["complete"] else "—",*suites,
+                            round(r["plans_per_100_controls"],2) if "plans_per_100_controls" in r else "—"])
+        text.append(table(["Family","Policy","Seed","Updates","Rollouts solved","Tasks solved twice /40",
+                           "Spatial","Object","Goal","Long","Plans /100 controls"],entries))
+    else:
+        text.append("<p class=note>Waiting for the first verified held rollout.</p>")
+    if complete:
+        plot(complete,path/"success.png")
+        text.append('<img src="success.png" alt="Observed success at each complete checkpoint">')
+        if any("training_gpu_hours" in r for r in complete):
+            plot(complete,path/"success_by_gpu_hour.png",axis="training_gpu_hours")
+            text.append('<img src="success_by_gpu_hour.png" alt="Success versus cumulative training GPU hours">')
+    if effects:
+        text.append("<h2>Changes on matched starts</h2><p>Gains count starts solved only by the first policy. Losses count the reverse. The interval resamples instructions, keeping each pair of starts together. Each row is one training seed.</p>")
+        text.append(table(["Family","Policy","Reference","Seed","Updates","Gains","Losses","Change (pp)","95% task interval (pp)"],
+                           ([r["family"],LABELS[r["arm"]],LABELS[r["reference"]],r["seed"],r["step"],
+                             r["new_solves"],r["lost_solves"],round(r["difference_pp"],2),
+                             " to ".join(f"{v:.1f}" for v in r["task_bootstrap_interval_pp"])] for r in effects)))
+    diag = root/"diagnostics/historical_contact.json"
+    if diag.exists():
+        s = json.loads(diag.read_text())["summary"]
+        text.append(f"<h2>Did earlier cuts already emphasize grasp commands?</h2><p>Across {s['executions']} earlier executions, there were {s['events']} measurable first sustained target grasps before the last incomplete block. Equal weight per chunk put <b>{s['mean_actual']:.2f}×</b> the uniform per-command weight on those controls. Swapping in a cut from another block of the same episode gave <b>{s['mean_shuffled']:.2f}×</b>. This checks where credit would fall in the older model. The new training experiment tests whether terminal feedback changes that allocation.</p>")
+    text.append('<footer><a href="results.json">Numeric checkpoint results</a> · <a href="../registry/registration.json">Frozen registry</a></footer></html>')
+    write(path/"index.html","".join(text))
+
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root",type=Path)
+    p.add_argument("--receipts",type=Path,nargs="*")
+    a=p.parse_args()
+    sources=a.receipts if a.receipts is not None else [x for x in (a.root/"act/held.csv",a.root/"pi/held.csv") if x.is_file()]
+    build(a.root,a.root/"report",sources)
