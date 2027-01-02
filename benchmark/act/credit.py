@@ -9,7 +9,10 @@ def apply(m,trajectories,optimizer):
     optimizer.zero_grad(set_to_none=True)
     summary=[];objective=0.
     for x in trajectories:
-        body=th(np.asarray(x['body'],'f'));t=torch.arange(len(body),device='cuda');win=body[(t[:,None]+torch.arange(-4,1,device='cuda')).clamp_min(0)]
+        body=th(np.asarray(x['body'],'f'));t=torch.arange(len(body),device='cuda')
+        if 'prefix_body' in x:
+            prefix=th(np.asarray(x['prefix_body'],'f'));body=torch.cat((prefix,body));t=t+len(prefix)
+        win=body[(t[:,None]+torch.arange(-4,1,device='cuda')).clamp_min(0)]
         la=th(np.asarray(x['launch'])).long()
         ptr=m.states(win,route=True) if m.geometric else None
         mean=m.mean(win[la],ptr[la] if m.geometric else None)

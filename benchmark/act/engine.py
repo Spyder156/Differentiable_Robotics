@@ -20,6 +20,7 @@ def stored(out,c):
     p=out/(c['id']+'.npz');j=read(p.with_suffix('.json'));assert sha(p)==j['raw_sha256']
     with np.load(p) as d:
         x={k:d[k] for k in ('body','launch','z','zlp','optional','age','left','due','renew','clp','owner')}
+        if 'prefix_body' in d:x['prefix_body']=d['prefix_body']
         if 'anchor_0' in d:x['anchor']=tuple(torch.from_numpy(d[f'anchor_{i}']).cuda() if f'anchor_{i}' in d else None for i in range(7))
     return x|dict(success=j['success'],case=c)
 def source(step,index,cases,ens,pool,goals):

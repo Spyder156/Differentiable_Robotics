@@ -27,19 +27,32 @@ def init_pool(width,base_port=33700,evidence_root=R):
     dump(evidence_root/'profiles/renderer_warm.json',dict(suite='spatial',task=9,layout=5,role='off-roster preflight',initial_hashes=starts))
     return pool,engines
 def history(tr):
-    b=tr['body'];return ([b[0]]*5+b)[-5:]
+    b=tr.get('prefix_body',[])+tr['body'];return ([b[0]]*5+b)[-5:]
 def make(case,obs,initial):
     return dict(case=case,obs=obs,goal=obs['task'],initial=initial,
        initial_views=hashlib.sha256(obs['img'].tobytes()+obs['wrist'].tobytes()).hexdigest(),
        realq=[],action=[],launch=[],optional=[],renew=[],age=[],left=[],due=[],body=[],z=[],mean=[],zlp=[],clp=[],owner=[],film=[],film_ticks=[],selected_native_rgb=[],selected_native_ticks=[],
        left_now=0,last=None,queue=None,active=True,queries=0,delta=None,wall=time.monotonic())
 @torch.inference_mode()
-def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,force_fixed=False,sample_mode=None,episode_budget=False):
+def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,force_fixed=False,sample_mode=None,episode_budget=False,prefix=None):
     adaptive=m.geometric and not force_fixed
     def reset(i):
         c=group[i];o=engines[i].fresh_reset(c['suite'],c['task'],c['layout']);assert c['layout']<o['n_init'] and c['horizon']==o['max_steps']
-        return make(c,o,engines[i].fingerprint())
+        x=make(c,o,engines[i].fingerprint());x['limit']=c['horizon']
+        if prefix is not None:
+            current,past,cut=prefix(c,engines[i],o,x['initial'])
+            x.update(obs=current,prefix_past=past,limit=c['horizon']-cut,prefix_controls=cut,handoff_sha256=engines[i].fingerprint())
+        return x
     tr=list(pool.map(reset,range(len(group))))
+    if prefix is not None and m.geometric:
+        for x in tr:
+            hist=x.pop('prefix_past')
+            if hist:
+                imgs=th(np.array([[o['img'],o['wrist']] for o in hist])[None])
+                qs=(th(np.array([o['state'] for o in hist])[None])-m.qm)/m.qs
+                gs=F.one_hot(th([goals[x['goal']]]).long(),D).float()
+                with torch.autocast('cuda',dtype=torch.bfloat16):prefix_body=m.body(m.encode(imgs),qs,gs)
+                x['prefix_body']=list(prefix_body[0].cpu().numpy())
     for tick in range(max(c['horizon'] for c in group)):
         active=[i for i,x in enumerate(tr) if x['active']]
         if not active:break
@@ -102,7 +115,7 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
             if tick%12==0:x['film'].append(np.concatenate((o['img'][::4,::4],o['wrist'][::4,::4]),axis=1));x['film_ticks'].append(tick)
         nxt=list(pool.map(lambda ia:engines[ia[0]].step(ia[1]),zip(active,acts)))
         for i,o in zip(active,nxt):
-            x=tr[i];x['obs']=o;x['active']=not o['done'] and tick+1<x['case']['horizon']
+            x=tr[i];x['obs']=o;x['active']=not o['done'] and tick+1<x['limit']
             if not x['active']:x['completed_wall']=time.monotonic()-x['wall']
     for i,x in enumerate(tr):
         engines[i]._send(dict(cmd='act_goal'));flags=engines[i]._recv();success=bool(all(flags));assert success==x['obs']['success']
@@ -121,10 +134,11 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
             data['selected_native_rgb']=np.stack(x['selected_native_rgb']);data['selected_native_ticks']=np.array(x['selected_native_ticks'])
         if role=='source':
             data['body']=np.asarray(x['body'],dtype='f')
+            if 'prefix_body' in x:data['prefix_body']=np.asarray(x['prefix_body'],dtype='f')
             if 'anchor' in x:
                 for k,tensor in enumerate(x['anchor']):
                     if tensor is not None:data[f'anchor_{k}']=tensor.detach().float().cpu().numpy()
         with p.with_suffix('.part').open('wb') as f:np.savez_compressed(f,**data)
         p.with_suffix('.part').replace(p)
-        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=SEED,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=x['completed_wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],episode_budget=episode_budget,cadence=('episode1to100' if episode_budget else 'learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
+        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=SEED,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=x['completed_wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],episode_budget=episode_budget,teacher_controls=x.get('prefix_controls',0),handoff_sha256=x.get('handoff_sha256'),cadence=('episode1to100' if episode_budget else 'learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
     return tr
