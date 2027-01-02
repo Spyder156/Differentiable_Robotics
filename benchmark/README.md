@@ -23,6 +23,10 @@ The common registration uses 20 demonstration episodes per task for training and
 
 Use three milestones on each training curve. Log source episodes, imitation exposure, extra optimizer updates, training GPU hours and actual plan calls. Plot success against both optimizer progress and GPU hours when measured. A partial panel can report the count observed. Paired score differences require all registered starts, exactly matching reset fingerprints and one frozen checkpoint per arm. Bootstrap the forty instruction identities with both initial layouts kept together. The resulting interval is conditional on that training seed.
 
+The prospective π0.5 checkpoints are 128, 512 and 2,048 imitation updates. The ACT speed measurement selected 2,500, 10,000 and 40,000 at batch eight before any held outcomes. Within-family exposure is the basis of comparison. Identical update counts across different policy families would represent different amounts of data and GPU work.
+
+The released π0.5 LIBERO configuration omits discretized robot state in its prompt, and its π0.5 action expert has no separate continuous-state token. The geometric branch can directly use measured finger and arm state as well as history. An observed package gain can arise from that extra information. Running the final geometric policy with its own weights, sensors and sampled motor law at a forced fixed cadence tests the specific contribution of when it opens a new chunk.
+
 ## Run and read
 
 Keep datasets, checkpoints and results on the HDD or the designated compute worker. From the repository root:
