@@ -1,0 +1,132 @@
+"""Independently verify the nine trained package, trajectory and source-return chains."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+from statistics import median
+
+import numpy as np
+
+
+ARMS = ("native","native_return","geometry_return")
+STEPS = (128,512,2048)
+
+
+def sha(path):
+    h=hashlib.sha256()
+    with path.open("rb") as stream:
+        while part:=stream.read(4<<20):
+            h.update(part)
+    return h.hexdigest()
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def verify(root):
+    source_seal = root.parent/"registry/registration.json"
+    registry_sha = sha(source_seal)
+    manifest = load(source_seal)
+    for file, expected in manifest["files"].items():
+        assert sha(source_seal.parent/file) == expected
+    cases = {r["id"]:r for r in load(source_seal.parent/"held.json")["cases"]}
+    plans = load(root/"return_evidence/source_plan.json")
+    reference = {}
+    initial_all = {}
+    source_registry = {}
+    results = []
+    source_rows = []
+    csv_path = root/"held.csv"
+    with csv_path.open() as stream:
+        heldrows = {(r["arm"],int(r["step"]),r["case_id"]):r for r in csv.DictReader(stream)}
+    assert len(cases)==80 and len(heldrows)==720
+    for step in STEPS:
+        for arm in ARMS:
+            subgroup = f"step{step:06d}"
+            saved = root/"outputs"/arm/subgroup
+            r = load(saved/"receipt.json")
+            assert (r["arm"],r["step"],r["seed"],r["registration"]) == (arm,step,11,registry_sha)
+            assert r["base_receipt_sha256"] == sha(root/r["base"]/"receipt.json")
+            if arm != "native":
+                assert sha(saved/"law.npz")==r["law_file_sha256"]
+                source = root/"return_evidence"/arm/subgroup
+                assert sha(source/"verified.json")==r["source_return_receipt_sha256"]
+                for b, group in enumerate(plans[str(step)]):
+                    assert len(group)==20
+                    for case in group:
+                        path=source/f"batch{b}"/(case["id"]+".json")
+                        item=load(path)
+                        assert item["case"]==case and case["layout"] in (3,13,23,33)
+                        assert item["model"]==r["base_receipt_sha256"]
+                        assert sha(path.with_suffix(".npz"))==item["raw_sha256"]
+                        assert sha(path.with_suffix(".summary.npz"))==item["compact_sha256"]
+                        assert bool(all(item["official_flags"]))==item["goal"]
+                        source_key=(step,case["id"])
+                        assert source_registry.setdefault(source_key,item["initial"])==item["initial"]
+                        source_rows.append(dict(arm=arm, step=step, case_id=case["id"],
+                                                success=int(item["goal"]), raw_sha256=item["raw_sha256"]))
+            folder=root/"native/trials"/arm/subgroup
+            seal=load(folder/"verified.json")
+            assert set(seal["files"])==set(cases) and seal["registry_sha256"]==registry_sha
+            assert seal["checkpoint_sha256"]==sha(saved/"receipt.json")
+            goals,controls,calls=0,0,0
+            query_times=[];queued_times=[];first_query=None;case_wall=0
+            for cid, case in cases.items():
+                path=folder/(cid+".npz")
+                receipt=load(path.with_suffix(".json"))
+                row=heldrows[arm,step,cid]
+                assert receipt["raw_sha256"]==sha(path)==seal["files"][cid]==row["raw_sha256"]
+                with np.load(path,allow_pickle=False) as raw:
+                    assert json.loads(str(raw["case"]))==case
+                    assert str(raw["checkpoint_sha256"])==r_sha(receipt,row,seal)
+                    key=tuple(raw["initial"].tolist())
+                    assert key[0]==receipt["initial_sha256"]==row["initial_sha256"]
+                    assert reference.setdefault(cid,key[0])==key[0], f"Native reset differs on {arm}/{step}/{cid}"
+                    initial_all.setdefault(cid,set()).add(key)
+                    n=len(raw["a"]); opening=raw["launch_tick"]
+                    assert int(raw["goal"])==int(row["success"])==int(raw["flags"].all())
+                    assert int(raw["goal"]) or n==case["horizon"]
+                    assert len(opening)==receipt["plans"] and n==receipt["control_steps"]
+                    np.testing.assert_array_equal(raw["a"],np.clip(raw["requested"],-1,1))
+                    plan_index=np.searchsorted(opening,np.arange(n),side="right")-1
+                    age=np.arange(n)-opening[plan_index]
+                    np.testing.assert_array_equal(age,raw["age"])
+                    np.testing.assert_array_equal(raw["requested"],raw["plans"][plan_index,age])
+                    for t in range(0,n-9,10):
+                        active=opening[(opening>=t)&(opening<t+10)]-t
+                        assert len(active)==2 and active[0]==0 and 2<=active[1]<=8
+                        if arm!="geometry_return":assert active[1]==5
+                    # Exclude the first actual query from the first case for a distinct warm timing.
+                    times=raw["time_s"]
+                    launch_mask=np.zeros(n,bool); launch_mask[opening]=True
+                    if first_query is None:
+                        first_query=float(times[0]); warm_open=opening[1:]
+                    else:
+                        warm_open=opening
+                    query_times.extend(times[warm_open].tolist())
+                    queued_times.extend(times[~launch_mask].tolist())
+                    goals+=int(raw["goal"]);controls+=n;calls+=len(opening);case_wall+=receipt["elapsed_s"]
+            results.append(dict(arm=arm,step=step,trials=len(cases),solves=goals,
+                                control_steps=controls,plans=calls,first_materialized_action_seconds=first_query,
+                                median_warm_query_seconds=median(query_times),median_queue_tick_seconds=median(queued_times),
+                                episode_wall_seconds=case_wall,weight_receipt_sha256=sha(saved/"receipt.json")))
+    assert len(source_rows)==240
+    result=dict(trials=len(heldrows),case_count=len(cases),source_trials=len(source_rows),native=results,
+                source=source_rows,full_stereo_reset_hashes_identical=sum(len(v)==1 for v in initial_all.values()),
+                all_physical_fingerprints_identical=True,held_csv_sha256=sha(csv_path),registry_sha256=registry_sha)
+    out=root/"primary_verified.json"
+    tmp=out.with_suffix(".tmp");tmp.write_text(json.dumps(result,indent=2));tmp.replace(out)
+
+
+def r_sha(receipt,row,seal):
+    value=receipt["checkpoint_sha256"]
+    assert value==row["checkpoint_sha256"]==seal["checkpoint_sha256"]
+    return value
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("root",type=Path)
+    verify(parser.parse_args().root)
