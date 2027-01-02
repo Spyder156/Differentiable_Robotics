@@ -1,0 +1,78 @@
+"""Independently combine complete new source-credit and imitation motor receipts."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+def read(p):return json.loads(p.read_text())
+def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def audit(root):
+    out={'supervised':{},'paired_source':{},'return_updates':{}}
+    by_case={};held={r['id'] for r in read(root/'registry/held.json')['cases']}
+    for step in (128,512,2048):
+        base={}
+        for mode in ('stock','turn'):
+            p=root/'outputs'/mode/f'step{step:06d}'/'receipt.json'
+            if not p.is_file():continue
+            r=read(p);assert r['denoising_horizon']==10 and r['full_random'] and not r['any_pretrained_weights']
+            base[mode]=r
+            out['supervised'][f'{mode}_{step}']=dict(parameters=r['parameters'],updates=r['updates'],examples=r['actual_origin_and_arrival_examples'],
+                 synchronized_gpu_seconds=r['train_gpu_seconds'],trunk_init_sha=r['trunk_init_sha'],step_receipt_sha=digest(p),
+                 validation_flow_mean=float(np.mean([x['flow_mse'] for x in r['heldout_demo_validation']])),
+                 gradient_norms=dict(zip(r['measurement_columns'][5:],r['last_update']['metrics'][5:])))
+        if len(base)==2:
+            for k in ('draw_digest','noise_key_digest','source_tensor_digest','real_flow_noise_time_digest','trunk_init_sha','source_norm_sha'):
+                assert base['stock'][k]==base['turn'][k]
+            shared=base['stock']['leaves'];other=base['turn']['leaves']
+            assert all(other[k]['sha256']==x['sha256'] for k,x in shared.items())
+        for arm in ('native_return','geometry_return','geometry_attention'):
+            folder=root/'return_evidence'/arm/f'step{step:06d}'
+            if not (folder/'verified.json').is_file():continue
+            record=read(folder/'verified.json');sets=[]
+            for batch,u in enumerate(record['updates']):
+                assert len(u['source_cases'])==len(u['episode_rewards'])==u['episodes']==20
+                assert not set(u['source_cases'])&held
+                assert u['per_event_coefficient_absolute']==1/2000 and not u['duration_multiplier']
+                assert u['motor_parameters_updated']==0 and u['before']!=u['after']
+                assert u['max_replayed_gaussian_logp_error']<.004 and u['max_replayed_bernoulli_logp_error']<.004
+                if batch:
+                    assert record['updates'][batch-1]['after']==u['before']
+                cases=[]
+                for case,sgn in zip(u['source_cases'],u['episode_rewards']):
+                    p=folder/f'batch{batch}'/(case+'.json')
+                    if not p.exists():continue
+                    c=read(p);assert c['behavior']==u['before'] and bool(c['official_flags']) and bool(c['goal'])==all(c['official_flags'])
+                    assert (1 if c['goal'] else -1)==sgn
+                    raw=folder/f'batch{batch}'/(case+'.summary.npz')
+                    if raw.exists():
+                        assert digest(raw)==c['compact_sha256']
+                        with np.load(raw,allow_pickle=False) as d:
+                            assert d['played_controls_per_chunk'].sum()==c['steps'] and len(d['open'])==c['draws']
+                            assert np.all(d['played_controls_per_chunk']>=1) and np.max(d['played_controls_per_chunk'])<=10
+                            np.testing.assert_allclose(d['chunk_logp'].sum(),d['logp_noise'].sum(dtype=np.float64)+d['logp_choice'].sum(dtype=np.float64),atol=1.e-6)
+                    cases.append(c);by_case[step,arm,case]=c
+                sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],
+                     controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
+                     historical_noise_logp_max_error=u['max_replayed_gaussian_logp_error'],historical_timing_logp_max_error=u['max_replayed_bernoulli_logp_error'],
+                     number_of_individually_audited_source_releases=len(cases),gradient_norms=u['gradient_norms'],actual_update_norms=u['step_norms'],
+                     source_physics_seconds=u['physics_step_seconds'],source_policy_wall_seconds=u['synchronized_policy_wall_seconds'],
+                     return_update_wall_seconds=u['update_wall_seconds']))
+            out['return_updates'][f'{arm}_{step}']=sets
+        shared_ids=sorted({cid for st,arm,cid in by_case if st==step and arm=='native_return'} &
+                          {cid for st,arm,cid in by_case if st==step and arm=='geometry_return'})
+        if shared_ids:
+            exact=sum(by_case[step,'native_return',cid]['initial']==by_case[step,'geometry_return',cid]['initial'] for cid in shared_ids)
+            out['paired_source'][str(step)]=dict(rows=len(shared_ids),exact_initial=exact,registered=40)
+    target=root/'benchmark/credit_audit.json';target.parent.mkdir(parents=True,exist_ok=True)
+    tmp=target.with_suffix('.partial');tmp.write_text(json.dumps(out,indent=2,allow_nan=False)+'\n');tmp.replace(target)
+    return out
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path)
+    r=audit(p.parse_args().root);print('Audited supervised checkpoints',len(r['supervised']),'return tranches',len(r['return_updates']))

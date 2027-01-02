@@ -19,6 +19,11 @@ def publish(root, arm, rung, law_sha=None, source_sha=None):
              source_draw_sha=record['draw_digest'],supervised_gpu_seconds=record['train_gpu_seconds'],
              source_windows=record['actual_origin_and_arrival_examples'],law_sha256=law_sha,source_return_receipt_sha256=source_sha,
              law_file_sha256=digest(folder/'law.npz') if arm!='native' else None,
+             source_norm_sha=record['source_norm_sha'],real_flow_noise_time_sha=record['real_flow_noise_time_digest'],
+             source_tensor_sha=record['source_tensor_digest'],
+             deployed_code_sha256={str(p.relative_to(root)):digest(p) for p in
+                  [root/'code/bench/benchmark_runtime.py',root/'code/bench/return_law.py',root/'code/bench/fast_restore.py',
+                   root/'code/actor/full_model.py',root/'code/actor/pilot_data.py']},
              registration=digest(root/'registry/registration.json'),protocol=digest(root/'code/bench/protocol.json'))
     if (folder/'receipt.json').exists():assert json.loads((folder/'receipt.json').read_text())==out
     else:write(folder/'receipt.json',out)
