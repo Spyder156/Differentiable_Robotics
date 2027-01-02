@@ -8,4 +8,6 @@ if ! [[ -s "$scope/address" ]]; then
   mv "$temp" "$scope/address"
 fi
 read -r ip port < "$scope/address"
-exec ssh -T -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$scope/known_hosts" -i "$HOME/.runpod/ssh/runpodctl-ssh-key" -p "$port" "root@$ip" "$@"
+socket_dir="/tmp/aktok-full-pi-control-$UID"
+install -d -m 700 "$socket_dir"
+exec ssh -T -o ControlMaster=auto -o ControlPersist=900 -o "ControlPath=$socket_dir/session" -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$scope/known_hosts" -i "$HOME/.runpod/ssh/runpodctl-ssh-key" -p "$port" "root@$ip" "$@"

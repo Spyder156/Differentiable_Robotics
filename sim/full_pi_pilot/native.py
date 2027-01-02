@@ -115,7 +115,7 @@ def run(env,policy,snapshot,row,receipt_sha,dirname):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("mode",choices=["register","qualify","score"]);p.add_argument("--snapshot",type=Path)
-    p.add_argument("--port",type=int,default=33111);args=p.parse_args()
+    p.add_argument("--port",type=int,default=33111);p.add_argument("--schedule",choices=("fixed","adaptive"));args=p.parse_args()
     natal=ROOT/"native";natal.mkdir(exist_ok=True);protocol=natal/"registration.json"
     frozen=registry()
     if not protocol.exists():write(protocol,frozen)
@@ -127,8 +127,9 @@ def main():
         assert (natal/"sanity/verified.json").exists()
         from runtime import NativePolicy
         snapshot=args.snapshot.resolve();receipt=snapshot/"receipt.json";rch=file_sha(receipt)
-        policy=NativePolicy.load(snapshot,root=ROOT)
-        dirname=natal/"trials"/snapshot.parent.name/snapshot.name;dirname.mkdir(parents=True,exist_ok=True)
+        policy=NativePolicy.load(snapshot,root=ROOT,schedule=args.schedule)
+        arm=snapshot.parent.name+("_at_"+args.schedule if args.schedule else "")
+        dirname=natal/"trials"/arm/snapshot.name;dirname.mkdir(parents=True,exist_ok=True)
         files={}
         for row in frozen["cases"]:
             dest=dirname/(row["id"]+".npz")
