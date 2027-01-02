@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import time
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -142,4 +143,19 @@ def summarize(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(summarize(parser.parse_args().root)))
+    parser.add_argument("--wait", action="store_true", help="Wait for both complete raw archives on the HDD")
+    args = parser.parse_args()
+    if args.wait:
+        folder = args.root / "neutral_clock"
+        deadline = read(args.root / "worker/clock.json")["deadline_epoch"] + 900
+        while not (folder / "verified.json").exists():
+            if time.time() > deadline:
+                raise TimeoutError("Study ended before all 80 paired tapes reached the HDD")
+            if ((folder / "native_complete.json").exists()
+                    and len(list((folder / "runs").glob("*.npz"))) == 80
+                    and len(list((args.root / "wide/runs/held/geometry_return").glob("*.npz"))) == 80):
+                print(json.dumps(summarize(args.root)), flush=True)
+                break
+            time.sleep(40)
+    else:
+        print(json.dumps(summarize(args.root)))
