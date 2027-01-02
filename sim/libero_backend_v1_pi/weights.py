@@ -20,6 +20,24 @@ ORDER = (2048,512,128)
 FILENAME = re.compile(r"[0-9a-f]{32}\.bin")
 
 
+def snapshot_receipts():
+    for step in ORDER:
+        for mode in ("stock", "turn"):
+            receipt = OUTPUT / mode / f"step{step:06d}" / "receipt.json"
+            if receipt.exists():
+                yield (0 if step == 2048 else ORDER.index(step) + 1), receipt
+    cost = OUTPUT / "native_cost_return/supervised.json"
+    if cost.exists():
+        matched = json.loads(cost.read_text())
+        step = int(matched["actual_supervised_updates"])
+        checkpoint = OUTPUT / "stock" / f"step{step:06d}"
+        assert step > 2048 and checkpoint.relative_to(STUDY).as_posix() == matched["base"]
+        receipt = checkpoint / "receipt.json"
+        if receipt.exists():
+            assert hashlib.sha256(receipt.read_bytes()).hexdigest() == matched["base_receipt_sha256"]
+            yield 3, receipt
+
+
 def candidates():
     candidates = {}
     for p in sorted((OUTPUT/"random/s11").glob("*.json")):
@@ -27,17 +45,13 @@ def candidates():
             assert FILENAME.fullmatch(leaf["name"])
             dest = p.parent/"arrays"/leaf["name"]
             candidates[dest] = (1, int(leaf["bytes"]), leaf["sha256"])
-    for priority,step in enumerate(ORDER, start=1):
-        for mode in ("stock","turn"):
-            p = OUTPUT/mode/f"step{step:06d}"/"receipt.json"
-            if not p.exists():
+    for priority, receipt in snapshot_receipts():
+        for leaf in json.loads(receipt.read_text())["leaves"].values():
+            if not leaf.get("delta_bytes"):
                 continue
-            for leaf in json.loads(p.read_text())["leaves"].values():
-                if not leaf.get("delta_bytes"):
-                    continue
-                assert FILENAME.fullmatch(leaf["name"])
-                dest = p.parent/"parameters"/(leaf["name"]+".z")
-                candidates[dest] = (0 if step==2048 else priority,int(leaf["delta_bytes"]),None)
+            assert FILENAME.fullmatch(leaf["name"])
+            dest = receipt.parent / "parameters" / (leaf["name"] + ".z")
+            candidates[dest] = (priority, int(leaf["delta_bytes"]), None)
     return candidates
 
 
@@ -119,10 +133,8 @@ def main():
                 except (OSError,ValueError,subprocess.SubprocessError) as err:
                     print(type(err).__name__,str(err),flush=True)
                     time.sleep(3)
-            for step in ORDER:
-                for mode in ("stock","turn"):
-                    receipt=OUTPUT/mode/f"step{step:06d}"/"receipt.json"
-                    if receipt.exists():verify_checkpoint(receipt)
+            for _, receipt in snapshot_receipts():
+                verify_checkpoint(receipt)
             if not todo:time.sleep(12)
 
 
