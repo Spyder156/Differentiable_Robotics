@@ -15,7 +15,7 @@ def save(p,x):
 def grade(root,full=False):
     reg=read(root/'registry/registration.json');held=read(root/'registry/held.json')['cases'];roster={x['id']:x for x in held}
     stages=read(root/'profiles/budgets.json')['checkpoints'];cases=defaultdict(dict);fingerprints=defaultdict(set);eventrows=[]
-    wcache={};points=[];source_counts=defaultdict(lambda:[0,0,0,0]);sigs=defaultdict(set);missing=[]
+    secondary_rows=[];wcache={};points=[];source_counts=defaultdict(lambda:[0,0,0,0]);sigs=defaultdict(set);missing=[]
     for path in root.glob('runs/*/*/*/*.json'):
         role,arm,step=path.parts[-4:-1];step=int(step)
         r=read(path);p=path.with_suffix('.npz')
@@ -45,12 +45,17 @@ def grade(root,full=False):
         e=dict(family='act',arm=arm,seed=11,step=step,case_id=cid,success=r['success'],initial_sha256=r['initial_sha256'],checkpoint_sha256=r['checkpoint_sha256'],raw_sha256=r['raw_sha256'],gpu_hours=ck['train_gpu_seconds']/3600,control_steps=n,plans=len(la))
         cases[role,step,arm][cid]=e
         if role=='held':eventrows.append(e)
+        else:secondary_rows.append(e|{'operating_point':role})
     assert all(len(v)==1 for v in fingerprints.values()) and all(len(v)==1 for v in sigs.values()),'physical starting mismatch'
     eventrows.sort(key=lambda x:(x['step'],x['arm'],x['case_id']));columns=['family','arm','seed','step','case_id','success','initial_sha256','checkpoint_sha256','raw_sha256','gpu_hours','control_steps','plans']
     dst=root/'held.csv';tmp=dst.with_suffix('.part')
     with tmp.open('w') as f:
         w=csv.DictWriter(f,fieldnames=columns);w.writeheader();w.writerows(eventrows)
     tmp.replace(dst)
+    secondary=root/'held_secondary.csv'
+    with secondary.with_suffix('.part').open('w') as f:
+        w=csv.DictWriter(f,fieldnames=['operating_point']+columns);w.writeheader();w.writerows(sorted(secondary_rows,key=lambda y:(y['operating_point'],y['case_id'])))
+    secondary.with_suffix('.part').replace(secondary)
     comparisons=[]
     for stage in stages:
         for arm,baseline in [('native_return','native'),('geometry_return','native_return'),('geometry_return','native')]:
@@ -67,14 +72,17 @@ def grade(root,full=False):
     save(root/'results.json',out)
     if full:
         assert out['primary_verified']==720 and out['source_verified']==360 and sum(x['n'] for x in points if x['role']=='fixed100')==80
+        assert len(secondary_rows)==320 and len([x for x in points if x['role']!='held' and x['n']==80])==4
         for s in stages:
             ww=[read(root/'models'/f'{a}_{s}.json') for a in ('native','native_return','geometry_return')]
             assert len({x['common_init'] for x in ww})==len({x['source_draw_sha'] for x in ww})==1
         allfiles=[p for p in root.rglob('*') if p.is_file() and p.relative_to(root).parts[0] in ('models','runs','profiles','return','registry')]
         hashes={str(p.relative_to(root)):sha(p) for p in sorted(allfiles)}
-        for x in ww:assert hashes['models/'+x['arm']+'_'+str(x['step'])+'.pt']==x['sha256']
+        for pp in (root/'models').glob('*.json'):
+            x=read(pp);pt=pp.with_suffix('.pt')
+            assert hashes[str(pt.relative_to(root))]==x['sha256']
         save(root/'checksums.json',hashes)
-        save(root/'verified.json',dict(held=720,source=360,cadence100=80,model_files=len(list((root/'models').glob('*.pt'))),checksums_sha=sha(root/'checksums.json'),held_csv_sha=sha(dst),results_sha=sha(root/'results.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
+        save(root/'verified.json',dict(held=720,source=360,secondary=320,cadence100=80,model_files=len(list((root/'models').glob('*.pt'))),checksums_sha=sha(root/'checksums.json'),held_csv_sha=sha(dst),results_sha=sha(root/'results.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
     return out
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path,default=DEFAULT,nargs='?');p.add_argument('--final',action='store_true');a=p.parse_args();print(grade(a.root,a.final)['primary_verified'])

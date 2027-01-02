@@ -1,0 +1,19 @@
+"""Refresh source/outcome receipts while accepting only verified local native records."""
+import json,time,traceback,subprocess
+from pathlib import Path
+from score import DEFAULT,grade,save
+r=DEFAULT;previous=None
+while not (r/'worker/retired.json').exists():
+    try:
+        if (r/'profiles/budgets.json').exists():
+            count=sum(1 for p in r.glob('runs/*/*/*/*.npz'))
+            if count!=previous:
+                d=grade(r);previous=count;print('source',d['source_verified'],'held',d['primary_verified'],flush=True)
+            if (r/'profiles/native_complete.json').exists() and count==1400:
+                if not (r/'core_audited.json').exists():
+                    d=grade(r);save(r/'core_audited.json',dict(source=d['source_verified'],held=d['primary_verified'],native_files=count,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
+                if (r/'release_after_core.json').exists():
+                    grade(r,full=True);break
+    except Exception as e:
+        print(type(e).__name__,str(e),flush=True)
+    time.sleep(50)
