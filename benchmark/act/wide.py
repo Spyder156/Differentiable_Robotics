@@ -42,6 +42,9 @@ def train_stage(step,index,previous,cases,engines,pool,goals):
     model,digest=wide_start(snapshot,previous);parent=sha(snapshot);checkpoint=parent
     optimizer=torch.optim.AdamW(model.return_params(),lr=3e-4,weight_decay=0)
     out=W/'runs/source'/str(step);ledger=W/'return'/str(step);ledger.mkdir(parents=True,exist_ok=True)
+    initial_law=ledger/'initial_law.pt'
+    if not initial_law.exists():weights(initial_law,dict(parameters=subset(model),imitation_parent_sha256=parent,previous_sha256=sha(previous) if previous else None))
+    checkpoint=sha(initial_law)
     for start in range(0,len(cases),len(engines)):
         if (R/'drain').exists():raise SystemExit('scoped drain')
         group=cases[start:start+len(engines)];mark=ledger/f'group_{start}.json';saved=mark.with_suffix('.pt')
@@ -51,13 +54,15 @@ def train_stage(step,index,previous,cases,engines,pool,goals):
         missing=[c for c in group if not (out/(c['id']+'.json')).exists()]
         if missing:collect(model,missing,engines[:len(missing)],pool,index,'source',out,checkpoint,goals,episode_budget=True)
         rows=[stored(out,c)|dict(wide_horizon=c['horizon']) for c in group]
+        before=checkpoint
+        for c in group:assert read(out/(c['id']+'.json'))['checkpoint_sha256']==before
         result=apply(model,rows,optimizer)
         weights(saved,dict(delta=subset(model),optimizer=optimizer.state_dict()));checkpoint=sha(saved)
-        dump(mark,dict(parent=parent,after=checkpoint,**result))
+        dump(mark,dict(parent=parent,before=before,after=checkpoint,**result))
     assert executor_digest(model)==digest
     weights(path,dict(state={k:v.cpu() for k,v in model.state_dict().items()},arm='geometry_return',step=step,seed=11))
     dump(path.with_suffix('.json'),dict(sha256=sha(path),executor_sha256=digest,imitation_parent=parent,
-            previous_wide_sha256=sha(previous) if previous else None,source_cases=len(cases),updates=len(list(ledger.glob('*.json')))))
+            initial_law_sha256=sha(initial_law),previous_wide_sha256=sha(previous) if previous else None,source_cases=len(cases),updates=len(list(ledger.glob('*.json')))))
     return path
 
 def fresh_roster():
