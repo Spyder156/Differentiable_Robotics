@@ -1,6 +1,5 @@
 """Build the offline study page from verified held CSVs and the frozen registry."""
 import argparse
-import csv
 import html
 import json
 from datetime import datetime, timezone
@@ -76,6 +75,8 @@ def build(root, path, receipt_paths):
     if diag.exists():
         s = json.loads(diag.read_text())["summary"]
         text.append(f"<h2>Did earlier cuts already emphasize grasp commands?</h2><p>Across {s['executions']} earlier executions, there were {s['events']} measurable first sustained target grasps before the last incomplete block. Equal weight per chunk put <b>{s['mean_actual']:.2f}×</b> the uniform per-command weight on those controls. Swapping in a cut from another block of the same episode gave <b>{s['mean_shuffled']:.2f}×</b>. This checks where credit would fall in the older model. The new training experiment tests whether terminal feedback changes that allocation.</p>")
+        if (path/"historical_grasp.png").exists():
+            text.append('<img src="historical_grasp.png" alt="Recorded external and wrist views from the execution with median grasp weight, its active chunk, and grasp weights across the historical sample">')
     text.append('<footer><a href="results.json">Numeric checkpoint results</a> · <a href="../registry/registration.json">Frozen registry</a></footer></html>')
     write(path/"index.html","".join(text))
 

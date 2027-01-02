@@ -1,0 +1,37 @@
+"""Refresh the local paper reader when verified rollout receipts change."""
+import argparse
+from datetime import datetime, timezone
+from pathlib import Path
+import time
+import traceback
+
+from benchmark.reader import build
+
+
+def watch(root, until, interval):
+    seen = None
+    while True:
+        files = [p for p in (root/"pi/held.csv",root/"act/held.csv") if p.is_file()]
+        current = [(p, p.stat().st_mtime_ns, p.stat().st_size) for p in files]
+        if current != seen:
+            try:
+                build(root,root/"report",files)
+                seen = current
+            except (ValueError, KeyError, OSError):
+                # The previous page remains readable if a family export is mid-write or invalid.
+                traceback.print_exc()
+        seconds = (until-datetime.now(timezone.utc)).total_seconds()
+        if seconds <= 0:
+            break
+        time.sleep(min(interval,seconds))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root",type=Path)
+    p.add_argument("--until",type=datetime.fromisoformat,required=True)
+    p.add_argument("--interval",type=int,default=120)
+    args=p.parse_args()
+    if args.until.tzinfo is None or args.interval<=0:
+        p.error("Use a timezone-aware end time and positive interval")
+    watch(args.root,args.until,args.interval)
