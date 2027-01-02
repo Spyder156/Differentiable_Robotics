@@ -81,7 +81,7 @@ def audit(root):
                 assert u['max_replayed_gaussian_logp_error']<.004 and u['max_replayed_bernoulli_logp_error']<.004
                 if batch:
                     assert record['updates'][batch-1]['after']==u['before']
-                cases=[]
+                cases=[];phase_counts=np.zeros(10,dtype=np.int64);complete_blocks=0;tail_calls=0;compacts=0
                 for case,sgn in zip(u['source_cases'],u['episode_rewards']):
                     p=folder/f'batch{batch}'/(case+'.json')
                     if not p.exists():continue
@@ -95,6 +95,14 @@ def audit(root):
                             assert np.all(d['played_controls_per_chunk']>=1) and np.max(d['played_controls_per_chunk'])<=10
                             np.testing.assert_allclose(d['chunk_logp'].sum(),d['logp_noise'].sum(dtype=np.float64)+d['logp_choice'].sum(dtype=np.float64),atol=1.e-6)
                             np.testing.assert_allclose(-sgn*d['chunk_logp'].sum()/100,c['whole_episode_score_loss'],atol=1.e-6)
+                            starts=d['open']
+                            final_block_start=10*(c['steps']//10)
+                            second=starts[(starts%10>0) & (starts<final_block_start)]%10
+                            assert len(second)==c['steps']//10
+                            phase_counts+=np.bincount(second,minlength=10)
+                            complete_blocks+=len(second)
+                            tail_calls+=int(np.sum(starts>=final_block_start))
+                            compacts+=1
                     reset=c['reset_metrics']
                     assert max(reset['pixel_max'])<=1 and reset['matched_initial_sha256']==c['initial'][0]
                     cases.append(c);by_case[step,arm,case]=c
@@ -102,6 +110,12 @@ def audit(root):
                      controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
                      historical_noise_logp_max_error=u['max_replayed_gaussian_logp_error'],historical_timing_logp_max_error=u['max_replayed_bernoulli_logp_error'],
                      number_of_individually_audited_source_releases=len(cases),gradient_norms=u['gradient_norms'],
+                     audited_compact_trajectories=compacts,complete_ten_control_blocks=complete_blocks,
+                     second_opening_phase_counts={str(j):int(phase_counts[j]) for j in range(2,9)},
+                     actual_mean_second_phase=float(phase_counts@np.arange(10)/complete_blocks) if complete_blocks else None,
+                     calls_in_final_partial_blocks=tail_calls,
+                     observed_survivals_in_censored_last_chunks=sum(c['final_observed_survivals'] for c in cases),
+                     sampled_noise_KL_vs_unit_Gaussian_per_open=(sum(c['mean_gaussian_kl_vs_standard']*c['draws'] for c in cases)/sum(c['draws'] for c in cases)) if cases else None,
                      separate_gradient_route_norms=u['gradient_route_norms'],actual_update_norms=u['step_norms'],
                      source_physics_seconds=u['physics_step_seconds'],source_policy_wall_seconds=u['synchronized_policy_wall_seconds'],
                      return_update_wall_seconds=u['update_wall_seconds']))
