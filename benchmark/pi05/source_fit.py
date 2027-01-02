@@ -80,7 +80,10 @@ def when_collected(env, policy, row, folder, behavior):
     common=dict(open=np.array(phase,'i'),logp_noise=logp,choice_tick=np.array([v[0] for v in choices],'i'),
                 choice_chunk=np.array([v[1] for v in choices],'i'),age=np.array([v[2] for v in choices],'i'),
                 answer=np.array([v[6] for v in choices],bool),logp_choice=np.array([v[7] for v in choices],'f'),
+                clock_logit=np.array([v[8] for v in choices],'f'),clock_probability=np.array([v[9] for v in choices],'f'),
+                clock_uniform=np.array([v[10] for v in choices],np.float64),
                 gaussian_kl_vs_standard=np.array([v[4] for v in draws],'f'))
+    np.testing.assert_array_equal(common['answer'],common['clock_uniform']<common['clock_probability'])
     chunk_logp=logp.astype(np.float64).copy()
     np.add.at(chunk_logp,np.searchsorted(phase,common['choice_chunk']),common['logp_choice'])
     np.testing.assert_allclose(chunk_logp.sum(),logp.sum(dtype=np.float64)+common['logp_choice'].sum(dtype=np.float64),atol=1.e-8)

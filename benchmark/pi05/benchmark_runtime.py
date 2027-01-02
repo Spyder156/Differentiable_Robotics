@@ -120,7 +120,7 @@ class NativePolicy:
         b=dict(tiny=np.stack([v[0] for v in history])[None],robot=np.stack([v[1] for v in history])[None],ids=ids[None],mask=mask[None])
         phase=tick%10
         if phase==0:self.spent=False
-        opening=phase==0; score=None
+        opening=phase==0; score=None;uniform=None;prob=None
         if 2<=phase<=8 and not self.spent:
             if not self.mixed or self.force_fixed_timing:opening=phase==5
             elif phase==8:opening=True
@@ -131,7 +131,7 @@ class NativePolicy:
                 opening=bool(uniform<prob)
                 if self.record:
                     lp=-float(np.logaddexp(0.,-score if opening else score))
-                    self.choices.append((tick,self.launch,phase,np.asarray(path[0]),np.asarray(orient[0]),float(bias),opening,lp))
+                    self.choices.append((tick,self.launch,phase,np.asarray(path[0]),np.asarray(orient[0]),float(bias),opening,lp,score,prob,uniform))
             if opening:self.spent=True
         if opening:
             self.launch=tick;b['rgb']=resize_with_pad(rgb,224,224)[None]
@@ -160,4 +160,5 @@ class NativePolicy:
                 self.draws.append((tick,np.asarray(features[0]),noise[0].copy(),lp,float(.5*np.sum(mu*mu))))
         age=tick-self.launch
         return self.physical[age].copy(),dict(launch=opening,phase=phase,age=age,score=score,threshold=self.threshold,
+                                            open_probability=prob,uniform_draw=uniform,clock_sampled=uniform is not None,
                                             plan=self.physical.copy() if opening else None)
