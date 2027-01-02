@@ -14,6 +14,7 @@ import optax
 
 from checkpoint import initial,named,save,load_into,save_optimizer,restore_optimizer
 from check_contract import history_test
+from expert_audit import evaluate
 from full_model import MODES,make,objective
 from pilot_data import Bank,ROOT,digest,write
 from runtime import kernels,calibrate
@@ -123,6 +124,8 @@ def run(args):
             assert np.isfinite(val)
             validation.append(dict(rows=vrows,flow_mse=val))
         cal=calibrate(bank,params,predict,score,seed) if mode in ('turn','direct') else dict(threshold=0.,source_mean_phase=5)
+        if step>=32:
+            write(out/f'step{step:06d}'/'expert_actions.json',evaluate(bank,predict,params))
         elapsed['evaluation']+=time.monotonic()-t
         device=jax.devices()[0]
         details=dict(mode=mode,trunk_init_sha=trunksha,parameters=total_params,
