@@ -7,6 +7,6 @@ transport="ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHost
 mkdir -p "$h/native/scenes_v2" "$h/extension"
 while [[ ! -e "$h/worker/retired.json" ]]; do
     rsync -rt --timeout=45 --exclude='*.tmp' --exclude='*.lock' -e "$transport" "root@$ip:$r/native/scenes_v2/" "$h/native/scenes_v2/" || true
-    rsync -rt --timeout=45 --include='*/' --include='*.json' --exclude='*' -e "$transport" "root@$ip:$r/extension/" "$h/extension/" || true
+    rsync -rt --timeout=45 --include='*/' --include='*.json' --include='/rollins_worker/*.npz' --exclude='*' -e "$transport" "root@$ip:$r/extension/" "$h/extension/" || true
     sleep 30
 done
