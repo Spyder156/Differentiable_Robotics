@@ -139,6 +139,14 @@ def build(root, path, receipt_paths):
                                sum(r["hold"]["success"] for r in selected)))
         text.append("<h2>Can terminal feedback distinguish actions near the goal?</h2><p>In this source-only diagnostic, both futures start from the same verified physical state. One executes the recorded successful suffix. The other holds the arm still with the previous gripper command. The simulator grades the full task in both futures. The controls test whether the learner could encounter a meaningful difference in return from these starts.</p>")
         text.append(table(["Recorded controls left","Matched starts","Successful suffix solves","Hold solves"],conditions))
+    volume=root/"act/volume"
+    if (volume/"verified.json").is_file() and json.loads((volume/"verified.json").read_text())["status"]=="complete":
+        stats=json.loads((volume/"scores.json").read_text())
+        text.append("<h2>What happens when terminal training gets more experience?</h2><p>The full 40,000-update ACT executors are frozen. Both policies keep their original episode loss and gain either 160 or 1,280 more attempts with identical source starts. Every checkpoint faces the same 80 additional starts at layouts 6 and 38.</p>")
+        text.append('<img src="../act/volume/success_by_episodes.png" alt="Measured task success versus number of on-policy robot attempts">')
+        text.append(table(["Policy","Additional source attempts","Held solves /80"],
+                          ([LABELS[arm],dose,stats["held"][f"{arm}_{dose}"]["solves"]]
+                           for dose in (0,160,1280) for arm in ("native_return","geometry_return"))))
     diag = root/"diagnostics/historical_contact.json"
     if diag.exists():
         s = json.loads(diag.read_text())["summary"]

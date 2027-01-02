@@ -71,6 +71,23 @@ def comparison(left,right,roster):
                 instruction_interval_pp=(100*interval).tolist(),between_task_variation=bool(np.ptp(tasks)>0))
 
 
+def plot_curve(summary,target):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig,ax=plt.subplots(figsize=(6.5,3.75),layout="constrained")
+    labels=("Fixed chunks + outcome","Motion chunks + outcome")
+    for arm,label,color in zip(ARMS,labels,("#a16a1c","#167461")):
+        rates=[100*summary[f"{arm}_{dose}"]["solves"]/80 for dose in DOSES]
+        ax.plot(DOSES,rates,"o-",label=label,color=color)
+    ax.set(xlabel="Additional robot episodes after the 40,000-update policy",ylabel="Held task success (%)",
+           xticks=DOSES,ylim=(-3,103))
+    ax.grid(axis="y",alpha=.25)
+    ax.legend(frameon=False)
+    fig.savefig(target,dpi=170)
+    plt.close(fig)
+
+
 def verify(root):
     study=root/"volume"
     completion=read(study/"native_complete.json")
@@ -146,6 +163,7 @@ def verify(root):
         w.writeheader();w.writerows(exported)
     tmp.replace(dest)
     save(study/"scores.json",dict(source=source_summary,held=held_summary,comparisons=effects))
+    plot_curve(held_summary,study/"success_by_episodes.png")
     save(study/"verified.json",dict(status="complete",held=480,source=2560,
                                    weights_sha256=digest(study/"weights_locked.json"),
                                    scores_sha256=digest(study/"scores.json"),csv_sha256=digest(dest)))
