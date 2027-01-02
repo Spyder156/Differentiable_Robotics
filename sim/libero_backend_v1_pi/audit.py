@@ -57,6 +57,8 @@ if __name__ == "__main__":
     p.add_argument("root",type=Path)
     root=p.parse_args().root
     update(root)
+    from source_table import make
+    make(root)
     if (root/"native/timing_trials").is_dir():
         update(root, "timing_trials", "timing_fixed5.csv")
     if (root/"native/confirmation_trials").is_dir():
