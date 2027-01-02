@@ -13,4 +13,5 @@ flock -n 7 || exit 0
 [[ ! -s "outputs/$mode/step$(printf '%06d' "$last")/receipt.json" ]] || exit 0
 export PYTHONPATH="$r/code/actor:$r/release/src:$r/release/packages/openpi-client/src"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
+export JAX_COMPILATION_CACHE_DIR="$r/jax_cache" JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS=1
 exec bash code/job.sh fit flock -x activity/gpu.lock venv/bin/python -u code/actor/train.py --mode "$mode" --caps "$@" --save-resume
