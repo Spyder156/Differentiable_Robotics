@@ -100,7 +100,8 @@ def capture(policy,case,checkpoint_sha,destination):
             # instrumented output changes even one source logit bit.
             score=original_hazard(*args)
             details=dict(raw_path=np.asarray(args[1][0]).copy(),raw_orientation=np.asarray(args[2][0]).copy())
-        decisions.append(dict(tick=policy.last,active_open=policy.launch,age=int(args[3]),**details))
+        decisions.append(dict(tick=policy.last,active_open=policy.launch,age=int(args[3]),
+                              base_bias=float(args[5]),**details))
         return score
 
     def step(*args,**kwargs):
@@ -130,11 +131,14 @@ def capture(policy,case,checkpoint_sha,destination):
     archive=dict(case=json.dumps(case,sort_keys=True),checkpoint_sha256=checkpoint_sha,
                  law_tensor_sha256=law.digest(policy.head),base_sha256=policy.base_sha,
                  actual_episode_seed=policy.seed,instrumentation_sha256=instrumentation_sha,
+                 instruction=policy.instruction,extra_camera_encoder_calls=0,extra_full_motor_calls=0,
+                 source_threshold=policy.threshold,return_clock_bias=float(policy.head['clock_bias']),
                  parity_sha256=hashlib.sha256(parity_file.read_bytes()).hexdigest(),
                  open_tick=column(opening,'tick','i'),prefix=vectors(opening,'prefix',(law.WIDTH,)),
                  prefix_embedding_cast=vectors(opening,'cast_prefix',(law.WIDTH,)),
                  decision_tick=column(decisions,'tick','i'),active_open_tick=column(decisions,'active_open','i'),
-                 age=column(decisions,'age','i'),score=column(decisions,'score','f'),probability=column(decisions,'probability','f'),
+                 age=column(decisions,'age','i'),base_opening_bias=column(decisions,'base_bias','f'),
+                 score=column(decisions,'score','f'),probability=column(decisions,'probability','f'),
                  uniform=column(decisions,'uniform',np.float64),elective_open=column(decisions,'opened',bool),
                  exact_tap_qualified=exact,
                  prefix_source='Existing real opening prefix pass: latest 2048-D state conditioning the flow-noise law. Also save its contextual prefix token after casting to the motor embedding dtype. The literal ten-Euler motor independently calls the same source context function in its original execution.',
@@ -142,6 +146,13 @@ def capture(policy,case,checkpoint_sha,destination):
     if exact:
         archive.update(signed_turn=vectors(decisions,'signed',(law.WIDTH,)),mixed_path=vectors(decisions,'path',(3,law.WIDTH)),
                        orientation=vectors(decisions,'direction',(law.WIDTH,)))
+        if decisions:
+            # Readout-only check from the actual emitted vectors. No mixer is evaluated again.
+            dot=np.sqrt(np.float64(law.WIDTH))*np.einsum('ij,ij->i',archive['signed_turn'].astype('d'),archive['orientation'].astype('d'))
+            cpu_score=(-np.log(np.maximum(8-archive['age'],1))+2*np.tanh((dot+archive['base_opening_bias']-policy.threshold)/2)
+                       +archive['return_clock_bias'])
+            archive['from_vectors_max_abs_score_error']=float(np.max(abs(cpu_score-archive['score'])))
+            archive['from_vectors_choice_disagreements']=int(np.sum((archive['uniform']<1/(1+np.exp(-cpu_score)))!=archive['elective_open']))
     else:
         archive.update(raw_clock_path=vectors(decisions,'raw_path',(3,law.WIDTH,)),
                        raw_orientation=vectors(decisions,'raw_orientation',(law.WIDTH,)))
