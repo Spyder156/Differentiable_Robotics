@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 
 import numpy as np
+from eligibility import resolve
 
 
 RUNGS=(128,512,2048)
@@ -93,7 +94,9 @@ def verify(root, after_intake=False):
         for i,group in enumerate(source_registry[str(step)]):
             batch=evidence/f'batch{i}'
             u=src['updates'][i]
-            assert len(group)==20 and [r['id'] for r in group]==u['source_cases']
+            group,mask_sha=resolve(root,step,i,group)
+            assert [r['id'] for r in group]==u['source_cases']
+            if mask_sha:assert u.get('common_mask_sha256')==mask_sha
             if not all((batch/f).is_file() for f in ('after.npz','optimizer.npz','update.json')):
                 return
             assert read(batch/'update.json')==u and head_digest(batch/'after.npz')==u['after']
@@ -110,14 +113,15 @@ def verify(root, after_intake=False):
                 assert r['initial'][0]==r['reset_metrics']['matched_initial_sha256'] and max(r['reset_metrics']['pixel_max'])<=1
                 assert sha(raw)==r['raw_sha256'] and sha(compact)==r['compact_sha256']
                 files.append((name,r['raw_sha256'],r['compact_sha256']))
-        assert len(files)==40 and src['updates'][-1]['after']==p['law_sha256']
+        assert len(files)==sum(u['episodes'] for u in src['updates']) and src['updates'][-1]['after']==p['law_sha256']
         row.update(physical_source_episodes=len(files),source_sha=p['source_return_receipt_sha256'],
                    law_file_sha=p['law_file_sha256'],law_tensor_sha=p['law_sha256'],
                    source_record_digests=files)
         inventory.append(row)
     primary=sum(r.get('physical_source_episodes',0) for r in inventory if r['arm'] in ('native_return','geometry_return'))
-    assert primary==240
-    doc=dict(verified_epoch=time.time(),primary_packages=9,primary_source_episodes=primary,
+    expected=sum(len(resolve(root,n,i,g)[0]) for n in RUNGS for i,g in enumerate(source_registry[str(n)]))*2
+    assert primary==expected
+    doc=dict(verified_epoch=time.time(),primary_packages=9,primary_source_episodes=primary,registered_source_episodes=240,
              total_verified_source_episodes=sum(r.get('physical_source_episodes',0) for r in inventory),
              supplemental_source_status=states,packages=inventory,
              scope='HDD data and generating-law verification. The simulator owns the original 720 held raw receipts. Full-size trained deterministic tensor materialization is separately certified by each outputs/{stock,turn}/step*/hdd_restore.json.',

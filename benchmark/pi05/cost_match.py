@@ -112,12 +112,14 @@ def source(root,port):
     load_seconds=time.monotonic()-acquired
     dest=root/'return_evidence'/arm/'step002048'
     dest.mkdir(parents=True,exist_ok=True)
+    from eligibility import resolve
     groups=enroll(root/'registry')['2048']
     updates=[]
     env=start(port)
     try:
         env.fresh_reset('spatial',0,21)
-        for i,rows in enumerate(groups):
+        for i,enrolled in enumerate(groups):
+            rows,mask_sha=resolve(root,2048,i,enrolled)
             folder=dest/f'batch{i}'
             folder.mkdir(exist_ok=True)
             marker=folder/'update.json'
@@ -135,7 +137,7 @@ def source(root,port):
                 collected=time.monotonic()-started
                 started=time.monotonic()
                 policy.head,state,stats=update(policy,optimizer,state,rows,folder)
-                stats.update(source_collection_wall_seconds=collected,update_wall_seconds=time.monotonic()-started,
+                stats.update(registered_denominator=20,common_mask_sha256=mask_sha,batch_loss=sum(stats['whole_episode_losses'])/20,source_collection_wall_seconds=collected,update_wall_seconds=time.monotonic()-started,
                              optimizer='Adam',learning_rate=LR)
                 law.save(folder/'after.npz',policy.head)
                 snapshot_state(folder/'optimizer.npz',state)

@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 from scipy.linalg import eigh
 from threadpoolctl import threadpool_limits
+from eligibility import resolve
 
 CASES = ("spatial_t00_i17", "spatial_t00_i43")
 DEFAULT = Path("/media/raghav/HardDrive1/ActionTokenisation/libero_backend_v1/pi")
@@ -40,13 +41,15 @@ def fit_axes(root, dest):
         return False
     certified = read(source / "verified.json")
     assert certified["arm"] == "geometry_return" and certified["step"] == 2048
-    assert [g["episodes"] for g in certified["updates"]] == [20, 20]
+    assert len(certified["updates"])==2
     roster = root / "return_evidence/source_plan.json"
     assert sha(roster) == certified["source_registration"]
     registration = read(roster)["2048"]
     tapes, vectors, case_ids, ticks = [], [], [], []
     for group, update in enumerate(certified["updates"]):
-        assert update["source_cases"] == [row["id"] for row in registration[group]]
+        roster, mask_sha = resolve(root, 2048, group, registration[group])
+        assert update["source_cases"] == [row["id"] for row in roster]
+        if mask_sha: assert update["common_mask_sha256"] == mask_sha
         for idx, cid in enumerate(update["source_cases"]):
             p = source / f"batch{group}" / (cid + ".npz")
             if not p.is_file() or not p.with_suffix(".json").is_file():
@@ -54,7 +57,7 @@ def fit_axes(root, dest):
             receipt = read(p.with_suffix(".json"))
             assert receipt["raw_sha256"] == sha(p)
             assert receipt["model"] == certified["model"] and receipt["behavior"] == update["before"]
-            assert receipt["case"] == registration[group][idx]
+            assert receipt["case"] == roster[idx]
             assert receipt["case"]["layout"] in (3, 13, 23, 33)
             with np.load(p) as d:
                 x = d["history"][:, -1].astype("d")
@@ -66,7 +69,7 @@ def fit_axes(root, dest):
             vectors.append(x)
             case_ids.extend([cid] * len(x))
             ticks.extend(opening)
-    assert len(set(case_ids)) == 40
+    assert len(set(case_ids)) == sum(g["episodes"] for g in certified["updates"])
     x = np.concatenate(vectors)
     mean = x.mean(axis=0)
     x -= mean
@@ -84,7 +87,7 @@ def fit_axes(root, dest):
     output.with_suffix(".partial").replace(output)
     save(lock, dict(created_unix=time.time(), study="pi05/geometry_return/step002048", dimensions=2048,
                     source_roster_sha256=certified["source_registration"], verified_sha256=sha(source/"verified.json"),
-                    model_sha256=certified["model"], axes_sha256=sha(output), source_episodes=len(tapes),
+                    model_sha256=certified["model"], axes_sha256=sha(output), source_episodes=len(tapes), registered_source_episodes=40,
                     source_openings=len(x), source_layouts=[3, 13, 23, 33], variance_ratio=ratios.tolist(),
                     source_fit="Exact unwhitened covariance PCA on all archived latest source opening states. Each opening contributes one row.",
                     held_states="Subtract source mean before projection.", held_turns="Project signed turn directly; zero maps to zero.",
@@ -231,7 +234,7 @@ def run(root):
     (dest/"index.html").write_text(template.replace("DATA_PLACEHOLDER",json.dumps(atlas,allow_nan=False).replace("<","\\u003c")))
     save(dest/"browser_qa.json",browser_check(dest))
     files=sorted(p for p in dest.rglob("*") if p.is_file() and p.name!="verified.json")
-    save(dest/"verified.json",dict(files={str(p.relative_to(dest)):sha(p) for p in files},source_episodes=40,
+    save(dest/"verified.json",dict(files={str(p.relative_to(dest)):sha(p) for p in files},source_episodes=lock["source_episodes"],registered_source_episodes=40,
                                   source_openings=lock["source_openings"], target_cases=list(CASES),held_fit_rows=0))
     return True
 

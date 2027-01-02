@@ -11,6 +11,7 @@ import optax
 
 from benchmark_runtime import NativePolicy
 from enroll import enroll
+from eligibility import resolve
 from paired_env import start
 from pilot_data import digest,write
 import return_law as law
@@ -59,7 +60,8 @@ def run(root,port,check_capacity=False):
     groups=enroll(root/'registry')['2048'];history=[];env=start(port)
     try:
         env.fresh_reset('spatial',0,21)
-        for i,rows in enumerate(groups):
+        for i,enrolled in enumerate(groups):
+            rows,mask_sha=resolve(root,2048,i,enrolled)
             f=dest/f'batch{i}';f.mkdir(exist_ok=True);report=f/'update.json';version=law.digest(policy.head)
             if report.exists():
                 stat=json.loads(report.read_text());assert stat['before']==version
@@ -80,7 +82,7 @@ def run(root,port,check_capacity=False):
                     reference_group=root/'return_evidence/geometry_return/step002048/batch0'
                     with np.load(reference_group/(row['id']+'.summary.npz')) as x,np.load(f/(row['id']+'.summary.npz')) as y:
                         primary_first.append(dict(id=row['id'],same_actions=bool(np.array_equal(x['a'],y['a'])),same_cuts=bool(np.array_equal(x['open'],y['open']))))
-            stats.update(source_collection_wall_seconds=seconds,update_wall_seconds=time.monotonic()-t,
+            stats.update(registered_denominator=20,common_mask_sha256=mask_sha,batch_loss=sum(stats['whole_episode_losses'])/20,source_collection_wall_seconds=seconds,update_wall_seconds=time.monotonic()-t,
                          actual_source_attention_mean_absolute_change=float(np.mean(delta)),actual_source_attention_KL=float(np.mean(kl)),
                          initial_identity_reference=primary_first,optimizer='Adam',learning_rate=LR)
             policy.head=after;law.save(f/'after.npz',after);snapshot_state(f/'optimizer.npz',state);write(report,stats);history.append(stats)

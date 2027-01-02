@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from eligibility import resolve
 
 
 def read(p):return json.loads(p.read_text())
@@ -74,7 +75,11 @@ def audit(root):
             if not (folder/'verified.json').is_file():continue
             record=read(folder/'verified.json');sets=[]
             for batch,u in enumerate(record['updates']):
-                assert len(u['source_cases'])==len(u['episode_rewards'])==u['episodes']==20
+                enrolled=read(root/'return_evidence/source_plan.json')[str(step)][batch]
+                retained,mask_sha=resolve(root,step,batch,enrolled)
+                assert len(u['source_cases'])==len(u['episode_rewards'])==u['episodes']==len(retained)
+                assert [c['id'] for c in retained]==u['source_cases']
+                if mask_sha:assert u.get('common_mask_sha256')==mask_sha
                 assert not set(u['source_cases'])&held
                 assert u['per_event_coefficient_absolute']==1/2000 and not u['duration_multiplier']
                 assert u['motor_parameters_updated']==0 and u['before']!=u['after']
@@ -107,7 +112,7 @@ def audit(root):
                     assert max(reset['pixel_max'])<=1 and reset['matched_initial_sha256']==c['initial'][0]
                     cases.append(c);by_case[step,arm,case]=c
                 reset_draws=[c['reset_metrics'].get('raster_draws') or [c['reset_metrics']] for c in cases]
-                sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],source_batch_loss=u['batch_loss'],
+                sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=u['episodes']-u['goals'],registered=20,missing=20-u['episodes'],common_mask_sha256=mask_sha,source_batch_loss=u['batch_loss'],
                      controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
                      historical_noise_logp_max_error=u['max_replayed_gaussian_logp_error'],historical_timing_logp_max_error=u['max_replayed_bernoulli_logp_error'],
                      number_of_individually_audited_source_releases=len(cases),gradient_norms=u['gradient_norms'],
