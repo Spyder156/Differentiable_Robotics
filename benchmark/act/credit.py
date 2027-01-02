@@ -1,10 +1,11 @@
 """Each physically issued ACT chunk owns its draw and the survival law to renewal/censoring."""
-import math
+import math,time
 import numpy as np,torch
 from torch.nn import functional as F
 from model import feasible
 def apply(m,trajectories,optimizer):
     from physical import th,logz
+    started=time.monotonic();start=torch.cuda.Event(enable_timing=True);end=torch.cuda.Event(enable_timing=True);start.record()
     optimizer.zero_grad(set_to_none=True)
     summary=[];objective=0.
     for x in trajectories:
@@ -32,7 +33,7 @@ def apply(m,trajectories,optimizer):
         loss=-coeff*(latent+duration).sum()/(32*len(trajectories));loss.backward();objective+=float(loss.detach())
         summary.append(dict(id=x['case']['id'],coefficient=coeff,openings=len(la),hazards=len(opt),latent_replay_max=delta,timing_replay_max=err))
     norms={n:float(p.grad.norm()) for n,p in m.named_parameters() if p.grad is not None and (n.startswith(('prior.','route_attention.','ref.')))}
-    raw=float(torch.nn.utils.clip_grad_norm_(m.return_params(),1.));optimizer.step()
+    raw=float(torch.nn.utils.clip_grad_norm_(m.return_params(),1.));optimizer.step();end.record();end.synchronize();gpu_seconds=start.elapsed_time(end)/1000;wall_seconds=time.monotonic()-started
     assert norms['prior.weight']>0
     if m.geometric:assert norms['ref.2.weight']>0 and norms['route_attention.in_proj_weight']>0
     # Replay exact acquired image features, proprioception, goal and z. No return-tuned parameter
@@ -44,4 +45,4 @@ def apply(m,trajectories,optimizer):
         with torch.autocast('cuda',dtype=torch.bfloat16):after=m.plan(v,q,g,motor,z).clamp(-1,1)
         drift=float((before-after).abs().max());assert drift==0.,('conditional action changed',drift)
     
-    return dict(episode_terms=summary,loss=objective,gradient_norm=raw,component_norms=norms,conditional_action_drift=drift)
+    return dict(episode_terms=summary,loss=objective,gradient_norm=raw,component_norms=norms,conditional_action_drift=drift,return_update_gpu_seconds=gpu_seconds,return_update_wall_seconds=wall_seconds)

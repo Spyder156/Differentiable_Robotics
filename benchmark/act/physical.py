@@ -89,6 +89,7 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
         nxt=list(pool.map(lambda ia:engines[ia[0]].step(ia[1]),zip(active,acts)))
         for i,o in zip(active,nxt):
             x=tr[i];x['obs']=o;x['active']=not o['done'] and tick+1<x['case']['horizon']
+            if not x['active']:x['completed_wall']=time.monotonic()-x['wall']
     for i,x in enumerate(tr):
         engines[i]._send(dict(cmd='act_goal'));flags=engines[i]._recv();success=bool(all(flags));assert success==x['obs']['success']
         x['success']=success;steps=len(x['action']);la=np.asarray(x['launch'])
@@ -105,5 +106,5 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
                     if tensor is not None:data[f'anchor_{k}']=tensor.detach().float().cpu().numpy()
         with p.with_suffix('.part').open('wb') as f:np.savez_compressed(f,**data)
         p.with_suffix('.part').replace(p)
-        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=time.monotonic()-x['wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],cadence=('learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
+        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=x['completed_wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],cadence=('learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
     return tr

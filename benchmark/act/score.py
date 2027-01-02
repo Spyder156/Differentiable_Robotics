@@ -42,7 +42,7 @@ def grade(root,full=False):
         m=root/'models'/f'{arm}_{step}.json'
         if not m.exists():continue
         ck=read(m);assert ck['sha256']==r['checkpoint_sha256']
-        e=dict(family='act',arm=arm,seed=11,step=step,case_id=cid,success=r['success'],initial_sha256=r['initial_sha256'],checkpoint_sha256=r['checkpoint_sha256'],raw_sha256=r['raw_sha256'],gpu_hours=ck['train_gpu_seconds']/3600,control_steps=n,plans=len(la))
+        e=dict(family='act',arm=arm,seed=11,step=step,case_id=cid,success=r['success'],initial_sha256=r['initial_sha256'],checkpoint_sha256=r['checkpoint_sha256'],raw_sha256=r['raw_sha256'],gpu_hours=ck.get('total_training_gpu_seconds',ck['train_gpu_seconds'])/3600,control_steps=n,plans=len(la))
         cases[role,step,arm][cid]=e
         if role=='held':eventrows.append(e)
         else:secondary_rows.append(e|{'operating_point':role})

@@ -46,7 +46,8 @@ def source(step,index,cases,ens,pool,goals):
             weights(R/'return'/f'{arm}_{step}_delta.pt',subset(m))
             weights(dst,dict(state={k:v.cpu() for k,v in m.state_dict().items()},arm=arm,step=step,seed=11))
         else:os.link(bc,dst) if not dst.exists() else None
-        dump(dst.with_suffix('.json'),dict(**{k:v for k,v in read(bc.with_suffix('.json')).items() if k!='sha256'},sha256=sha(dst),imitation_parent=base,native_source_trials=len(cases),return_updates=(0 if arm=='native' else len(list(ledger.glob('*.json')))),source_groups={p.name:sha(p) for p in ledger.glob('*.json')}))
+        reward_gpu=sum(read(p).get('return_update_gpu_seconds',0.) for p in (R/'return').glob(f'{arm}_*/group_*.json') if int(p.parent.name.rsplit('_',1)[1])<=step)
+        dump(dst.with_suffix('.json'),dict(**{k:v for k,v in read(bc.with_suffix('.json')).items() if k!='sha256'},sha256=sha(dst),cumulative_return_gpu_seconds=reward_gpu,total_training_gpu_seconds=read(bc.with_suffix('.json'))['train_gpu_seconds']+reward_gpu,imitation_parent=base,native_source_trials=len(cases),return_updates=(0 if arm=='native' else len(list(ledger.glob('*.json')))),source_groups={p.name:sha(p) for p in ledger.glob('*.json')}))
         del m,ro;torch.cuda.empty_cache()
 def held(step,index,cases,ens,pool,goals,cadence=10,alternative=None):
     arms={'fixed100':('native',),'geometry_fixed10':('geometry_return',),'sample_learned':('native_return',),'sample_zero':('native_return',)}.get(alternative,ARMS)
