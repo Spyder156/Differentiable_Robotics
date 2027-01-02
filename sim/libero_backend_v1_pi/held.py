@@ -16,10 +16,13 @@ BUDGETS = (128, 512, 2048)
 REGISTRATION = "7c07382b0879575784a6cc9fe3ae8dd66e1c09aff38a0f82c0106dcb49acadbb"
 
 
-def registered_cases():
-    directory = ROOT / "registry"
+CONFIRMATION = "e1d9b1c8b034eec36b05e4f21568e01028790320e1b2d018eb9e261d4c00078b"
+
+
+def registered_cases(confirmation=False):
+    directory = ROOT / ("confirmation" if confirmation else "registry")
     receipt = directory / "registration.json"
-    assert file_sha(receipt) == REGISTRATION
+    assert file_sha(receipt) == (CONFIRMATION if confirmation else REGISTRATION)
     held = directory / "held.json"
     assert file_sha(held) == json.loads(receipt.read_text())["files"]["held.json"]
     rows = json.loads(held.read_text())["cases"]
@@ -100,12 +103,13 @@ def rollout(env, policy, case, destination, checkpoint_sha):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=("qualify","score"))
-    parser.add_argument("--arm", choices=ARMS)
+    parser.add_argument("--arm", choices=ARMS + ("geometry_attention",))
+    parser.add_argument("--confirmation", action="store_true")
     parser.add_argument("--timing-control", action="store_true")
     parser.add_argument("--step", type=int, choices=BUDGETS)
     parser.add_argument("--port", type=int, default=33210)
     args = parser.parse_args()
-    rows = registered_cases()
+    rows = registered_cases(args.confirmation)
     env = start(args.port)
     try:
         if args.operation == "qualify":
@@ -117,8 +121,14 @@ def main():
         checkpoint_sha = file_sha(snapshot/"receipt.json")
         if args.timing_control:
             assert args.arm == "geometry_return" and args.step == 2048
+        if args.confirmation:
+            assert not args.timing_control and args.arm in ("geometry_return","geometry_attention") and args.step==2048
+        else:
+            assert args.arm in ARMS
         tag = "geometry_return_at_fixed5" if args.timing_control else args.arm
         dataset = "timing_trials" if args.timing_control else "trials"
+        if args.confirmation:
+            dataset = "confirmation_trials"
         destination = ROOT/"native"/dataset/tag/snapshot.name
         destination.mkdir(parents=True, exist_ok=True)
         if args.timing_control:
@@ -139,7 +149,7 @@ def main():
                 print(case["id"], "seconds", round(row["elapsed_s"],2), flush=True)
             results[case["id"]] = row["raw_sha256"]
         write(destination/"verified.json",dict(cases=len(results), files=results, checkpoint_sha256=checkpoint_sha,
-                                                registry_sha256=REGISTRATION))
+                                                registry_sha256=CONFIRMATION if args.confirmation else REGISTRATION))
     finally:
         env.close()
 

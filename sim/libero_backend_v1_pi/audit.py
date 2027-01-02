@@ -13,7 +13,7 @@ COLUMNS = ("family","arm","seed","step","case_id","success","control_steps","pla
 
 
 def update(root, collection="trials", filename="held.csv"):
-    registry = root.parent/"registry"
+    registry = root.parent/("extension/confirmation" if collection=="confirmation_trials" else "registry")
     seal = json.loads((registry/"registration.json").read_text())
     held = registry/"held.json"
     assert hashlib.sha256(held.read_bytes()).hexdigest() == seal["files"]["held.json"]
@@ -59,3 +59,5 @@ if __name__ == "__main__":
     update(root)
     if (root/"native/timing_trials").is_dir():
         update(root, "timing_trials", "timing_fixed5.csv")
+    if (root/"native/confirmation_trials").is_dir():
+        update(root, "confirmation_trials", "confirmation.csv")
