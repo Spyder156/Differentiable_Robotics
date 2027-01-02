@@ -2,6 +2,8 @@
 
 The supervised reference uses the OpenPI `pi05_libero` architecture at commit `215abfb217dbac7d5f1273282331b9b1866c0479`. It initializes all model weights from seed 11, including vision, language and the action expert. The public tokenizer maps instructions to integers. The shared enrollment assigns 20 training and four validation demonstrations to each of the 40 instructions. Training-only state and action quantiles map the physical controls to model units. The registered checkpoints have 128, 512 and 2,048 supervised updates. Each update presents an origin and an arrival action window to the full original flow loss.
 
+This small-batch run uses one origin/arrival pair per update. Both supervised arms use AdamW with global gradient clipping at 1, moment coefficients 0.9 and 0.95, a bfloat16 first moment and weight decay 0.01. The learning rate rises linearly from $10^{-5}$ to $5\times 10^{-5}$ over eight updates. The action validation evaluates the same one ten-control window and sampler draw in each of 160 source-validation demonstrations.
+
 ## Ordered actions and observations
 
 The original motor takes the current exterior and wrist image and the instruction. The upstream LIBERO configuration disables discretized state input and the π0.5 suffix omits the separate continuous state token. The geometry arm also uses the measured eight-dimensional robot state and stereo history at control indices $t-4,t-2,t$. Its causal mixer emits 2,048-dimensional states. Both policies can run without the previous commanded action.
@@ -11,6 +13,8 @@ At a timing opportunity, the geometric actor combines the three mixed states wit
 At every opening the full ten-step Euler sampler maps a 10-by-32 noise draw into an ordered plan. The native controller converts the first seven coordinates back to robot units, clips each to the actuator bounds and applies one queued command per control. The conventional policies open at phases 0 and 5 of each ten-control block. The geometry policy opens at phase 0 and once more at phases 2 through 8. It samples the decision at phases 2 through 7 while the second opening remains available. At phase 8 the second opening is mandatory. Partial final blocks retain their actual openings.
 
 The supervised calibration records a deterministic threshold on eight source queues. The deployed stochastic hazard combines the threshold with a bounded signed score and an age-dependent prior. The source-credit audit separately counts the actual opening phases on physical trajectories. For paired native resets, every model receives the same recorded exterior and wrist images from that exact physical start at tick zero. Independent raw renders and their differences are archived alongside the delivered inputs. Later images come from each policy’s own physical trajectory.
+
+In the resource tables, each issued plan counts one ten-Euler motor call. Both return arms also compute the conditioning features for their noise law at each opening. Geometry evaluates its 56-pixel history mixer on each eligible timing opportunity. Physical rollout times include these costs.
 
 ## Terminal return and likelihood
 
