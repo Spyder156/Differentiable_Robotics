@@ -27,7 +27,7 @@ def guard():
             if (base.STATE/'retired.json').exists():return
             if (base.STATE/'clock.json').is_file():
                 c=base.read('clock.json');left=c['deadline_epoch']-time.time();h=base.STATE/'activity.json'
-                if (base.STUDY/'verified.json').exists() and (base.STUDY/'volume/verified.json').exists():
+                if (base.STUDY/'verified.json').exists() and (base.STUDY/'volume/verified.json').exists() and (base.STUDY/'neutral_clock/verified.json').exists():
                     base.close('ACT primary and supplementary studies independently archived; terminal-volume completion or documented admission decision verified');return
                 if left<=90:base.close('hard 10-hour cap');return
                 if time.time()>c['deadline_epoch']-10*3600+30*60 and (not h.exists() or time.time()-h.stat().st_mtime>30*60):

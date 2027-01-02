@@ -7,7 +7,7 @@ def read(p):return json.loads(p.read_text())
 def write(p,x):
     t=p.with_suffix('.part');t.write_text(json.dumps(x,indent=2));t.replace(p)
 def main():
-    while not (R/'wide/native_complete.json').exists():
+    while not ((R/'wide/native_complete.json').exists() and (R/'neutral_clock/native_complete.json').exists()):
         if (R/'drain').exists():return
         time.sleep(15)
     src=collections.defaultdict(list)

@@ -8,7 +8,7 @@ def main():
     last=''
     while not (H/'worker/retired.json').exists():
         try:
-            cmd="cd /workspace/standard_act; find logs runs wide followup intermediate_timing warm volume models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
+            cmd="cd /workspace/standard_act; find logs runs wide followup intermediate_timing warm volume neutral_clock models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
             digest=subprocess.check_output(['bash','benchmark/act/host.sh',cmd],timeout=26).decode().strip()
             # A remote production pause can be a long, still-progressing HDD mirror. Include only
             # actual producer/transfer outputs, excluding this heartbeat and the generated readers.
