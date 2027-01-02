@@ -26,6 +26,7 @@ def grade(root,full=False):
         with np.load(p,allow_pickle=False) as t:
             a=t['action'];la=t['launch'];n=len(a);assert len(t['realq'])==n and n==r['controls'] and len(la)==r['plans'] and np.isfinite(a).all()
             assert np.array_equal(np.flatnonzero(t['renew']),la) and np.array_equal(t['coefficient'],np.full(len(la),2*r['success']-1))
+            if role=='geometry_fixed10':assert np.array_equal(la,np.arange(0,n,10))
             if arm=='geometry_return':
                 for b in range(n//60):assert np.count_nonzero((la>=60*b)&(la<60*(b+1)))==6
             else:assert np.array_equal(la,np.arange(0,n,100 if role=='fixed100' else 10))
@@ -67,7 +68,9 @@ def grade(root,full=False):
             comparisons.append(dict(step=stage,arm=arm,reference=baseline,wins=int((D>0).sum()),losses=int((D<0).sum()),paired_pp=float(100*D.mean()),task_bootstrap95=ci.tolist()))
     for (role,step,arm),v in cases.items():
         if not v:continue
-        points.append(dict(role=role,step=step,arm=arm,success=sum(x['success'] for x in v.values()),n=len(v),calls=sum(x['plans'] for x in v.values()),controls=sum(x['control_steps'] for x in v.values()),by_suite={s:sum(x['success'] for cid,x in v.items() if roster[cid]['suite']==s) for s in ('spatial','object','goal','10')}))
+        task_sums=defaultdict(int)
+        for cid,item in v.items():task_sums[(roster[cid]['suite'],roster[cid]['task'])]+=item['success']
+        points.append(dict(tasks_with_a_solve=sum(k>0 for k in task_sums.values()),tasks_solving_both=sum(k==2 for k in task_sums.values()),role=role,step=step,arm=arm,success=sum(x['success'] for x in v.values()),n=len(v),calls=sum(x['plans'] for x in v.values()),controls=sum(x['control_steps'] for x in v.values()),by_suite={s:sum(x['success'] for cid,x in v.items() if roster[cid]['suite']==s) for s in ('spatial','object','goal','10')}))
     out=dict(primary_verified=len(eventrows),source_verified=sum(x[0] for x in source_counts.values()),rows=points,comparisons=comparisons,pending_raw=len(missing),native_return_source={f'{s}_{a}':dict(zip(('episodes','solves','actual_chunks','optional_renewals'),v)) for (s,a),v in source_counts.items()})
     save(root/'results.json',out)
     if full:
@@ -76,13 +79,16 @@ def grade(root,full=False):
         for s in stages:
             ww=[read(root/'models'/f'{a}_{s}.json') for a in ('native','native_return','geometry_return')]
             assert len({x['common_init'] for x in ww})==len({x['source_draw_sha'] for x in ww})==1
+        assert len(list((root/'models').glob('*.json')))==18
+        received_exposure=read(root/'profiles/data_exposure.json')
+        assert all(read(p)['source_draw_sha']==received_exposure[str(read(p)['step'])]['source_draw_sha'] for p in (root/'models').glob('*.json'))
         allfiles=[p for p in root.rglob('*') if p.is_file() and p.relative_to(root).parts[0] in ('models','runs','profiles','return','registry')]
         hashes={str(p.relative_to(root)):sha(p) for p in sorted(allfiles)}
         for pp in (root/'models').glob('*.json'):
             x=read(pp);pt=pp.with_suffix('.pt')
             assert hashes[str(pt.relative_to(root))]==x['sha256']
         save(root/'checksums.json',hashes)
-        save(root/'verified.json',dict(held=720,source=360,secondary=320,cadence100=80,model_files=len(list((root/'models').glob('*.pt'))),checksums_sha=sha(root/'checksums.json'),held_csv_sha=sha(dst),results_sha=sha(root/'results.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
+        save(root/'verified.json',dict(held=720,source=360,secondary=320,cadence100=80,model_files=len(list((root/'models').glob('*.pt'))),checksums_sha=sha(root/'checksums.json'),held_csv_sha=sha(dst),results_sha=sha(root/'results.json'),wide_receipt_sha=sha(root/'wide/verified.json'),followup_receipt_sha=sha(root/'followup/verified.json'),inference_cost_sha=sha(root/'profiles/inference_cost.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
     return out
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path,default=DEFAULT,nargs='?');p.add_argument('--final',action='store_true');a=p.parse_args();print(grade(a.root,a.final)['primary_verified'])
