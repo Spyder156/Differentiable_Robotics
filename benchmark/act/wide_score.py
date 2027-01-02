@@ -5,6 +5,15 @@ import csv,hashlib,json,time
 import numpy as np
 from score import DEFAULT,read,sha,save
 
+def deterministic_digest(checkpoint):
+    import torch
+    state=torch.load(checkpoint,map_location='cpu',weights_only=True,mmap=True)['state']
+    digest=hashlib.sha256()
+    for name,value in sorted(state.items()):
+        if name.startswith(('prior.','ref.','route_')):continue
+        digest.update(name.encode());digest.update(value.detach().contiguous().numpy().tobytes())
+    return digest.hexdigest()
+
 def describe(gaps):
     a=np.asarray(gaps)
     return dict(n=len(gaps),quantiles_0_10_50_90_100=np.quantile(a,[0,.1,.5,.9,1]).tolist() if len(a) else None,
@@ -54,7 +63,9 @@ def verify(root):
     source=[]
     for step in read(root/'profiles/budgets.json')['checkpoints']:
         sidecar=w/'models'/f'geometry_wide_{step}.json';meta=read(sidecar);assert sha(sidecar.with_suffix('.pt'))==meta['sha256']
-        assert sha(root/'models'/f'geometry_return_{step}_bc.pt')==meta['imitation_parent']
+        parent=root/'models'/f'geometry_return_{step}_bc.pt'
+        assert sha(parent)==meta['imitation_parent']
+        assert deterministic_digest(parent)==deterministic_digest(sidecar.with_suffix('.pt'))==meta['executor_sha256']
         for p in (w/'runs/source'/str(step)).glob('*.json'):
             r=read(p);raw=p.with_suffix('.npz');assert sha(raw)==r['raw_sha256']
             with np.load(raw) as t:
