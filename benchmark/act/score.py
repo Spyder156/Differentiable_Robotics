@@ -66,12 +66,33 @@ def grade(root,full=False):
             d=np.array([np.mean([x for k,x in zip(keys,D) if (roster[k]['suite'],roster[k]['task'])==t]) for t in tasks])
             ci=100*np.quantile(np.random.default_rng(123).choice(d,(10000,40)).mean(1),[.025,.975])
             comparisons.append(dict(step=stage,arm=arm,reference=baseline,wins=int((D>0).sum()),losses=int((D<0).sum()),paired_pp=float(100*D.mean()),task_bootstrap95=ci.tolist()))
+    interventions=[]
+    last=stages[-1]
+    for observed,reference,arm in [('held','geometry_fixed10','geometry_return'),('fixed100','held','native'),('sample_learned','sample_zero','native_return'),('sample_learned','held','native_return')]:
+        aa,bb=cases[observed,last,arm],cases[reference,last,arm]
+        if len(aa)!=80 or len(bb)!=80:continue
+        tasks=defaultdict(list);wins=losses=0;prefix=[]
+        for cid in sorted(aa):
+            assert aa[cid]['checkpoint_sha256']==bb[cid]['checkpoint_sha256']
+            delta=aa[cid]['success']-bb[cid]['success'];tasks[(roster[cid]['suite'],roster[cid]['task'])].append(delta)
+            wins+=int(delta>0);losses+=int(delta<0)
+            if reference=='geometry_fixed10':
+                pp=[root/'runs'/z/arm/str(last)/(cid+'.npz') for z in (observed,reference)]
+                with np.load(pp[0]) as a,np.load(pp[1]) as b:
+                    n=min(len(a['action']),len(b['action']));changed=np.flatnonzero(a['renew'][:n]!=b['renew'][:n]);k=int(changed[0]) if len(changed) else n
+                    prefix.append(dict(case=cid,length=k,first_timing_difference=int(changed[0]) if len(changed) else None,action_abs_max=float(np.abs(a['action'][:k]-b['action'][:k]).max(initial=0)),proprio_abs_max=float(np.abs(a['realq'][:k]-b['realq'][:k]).max(initial=0))))
+        ds=np.array([np.mean(v) for v in tasks.values()]);ci=100*np.quantile(np.random.default_rng(772).choice(ds,(10000,40)).mean(1),[.025,.975])
+        effect=dict(condition=observed,reference=reference,arm=arm,step=last,common_weight=True,solves=sum(y['success'] for y in aa.values()),reference_solves=sum(y['success'] for y in bb.values()),paired_n=80,wins=wins,losses=losses,paired_pp=100*float(ds.mean()),task_bootstrap95=ci.tolist())
+        if prefix:
+            effect.update(exact_physical_command_prefixes=sum(x['action_abs_max']==0 and x['proprio_abs_max']==0 for x in prefix),max_predivergence_action_error=max(x['action_abs_max'] for x in prefix))
+            save(root/'profiles/same_motor_timing_prefixes.json',prefix)
+        interventions.append(effect)
     for (role,step,arm),v in cases.items():
         if not v:continue
         task_sums=defaultdict(int)
         for cid,item in v.items():task_sums[(roster[cid]['suite'],roster[cid]['task'])]+=item['success']
         points.append(dict(tasks_with_a_solve=sum(k>0 for k in task_sums.values()),tasks_solving_both=sum(k==2 for k in task_sums.values()),role=role,step=step,arm=arm,success=sum(x['success'] for x in v.values()),n=len(v),calls=sum(x['plans'] for x in v.values()),controls=sum(x['control_steps'] for x in v.values()),by_suite={s:sum(x['success'] for cid,x in v.items() if roster[cid]['suite']==s) for s in ('spatial','object','goal','10')}))
-    out=dict(primary_verified=len(eventrows),source_verified=sum(x[0] for x in source_counts.values()),rows=points,comparisons=comparisons,pending_raw=len(missing),native_return_source={f'{s}_{a}':dict(zip(('episodes','solves','actual_chunks','optional_renewals'),v)) for (s,a),v in source_counts.items()})
+    out=dict(primary_verified=len(eventrows),source_verified=sum(x[0] for x in source_counts.values()),rows=points,comparisons=comparisons,same_weight_interventions=interventions,pending_raw=len(missing),native_return_source={f'{s}_{a}':dict(zip(('episodes','solves','actual_chunks','optional_renewals'),v)) for (s,a),v in source_counts.items()})
     save(root/'results.json',out)
     if full:
         assert out['primary_verified']==720 and out['source_verified']==360 and sum(x['n'] for x in points if x['role']=='fixed100')==80
