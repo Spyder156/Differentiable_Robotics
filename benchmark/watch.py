@@ -12,7 +12,8 @@ def watch(root, until, interval):
     seen = None
     while True:
         files = [p for p in (root/"pi/held.csv",root/"act/held.csv") if p.is_file()]
-        current = [(p, p.stat().st_mtime_ns, p.stat().st_size) for p in files]
+        optional=(root/"act/results.json",root/"pi/source_returns.csv")
+        current = [(p, p.stat().st_mtime_ns, p.stat().st_size) for p in [*files,*optional] if p.is_file()]
         if current != seen:
             try:
                 build(root,root/"report",files)

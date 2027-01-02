@@ -1,5 +1,6 @@
 """Build the offline study page from verified held CSVs and the frozen registry."""
 import argparse
+import csv
 import html
 import json
 from datetime import datetime, timezone
@@ -40,6 +41,27 @@ def measured_imitation(root, row):
         if int(data["step"])!=step or data["arm"]!=arm:
             raise ValueError(f"Checkpoint identity mismatch for cost at {path}")
         row["imitation_gpu_hours"] = float(data[field])/3600
+
+
+def source_training(root):
+    rows=[]
+    f=root/"act/results.json"
+    if f.is_file():
+        for key, r in json.loads(f.read_text()).get("native_return_source",{}).items():
+            step,arm=key.split("_",1)
+            rows.append(("ACT",arm,int(step),r["solves"],r["episodes"],r["actual_chunks"]))
+    f=root/"pi/source_returns.csv"
+    if f.is_file():
+        grouped={}
+        with f.open(newline="") as stream:
+            for r in csv.DictReader(stream):
+                arm,step=r["arm"],int(r["step"])
+                if arm not in LABELS:
+                    continue
+                g=grouped.setdefault((arm,step),[0,0,0])
+                g[0]+=int(r["success"]);g[1]+=1;g[2]+=int(r["plans"])
+        rows.extend(("π0.5",arm,step,*v) for (arm,step),v in grouped.items())
+    return sorted(rows,key=lambda r:(r[0],r[2],tuple(LABELS).index(r[1])))
 
 
 def build(root, path, receipt_paths):
@@ -92,6 +114,11 @@ def build(root, path, receipt_paths):
                            ([r["family"],LABELS[r["arm"]],LABELS[r["reference"]],r["seed"],r["step"],
                              r["new_solves"],r["lost_solves"],round(r["difference_pp"],2),
                              " to ".join(f"{v:.1f}" for v in r["task_bootstrap_interval_pp"])] for r in effects)))
+    source=source_training(root)
+    if source:
+        text.append("<h2>What signal did the robot actually train on?</h2><p>These starts were set aside for collecting experience. A failed attempt supplies a negative coefficient to each chunk it issued. A group with only failures exercises that update but gives no observed example of a successful alternative. Ordinary ACT records these visits and discards their returns.</p>")
+        text.append(table(["Family","Policy","Imitation updates","Source solves","Source attempts","Chunks issued"],
+                          ([family,LABELS[arm],step,wins,n,k] for family,arm,step,wins,n,k in source)))
     diag = root/"diagnostics/historical_contact.json"
     if diag.exists():
         s = json.loads(diag.read_text())["summary"]
