@@ -109,7 +109,7 @@ def grade(root,full=False):
             x=read(pp);pt=pp.with_suffix('.pt')
             assert hashes[str(pt.relative_to(root))]==x['sha256']
         save(root/'checksums.json',hashes)
-        save(root/'verified.json',dict(held=720,source=360,secondary=320,cadence100=80,model_files=len(list((root/'models').glob('*.pt'))),checksums_sha=sha(root/'checksums.json'),held_csv_sha=sha(dst),results_sha=sha(root/'results.json'),wide_receipt_sha=sha(root/'wide/verified.json'),followup_receipt_sha=sha(root/'followup/verified.json'),inference_cost_sha=sha(root/'profiles/inference_cost.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
+        save(root/'verified.json',dict(held=720,source=360,secondary=320,cadence100=80,model_files=len(list((root/'models').glob('*.pt'))),checksums_sha=sha(root/'checksums.json'),held_csv_sha=sha(dst),results_sha=sha(root/'results.json'),wide_receipt_sha=sha(root/'wide/verified.json'),followup_receipt_sha=sha(root/'followup/verified.json'),intermediate_receipt_sha=sha(root/'intermediate_timing/verified.json'),inference_cost_sha=sha(root/'profiles/inference_cost.json'),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
     return out
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path,default=DEFAULT,nargs='?');p.add_argument('--final',action='store_true');a=p.parse_args();print(grade(a.root,a.final)['primary_verified'])

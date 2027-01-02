@@ -1,0 +1,5 @@
+{
+  "scope":"Source-triggered supplementary intervention after layout13 geometry 9/40 vs both conventional 15/40; unchanged primary tiers, ordering and published scores. Uses the independently frozen 10,000-update geometric-plus-return checkpoint, including identical learned latent mean and image history.",
+  "comparison":"Replay from the original 80 fresh fixed starts at 17/43, forcing stock cadence exactly 10 (all 100 output commands still generated). Compare solely to the previously registered own-weight adaptive schedule at the same milestone and same initial observations. No new training or tuning. The 80 primary trials already exist or are in progress; exactly 80 additional trajectories. Preserve native task goal, measured initial physics and both camera identities, regular plan counts, first true schedule difference and applied-command parity beforehand.",
+  "statistics":"All 40 instructions × both layouts; signed same-weight geometric adaptive minus fixed10, paired wins/losses, task-clustered bootstrap interval and paid queries per 100. This secondary was proposed using source successes and cannot change primary enrollment or model selection."
+}
