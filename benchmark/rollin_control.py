@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from benchmark.rollin import SUFFIX_LENGTHS, replay
+from benchmark.registry import HORIZONS
 
 
 def choose(rows):
@@ -37,7 +38,7 @@ def check(sim, folder, destination):
                 else:
                     action=np.zeros(7,dtype=np.float32)
                     action[-1]=commands[cut-1,-1]
-                    actions=[action]*min(remaining+20,obs["max_steps"]-cut)
+                    actions=[action]*min(remaining+20,HORIZONS[row["suite"]]-cut)
                 for steps, action in enumerate(actions,1):
                     obs=sim.step(action)
                     if obs.get("done",False):
