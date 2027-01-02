@@ -8,6 +8,7 @@ from reader import movie,render
 from terminal_diagnostics import analyze
 from intermediate_score import verify as verify_intermediate
 from warm_score import verify as verify_warm
+from trace_score import verify as verify_traces
 r=DEFAULT;previous=None
 while not (r/'worker/retired.json').exists():
     try:
@@ -16,6 +17,8 @@ while not (r/'worker/retired.json').exists():
             if count!=previous:
                 d=grade(r);previous=count;analyze(r);render(r);print('source',d['source_verified'],'held',d['primary_verified'],flush=True)
             if (r/'profiles/native_complete.json').exists() and count==1400:
+                if not (r/'profiles/geometry_trace/verified.json').exists():
+                    verify_traces(r)
                 if not (r/'core_audited.json').exists():
                     d=grade(r);save(r/'core_audited.json',dict(source=d['source_verified'],held=d['primary_verified'],native_files=count,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
                 if (r/'wide/native_complete.json').exists() and not (r/'wide/verified.json').exists():
