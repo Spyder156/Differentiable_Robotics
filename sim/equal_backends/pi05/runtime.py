@@ -67,7 +67,7 @@ class NativePolicy:
     def step(self,front,wrist,q,previous,tick):
         assert tick==self.last+1;self.last=tick
         rgb=np.stack([front,wrist]);small=resize_with_pad(rgb,56,56)
-        self.buf.append((small,self.transforms.robot(np.asarray(q,'f'),np.asarray(previous,'f'))))
+        self.buf.append((small,self.transforms.robot(np.asarray(q,'f'))))
         h=([self.buf[0]]*(5-len(self.buf))+list(self.buf))[::2];ids,mask=self.transforms.prompt(self.instruction)
         b=dict(tiny=np.stack([v[0] for v in h])[None],robot=np.stack([v[1] for v in h])[None],ids=ids[None],mask=mask[None])
         phase=tick%10

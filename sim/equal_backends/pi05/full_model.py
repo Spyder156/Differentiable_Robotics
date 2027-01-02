@@ -10,6 +10,16 @@ T=3
 MODES=('stock','fixed','turn','direct')
 
 
+def unit(x):
+    return x/jnp.sqrt(jnp.maximum(jnp.square(x).sum(-1,keepdims=True),1.e-10))
+
+
+def signed_signal(path):
+    a,b=path[:,1]-path[:,0],path[:,2]-path[:,1]
+    adequate=(jnp.square(a).sum(-1)>1.e-10)&(jnp.square(b).sum(-1)>1.e-10)
+    return jnp.where(adequate[:,None],unit(b)-unit(a),0)
+
+
 def make(seed,mode):
     if mode not in MODES:
         raise ValueError(mode)
@@ -27,8 +37,8 @@ class Full(nnx.Module):
         if mode=='stock':return
         self.patch=nnx.Linear(8*8*3,128,rngs=rngs)
         self.position=nnx.Param(.02*jax.random.normal(rngs.params(),(2,49,128)))
-        self.read=nnx.Linear(D+15,256,rngs=rngs)
-        self.integrate=nnx.Linear(D+256+15,D,rngs=rngs)
+        self.read=nnx.Linear(D+8,256,rngs=rngs)
+        self.integrate=nnx.Linear(D+256+8,D,rngs=rngs)
         self.qkv=nnx.Linear(D,3*D,rngs=rngs)
         self.write=nnx.Linear(D,D,rngs=rngs)
         self.norm=nnx.LayerNorm(D,rngs=rngs)
@@ -60,15 +70,8 @@ class Full(nnx.Module):
         ordered=jnp.concatenate([jnp.where(valid[...,None],queue[:,None,:,:7],0),valid[...,None]],-1)
         plan=self.queue(jnp.concatenate([ordered.reshape(len(h),T,H*8),elapsed[...,None]/H],-1))
         path=h+self.path(jax.nn.silu(plan+h))
-        def unit(x):
-            return x/jnp.sqrt(jnp.maximum(jnp.square(x).sum(-1,keepdims=True),1.e-10))
         orient=unit(self.orientation(plan[:,-1]+h[:,1]))
-        if self.mode=='turn':
-            a,b=path[:,1]-path[:,0],path[:,2]-path[:,1]
-            valid=(jnp.square(a).sum(-1)>1.e-10)&(jnp.square(b).sum(-1)>1.e-10)
-            signal=jnp.where(valid[:,None],unit(b)-unit(a),0)
-        else:
-            signal=unit(path[:,-1])
+        signal=signed_signal(path) if self.mode=='turn' else unit(path[:,-1])
         return jnp.sqrt(D)*(orient*signal).sum(-1)+self.offset.value
 
 

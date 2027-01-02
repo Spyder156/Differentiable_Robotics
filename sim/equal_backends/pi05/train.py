@@ -13,6 +13,7 @@ import numpy as np
 import optax
 
 from checkpoint import initial,named,save
+from check_contract import history_test
 from full_model import MODES,make,objective
 from pilot_data import Bank,ROOT,digest,write
 from runtime import kernels,calibrate
@@ -52,7 +53,8 @@ def run(args):
     journal=out/f'run_{int(time.time())}.jsonl'
     elapsed=dict(setup=time.monotonic()-total_start,init_and_parameter_hash=time.monotonic()-setup,
                  compilation=0.,train=0.,data=0.,evaluation=0.,checkpoint=0.)
-    records=[];signature=bytes(32);csign=bytes(32);compiled=None;last=None
+    records=[];signature=bytes(32);csign=bytes(32);image_sign=bytes(32);real_noise_sign=bytes(32);compiled=None;last=None
+    contract={} if mode=='stock' else history_test(graph,rest,params,bank.batch(seed,0,args.batch)[0])
     total_params=sum(v['size'] for v in meta.values())
     print('Initialized',mode,total_params,trunksha,'seconds',elapsed['setup'],flush=True)
     if total_params<2_500_000_000:raise RuntimeError('Full-size parameter guard failed')
@@ -62,6 +64,13 @@ def run(args):
             signature=hashlib.sha256(signature+np.asarray(ids,'int32').tobytes()).digest()
             key=jax.random.fold_in(jax.random.PRNGKey(11221+seed),step)
             csign=hashlib.sha256(csign+np.asarray(key).tobytes()).digest()
+            sample_hash=hashlib.sha256(image_sign)
+            for k in sorted(b):sample_hash.update(k.encode());sample_hash.update(np.ascontiguousarray(b[k]).data)
+            image_sign=sample_hash.digest()
+            _,nk,tk=jax.random.split(key,3)
+            noise=np.asarray(jax.random.normal(nk,b['a'].shape))
+            tau=np.asarray(jax.random.beta(tk,1.5,1,(len(b['a']),))*.999+.001)
+            real_noise_sign=hashlib.sha256(real_noise_sign+noise.tobytes()+tau.tobytes()).digest()
             b=jax.device_put(b);jax.block_until_ready(b);elapsed['data']+=time.monotonic()-t
             if compiled is None:
                 t=time.monotonic();compiled=step_fn.lower(params,opt,b,key).compile()
@@ -103,7 +112,7 @@ def run(args):
             updates=step,paired_windows=step*args.batch,actual_origin_and_arrival_examples=step*args.batch*2,
             batch_pairs=args.batch,denoising_horizon=10,action_dim=32,executed_dimensions=7,
             source_norm_sha=digest(root/'outputs/norm.json'),source_manifest_sha=digest(root/'source/episodes.json'),
-            draw_digest=signature.hex(),noise_key_digest=csign.hex(),heldout_demo_validation=validation,
+            draw_digest=signature.hex(),noise_key_digest=csign.hex(),source_tensor_digest=image_sign.hex(),real_flow_noise_time_digest=real_noise_sign.hex(),representation_contract=contract,heldout_demo_validation=validation,
             calibration=cal,device=device.device_kind,memory_stats={k:int(v) for k,v in (device.memory_stats() or {}).items() if isinstance(v,int)},
             measurement_columns=['objective','upstream_flow','ordered_loss','hazard_loss','mean_open','gradient/vision','gradient/language_and_expert','gradient/action_projections','gradient/clock','gradient/history'],
             first_update=records[0] if records else None,last_update=last,code={s.name:digest(s) for s in Path(__file__).parent.glob('*.py')})

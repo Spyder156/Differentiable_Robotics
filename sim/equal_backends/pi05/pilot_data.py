@@ -44,8 +44,8 @@ class Transform:
         if inverse:return (x+1)*.5*(hi-lo+1.e-6)+lo
         return (x-lo)/(hi-lo+1.e-6)*2.-1.
 
-    def robot(self,q,prev):
-        return np.concatenate([self.scale(q,'q'),self.scale(prev,'a')],-1).clip(-8,8).astype('f')
+    def robot(self,q):
+        return self.scale(q,'q').clip(-8,8).astype('f')
 
 
 class Bank(Transform):
@@ -88,12 +88,11 @@ class Bank(Transform):
     def window(self,e,t):
         iii=np.maximum(0,t+np.array([-4,-2,0]))
         q=self.states[e][iii];a=self.actions[e]
-        prev=a[np.maximum(iii-1,0)].copy();prev[iii==0]=0
         tok,mask=self.prompt(self.names[self.by_id[e]['task']])
         target=np.zeros((H,32),'f');target[:,:7]=self.scale(a[t:t+H],'a')
         return dict(rgb=resize_with_pad(self.pair(e,t),224,224),
                     tiny=np.stack([resize_with_pad(self.pair(e,int(i)),56,56) for i in iii]),
-                    robot=self.robot(q,prev),ids=tok,mask=mask,a=target)
+                    robot=self.robot(q),ids=tok,mask=mask,a=target)
 
     def batch(self,seed,step,n=1,split='train'):
         rng=np.random.default_rng(np.random.SeedSequence([int(seed),int(step),0 if split=='train' else 1]))
