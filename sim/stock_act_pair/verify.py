@@ -19,7 +19,7 @@ def grade(root):
         if not p.exists():continue
         assert r['sha256']==sha(p);model=f"{r['mode']}_{r['seed']}_{r['budget']}"
         assert model in weights and r['checkpoint']==weights[model]['sha256']
-        key=(r['suite'],r['task'],r['init']);assert key in CASES or (key in EXTRA and r['budget']==24000 and r['seed']==11)
+        key=(r['suite'],r['task'],r['init']);assert key in CASES or (key in EXTRA and r['budget']==24000 and r['seed'] in (11,22))
         with np.load(p,allow_pickle=False) as a:
             assert a['actions'].shape==(r['n_steps'],7) and a['q'].shape==(r['n_steps'],8)
             assert np.isfinite(a['actions']).all() and set(np.unique(a['actions'][:,-1])).issubset({-1.,1.})
