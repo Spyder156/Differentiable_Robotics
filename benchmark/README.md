@@ -2,6 +2,8 @@
 
 This study asks whether motion-based chunks help the robot complete whole tasks as training increases. Test the conventional and geometric policies inside the **same full-size action architecture**. The pilot shortens training. All family members start from the same randomly initialized upstream motor.
 
+Both families retain their native visual encoders. The experiment tests temporal mixing, duration and outcome credit inside these policies. A learned INERTIA initialization would be a separate paired experiment across the same arms.
+
 | Arm | Demonstration loss | Robot's own terminal outcome | When does the robot issue a plan? |
 | --- | --- | --- | --- |
 | Native | Original action objective | None | Fixed schedule |

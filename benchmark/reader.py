@@ -97,6 +97,10 @@ def build(root, path, receipt_paths):
                             round(r["plans_per_100_controls"],2) if "plans_per_100_controls" in r else "—"])
         text.append(table(["Family","Policy","Seed","Updates","Rollouts solved","Tasks solved twice /40",
                            "Spatial","Object","Goal","Long","Plans /100 controls"],entries))
+        from benchmark.episode import build as replays
+        replays(root,receipt_paths)
+        if (path/"episode.html").is_file():
+            text.append('<p><a href="episode.html">Replay the three policies on the same bowl task</a></p>')
     else:
         text.append("<p class=note>Waiting for the first verified held rollout.</p>")
     if complete:
