@@ -7,6 +7,14 @@ base=importlib.util.module_from_spec(s);s.loader.exec_module(base)
 base.STUDY=base.STUDY.parent/'libero_backend_v1'/'act'
 base.STATE=base.STUDY/'worker';base.NAME='libero-standard-act-20270102';base.SERVICE='libero-standard-act-cap.service'
 base.SKU='NVIDIA GeForce RTX 4090';base.HOURS=10;base.MAX_RATE=.90
+def ledger(event,ident):
+    import fcntl
+    line=f'{base.utc()} {event} {ident} {base.NAME}\n'
+    for destination in [base.STUDY.parent/'runpod_ledger.log',base.STUDY.parent.parent/'runpod_ledger.log']:
+        with destination.open('a+') as f:
+            fcntl.flock(f,fcntl.LOCK_EX);f.seek(0)
+            if f' {event} {ident} {base.NAME}\n' not in f.read():f.write(line)
+base.ledger=ledger
 def create():
     api=base.graphql
     def scoped(query):
