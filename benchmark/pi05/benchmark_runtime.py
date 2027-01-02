@@ -3,6 +3,7 @@ from collections import deque
 import hashlib
 import json
 from pathlib import Path
+import time
 
 import flax.nnx as nnx
 import jax
@@ -107,6 +108,7 @@ class NativePolicy:
         self.instruction=instruction; self.seed=int(seed); self.buf=deque(maxlen=5)
         self.last=-1;self.spent=False;self.launch=-1;self.normal=None;self.physical=None
         self.draws=[];self.choices=[]
+        self.qa_seconds=0.;self.qa_evaluations=0
 
     def step(self,front,wrist,q,previous,tick):
         assert tick==self.last+1
@@ -142,6 +144,7 @@ class NativePolicy:
             # conventional policy uses the literal upstream member, including preprocessing.
             self.normal=np.asarray(self.reference(self.motor,b,noise))[0]
             if self.parity_file is not None and not self.parity_file.exists():
+                qa_start=time.monotonic()
                 alternative=np.asarray(self.propose(self.motor,b,cached,noise))[0]
                 delta=np.abs(alternative-self.normal)
                 from pilot_data import write
@@ -149,6 +152,7 @@ class NativePolicy:
                        exact_coordinates=int(np.sum(alternative==self.normal)),coordinates=int(delta.size),
                        base_sha=self.base_sha,sampled_noise_sha=hashlib.sha256(noise.tobytes()).hexdigest(),
                        real_source_instruction=self.instruction,tick=tick,original_ten_euler=True))
+                self.qa_seconds+=time.monotonic()-qa_start;self.qa_evaluations+=1
             self.physical=self.transform.scale(self.normal[:,:7],'a',inverse=True).astype('f')
             assert self.physical.shape==(10,7) and np.isfinite(self.physical).all()
             if self.record:

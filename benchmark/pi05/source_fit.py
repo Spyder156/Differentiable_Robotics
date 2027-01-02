@@ -91,6 +91,7 @@ def when_collected(env, policy, row, folder, behavior):
            raw_sha256=digest(sensors),compact_sha256=digest(public),behavior=behavior,model=policy.base_sha,
            draws=len(draws),choices=len(choices),survivals=sum(not v[6] for v in choices),
            reset_seconds=reset_time,synchronized_policy_wall_seconds=inference_seconds,physics_step_seconds=physics_seconds,
+           additional_unapplied_parity_forwards=policy.qa_evaluations,unapplied_parity_seconds=policy.qa_seconds,
            summed_noise_log_prob=float(logp.sum(dtype=np.float64)),summed_timing_log_prob=float(common['logp_choice'].sum(dtype=np.float64)),
            whole_episode_score_loss=float(-(1 if outcome['goal'] else -1)*chunk_logp.sum()/law.RETURN_SCALE),
            elective_open=sum(v[6] for v in choices),partial_block_length=n%10,
@@ -166,6 +167,7 @@ def update(policy,opt,opt_state,group,folder):
 
 
 def run(root,arm,rung,port):
+    lease_started=time.monotonic()
     rix=RUNGS.index(rung);out=root/'outputs'/arm/f'step{rung:06d}'; out.mkdir(parents=True,exist_ok=True)
     if (out/'receipt.json').is_file():return
     evidence=root/'return_evidence'/arm/f'step{rung:06d}';evidence.mkdir(parents=True,exist_ok=True)
@@ -206,6 +208,7 @@ def run(root,arm,rung,port):
     finally:env.close()
     hs=law.save(out/'law.npz',policy.head);snapshot_state(out/'return_optimizer.npz',opt_state)
     record=dict(arm=arm,step=rung,model=policy.base_sha,final_law=hs,motor_load_seconds=load_seconds,
+                exclusive_device_wall_seconds=time.monotonic()-lease_started,
                 source_registration=digest(source_plan),updates=summaries)
     write(evidence/'verified.json',record);publish(root,arm,rung,hs,digest(evidence/'verified.json'))
 

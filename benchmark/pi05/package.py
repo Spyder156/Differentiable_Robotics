@@ -14,11 +14,20 @@ def publish(root, arm, rung, law_sha=None, source_sha=None):
     assert record['source_manifest_sha']==digest(root/'registry/episodes.json')
     folder=root/'outputs'/arm/f'step{rung:06d}';folder.mkdir(parents=True,exist_ok=True)
     if arm!='native':assert (folder/'law.npz').is_file() and law_sha and source_sha
+    supervised_cost=[];return_cost=[]
+    for k in (128,512,2048):
+        if k>rung:continue
+        lease=root/'outputs'/motor/f'lease_{k:06d}.json'
+        if lease.exists():supervised_cost.append(json.loads(lease.read_text())['exclusive_device_wall_seconds'])
+        source=root/'return_evidence'/arm/f'step{k:06d}'/'verified.json'
+        if arm!='native' and source.exists():return_cost.append(json.loads(source.read_text())['exclusive_device_wall_seconds'])
     out=dict(family='pi05',arm=arm,seed=11,step=rung,base=str(base),base_receipt_sha256=digest(root/base/'receipt.json'),
              initial_shared_trunk_sha=record['trunk_init_sha'],parameters=record['parameters'],
              source_draw_sha=record['draw_digest'],supervised_gpu_seconds=record['train_gpu_seconds'],
              source_windows=record['actual_origin_and_arrival_examples'],law_sha256=law_sha,source_return_receipt_sha256=source_sha,
              law_file_sha256=digest(folder/'law.npz') if arm!='native' else None,
+             measured_supervised_device_lease_seconds=sum(supervised_cost),measured_return_device_lease_seconds=sum(return_cost),
+             training_device_hours=(sum(supervised_cost)+sum(return_cost))/3600,
              source_norm_sha=record['source_norm_sha'],real_flow_noise_time_sha=record['real_flow_noise_time_digest'],
              source_tensor_sha=record['source_tensor_digest'],
              deployed_code_sha256={str(p.relative_to(root)):digest(p) for p in
