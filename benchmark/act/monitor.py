@@ -1,0 +1,16 @@
+"""Scope-limited durable mirror with a heartbeat only on real producer changes."""
+import sys,time,json,hashlib,subprocess,os
+from pathlib import Path
+H=Path('/media/raghav/HardDrive1/ActionTokenisation/libero_backend_v1/act')
+def atom(p,s):
+    p.parent.mkdir(exist_ok=True,parents=True);t=p.with_suffix('.partial');t.write_text(json.dumps(s));t.replace(p)
+def main():
+    last=''
+    while not (H/'worker/retired.json').exists():
+        try:
+            cmd="cd /workspace/standard_act; find logs runs models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
+            digest=subprocess.check_output(['bash','benchmark/act/host.sh',cmd],timeout=26).decode().strip()
+            if last!=digest:last=digest;atom(H/'worker/activity.json',dict(producer_sha=digest,time=time.time()))
+        except Exception as e:print(type(e).__name__,flush=True)
+        time.sleep(30)
+if __name__=='__main__':main()
