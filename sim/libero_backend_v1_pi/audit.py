@@ -25,6 +25,9 @@ def update(root, collection="trials", filename="held.csv"):
         with old.open() as stream:
             rows = list(csv.DictReader(stream))
     seen = {(r["arm"], int(r["step"]), r["case_id"]):r["raw_sha256"] for r in rows}
+    grouped={}
+    for row in rows:
+        assert grouped.setdefault(row["case_id"],row["initial_sha256"])==row["initial_sha256"]
     for producer in sorted((root/"native"/collection).glob("*/*/*.json")):
         if producer.stem == "verified" or not producer.with_suffix(".npz").exists():
             continue
@@ -43,6 +46,12 @@ def update(root, collection="trials", filename="held.csv"):
             assert np.array_equal(np.clip(d["requested"], -1, 1), d["a"])
             if collection == "timing_trials":
                 assert np.array_equal(d["launch_tick"],np.arange(0,len(d["a"]),5))
+        previous=grouped.setdefault(item["case_id"],item["initial_sha256"])
+        if previous!=item["initial_sha256"]:
+            detail=dict(collection=collection,case=item["case_id"],arm=item["arm"],step=item["step"],
+                        first=previous,current=item["initial_sha256"],raw_sha256=item["raw_sha256"])
+            (root/"native"/(collection+"_reset_disagreement.json")).write_text(json.dumps(detail,indent=2))
+            raise ValueError("Canonical paired reset changed: "+item["case_id"])
         seen[k] = item["raw_sha256"]
         rows.append({key:item[key] for key in columns})
     temporary = old.with_suffix(".csv.tmp")
