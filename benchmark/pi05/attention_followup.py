@@ -43,6 +43,7 @@ def run(root,port,check_capacity=False):
         write(root/'return_evidence/attention_capacity.json',dict(measured_previous_source_seconds=prior_cost,
             projected_seconds=projected,remaining_before_drain_seconds=available,admitted=projected<=available))
         if projected>available:return
+    lease_start=time.monotonic()
     base=root/'outputs/turn/step002048'; prior=root/'outputs/geometry_return/step000512'
     ref=root/'outputs/geometry_return/step002048';out=root/'outputs/geometry_attention/step002048'
     if (out/'receipt.json').exists():return
@@ -85,11 +86,20 @@ def run(root,port,check_capacity=False):
             policy.head=after;law.save(f/'after.npz',after);snapshot_state(f/'optimizer.npz',state);write(report,stats);history.append(stats)
     finally:env.close()
     out.mkdir(parents=True,exist_ok=True);law_sha=law.save(out/'law.npz',policy.head)
-    write(dest/'verified.json',dict(reference=matched['law_sha256'],warm_prior=past['law_sha256'],final=law_sha,updates=history))
-    write(out/'receipt.json',dict(family='pi05',arm='geometry_attention',seed=11,step=2048,base='outputs/turn/step002048',
-         base_receipt_sha256=policy.base_sha,law_sha256=law_sha,law_file_sha256=digest(out/'law.npz'),
+    snapshot_state(out/'return_optimizer.npz',state)
+    elapsed=time.monotonic()-lease_start
+    write(dest/'verified.json',dict(arm='geometry_attention',step=2048,model=policy.base_sha,
+         reference=matched['law_sha256'],warm_prior=past['law_sha256'],final_law=law_sha,updates=history,
+         source_registration=digest(root/'return_evidence/source_plan.json'),exclusive_device_wall_seconds=elapsed))
+    total_return=past['measured_return_device_lease_seconds']+elapsed
+    supervised=matched['measured_supervised_device_lease_seconds']
+    receipt=dict(matched)
+    receipt.update(arm='geometry_attention',law_sha256=law_sha,law_file_sha256=digest(out/'law.npz'),
+         measured_return_device_lease_seconds=total_return,training_device_hours=(supervised+total_return)/3600,
          source_return_receipt_sha256=digest(dest/'verified.json'),protocol=digest(root/'code/bench/attention_protocol.json'),
-         registration=digest(root/'confirmation/registration.json'),initial_shared_trunk_sha=matched['initial_shared_trunk_sha']))
+         registration=digest(root/'confirmation/registration.json'),added_return_attention_parameters=4*law.WIDTH**2,
+         shared_warm_law_sha256=past['law_sha256'],actual_supervised_updates=2048)
+    write(out/'receipt.json',receipt)
 
 
 if __name__=='__main__':
