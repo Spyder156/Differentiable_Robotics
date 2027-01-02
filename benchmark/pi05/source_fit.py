@@ -14,7 +14,8 @@ import optax
 
 from benchmark_runtime import NativePolicy
 from enroll import enroll
-from native_env import start, terminal, signature
+from native_env import terminal, signature
+from paired_env import start, WithheldReset
 from package import publish
 from pilot_data import digest, write
 import return_law as law
@@ -47,11 +48,27 @@ def load_state(path, template):
 
 def when_collected(env, policy, row, folder, behavior):
     case=row['id']; receipt=folder/(case+'.json'); sensors=folder/(case+'.npz'); public=folder/(case+'.summary.npz')
+    missing=folder/'withheld'/(case+'.json')
+    if missing.is_file():
+        r=json.loads(missing.read_text())
+        assert r['case']==row and r['behavior']==behavior and r['model']==policy.base_sha
+        return r
     if receipt.exists():
         r=json.loads(receipt.read_text());assert r['behavior']==behavior and r['model']==policy.base_sha
         assert r['raw_sha256']==digest(sensors) and r['compact_sha256']==digest(public) and r['case']==row
         return r
-    reset_time=time.monotonic();obs=env.fresh_reset(row['suite'],row['task'],row['layout']);reset_time=time.monotonic()-reset_time
+    reset_time=time.monotonic()
+    try:
+        obs=env.fresh_reset(row['suite'],row['task'],row['layout'])
+    except WithheldReset as exc:
+        evidence=Path(str(exc))
+        r=dict(case=row,behavior=behavior,model=policy.base_sha,goal=None,steps=0,draws=0,choices=0,
+               reason='No observation delivered after eight complete official reset replicas.',
+               reset_seconds=time.monotonic()-reset_time,raster_report=str(evidence.relative_to(policy.root)),
+               raster_report_sha256=digest(evidence))
+        write(missing,r)
+        return r
+    reset_time=time.monotonic()-reset_time
     assert obs['max_steps']==row['horizon'] and row['layout']<obs['n_init']
     reset_metrics=obs['scene'].copy()
     assert reset_metrics['matched_initial_sha256']
@@ -149,6 +166,13 @@ def add_terms(head, running, fn, features, expected, reward):
 
 
 def update(policy,opt,opt_state,group,folder):
+    withheld=[row['id'] for row in group if (folder/'withheld'/(row['id']+'.json')).is_file()]
+    if withheld:
+        write(folder.parent/'eligibility_review.json',dict(withheld=withheld,registered_cases=[r['id'] for r in group],
+              observed_episodes=len(group)-len(withheld),registered_denominator=GROUP_SIZE,
+              motor=policy.base_sha,behavior=law.digest(policy.head),optimizer_applied=False,
+              reason='All remaining cases in this batch were collected on the unchanged behavior. Joint eligibility decision required before updating either compared learner.'))
+        raise RuntimeError('A registered source batch needs common-eligibility review before an optimizer step.')
     head=policy.head;before=law.digest(head);motor_grad=jax.tree.map(jnp.zeros_like,head)
     duration_grad=jax.tree.map(jnp.zeros_like,head)
     source=[];max_noise=0.;max_clock=0.;fallback=[]

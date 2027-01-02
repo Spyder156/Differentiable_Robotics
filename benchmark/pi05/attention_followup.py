@@ -11,7 +11,7 @@ import optax
 
 from benchmark_runtime import NativePolicy
 from enroll import enroll
-from native_env import start
+from paired_env import start
 from pilot_data import digest,write
 import return_law as law
 from source_fit import LR,load_state,snapshot_state,when_collected,update

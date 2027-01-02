@@ -106,6 +106,7 @@ def audit(root):
                     reset=c['reset_metrics']
                     assert max(reset['pixel_max'])<=1 and reset['matched_initial_sha256']==c['initial'][0]
                     cases.append(c);by_case[step,arm,case]=c
+                reset_draws=[c['reset_metrics'].get('raster_draws') or [c['reset_metrics']] for c in cases]
                 sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],source_batch_loss=u['batch_loss'],
                      controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
                      historical_noise_logp_max_error=u['max_replayed_gaussian_logp_error'],historical_timing_logp_max_error=u['max_replayed_bernoulli_logp_error'],
@@ -113,6 +114,9 @@ def audit(root):
                      audited_compact_trajectories=compacts,complete_ten_control_blocks=complete_blocks,
                      second_opening_phase_counts={str(j):int(phase_counts[j]) for j in range(2,9)},
                      actual_mean_second_phase=float(phase_counts@np.arange(10)/complete_blocks) if complete_blocks else None,
+                     reset_draws_in_retained_trajectory_receipts=sum(map(len,reset_draws)),
+                     retained_trajectories_with_repeated_reset=sum(len(rows)>1 for rows in reset_draws),
+                     largest_raw_pixel_delta_before_acceptance=max((max(row['pixel_max']) for rows in reset_draws for row in rows),default=None),
                      calls_in_final_partial_blocks=tail_calls,
                      observed_survivals_in_censored_last_chunks=sum(c['final_observed_survivals'] for c in cases),
                      sampled_noise_KL_vs_unit_Gaussian_per_open=(sum(c['mean_gaussian_kl_vs_standard']*c['draws'] for c in cases)/sum(c['draws'] for c in cases)) if cases else None,
