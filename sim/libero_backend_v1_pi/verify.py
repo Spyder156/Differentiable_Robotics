@@ -35,6 +35,8 @@ def verify(root):
     plans = load(root/"return_evidence/source_plan.json")
     reference = {}
     initial_all = {}
+    actual_stereo = {}
+    physical = {}
     source_registry = {}
     results = []
     source_rows = []
@@ -73,6 +75,7 @@ def verify(root):
             assert seal["checkpoint_sha256"]==sha(saved/"receipt.json")
             goals,controls,calls=0,0,0
             query_times=[];queued_times=[];first_query=None;case_wall=0
+            raw_scatter=0; raw224=0; raw56=0; changed_pixels=0; largest_pixel_delta=0
             for cid, case in cases.items():
                 path=folder/(cid+".npz")
                 receipt=load(path.with_suffix(".json"))
@@ -92,6 +95,19 @@ def verify(root):
                     assert key[0]==receipt["initial_sha256"]==row["initial_sha256"]
                     assert reference.setdefault(cid,key[0])==key[0], f"Native reset differs on {arm}/{step}/{cid}"
                     initial_all.setdefault(cid,set()).add(key)
+                    diagnostics=receipt["reset_metrics"]
+                    state=tuple(diagnostics[x] for x in ("physics","official_init","mjcf","texture","rgba","q"))
+                    assert physical.setdefault(cid,state)==state
+                    assert diagnostics["matched_initial_sha256"]==key[0]
+                    assert tuple(diagnostics["delivered_cameras"])==key[1:3]
+                    assert diagnostics["q"]==key[3]
+                    assert max(diagnostics["pixel_max"])<=1
+                    actual_stereo.setdefault(cid,set()).add(tuple(diagnostics["raw_cameras"]))
+                    raw_scatter+=int(diagnostics["raw_cameras"]!=diagnostics["delivered_cameras"])
+                    raw224+=int(diagnostics["raw_224"]!=diagnostics["delivered_224"])
+                    raw56+=int(diagnostics["raw_56"]!=diagnostics["delivered_56"])
+                    changed_pixels+=sum(diagnostics["differing_pixels"])
+                    largest_pixel_delta=max(largest_pixel_delta,*diagnostics["pixel_max"])
                     n=len(raw["a"]); opening=raw["launch_tick"]
                     assert int(raw["goal"])==int(row["success"])==int(raw["flags"].all())
                     assert int(raw["goal"]) or n==case["horizon"]
@@ -118,10 +134,14 @@ def verify(root):
             results.append(dict(arm=arm,step=step,trials=len(cases),solves=goals,
                                 control_steps=controls,plans=calls,first_materialized_action_seconds=first_query,
                                 median_warm_query_seconds=median(query_times),median_queue_tick_seconds=median(queued_times),
-                                episode_wall_seconds=case_wall,weight_receipt_sha256=sha(saved/"receipt.json")))
+                                episode_wall_seconds=case_wall,weight_receipt_sha256=sha(saved/"receipt.json"),
+                                actual_renders_different_from_shared_at_reset=raw_scatter,
+                                actual_224_input_difference=raw224,actual_56_input_difference=raw56,
+                                total_changed_stereo_pixels=changed_pixels,max_raw_channel_delta=largest_pixel_delta))
     assert len(source_rows)==240
     result=dict(trials=len(heldrows),case_count=len(cases),source_trials=len(source_rows),native=results,
-                source=source_rows,full_stereo_reset_hashes_identical=sum(len(v)==1 for v in initial_all.values()),
+                source=source_rows,delivered_stereo_reset_hashes_identical=sum(len(v)==1 for v in initial_all.values()),
+                actual_stereo_reset_hashes_identical=sum(len(v)==1 for v in actual_stereo.values()),
                 all_physical_fingerprints_identical=True,held_csv_sha256=sha(csv_path),registry_sha256=registry_sha)
     out=root/"primary_verified.json"
     tmp=out.with_suffix(".tmp");tmp.write_text(json.dumps(result,indent=2));tmp.replace(out)
