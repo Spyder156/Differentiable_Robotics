@@ -17,6 +17,7 @@ def choose(root,step):
     for f in native.glob('batch*/*.summary.npz'):
         cid=f.name.split('.summary')[0];g=geom/f.parent.name/f.name
         if not g.is_file():continue
+        if not (f.parent/(cid+'.json')).is_file() or not (g.parent/(cid+'.json')).is_file():continue
         r=json.loads((f.parent/(cid+'.json')).read_text());s=json.loads((g.parent/(cid+'.json')).read_text())
         if r['initial']!=s['initial']:continue
         order=hashlib.sha256(f'source-credit-illustration-v1/{cid}'.encode()).hexdigest()
