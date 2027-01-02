@@ -31,7 +31,7 @@ def history(tr):
 def make(case,obs,initial):
     return dict(case=case,obs=obs,goal=obs['task'],initial=initial,
        initial_views=hashlib.sha256(obs['img'].tobytes()+obs['wrist'].tobytes()).hexdigest(),
-       realq=[],action=[],launch=[],optional=[],renew=[],age=[],left=[],due=[],body=[],z=[],mean=[],zlp=[],clp=[],owner=[],film=[],film_ticks=[],
+       realq=[],action=[],launch=[],optional=[],renew=[],age=[],left=[],due=[],body=[],z=[],mean=[],zlp=[],clp=[],owner=[],film=[],film_ticks=[],selected_native_rgb=[],selected_native_ticks=[],
        left_now=0,last=None,queue=None,active=True,queries=0,delta=None,wall=time.monotonic())
 @torch.inference_mode()
 def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,force_fixed=False,sample_mode=None):
@@ -95,6 +95,9 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
         acts=[]
         for i in active:
             x=tr[i];o=x['obs'];ac=x['queue'][tick-x['last']];x['realq'].append(o['state']);x['action'].append(ac);acts.append(ac)
+            if role=='held' and stage==2 and x['case']['id']=='spatial_t00_i17' and (tick%5==0 or x['renew'][-1]):
+                x['selected_native_rgb'].append(np.stack([o['img'],o['wrist']]))
+                x['selected_native_ticks'].append(tick)
             if tick%12==0:x['film'].append(np.concatenate((o['img'][::4,::4],o['wrist'][::4,::4]),axis=1));x['film_ticks'].append(tick)
         nxt=list(pool.map(lambda ia:engines[ia[0]].step(ia[1]),zip(active,acts)))
         for i,o in zip(active,nxt):
@@ -109,6 +112,9 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
         c=x['case'];p=out/(c['id']+'.npz');p.parent.mkdir(exist_ok=True,parents=True)
         fields=('realq','action','launch','optional','renew','age','left','due','z','mean','zlp','clp','owner','film','film_ticks')
         data={k:np.asarray(x[k]) for k in fields};data['coefficient']=np.full(len(la),1 if success else -1,dtype='i1')
+        if x['selected_native_rgb']:
+            x['selected_native_rgb'].append(np.stack((x['obs']['img'],x['obs']['wrist'])));x['selected_native_ticks'].append(steps)
+            data['selected_native_rgb']=np.stack(x['selected_native_rgb']);data['selected_native_ticks']=np.array(x['selected_native_ticks'])
         if role=='source':
             data['body']=np.asarray(x['body'],dtype='f')
             if 'anchor' in x:
