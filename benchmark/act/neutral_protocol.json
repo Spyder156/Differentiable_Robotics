@@ -1,0 +1,7 @@
+{
+  "question": "Does learned state-dependent timing beat variable timing drawn independently of the robot's state on the same final ACT weights?",
+  "registration": "Specified after reading the 10000-update primary comparison and before the 40000-update or fresh-layout held results. All 80 fresh official cases in the wide roster (25 and 49). Single seed 11. No extra training or selection.",
+  "actor": "The final 40000-update narrow geometry_return ACT model in both arms, with identical normalizer, cameras, goal, gripper, temporal attention, state-dependent latent mean and 100-command decoder. The reference is the original narrow policy evaluated in the wide study.",
+  "intervention": "Remove only the learned additive logit from the opening probability. Keep the original state-independent combinatorial probability conditional on remaining plan budget and time, the forced opens, six opens per complete 60-control window, the 1..20 range, and the same per-tick random draw. The realized interval histograms may differ; both obey identical support and complete-block budgets.",
+  "outputs": "Whole-task solves, paired gains and losses with task-cluster interval, calls per 100 controls and observed interval histograms. Verify every state-blind draw from its seed, the source checkpoint, original reference raw tapes, both initial state and input-view hashes, and the action prefix before timing first differs. No new decision is attributed to a human event label."
+}
