@@ -103,6 +103,10 @@ def build(root, path, receipt_paths):
             text.append('<p><a href="episode.html">Replay the three policies on the same bowl task</a></p>')
         if (path/"contrasts.html").is_file():
             text.append('<p><a href="contrasts.html">Replay matched starts where geometry gains or loses a solve</a></p>')
+        from benchmark.geometry_catalog import update as update_geometry
+        update_geometry(root)
+        if (path/"geometry.html").is_file():
+            text.append('<p><a href="geometry.html">Rotate and scrub the actual learned state and signed turn alongside both cameras</a></p>')
     else:
         text.append("<p class=note>Waiting for the first verified held rollout.</p>")
     if complete:
