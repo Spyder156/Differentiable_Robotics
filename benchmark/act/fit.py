@@ -5,7 +5,8 @@ import argparse,hashlib,json,os,time
 import cv2,numpy as np,torch
 from torch.nn import functional as F
 from model import Policy,SIZE,D,K
-R=Path('/workspace/standard_act')
+R=Path(os.environ.get('ACT_STUDY_ROOT','/workspace/standard_act'))
+SEED=int(os.environ.get('ACT_FIT_SEED','11'))
 ARMS=('native','native_return','geometry_return')
 def dump(p,d):
     p.parent.mkdir(parents=True,exist_ok=True);temp=p.with_suffix(f'.{os.getpid()}.part');temp.write_text(json.dumps(d,indent=2,allow_nan=False));temp.replace(p)
@@ -49,7 +50,7 @@ class Bank:
         values[2]=F.one_hot(values[2],D).float()
         return values,np.asarray(ids,dtype='<i4')
 def initialized(arm,bank):
-    torch.manual_seed(11);m=Policy(arm,'cuda').cuda()
+    torch.manual_seed(SEED);m=Policy(arm,'cuda').cuda()
     for n in ('qm','qs','am','astd'):getattr(m,n).copy_(torch.as_tensor(bank.stats[n],device='cuda'))
     return m
 def optim(m):
@@ -74,7 +75,7 @@ def profile(bank,bs):
     available=[n for n in (200,300,400,600,800,1000,1250,1500,2000,2500) if 16*n*(2*rates['native']+rates['geometry_return'])*1.12<=max_seconds]
     assert available,'even smallest profile too slow'
     N=max(available)
-    dump(R/'profiles/budgets.json',dict(N=N,checkpoints=[N,4*N,16*N],batch=bs,seed=11,source_seconds_budget=max_seconds,rate=rates,timing=stats,registered_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),held_opened=False,source_registry=sha(R/'registry/registration.json')))
+    dump(R/'profiles/budgets.json',dict(N=N,checkpoints=[N,4*N,16*N],batch=bs,seed=SEED,source_seconds_budget=max_seconds,rate=rates,timing=stats,registered_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),held_opened=False,source_registry=sha(R/'registry/registration.json')))
 def train(bank,arm,step,bs):
     m=initialized(arm,bank);common=sd_hash(m,('stock.','vision.'));o=optim(m)
     current=R/'cursors'/f'{arm}.pt';current.parent.mkdir(exist_ok=True);start=0;gpu=wall=0.;h=bytes(32)
@@ -94,7 +95,7 @@ def train(bank,arm,step,bs):
         if s<step:pending=pool.submit(bank.sample,s+1,arm,bs)
         h=hashlib.sha256(h+ids.tobytes()).digest();torch.cuda.synchronize()
         a=torch.cuda.Event(enable_timing=True);b=torch.cuda.Event(enable_timing=True);a.record()
-        out=update(m,o,x,192611+s);b.record();b.synchronize();gpu+=a.elapsed_time(b)/1000;wall+=time.monotonic()-st;losses.append(out)
+        out=update(m,o,x,192611+s+100000*(SEED-11));b.record();b.synchronize();gpu+=a.elapsed_time(b)/1000;wall+=time.monotonic()-st;losses.append(out)
         if s==start+1 or s%100==0:print(arm,s,out,'training_gpu_seconds',round(gpu,2),flush=True)
         if (R/'drain').exists():step=s;break
     pool.shutdown()
@@ -105,7 +106,7 @@ def train(bank,arm,step,bs):
     # Save optimizer cursor separately. Final actor checkpoint waits until measured source return step(s).
     weights(current,dict(model=m.state_dict(),opt=o.state_dict(),step=step,gpu=gpu,wall=wall,h=h))
     path=R/'models'/f'{arm}_{step}_bc.pt'
-    weights(path,dict(state={k:v.cpu() for k,v in m.state_dict().items()},arm=arm,step=step,seed=11))
+    weights(path,dict(state={k:v.cpu() for k,v in m.state_dict().items()},arm=arm,step=step,seed=SEED))
     end=losses[-min(32,len(losses)):]
     dump(path.with_suffix('.json'),dict(sha256=sha(path),common_init=common,step=step,arm=arm,batch=bs,training_openings=step*bs,images_processed=step*bs*(10 if m.geometric else 2),ordered_targets_requested=step*bs*100,source_draw_sha=h.hex(),train_gpu_seconds=gpu,train_wall_seconds=wall,source_loss_mean={k:float(np.mean([x[k] for x in end])) for k in end[0]},peak_gpu_gb=torch.cuda.max_memory_allocated()/1e9))
 if __name__=='__main__':

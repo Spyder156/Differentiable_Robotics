@@ -1,6 +1,6 @@
 """Upstream full ACT, optional causal full-width motion, and an actual stochastic latent law."""
 from functools import lru_cache
-import hashlib,math,copy
+import hashlib,math,copy,os
 import numpy as np
 import torch
 from torch import nn
@@ -100,7 +100,8 @@ def feasible(phase,age,left):
     if not left:return 0,int(60-phase+age<=20)
     return (compositions(60-phase,left) if age<=20 else 0),sum(compositions(60-phase+age-g,left) for g in range(age+1,21))
 def common_noise(seed,stage,number,kind):
-    bits=int.from_bytes(hashlib.sha256(f'act-full/{seed}/{stage}/{number}/{kind}'.encode()).digest()[:8],'little')
+    fit_seed=os.environ.get('ACT_FIT_SEED','11');prefix='act-full' if fit_seed=='11' else 'act-full/seed'+fit_seed
+    bits=int.from_bytes(hashlib.sha256(f'{prefix}/{seed}/{stage}/{number}/{kind}'.encode()).digest()[:8],'little')
     rng=np.random.default_rng(bits)
     return rng.normal(size=Z).astype('f') if kind=='latent' else float(rng.random())
 

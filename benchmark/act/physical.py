@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 from model import D,K,Z,SIGMA,Policy,feasible,common_noise,episode_feasible
-from fit import R,ARMS,sha,dump,weights
+from fit import R,ARMS,SEED,sha,dump,weights
 from sim_client import Sim
 def logz(z,mean):
     return (-.5*((z-mean)/SIGMA).square()-math.log(SIGMA)-.5*math.log(2*math.pi)).sum(-1)
@@ -126,5 +126,5 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10,forc
                     if tensor is not None:data[f'anchor_{k}']=tensor.detach().float().cpu().numpy()
         with p.with_suffix('.part').open('wb') as f:np.savez_compressed(f,**data)
         p.with_suffix('.part').replace(p)
-        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=x['completed_wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],episode_budget=episode_budget,cadence=('episode1to100' if episode_budget else 'learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
+        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=SEED,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=x['completed_wall'],latent_action_rms=x['delta'],noise=c['noise'],instruction=x['goal'],episode_budget=episode_budget,cadence=('episode1to100' if episode_budget else 'learned6per60' if adaptive else cadence),held_latent=('sample_'+str(sample_mode) if sample_mode else ('sample' if role=='source' else 'mean'))))
     return tr

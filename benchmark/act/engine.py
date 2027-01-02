@@ -2,7 +2,7 @@
 import os,json,time,hashlib
 from pathlib import Path
 import numpy as np,torch
-from fit import R,ARMS,weights,sha,dump
+from fit import R,ARMS,SEED,weights,sha,dump
 from model import Policy
 from physical import init_pool,collect
 from credit import apply
@@ -44,7 +44,7 @@ def source(step,index,cases,ens,pool,goals):
             dump(mark,dict(stage=step,group=group_idx,source_parent=base,after=checkpoint,cases=[c['id'] for c in group],**info))
         if arm!='native':
             weights(R/'return'/f'{arm}_{step}_delta.pt',subset(m))
-            weights(dst,dict(state={k:v.cpu() for k,v in m.state_dict().items()},arm=arm,step=step,seed=11))
+            weights(dst,dict(state={k:v.cpu() for k,v in m.state_dict().items()},arm=arm,step=step,seed=SEED))
         else:os.link(bc,dst) if not dst.exists() else None
         reward_gpu=sum(read(p).get('return_update_gpu_seconds',0.) for p in (R/'return').glob(f'{arm}_*/group_*.json') if int(p.parent.name.rsplit('_',1)[1])<=step)
         dump(dst.with_suffix('.json'),dict(**{k:v for k,v in read(bc.with_suffix('.json')).items() if k!='sha256'},sha256=sha(dst),cumulative_return_gpu_seconds=reward_gpu,total_training_gpu_seconds=read(bc.with_suffix('.json'))['train_gpu_seconds']+reward_gpu,imitation_parent=base,native_source_trials=len(cases),return_updates=(0 if arm=='native' else len(list(ledger.glob('*.json')))),source_groups={p.name:sha(p) for p in ledger.glob('*.json')}))
