@@ -186,6 +186,7 @@ def run(root,arm,rung,port):
     if rix==0:policy.parity_file=evidence/'ten_euler_parity.json'
     env=start(port);summaries=[]
     try:
+        env.fresh_reset('spatial',0,21)
         for i,group in enumerate(groups):
             folder=evidence/f'batch{i}';folder.mkdir(exist_ok=True);summary=folder/'update.json'
             if summary.exists():

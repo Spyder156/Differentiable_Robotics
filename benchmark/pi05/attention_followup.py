@@ -48,6 +48,7 @@ def run(root,port):
     dest=root/'return_evidence/geometry_attention/step002048';dest.mkdir(parents=True,exist_ok=True)
     groups=enroll(root/'registry')['2048'];history=[];env=start(port)
     try:
+        env.fresh_reset('spatial',0,21)
         for i,rows in enumerate(groups):
             f=dest/f'batch{i}';f.mkdir(exist_ok=True);report=f/'update.json';version=law.digest(policy.head)
             if report.exists():
