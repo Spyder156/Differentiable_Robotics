@@ -42,7 +42,9 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
                 v=m.encode(th(im))[:,0];body=m.body(v[:,None],q[:,None],g)[:,0]
             bod=body.cpu().numpy()
             for i,x in zip(sense,bod):tr[i]['body'].append(x)
-            pst=m.states(th([history(tr[i]) for i in sense])) if m.geometric else None
+            win=th([history(tr[i]) for i in sense]) if m.geometric else None
+            pst=m.states(win,route=True) if m.geometric else None
+            motor_p=m.states(win,route=False) if m.geometric else None
         openings=[]
         for i in active:
             x=tr[i];age=0 if x['last'] is None else tick-x['last'];phase=tick%60
@@ -65,12 +67,15 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
             mean=m.mean(body[ids,None],p)
             noise=th([common_noise(tr[i]['case']['noise'],stage,tr[i]['queries'],'latent') for i in openings])
             z=mean+SIGMA*noise if role=='source' else mean
+            motor=motor_p[ids] if m.geometric else None
             with torch.autocast('cuda',dtype=torch.bfloat16):
-                y=m.plan(v[ids],q[ids],g[ids],p,z).clamp(-1,1)
+                y=m.plan(v[ids],q[ids],g[ids],motor,z).clamp(-1,1)
                 if role=='source' and tick==0:
-                    original=m.plan(v[ids],q[ids],g[ids],p,mean).clamp(-1,1)
+                    original=m.plan(v[ids],q[ids],g[ids],motor,mean).clamp(-1,1)
                     delta=(y[:,:10,:6]-original[:,:10,:6]).square().mean((1,2)).sqrt().cpu().numpy()
                     for i,c in zip(openings,delta):tr[i]['delta']=float(c)
+                    if m.arm!='native':
+                        tr[openings[0]]['anchor']=(v[ids].clone(),q[ids].clone(),g[ids].clone(),None if win is None else win[ids].clone(),z.clone(),y.clone(),mean.clone())
             y[:,:,-1]=torch.where(y[:,:,-1]>0,1.,-1.)
             for j,i in enumerate(openings):
                 x=tr[i];x['queue']=y[j].cpu().numpy();x['last']=tick;x['queries']+=1;x['left_now']-=int(m.geometric)
@@ -91,7 +96,11 @@ def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
         c=x['case'];p=out/(c['id']+'.npz');p.parent.mkdir(exist_ok=True,parents=True)
         fields=('realq','action','launch','optional','renew','age','left','due','z','mean','zlp','clp','owner','film','film_ticks')
         data={k:np.asarray(x[k]) for k in fields};data['coefficient']=np.full(len(la),1 if success else -1,dtype='i1')
-        if role=='source':data['body']=np.asarray(x['body'],dtype='f')
+        if role=='source':
+            data['body']=np.asarray(x['body'],dtype='f')
+            if 'anchor' in x:
+                for k,tensor in enumerate(x['anchor']):
+                    if tensor is not None:data[f'anchor_{k}']=tensor.detach().float().cpu().numpy()
         with p.with_suffix('.part').open('wb') as f:np.savez_compressed(f,**data)
         p.with_suffix('.part').replace(p)
         dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=time.monotonic()-x['wall'],latent_action_rms=x['delta'],noise=c['noise']))

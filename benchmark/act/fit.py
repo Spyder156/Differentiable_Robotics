@@ -78,11 +78,13 @@ def train(bank,arm,step,bs):
     m=initialized(arm,bank);common=sd_hash(m,('stock.','vision.'));o=optim(m)
     current=R/'cursors'/f'{arm}.pt';current.parent.mkdir(exist_ok=True);start=0;gpu=wall=0.;h=bytes(32)
     if current.exists():
-        c=torch.load(current,map_location='cpu',weights_only=False);m.load_state_dict(c['model']);o.load_state_dict(c['opt']);start=c['step'];gpu=c['gpu'];wall=c['wall'];h=c['h'];del c
+        c=torch.load(current,map_location='cpu',weights_only=False);m.load_state_dict(c['model'],strict=False);o.load_state_dict(c['opt']);start=c['step'];gpu=c['gpu'];wall=c['wall'];h=c['h'];del c
     # A sealed source return update may change only the trainable prior and causal clock/mixer parameters.
     rp=R/'return'/f'{arm}_{start}_delta.pt'
     if rp.exists():
         d=torch.load(rp,map_location='cpu',weights_only=True);missing,unexpected=m.load_state_dict(d,strict=False);assert not unexpected
+    state=m.state_dict()
+    offsets={k:(v-state[k[6:]]).clone() for k,v in state.items() if k.startswith('route_')}
     init=time.monotonic();m.train();losses=[];prev=None
     # Prepare next CPU decode concurrently with remaining device compute; no validation or native target is consumed.
     pool=ThreadPoolExecutor(1);pending=pool.submit(bank.sample,start+1,arm,bs)
@@ -95,6 +97,10 @@ def train(bank,arm,step,bs):
         if s==start+1 or s%100==0:print(arm,s,out,'training_gpu_seconds',round(gpu,2),flush=True)
         if (R/'drain').exists():step=s;break
     pool.shutdown()
+    # Keep the acquired router's cumulative reward residual while following new imitation-trained motor weights.
+    state=m.state_dict()
+    with torch.no_grad():
+        for name,offset in offsets.items():state[name].copy_(state[name[6:]]+offset)
     # Save optimizer cursor separately. Final actor checkpoint waits until measured source return step(s).
     weights(current,dict(model=m.state_dict(),opt=o.state_dict(),step=step,gpu=gpu,wall=wall,h=h))
     path=R/'models'/f'{arm}_{step}_bc.pt'

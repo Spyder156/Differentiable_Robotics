@@ -1,6 +1,6 @@
 """Upstream full ACT, optional causal full-width motion, and an actual stochastic latent law."""
 from functools import lru_cache
-import hashlib,math
+import hashlib,math,copy
 import numpy as np
 import torch
 from torch import nn
@@ -35,6 +35,9 @@ class Policy(nn.Module):
         self.fuse=nn.Linear(D,D,bias=False);nn.init.zeros_(self.fuse.weight)
         self.prior=nn.Linear(D,Z);nn.init.zeros_(self.prior.weight);nn.init.zeros_(self.prior.bias)
         self.ref=nn.Sequential(nn.Linear(D+9,D),nn.GELU(),nn.Linear(D,D))
+        self.route_attention=copy.deepcopy(self.attention);self.route_norm=copy.deepcopy(self.norm)
+        self.route_feed=copy.deepcopy(self.feed);self.route_norm2=copy.deepcopy(self.norm2)
+        self.route_relative=nn.Parameter(self.relative.detach().clone())
         self._latent=None
         def expose(_,inputs):
             return (self._latent,) if self._latent is not None else None
@@ -53,12 +56,13 @@ class Policy(nn.Module):
         regions=(raw+self.view[None,None,:,None]).flatten(2,3)
         attn=(F.normalize(regions.float(),dim=-1)*F.normalize(cond.float(),dim=-1)[:,:,None]).sum(-1).mul(8).softmax(-1)
         return (cond+(attn.unsqueeze(-1)*regions).sum(2)).float()
-    def states(self,body):
+    def states(self,body,route=False):
         b,t=body.shape[:2];assert t==5
         win=torch.stack([body[:,i:i+3] for i in range(3)],1).reshape(b*3,3,D)
-        inp=win+self.relative
-        h=self.norm(win[:,-1]+self.attention(inp[:,-1:],inp,win,need_weights=False)[0][:,0])
-        return self.norm2(h+self.feed(h)).reshape(b,3,D)
+        attn,norm,feed,norm2,relative=(self.route_attention,self.route_norm,self.route_feed,self.route_norm2,self.route_relative) if route else (self.attention,self.norm,self.feed,self.norm2,self.relative)
+        inp=win+relative
+        h=norm(win[:,-1]+attn(inp[:,-1:],inp,win,need_weights=False)[0][:,0])
+        return norm2(h+feed(h)).reshape(b,3,D)
     def clock(self,p,due,age,left):
         u=p[:,1]-p[:,0];v=p[:,2]-p[:,1]
         direction=(F.normalize(v,dim=-1)-F.normalize(u,dim=-1))*((u.norm(dim=-1)>1e-6)&(v.norm(dim=-1)>1e-6))[:,None]
@@ -83,8 +87,8 @@ class Policy(nn.Module):
         return self.prior(states[:,-1] if self.geometric else F.layer_norm(body[:,-1],(D,))).float().tanh()
     def return_params(self):
         layers=[self.prior]
-        if self.geometric:layers.extend([self.attention,self.norm,self.feed,self.norm2,self.ref])
-        return [p for l in layers for p in l.parameters()]+([self.relative] if self.geometric else [])
+        if self.geometric:layers.extend([self.route_attention,self.route_norm,self.route_feed,self.route_norm2,self.ref])
+        return [p for l in layers for p in l.parameters()]+([self.route_relative] if self.geometric else [])
 
 @lru_cache(None)
 def compositions(total,n):
