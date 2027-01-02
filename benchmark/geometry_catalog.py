@@ -51,6 +51,8 @@ def entry(root, family, cohort, layout):
             raise ValueError("π0.5 geometry or camera differs from scored receipt")
         with np.load(trace,allow_pickle=False) as z, np.load(raw,allow_pickle=False) as d:
             np.testing.assert_array_equal(z["open_tick"],d["launch_tick"])
+            if "signed_turn" not in z.files or not len(z["signed_turn"]):
+                return
         keys=dict(state_key="prefix",state_ticks_key="open_tick",turn_key="signed_turn",turn_ticks_key="decision_tick",
                   launch_key="launch_tick",command_key="a",camera_key="rgb",camera_ticks_key="ticks")
         width=2048
