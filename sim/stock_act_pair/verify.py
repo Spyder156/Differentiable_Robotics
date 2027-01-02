@@ -5,6 +5,7 @@ from collections import defaultdict
 import numpy as np
 from data import dump,sha
 CASES={(s,t,i) for s,t,i in itertools.product(('spatial','object','goal','10'),(0,4),(24,41))}
+EXTRA={(s,t,24) for s in ('spatial','object','goal','10') for t in range(10) if t not in (0,4)}
 def grade(root):
     weights={}
     for p in sorted((root/'models').glob('*.json')):
@@ -18,7 +19,7 @@ def grade(root):
         if not p.exists():continue
         assert r['sha256']==sha(p);model=f"{r['mode']}_{r['seed']}_{r['budget']}"
         assert model in weights and r['checkpoint']==weights[model]['sha256']
-        key=(r['suite'],r['task'],r['init']);assert key in CASES
+        key=(r['suite'],r['task'],r['init']);assert key in CASES or (key in EXTRA and r['budget']==24000 and r['seed']==11)
         with np.load(p,allow_pickle=False) as a:
             assert a['actions'].shape==(r['n_steps'],7) and a['q'].shape==(r['n_steps'],8)
             assert np.isfinite(a['actions']).all() and set(np.unique(a['actions'][:,-1])).issubset({-1.,1.})
@@ -27,7 +28,13 @@ def grade(root):
             if r['schedule']=='fixed':assert np.array_equal(la,np.arange(0,r['n_steps'],10))
         starts[key].add((r['initial'],r['sensors']));cohort[path.parent.name][key]=r
     assert all(len(x)==1 for x in starts.values()),'mismatched initial states/cameras'
-    complete={tag:rows for tag,rows in cohort.items() if set(rows)==CASES}
+    wide={}
+    for tag,rows in cohort.items():
+        if EXTRA.issubset(rows):
+            full={k:x for k,x in rows.items() if k[2]==24}
+            assert len(full)==40
+            wide[tag]=dict(solved=sum(x['native_goal'] for x in full.values()),n=40,by_suite={s:sum(x['native_goal'] for k,x in full.items() if k[0]==s) for s in ('spatial','object','goal','10')},new32=sum(rows[k]['native_goal'] for k in EXTRA))
+    complete={tag:{k:rows[k] for k in CASES} for tag,rows in cohort.items() if CASES.issubset(rows)}
     stats={}
     for tag,rows in complete.items():
         rr=list(rows.values());w=weights[tag.rsplit('_',1)[0]]
@@ -45,7 +52,7 @@ def grade(root):
     for seed,step in {(r['seed'],r['step']) for r in weights.values()}:
         m=[x for x in weights.values() if x['seed']==seed and x['step']==step]
         assert len({x['common_init'] for x in m})==1 and len({x['training_minibatch_digest'] for x in m})==1
-    out=dict(verified_weights=len(weights),verified_native=sum(len(v) for v in cohort.values()),complete_cohorts=stats,contrasts=contrasts,pending={n:len(v) for n,v in cohort.items() if n not in complete},first_clock_semantics='six real commands opened per complete 60, initial command and capped horizon included')
+    out=dict(wide=wide,verified_weights=len(weights),verified_native=sum(len(v) for v in cohort.values()),complete_cohorts=stats,contrasts=contrasts,pending={n:len(v) for n,v in cohort.items() if n not in complete},first_clock_semantics='six real commands opened per complete 60, initial command and capped horizon included')
     dump(root/'results.json',out);return out
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);o=grade(p.parse_args().root);print(o['verified_weights'],o['verified_native'],list(o['complete_cohorts']))
