@@ -1,5 +1,6 @@
 """Causal deployment and immutable score-function traces for the three full-size arms."""
 from collections import deque
+import hashlib
 import json
 from pathlib import Path
 
@@ -56,7 +57,13 @@ def kernels(graph, rest, mixed):
         path = h + model.path(jax.nn.silu(plan+h))
         orientation = unit(model.orientation(plan[:,-1]+h[:,1]))
         return path, orientation, model.offset.value
-    return prefix, propose, clock_features
+    @jax.jit
+    def reference(p,b,noise):
+        model=nnx.merge(graph,p,rest);obs=observation(b)
+        if not mixed:
+            return model.trunk.sample_actions(jax.random.key(0),obs,num_steps=10,noise=noise)
+        return pi0.Pi0.sample_actions(view(model,context(model,b)),jax.random.key(0),obs,num_steps=10,noise=noise)
+    return prefix, propose, clock_features, reference
 
 
 _mean = jax.jit(law.mean)
@@ -75,12 +82,12 @@ class NativePolicy:
         graph,template,_=jax.eval_shape(make_split,seed)
         rest=jax.jit(lambda s:make_split(s)[2])(seed)
         self.motor=load_into(template,self.root,self.base,motor)
-        self.prefix,self.propose,self.clock=kernels(graph,rest,self.mixed)
+        self.prefix,self.propose,self.clock,self.reference=kernels(graph,rest,self.mixed)
         self.base_sha=digest(self.base/'receipt.json')
         self.threshold=float(motor['calibration']['threshold'])
         self.head=law.initial() if head is None else head
         self.transform=Transform(self.root,json.loads((self.root/'outputs/norm.json').read_text()))
-        self.record=False
+        self.record=False;self.parity_file=None
         return self
 
     @classmethod
@@ -121,17 +128,27 @@ class NativePolicy:
             if opening:self.spent=True
         if opening:
             self.launch=tick;b['rgb']=resize_with_pad(rgb,224,224)[None]
-            cached,features=self.prefix(self.motor,b)
+            cached,features=(None,None) if self.arm=='native' else self.prefix(self.motor,b)
             # Native reference is the original, zero-mean Standard Normal law.
             mu=(np.zeros((1,10,32),'f') if self.arm=='native' else np.asarray(_mean(self.head,features)))
             standard=np.random.default_rng(np.random.SeedSequence([self.seed,tick])).standard_normal((1,10,32),dtype=np.float32)
             noise=standard+mu
-            self.normal=np.asarray(self.propose(self.motor,b,cached,noise))[0]
+            # Execute the original ten-Euler call graph for all policies. In particular the
+            # conventional policy uses the literal upstream member, including preprocessing.
+            self.normal=np.asarray(self.reference(self.motor,b,noise))[0]
+            if self.parity_file is not None and not self.parity_file.exists():
+                alternative=np.asarray(self.propose(self.motor,b,cached,noise))[0]
+                delta=np.abs(alternative-self.normal)
+                from pilot_data import write
+                write(self.parity_file,dict(max_abs=float(delta.max()),mean_abs=float(delta.mean()),
+                       exact_coordinates=int(np.sum(alternative==self.normal)),coordinates=int(delta.size),
+                       base_sha=self.base_sha,sampled_noise_sha=hashlib.sha256(noise.tobytes()).hexdigest(),
+                       real_source_instruction=self.instruction,tick=tick,original_ten_euler=True))
             self.physical=self.transform.scale(self.normal[:,:7],'a',inverse=True).astype('f')
             assert self.physical.shape==(10,7) and np.isfinite(self.physical).all()
             if self.record:
                 lp=-.5*float(np.sum((noise-mu)**2+np.float32(np.log(2*np.pi))))
-                self.draws.append((tick,np.asarray(features[0]),noise[0].copy(),lp))
+                self.draws.append((tick,np.asarray(features[0]),noise[0].copy(),lp,float(.5*np.sum(mu*mu))))
         age=tick-self.launch
         return self.physical[age].copy(),dict(launch=opening,phase=phase,age=age,score=score,threshold=self.threshold,
                                             plan=self.physical.copy() if opening else None)

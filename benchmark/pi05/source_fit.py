@@ -77,7 +77,8 @@ def when_collected(env, policy, row, folder, behavior):
     orient=np.stack([v[4] for v in choices]) if choices else np.empty((0,law.WIDTH),'f')
     common=dict(open=np.array(phase,'i'),logp_noise=logp,choice_tick=np.array([v[0] for v in choices],'i'),
                 choice_chunk=np.array([v[1] for v in choices],'i'),age=np.array([v[2] for v in choices],'i'),
-                answer=np.array([v[6] for v in choices],bool),logp_choice=np.array([v[7] for v in choices],'f'))
+                answer=np.array([v[6] for v in choices],bool),logp_choice=np.array([v[7] for v in choices],'f'),
+                gaussian_kl_vs_standard=np.array([v[4] for v in draws],'f'))
     chunk_logp=logp.astype(np.float64).copy()
     np.add.at(chunk_logp,np.searchsorted(phase,common['choice_chunk']),common['logp_choice'])
     np.testing.assert_allclose(chunk_logp.sum(),logp.sum(dtype=np.float64)+common['logp_choice'].sum(dtype=np.float64),atol=1.e-8)
@@ -88,6 +89,7 @@ def when_collected(env, policy, row, folder, behavior):
            raw_sha256=digest(sensors),compact_sha256=digest(public),behavior=behavior,model=policy.base_sha,
            draws=len(draws),choices=len(choices),survivals=sum(not v[6] for v in choices),
            elective_open=sum(v[6] for v in choices),partial_block_length=n%10,
+           mean_gaussian_kl_vs_standard=float(np.mean(common['gaussian_kl_vs_standard'])),
            final_observed_survivals=sum(v[1]==phase[-1] and not v[6] for v in choices),
            official_clauses=outcome['clauses'],official_flags=outcome['flags'])
     write(receipt,r);return r
@@ -173,6 +175,7 @@ def run(root,arm,rung,port):
         assert law.digest(head)==prevrec['law_sha256']
         opt_state=load_state(prev/'return_optimizer.npz',opt_state)
     policy=NativePolicy.from_motor(root,arm,base,head);load_seconds=time.monotonic()-before_load
+    if rix==0:policy.parity_file=evidence/'ten_euler_parity.json'
     env=start(port);summaries=[]
     try:
         for i,group in enumerate(groups):
