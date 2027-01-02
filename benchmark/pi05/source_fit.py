@@ -91,6 +91,8 @@ def when_collected(env, policy, row, folder, behavior):
            raw_sha256=digest(sensors),compact_sha256=digest(public),behavior=behavior,model=policy.base_sha,
            draws=len(draws),choices=len(choices),survivals=sum(not v[6] for v in choices),
            reset_seconds=reset_time,synchronized_policy_wall_seconds=inference_seconds,physics_step_seconds=physics_seconds,
+           summed_noise_log_prob=float(logp.sum(dtype=np.float64)),summed_timing_log_prob=float(common['logp_choice'].sum(dtype=np.float64)),
+           whole_episode_score_loss=float(-(1 if outcome['goal'] else -1)*chunk_logp.sum()/law.RETURN_SCALE),
            elective_open=sum(v[6] for v in choices),partial_block_length=n%10,
            mean_gaussian_kl_vs_standard=float(np.mean(common['gaussian_kl_vs_standard'])),
            final_observed_survivals=sum(v[1]==phase[-1] and not v[6] for v in choices),
@@ -157,6 +159,7 @@ def update(policy,opt,opt_state,group,folder):
                physics_step_seconds=sum(r['physics_step_seconds'] for r in source),
                issued_chunks=sum(r['draws'] for r in source),timing_decisions=sum(r['choices'] for r in source),
                source_cases=[r['case']['id'] for r in source],episode_rewards=[1 if r['goal'] else -1 for r in source],
+               whole_episode_losses=[r['whole_episode_score_loss'] for r in source],batch_loss=float(np.mean([r['whole_episode_score_loss'] for r in source])),
                per_event_coefficient_absolute=1/(law.RETURN_SCALE*GROUP_SIZE),
                duration_multiplier=False,motor_parameters_updated=0)
     return next_head,new_state,stats

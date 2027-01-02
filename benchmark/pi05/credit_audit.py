@@ -55,8 +55,9 @@ def audit(root):
                             assert d['played_controls_per_chunk'].sum()==c['steps'] and len(d['open'])==c['draws']
                             assert np.all(d['played_controls_per_chunk']>=1) and np.max(d['played_controls_per_chunk'])<=10
                             np.testing.assert_allclose(d['chunk_logp'].sum(),d['logp_noise'].sum(dtype=np.float64)+d['logp_choice'].sum(dtype=np.float64),atol=1.e-6)
+                            np.testing.assert_allclose(-sgn*d['chunk_logp'].sum()/100,c['whole_episode_score_loss'],atol=1.e-6)
                     cases.append(c);by_case[step,arm,case]=c
-                sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],
+                sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],source_batch_loss=u['batch_loss'],
                      controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
                      historical_noise_logp_max_error=u['max_replayed_gaussian_logp_error'],historical_timing_logp_max_error=u['max_replayed_bernoulli_logp_error'],
                      number_of_individually_audited_source_releases=len(cases),gradient_norms=u['gradient_norms'],actual_update_norms=u['step_norms'],
