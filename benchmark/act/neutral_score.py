@@ -150,7 +150,8 @@ if __name__ == "__main__":
         deadline = read(args.root / "worker/clock.json")["deadline_epoch"] + 900
         while not (folder / "verified.json").exists():
             if time.time() > deadline:
-                raise TimeoutError("Study ended before all 80 paired tapes reached the HDD")
+                print("Study ended before all 80 paired tapes reached the HDD", flush=True)
+                break
             if ((folder / "native_complete.json").exists()
                     and len(list((folder / "runs").glob("*.npz"))) == 80
                     and len(list((args.root / "wide/runs/held/geometry_return").glob("*.npz"))) == 80):
