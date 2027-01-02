@@ -65,10 +65,10 @@ def verify(root):
             assert item['success'] == int(bool(item['goals']) and all(item['goals']))
             rows.append(dict(family='act',arm='native',seed=11,step=step,case_id=cid,success=item['success'],
                              initial_sha256=item['initial_sha256'], checkpoint_sha256=ck['sha256'],raw_sha256=item['raw_sha256'],
-                             gpu_hours=ck['total_training_gpu_seconds']/3600,control_steps=item['controls'],plans=item['plans']))
+                             gpu_hours=ck['train_gpu_seconds']/3600,control_steps=item['controls'],plans=item['plans']))
         baselines[str(step)] = dict(solves=sum(x['success'] for x in outcomes.values()),n=80,
             per_suite={suite:sum(x['success'] for cid,x in outcomes.items() if roster[cid]['suite']==suite)
-                      for suite in ('spatial','object','goal','10')},training_gpu_seconds=ck['total_training_gpu_seconds'])
+                      for suite in ('spatial','object','goal','10')},training_gpu_seconds=ck['train_gpu_seconds'])
     assert all(len({r['initial_sha256'] for r in rows if r['case_id']==cid})==1 for cid in roster)
     csv_file = root/'ordinary_act_held.csv'
     with csv_file.open('w') as f:
