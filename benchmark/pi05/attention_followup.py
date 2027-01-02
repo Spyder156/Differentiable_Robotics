@@ -34,6 +34,7 @@ def attention_map(p,h):
 
 
 def run(root,port):
+    assert (root/'native/paired_reset.ready').exists()
     base=root/'outputs/turn/step002048'; prior=root/'outputs/geometry_return/step000512'
     ref=root/'outputs/geometry_return/step002048';out=root/'outputs/geometry_attention/step002048'
     if (out/'receipt.json').exists():return

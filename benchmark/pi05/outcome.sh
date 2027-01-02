@@ -11,4 +11,5 @@ mkdir -p activity
 exec 7>>"activity/source_${arm}_${rung}.lock"
 flock -n 7 || exit 0
 [[ -s native/sanity/verified.json && -e public.ready ]]
+until [[ -e native/paired_reset.ready ]];do [[ ! -e stop_new_work ]] || exit 75; sleep 5; done
 bash code/job.sh fit flock -x activity/gpu.lock venv/bin/python -u code/bench/source_fit.py "$arm" "$rung" --port 33220
