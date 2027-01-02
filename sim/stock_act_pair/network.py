@@ -145,7 +145,7 @@ class NativePolicy:
             age=t-self.last;yes,no=choices(phase,age,self.left)
             if yes and no:
                 a=self.plan[min(age,19)][None]
-                energy=float(n.score(p,a,qq.new_tensor([age])))
+                energy=0. if self.schedule=='neutral' else float(n.score(p,a,qq.new_tensor([age])))
                 u=(int.from_bytes(hashlib.sha256(f'act-scratch/{self.seed}/{t}'.encode()).digest()[:8],'big')+.5)/2**64
                 launch=u<1/(1+math.exp(-math.log(yes/no)-energy))
             else:launch=bool(yes)
