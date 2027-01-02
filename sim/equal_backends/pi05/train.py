@@ -12,7 +12,7 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 
-from checkpoint import initial,named,save
+from checkpoint import initial,named,save,load_into,save_optimizer,restore_optimizer
 from check_contract import history_test
 from full_model import MODES,make,objective
 from pilot_data import Bank,ROOT,digest,write
@@ -47,7 +47,6 @@ def run(args):
     meta,trunksha=initial(params,root,seed,mode)
     optx=optax.chain(optax.clip_by_global_norm(1.),
                optax.adamw(optax.linear_schedule(1.e-5,5.e-5,8),b1=.9,b2=.95,mu_dtype=jnp.bfloat16,weight_decay=.01))
-    opt=jax.jit(optx.init)(params);jax.block_until_ready(opt)
     step_fn=build_step(graph,rest,optx,mode!='stock')
     predict,score=kernels(graph,rest)
     journal=out/f'run_{int(time.time())}.jsonl'
@@ -58,7 +57,27 @@ def run(args):
     total_params=sum(v['size'] for v in meta.values())
     print('Initialized',mode,total_params,trunksha,'seconds',elapsed['setup'],flush=True)
     if total_params<2_500_000_000:raise RuntimeError('Full-size parameter guard failed')
-    for step in range(max(caps)+1):
+    first=0
+    resume=out/'resume'
+    if not (resume/'ready.json').is_file() and (out/'resume.older/ready.json').is_file():
+        resume=out/'resume.older'
+    if (resume/'ready.json').is_file():
+        prev=json.loads((resume/'ready.json').read_text());start=prev['step'];snap=out/f'step{start:06d}'
+        old=json.loads((snap/'receipt.json').read_text());assert old['trunk_init_sha']==trunksha
+        params=load_into(params,root,snap)
+        opt,_=restore_optimizer(jax.eval_shape(optx.init,params),resume)
+        assert prev['training']['snapshot_sha']==digest(snap/'receipt.json')
+        signature=bytes.fromhex(old['draw_digest']);csign=bytes.fromhex(old['noise_key_digest'])
+        image_sign=bytes.fromhex(old['source_tensor_digest']);real_noise_sign=bytes.fromhex(old['real_flow_noise_time_digest'])
+        prior=prev['training']['seconds']
+        elapsed={k:elapsed[k]+prior[k] for k in elapsed}
+        records=[old['first_update']] if old['first_update'] else []
+        first=start+1
+        print('Restored complete optimizer and parameters at',start,flush=True)
+    else:
+        opt=jax.jit(optx.init)(params)
+    jax.block_until_ready(opt)
+    for step in range(first,max(caps)+1):
         if step:
             t=time.monotonic();b,ids=bank.batch(seed,step,args.batch)
             signature=hashlib.sha256(signature+np.asarray(ids,'int32').tobytes()).digest()
@@ -119,11 +138,16 @@ def run(args):
         t=time.monotonic();save(params,folder,root,seed,step,meta,details);elapsed['checkpoint']+=time.monotonic()-t
         print('Frozen',folder,'wall',int(time.monotonic()-total_start),'sec',flush=True)
         write(out/'progress.json',dict(mode=mode,step=step,seconds=elapsed,receipt_sha=digest(previous)))
-        if (root/'stop_new_work').exists() or (root/'stop_new_work.json').exists():break
+        stop=(root/'stop_new_work').exists() or (root/'stop_new_work.json').exists()
+        if step and (step==max(caps) or stop) and args.save_resume:
+            t=time.monotonic()
+            save_optimizer(opt,out,step,dict(snapshot_sha=digest(previous),seconds=elapsed))
+            print('Optimizer saved',mode,step,round(time.monotonic()-t,2),flush=True)
+        if stop:break
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',default=str(ROOT));p.add_argument('--mode',choices=MODES,required=True)
     p.add_argument('--seed',type=int,default=11);p.add_argument('--batch',type=int,default=1)
     p.add_argument('--caps',nargs='+',type=int,default=[8,32]);p.add_argument('--validation-batches',type=int,default=4)
-    run(p.parse_args())
+    p.add_argument('--save-resume',action='store_true');run(p.parse_args())

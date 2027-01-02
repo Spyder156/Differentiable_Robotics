@@ -22,7 +22,7 @@ def filekey(name):return hashlib.sha256(name.encode()).hexdigest()[:32]
 
 
 def as_bytes(v):
-    a=np.asarray(jax.device_get(v));assert a.flags.c_contiguous
+    a=np.ascontiguousarray(np.asarray(jax.device_get(v)))
     return a.reshape(-1).view(np.uint8)
 
 
@@ -87,3 +87,31 @@ def load_into(params,root,snapshot,receipt=None):
         values.append(jax.device_put(np.asarray(raw).view(str(v.dtype)).reshape(v.shape)))
     params.replace_by_pure_dict(jax.tree_util.tree_unflatten(structure,values))
     return params
+
+
+def save_optimizer(opt,folder,step,training):
+    """Local continuation only; published inference snapshots retain exact independent weights."""
+    import shutil
+    final=folder/'resume';part=folder/'resume.writing';old=folder/'resume.older'
+    if part.exists():shutil.rmtree(part)
+    part.mkdir();manifest=[]
+    for i,v in enumerate(jax.tree.leaves(opt)):
+        raw=as_bytes(v);name=f'{i:03}.bin';path=part/name
+        with path.open('wb') as f:raw.tofile(f)
+        manifest.append(dict(name=name,size=len(raw),sha=hashlib.sha256(raw).hexdigest()))
+    write(part/'ready.json',dict(step=step,leaves=manifest,training=training))
+    if old.exists():shutil.rmtree(old)
+    if final.exists():final.replace(old)
+    part.replace(final)
+    if old.exists():shutil.rmtree(old)
+
+
+def restore_optimizer(template,folder):
+    meta=json.loads((folder/'ready.json').read_text())
+    leaves,tree=jax.tree_util.tree_flatten(template);assert len(leaves)==len(meta['leaves'])
+    out=[]
+    for item,v in zip(meta['leaves'],leaves):
+        raw=np.memmap(folder/item['name'],mode='r',dtype=np.uint8)
+        assert len(raw)==item['size'] and hashlib.sha256(raw).hexdigest()==item['sha']
+        out.append(jax.device_put(raw.view(str(v.dtype)).reshape(v.shape)))
+    return jax.tree_util.tree_unflatten(tree,out),meta
