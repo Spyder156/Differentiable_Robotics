@@ -6,6 +6,7 @@ import time
 
 from budget_close import REMOTE, STUDY, check, stopped, write
 from weights import snapshot_receipts
+from raster_audit import summarize
 
 
 def read(path):
@@ -56,6 +57,10 @@ def local_inventory():
         restores[key] = str(marker.relative_to(STUDY))
         required.append(marker)
     assert set(restores) == expected
+    raster = summarize(STUDY)
+    assert raster["trials"]["records"] == 720
+    assert raster["source"]["records"] == sources["total_verified_source_episodes"]
+    required.append(STUDY / "native/raster_audit.json")
     return dict(actual_primary_held=720, actual_source=sources["total_verified_source_episodes"],
                 optional_held=extras, source_disposition=sources["supplemental_source_status"],
                 complete_weight_restores=restores,
