@@ -41,7 +41,7 @@ def weights_for(root, arm, step, batch):
         return None
     prev={512:128,2048:512}[step]
     # The additional attention residual has zero output at its first source batch.
-    prior='geometry_return' if arm=='geometry_attention' else arm
+    prior={'geometry_attention':'geometry_return','native_cost_return':'native_return'}.get(arm,arm)
     return root/'outputs'/prior/f'step{prev:06d}/law.npz'
 
 
@@ -103,8 +103,11 @@ def audit(root):
                 weights={k:d[k] for k in d.files}
         else:
             weights=None
-        motor='stock' if arm=='native_return' else 'turn'
-        base=read(root/'outputs'/motor/f'step{step:06d}/receipt.json')
+        if arm=='native_cost_return':
+            base=read(root/read(root/'outputs/native_cost_return/supervised.json')['base']/'receipt.json')
+        else:
+            motor='stock' if arm=='native_return' else 'turn'
+            base=read(root/'outputs'/motor/f'step{step:06d}/receipt.json')
         differences=replay(raw,receipt,weights,base['calibration']['threshold'])
         result[f'{arm}/{step}/{batch}']=dict(case_id=case,behavior_sha256=receipt['behavior'],
             sampled_motor_draws=len(differences['noise']),sampled_opening_opportunities=len(differences['opening_probability']),
