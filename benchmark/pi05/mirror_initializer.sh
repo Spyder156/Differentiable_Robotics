@@ -21,4 +21,4 @@ while [[ ! -e "$h/archive.stop" && ! -e "$h/worker/retired.json" ]];do
     sleep 15
 done
 [[ ! -e "$h/archive.stop" ]] || exit 0
-python benchmark/pi05/restore_initializer.py "$h" "$base/equal_backends/pi05/restore/venv/bin/python"
+python3 benchmark/pi05/restore_initializer.py "$h" "$base/equal_backends/pi05/restore/venv/bin/python"
