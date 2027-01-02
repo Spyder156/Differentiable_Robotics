@@ -62,7 +62,7 @@ def run(args):
     resume=out/'resume'
     if not (resume/'ready.json').is_file() and (out/'resume.older/ready.json').is_file():
         resume=out/'resume.older'
-    if (resume/'ready.json').is_file():
+    if (resume/'ready.json').is_file() and not args.replay_only:
         prev=json.loads((resume/'ready.json').read_text());start=prev['step'];snap=out/f'step{start:06d}'
         old=json.loads((snap/'receipt.json').read_text());assert old['trunk_init_sha']==trunksha
         params=load_into(params,root,snap)
@@ -104,6 +104,25 @@ def run(args):
             if step<=3 or step%8==0:print(mode,step,'loss',values[0],'GPU sec',round(elapsed['train'],1),flush=True)
         if step not in caps:continue
         folder=out/f'step{step:06d}';previous=folder/'receipt.json'
+        if args.replay_only:
+            assert previous.exists(), f'Missing original {previous}'
+            original=json.loads(previous.read_text())
+            hashes={name:hashlib.sha256(np.asarray(jax.device_get(v)).reshape(-1).view(np.uint8)).hexdigest()
+                    for name,v in named(params.to_pure_dict())[0]}
+            matches={name:original['leaves'][name]['final_sha256']==value for name,value in hashes.items()}
+            assert set(matches)==set(original['leaves'])
+            same_inputs=(original['draw_digest']==signature.hex() and original['source_tensor_digest']==image_sign.hex()
+                         and original['real_flow_noise_time_digest']==real_noise_sign.hex() and original['noise_key_digest']==csign.hex())
+            replay=dict(mode=mode,step=step,seed=seed,from_random=True,optimizer_restored=False,source_noise_equal=same_inputs,
+                        expected_receipt_sha=digest(previous),full_leaves=len(matches),exact_leaves=sum(matches.values()),
+                        matching_parameters=sum(meta[name]['size'] for name,ok in matches.items() if ok),
+                        parameters=total_params,trained_parameter_sha=hashes,
+                        differing_leaves=[k for k,ok in matches.items() if not ok],training_seconds=elapsed['train'],
+                        compilation_seconds=elapsed['compilation'],device=jax.devices()[0].device_kind)
+            write(root/'outputs/replay'/f'{mode}_{step:06d}.json',replay)
+            print('Replayed',mode,step,'exact leaves',replay['exact_leaves'],'/',len(matches),flush=True)
+            assert same_inputs, 'Replay input/noise drift'
+            continue
         if previous.exists():
             old=json.loads(previous.read_text());assert old['trunk_init_sha']==trunksha and old['draw_digest']==signature.hex()
             # Restarts replay the same update sequence and compare every model parameter.
@@ -153,4 +172,4 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',default=str(ROOT));p.add_argument('--mode',choices=MODES,required=True)
     p.add_argument('--seed',type=int,default=11);p.add_argument('--batch',type=int,default=1)
     p.add_argument('--caps',nargs='+',type=int,default=[8,32]);p.add_argument('--validation-batches',type=int,default=4)
-    p.add_argument('--save-resume',action='store_true');run(p.parse_args())
+    p.add_argument('--save-resume',action='store_true');p.add_argument('--replay-only',action='store_true');run(p.parse_args())
