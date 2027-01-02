@@ -15,7 +15,17 @@ def init_pool(width):
     os.environ.update(LIBERO_CONFIG_PATH=str(R/'cfg'),PYTHONPATH='/opt/aktok_recovery_sim/LIBERO',MUJOCO_GL='egl',PYOPENGL_PLATFORM='egl')
     pool=ThreadPoolExecutor(width)
     def boot(i):return Sim(33700+i,venv='/opt/aktok_recovery_sim/venv/bin/python',server=str(R/'code/native_server.py'),log=str(R/'logs'/f'sim{i}.log'))
-    return pool,list(pool.map(boot,range(width)))
+    engines=list(pool.map(boot,range(width)))
+    def warm(sim):
+        values=[]
+        for _ in range(3):
+            initial=sim.fresh_reset('spatial',9,5)
+            values.append((sim.fingerprint(),hashlib.sha256(initial['img'].tobytes()+initial['wrist'].tobytes()+initial['state'].tobytes()).hexdigest()))
+        assert values[1]==values[2],('unsettled native renderer',values)
+        return values
+    starts=list(pool.map(warm,engines));assert len({tuple(x[-1]) for x in starts})==1,'renderer lanes disagree after warmup'
+    dump(R/'profiles/renderer_warm.json',dict(suite='spatial',task=9,layout=5,role='off-roster preflight',initial_hashes=starts))
+    return pool,engines
 def history(tr):
     b=tr['body'];return ([b[0]]*5+b)[-5:]
 def make(case,obs,initial):
