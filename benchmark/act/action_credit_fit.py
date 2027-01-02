@@ -33,10 +33,10 @@ def decode(job):
 
 
 class PairedWindows:
-    def __init__(self, bank):
+    def __init__(self, bank, expected_episodes=800):
         self.bank = bank
         self.episodes = sorted(bank.parts["train"])
-        assert len(self.episodes) == 800
+        assert len(self.episodes) == expected_episodes
         self.eligible = [e for e in self.episodes if len(bank.rows[e][2]) >= 20]
         assert self.eligible
 
