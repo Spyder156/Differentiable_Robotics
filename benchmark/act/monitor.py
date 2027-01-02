@@ -8,7 +8,7 @@ def main():
     last=''
     while not (H/'worker/retired.json').exists():
         try:
-            cmd="cd /workspace/standard_act; find logs runs wide followup intermediate_timing warm models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
+            cmd="cd /workspace/standard_act; find logs runs wide followup intermediate_timing warm volume models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
             digest=subprocess.check_output(['bash','benchmark/act/host.sh',cmd],timeout=26).decode().strip()
             if last!=digest:last=digest;atom(H/'worker/activity.json',dict(producer_sha=digest,time=time.time()))
         except Exception as e:print(type(e).__name__,flush=True)
