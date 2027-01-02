@@ -91,7 +91,7 @@ def checkpoint_summary(complete, effects):
 def secondary_summary(root):
     act=root/"act"
     rows=[]
-    for study in ("wide","followup","warm","intermediate_timing"):
+    for study in ("wide","followup","warm","intermediate_timing","action_credit"):
         sub=act/study
         if not (sub/"verified.json").is_file() or not (sub/"scores.json").is_file():
             continue
@@ -119,6 +119,13 @@ def secondary_summary(root):
             for arm,v in stats["whole_task"].items():
                 rows.append([LABELS[arm]+" with later outcome training","Same arm, original schedule",
                              "28 / 44",v["warm"],v["original"],v["wins"],v["losses"]])
+        elif study=="action_credit":
+            for ref,description in (("geometry_detached","Same actor, boundary gradient blocked"),
+                                    ("fixed_return","Equally continued fixed ACT"),
+                                    ("geometry_joint_fixed10","Same actor, fixed ten")):
+                e=stats["joint_vs"][ref]
+                rows.append(["Turns trained on executed commands",description,"8 / 46",stats["held"]["geometry_joint"]["solves"],
+                             stats["held"][ref]["solves"],e["wins"],e["losses"]])
     if not rows:
         return ""
     return ("<h2>Which changes helped on complete ACT trials?</h2><p>Each comparison uses both policies on the same 80 official starts. The layout column identifies the two placements per instruction.</p>"+
@@ -171,6 +178,9 @@ def build(root, path, receipt_paths):
         update_geometry(root)
         if (path/"geometry.html").is_file():
             text.append('<p><a href="geometry.html">Rotate and scrub the actual learned state and signed turn alongside both cameras</a></p>')
+        projection=root/"pi/benchmark/geometry_projection"
+        if (projection/"verified.json").is_file() and (projection/"index.html").is_file():
+            text.append('<p><a href="../pi/benchmark/geometry_projection/index.html">See π0.5’s states and signed turns on axes fitted to separate training starts</a></p>')
     else:
         text.append("<p class=note>Waiting for the first verified held rollout.</p>")
     if complete:
@@ -200,6 +210,12 @@ def build(root, path, receipt_paths):
                           ([family,LABELS[arm],step,wins,n,k] for family,arm,step,wins,n,k in source)))
         if (path/"act_source_credit_10000.png").is_file():
             text.append('<img src="act_source_credit_10000.png" alt="Two real training attempts with an equal signed coefficient on every issued chunk"><p>Each bar spans one actual chunk. Its area is one unit of coefficient magnitude. Its height shows how that unit would divide across the commands it covers. The optimizer scores the joint action and timing of the chunk. Its actual gradient also depends on the action and the timing probabilities. The two examples are the first successful and first failed spatial task in case order at 10,000 updates.</p>')
+    if (root/"act_checks/gradient.json").is_file():
+        data=json.loads((root/"act_checks/gradient.json").read_text())
+        detached,joint=(data["arms"][name] for name in ("geometry_detached","geometry_joint"))
+        if detached["first_forward"]!=joint["first_forward"] or not detached["clock_grad"]==0<joint["clock_grad"]:
+            raise ValueError("Incorrect ordered-command gradient control")
+        text.append(f'<h2>Can demonstrated commands train the cut directly?</h2><p>Two identical ACT models predicted all 20 expert commands using two candidate cut times. On a local check with two real demonstration windows, both had exactly the same forward results. Allowing the sequence error to train the cut changed its reference-layer gradient from zero to {joint["clock_grad"]:.5f}. This verifies the training path. Its separate test of robot success uses layouts 8 and 46. <a href="../act_checks/gradient.json">Real input and gradient receipt</a></p>')
     for diagnostic in sorted((root/"act/profiles").glob("issued_refresh_*.json")):
         q=json.loads(diagnostic.read_text())
         text.append(f"<h2>What did the {q['step']:,}-update ACT policies do differently?</h2><p>For each matched start, compare both policies up to the first one’s terminal time. The previous plan and the new plan both specify a command for the replanning tick. Their difference measures how much a refresh actually changed the command. Expert error is measured on the same 160 validation demonstrations.</p>")
