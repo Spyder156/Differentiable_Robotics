@@ -3,7 +3,7 @@ import math,time
 import numpy as np,torch
 from torch.nn import functional as F
 from model import feasible,episode_feasible
-def apply(m,trajectories,optimizer):
+def apply(m,trajectories,optimizer,normalizer_episodes=None):
     from physical import th,logz
     started=time.monotonic();start=torch.cuda.Event(enable_timing=True);end=torch.cuda.Event(enable_timing=True);start.record()
     optimizer.zero_grad(set_to_none=True)
@@ -34,7 +34,7 @@ def apply(m,trajectories,optimizer):
             duration=duration.index_add(0,owner,clp)
         coeff=1 if x['success'] else -1
         # The fixed factor 32 is shared across all arms; no realized time/length/plan count normalizer.
-        loss=-coeff*(latent+duration).sum()/(32*len(trajectories));loss.backward();objective+=float(loss.detach())
+        loss=-coeff*(latent+duration).sum()/(32*(normalizer_episodes or len(trajectories)));loss.backward();objective+=float(loss.detach())
         summary.append(dict(id=x['case']['id'],coefficient=coeff,openings=len(la),hazards=len(opt),latent_replay_max=delta,timing_replay_max=err))
     norms={n:float(p.grad.norm()) for n,p in m.named_parameters() if p.grad is not None and (n.startswith(('prior.','route_attention.','ref.')))}
     raw=float(torch.nn.utils.clip_grad_norm_(m.return_params(),1.));optimizer.step();end.record();end.synchronize();gpu_seconds=start.elapsed_time(end)/1000;wall_seconds=time.monotonic()-started

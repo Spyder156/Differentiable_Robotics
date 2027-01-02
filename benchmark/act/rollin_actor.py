@@ -80,7 +80,7 @@ def main():
                         ck=torch.load(saved,map_location='cpu',weights_only=False);m.load_state_dict(ck['delta'],strict=False);opt.load_state_dict(ck['opt']);ch=sha(saved);continue
                     miss=[c for c in cs if not (out/(c['id']+'.json')).exists()]
                     if miss:collect(m,miss,engines[:len(miss)],pool,2,'source',out,ch,goals,prefix=open_prefix)
-                    tr=[stored(out,c) for c in cs];info=apply(m,tr,opt)
+                    tr=[stored(out,c) for c in cs];info=apply(m,tr,opt,normalizer_episodes=4)
                     weights(saved,dict(delta=subset(m),opt=opt.state_dict()));ch=sha(saved)
                     dump(mark,dict(arm=arm,after=ch,actual_group=len(cs),**info))
             weights(dest,dict(state={k:v.cpu() for k,v in m.state_dict().items()},arm=arm,step=40000,seed=11))
