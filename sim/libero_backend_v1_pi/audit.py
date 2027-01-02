@@ -12,19 +12,19 @@ COLUMNS = ("family","arm","seed","step","case_id","success","control_steps","pla
            "initial_sha256","checkpoint_sha256","raw_sha256")
 
 
-def update(root):
+def update(root, collection="trials", filename="held.csv"):
     registry = root.parent/"registry"
     seal = json.loads((registry/"registration.json").read_text())
     held = registry/"held.json"
     assert hashlib.sha256(held.read_bytes()).hexdigest() == seal["files"]["held.json"]
     cases = {c["id"]:c for c in json.loads(held.read_text())["cases"]}
-    old = root/"held.csv"
+    old = root/filename
     rows = []
     if old.exists():
         with old.open() as stream:
             rows = list(csv.DictReader(stream))
     seen = {(r["arm"], int(r["step"]), r["case_id"]):r["raw_sha256"] for r in rows}
-    for producer in sorted((root/"native/trials").glob("*/*/*.json")):
+    for producer in sorted((root/"native"/collection).glob("*/*/*.json")):
         if producer.stem == "verified" or not producer.with_suffix(".npz").exists():
             continue
         item = json.loads(producer.read_text())
@@ -40,6 +40,8 @@ def update(root):
             assert item["success"] == int(d["goal"]) == int(d["flags"].all())
             assert item["control_steps"] == len(d["a"]) and item["plans"] == len(d["plans"])
             assert np.array_equal(np.clip(d["requested"], -1, 1), d["a"])
+            if collection == "timing_trials":
+                assert np.array_equal(d["launch_tick"],np.arange(0,len(d["a"]),5))
         seen[k] = item["raw_sha256"]
         rows.append({key:item[key] for key in COLUMNS})
     temporary = old.with_suffix(".csv.tmp")
@@ -53,4 +55,7 @@ def update(root):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root",type=Path)
-    update(p.parse_args().root)
+    root=p.parse_args().root
+    update(root)
+    if (root/"native/timing_trials").is_dir():
+        update(root, "timing_trials", "timing_fixed5.csv")

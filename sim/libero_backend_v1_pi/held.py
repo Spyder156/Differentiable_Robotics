@@ -101,6 +101,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=("qualify","score"))
     parser.add_argument("--arm", choices=ARMS)
+    parser.add_argument("--timing-control", action="store_true")
     parser.add_argument("--step", type=int, choices=BUDGETS)
     parser.add_argument("--port", type=int, default=33210)
     args = parser.parse_args()
@@ -114,9 +115,16 @@ def main():
         assert (ROOT/"native/sanity/verified.json").exists()
         snapshot = ROOT/"outputs"/args.arm/f"step{args.step:06d}"
         checkpoint_sha = file_sha(snapshot/"receipt.json")
-        destination = ROOT/"native/trials"/args.arm/snapshot.name
+        if args.timing_control:
+            assert args.arm == "geometry_return" and args.step == 2048
+        tag = "geometry_return_at_fixed5" if args.timing_control else args.arm
+        dataset = "timing_trials" if args.timing_control else "trials"
+        destination = ROOT/"native"/dataset/tag/snapshot.name
         destination.mkdir(parents=True, exist_ok=True)
-        policy = NativePolicy.load(snapshot, root=ROOT)
+        if args.timing_control:
+            policy = NativePolicy.load(snapshot, root=ROOT, schedule="fixed")
+        else:
+            policy = NativePolicy.load(snapshot, root=ROOT)
         results = {}
         for case in rows:
             receipt = destination/(case["id"]+".json")
@@ -126,7 +134,7 @@ def main():
                 assert row["checkpoint_sha256"] == checkpoint_sha and row["case_id"] == case["id"]
             else:
                 row = rollout(env, policy, case, destination, checkpoint_sha)
-                row.update(family="pi05", arm=args.arm, step=args.step, seed=11)
+                row.update(family="pi05", arm=tag, step=args.step, seed=11)
                 write(receipt, row)
                 print(case["id"], "seconds", round(row["elapsed_s"],2), flush=True)
             results[case["id"]] = row["raw_sha256"]

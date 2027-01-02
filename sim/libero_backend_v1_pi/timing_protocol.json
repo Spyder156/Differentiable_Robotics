@@ -1,0 +1,12 @@
+{
+  "study": "libero_backend_v1",
+  "purpose": "Isolate the effect of the learned launch timing using the very same trained mixed motor and terminal-trained noise law.",
+  "arm": "geometry_return_at_fixed5",
+  "checkpoint": "outputs/geometry_return/step002048",
+  "held_registry_sha256": "a3bd210641d3c62f834695ac0aa28f8de475928bcdbb910dbd5a34feafc52790",
+  "seed": 11,
+  "cases": 80,
+  "launch_rule": "Launch at phase zero and five of every ten applied controls. Diffusion noise keys remain tied to absolute native ticks. Preserve the trained geometry motor and its learned Gaussian noise mean, full ten-step Euler sampler, all inputs and official native score.",
+  "priority": "Run after all nine primary cohorts. Start only with at least 45 minutes until the paid guard enters its 45-minute drain. Otherwise document the untouched enrollment.",
+  "outcome": "All prescribed official reset, camera and executed-plan receipts. Report separately from the primary nine cohorts. Compare paired case IDs, solves, actual launches and realized steps."
+}
