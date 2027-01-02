@@ -77,7 +77,7 @@ def state_hash(d):
     for k,v in sorted(d.items()):h.update(k.encode());h.update(v.detach().cpu().numpy().tobytes())
     return h.hexdigest()
 
-def fit(root,mode,seed,steps,batch,save):
+def fit(root,mode,seed,steps,batch,save,match_seconds=0.):
     bank=Bank(root);device='cuda';torch.set_num_threads(1);torch.manual_seed(seed)
     m=PairedACT(mode,device).to(device)
     for k,x,y in [('rgb','im_mean','im_std'),('a','am','astd'),('q','qm','qs')]:
@@ -86,10 +86,17 @@ def fit(root,mode,seed,steps,batch,save):
     opt=torch.optim.AdamW(m.parameters(),lr=.0001,weight_decay=.0001)
     params=sum(p.numel() for p in m.parameters())
     stockparams=sum(p.numel() for p in m.stock.parameters())+sum(p.numel() for p in m.vision.parameters())
-    rng=np.random.default_rng(17231+seed);draw=hashlib.sha256();out=root/'models';out.mkdir(exist_ok=True)
+    rng=np.random.default_rng(17231+seed);draw=bytes(32);out=root/'models';out.mkdir(exist_ok=True)
     m.train();gpu_ms=0.;train_wall=0.;validation_wall=0.;since=time.monotonic()
-    for step in range(1,steps+1):
-        t=time.monotonic();x,ids=bank.batch(rng,batch,'train',device);draw.update(ids.tobytes())
+    start=0
+    cursor=root/'cursors'/f'{mode}_{seed}.pt';cursor.parent.mkdir(exist_ok=True)
+    if cursor.exists():
+        c=torch.load(cursor,map_location='cpu',weights_only=False)
+        m.load_state_dict(c['model']);opt.load_state_dict(c['opt'])
+        start=c['step'];rng.bit_generator.state=c['rng'];torch.set_rng_state(c['torch']);torch.cuda.set_rng_state(c['cuda'])
+        draw=c['draw'];gpu_ms=c['gpu_ms'];train_wall=c['train_wall'];validation_wall=c['validation_wall'];grads=c['grads']
+    for step in range(start+1,steps+1):
+        t=time.monotonic();x,ids=bank.batch(rng,batch,'train',device);draw=hashlib.sha256(draw+ids.tobytes()).digest()
         begin=torch.cuda.Event(enable_timing=True);end=torch.cuda.Event(enable_timing=True);begin.record()
         opt.zero_grad(set_to_none=True);loss,r=objective(m,x);loss.backward()
         if step==1:
@@ -99,14 +106,19 @@ def fit(root,mode,seed,steps,batch,save):
         torch.nn.utils.clip_grad_norm_(m.parameters(),1.);opt.step();end.record();end.synchronize()
         gpu_ms+=begin.elapsed_time(end);train_wall+=time.monotonic()-t
         if step==1 or step%50==0:print(mode,step,r,f'{gpu_ms/1000:.1f} GPU seconds',flush=True)
-        if step in save or step==steps:
+        stop=(root/'stop_new_work').exists() or (match_seconds>0 and step%250==0 and gpu_ms/1000>=match_seconds)
+        if step in save or step==steps or stop:
             vt=time.monotonic();valid=validate(m,bank,device);validation_wall+=time.monotonic()-vt
             p=out/f'{mode}_{seed}_{step}.pt';tmp=p.with_suffix('.part')
             torch.save(dict(state={k:v.cpu() for k,v in m.state_dict().items()},mode=mode,seed=seed,step=step,goals=bank.info['goals']),tmp);tmp.replace(p)
-            dump(p.with_suffix('.json'),dict(sha256=sha(p),mode=mode,seed=seed,step=step,training_examples=step*batch*2,training_minibatch_digest=draw.hexdigest(),
+            dump(p.with_suffix('.json'),dict(sha256=sha(p),mode=mode,seed=seed,step=step,training_examples=step*batch*2,training_minibatch_digest=draw.hex(),
                 common_init=common,source=sha(root/'data.json'),validation=valid,first_gradient=grads,upstream_parameters=stockparams,total_parameters=params,
                 training_gpu_seconds=gpu_ms/1000,training_wall_seconds=train_wall,validation_seconds=validation_wall,elapsed=time.monotonic()-since))
+            temp=cursor.with_suffix('.part')
+            torch.save(dict(model=m.state_dict(),opt=opt.state_dict(),step=step,rng=rng.bit_generator.state,torch=torch.get_rng_state(),cuda=torch.cuda.get_rng_state(),draw=draw,gpu_ms=gpu_ms,train_wall=train_wall,validation_wall=validation_wall,grads=grads),temp);temp.replace(cursor)
+            if stop:break
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('mode',choices=('stock','mixed','turn'));p.add_argument('--seed',type=int,default=11)
     p.add_argument('--steps',type=int,default=1200);p.add_argument('--batch',type=int,default=8);p.add_argument('--save',nargs='*',type=int,default=[400,1200])
+    p.add_argument('--match-seconds',type=float,default=0.)
     fit(**vars(p.parse_args()))

@@ -8,7 +8,7 @@ mkdir -p /workspace/mechanism logs models cfg
 uv venv --python "$(command -v python)" --system-site-packages /opt/stock-actor
 p=/opt/stock-actor/bin/python
 uv pip install --python "$p" --no-deps lerobot==0.3.3
-uv pip install --python "$p" 'draccus==0.10.0' einops 'diffusers==0.33.1' pyserial deepdiff 'huggingface_hub<1' gymnasium termcolor pyarrow av pillow opencv-python-headless safetensors packaging
+uv pip install --python "$p" 'draccus==0.10.0' einops 'diffusers==0.33.1' pyserial deepdiff 'huggingface_hub<1' gymnasium 'datasets>=3,<4' grpcio protobuf pynput termcolor pyarrow av pillow opencv-python-headless safetensors packaging
 "$p" -u code/prepare_public.py source/episodes.json >logs/acquire.log 2>&1
 "$p" -u code/data.py source "$PWD" >logs/decode.log 2>&1
 "$p" -c "import sys;sys.path.insert(0,'code');from network import factory; import torch;assert torch.cuda.is_available();print(type(factory('cuda')))"
