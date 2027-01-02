@@ -101,6 +101,8 @@ def build(root, path, receipt_paths):
         replays(root,receipt_paths)
         if (path/"episode.html").is_file():
             text.append('<p><a href="episode.html">Replay the three policies on the same bowl task</a></p>')
+        if (path/"contrasts.html").is_file():
+            text.append('<p><a href="contrasts.html">Replay matched starts where geometry gains or loses a solve</a></p>')
     else:
         text.append("<p class=note>Waiting for the first verified held rollout.</p>")
     if complete:
