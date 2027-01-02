@@ -136,7 +136,9 @@ def main():
                 with np.load(dest,allow_pickle=False) as d:
                     assert str(d['checkpoint_sha'])==rch and json.loads(str(d['case']))==row
                 files[row["id"]]=file_sha(dest);continue
+            t0=time.monotonic()
             files[row["id"]]=run(env,policy,snapshot,row,rch,dirname)
+            print(snapshot.parent.name,snapshot.name,row["id"],"episode_seconds",round(time.monotonic()-t0,2),flush=True)
         write(dirname/"verified.json",dict(cases=len(files),checkpoint_sha=rch,registration=file_sha(protocol),files=files))
     finally:env.close()
 
