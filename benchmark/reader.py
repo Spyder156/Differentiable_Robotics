@@ -132,7 +132,7 @@ def secondary_summary(root):
             table(["Policy","Reference","Layouts","Solved /80","Reference /80","Gains","Losses"],rows))
 
 
-def build(root, path, receipt_paths):
+def build_archived(root, path, receipt_paths):
     cases = held_cases(root / "registry")
     runs = read_runs(receipt_paths, cases)
     rows = summarize(runs, cases)
@@ -261,7 +261,38 @@ def build(root, path, receipt_paths):
     if (root/"act/index.html").is_file():
         text.append('<p><a href="../act/index.html">ACT compute, intervention scores and model receipts</a></p>')
     text.append('<footer><a href="results.json">Numeric checkpoint results</a> · <a href="../registry/registration.json">Frozen registry</a></footer></html>')
-    write(path/"index.html","".join(text))
+    write(path/"archived_three_arm.html","".join(text))
+
+
+def build(root, path, receipt_paths):
+    """Publish ordinary training curves as paper references; preserve the earlier diagnostic record."""
+    cases=held_cases(root/"registry")
+    all_runs=read_runs(receipt_paths,cases)
+    stock={key:value for key,value in all_runs.items() if key[1]=="native"}
+    rows=summarize(stock,cases)
+    path.mkdir(parents=True,exist_ok=True)
+    dst=path/"index.html"
+    archived=path/"archived_three_arm.html"
+    if dst.is_file() and not archived.is_file() and "Can learned motion geometry" in dst.read_text():
+        write(archived,dst.read_text())
+    entries=[]
+    complete=[]
+    for r in rows:
+        name="ACT" if r["family"].lower()=="act" else "π0.5"
+        if r["complete"]:
+            complete.append(r)
+        entries.append([name,r["step"],"Complete" if r["complete"] else "In progress",
+                        f'{r["solves"]}/{r["evaluated"]}',r["tasks_solved_on_both_starts"] if r["complete"] else "—"])
+    write(path/"ordinary_baselines.json",json.dumps(rows,indent=2)+"\n")
+    page=['<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LIBERO paper comparison</title><style>body{max-width:900px;margin:4vw auto;padding:1rem;color:#18342c;background:#f6f5ee;font:17px/1.5 system-ui}h1{line-height:1.12}table{border-collapse:collapse;background:white}th,td{text-align:left;border-bottom:1px solid #d4ddd6;padding:.5em .85em}img{width:100%}a{color:#165b48}</style><h1>LIBERO paper comparison</h1><p>Our research policy learns motion-based chunks from task-conditioned observations and episode outcomes. Its next experiment is paused for discussion.</p><h2>Ordinary baseline training</h2><p>ACT uses its standard imitation objective. π0.5 uses its standard flow objective. Both start from random weights. Each completed checkpoint faces all 40 instructions on the same two official starts per instruction.</p>',
+          table(["Policy","Training updates","Panel","Rollouts solved","Instructions solved twice /40"],entries)]
+    if complete:
+        plot(complete,path/"ordinary_baselines.png")
+        page.append('<p><img src="ordinary_baselines.png" alt="Ordinary policy task success at measured checkpoints"></p>')
+    page.append('<p><a href="ordinary_baselines.json">Baseline scores</a></p>')
+    if archived.is_file():
+        page.append('<p><a href="archived_three_arm.html">Earlier modified-policy experiments</a></p>')
+    write(dst,"".join(page)+"</html>")
 
 
 if __name__ == "__main__":
