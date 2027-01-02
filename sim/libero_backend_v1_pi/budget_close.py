@@ -74,13 +74,23 @@ def main():
     if not missing and rows==720 and source==240 and not audit.exists():
         subprocess.run([sys.executable,"sim/libero_backend_v1_pi/audit.py",str(STUDY)],check=False)
         subprocess.run([sys.executable,"sim/libero_backend_v1_pi/verify.py",str(STUDY)],check=False)
+    training=STUDY/"benchmark/training.archived.json"
+    if not training.exists() and not missing:
+        subprocess.run([sys.executable,"benchmark/pi05/finish_training.py",str(STUDY),
+                        "--allow-unstarted-after-intake"],check=False)
+    options={}
+    for group,expected in (("timing_trials",80),("confirmation_trials",160),("cost_trials",80)):
+        prefix=f"native/{group}/"
+        count=sum(name.startswith(prefix) and name.endswith(".npz") for name in files)
+        options[group]={"registered_if_admitted":expected,"completed":count,
+                        "producer_verifications":[k for k in files if k.startswith(prefix) and k.endswith("/verified.json")]}
     evidence=dict(reason="Paid reservation drained; no active GPU/fit/save when producer manifest was sealed.",
                   checked_epoch=time.time(),deadline_epoch=deadline,files=len(files),missing=missing,
                   actual_primary_held_npz=rows,actual_primary_source_episodes=source,
-                  complete_primary_verified=audit.exists(),producer_sha256=hashlib.sha256((STUDY/"worker/final_producer.json").read_bytes()).hexdigest(),
+                  complete_primary_verified=audit.exists(),model_training_archived=training.exists(),optional_native=options,producer_sha256=hashlib.sha256((STUDY/"worker/final_producer.json").read_bytes()).hexdigest(),
                   locally_reconstructible=[str(p.relative_to(STUDY)) for p in (STUDY/"outputs").glob("*/step*/hdd_restore.json")])
     write(STUDY/"worker/budget_reconciliation.json",evidence)
-    if not missing and audit.exists():
+    if not missing and audit.exists() and training.exists():
         if not (STUDY/"verified.json").exists():write(STUDY/"verified.json",evidence)
         write(STUDY/"release.json",evidence)
     else:
