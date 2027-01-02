@@ -1,5 +1,6 @@
 """Run one frozen full-size policy cohort and preserve native actions and endpoints."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 from pathlib import Path
@@ -186,9 +187,22 @@ def main():
                 assert row["checkpoint_sha256"] == checkpoint_sha and row["case_id"] == case["id"]
             else:
                 capture = None
-                if dataset=="trials" and args.step==2048 and case["id"]=="spatial_t00_i17":
-                    capture = ROOT/"native/gallery"/tag/(case["id"]+".npz")
-                row = rollout(env, policy, case, destination, checkpoint_sha, capture)
+                geometry_path = None
+                observer = nullcontext()
+                primary_final = dataset == "trials" and args.step == 2048
+                trace_geometry = (primary_final and tag == "geometry_return" and
+                                  case["id"] in ("spatial_t00_i17", "spatial_t00_i43"))
+                if primary_final and (case["id"] == "spatial_t00_i17" or trace_geometry):
+                    capture = ROOT / "native/gallery" / tag / (case["id"] + ".npz")
+                if trace_geometry:
+                    from geometry_tap import capture as observe_geometry
+                    geometry_path = capture.with_suffix(".geometry.npz")
+                    geometry_path.parent.mkdir(parents=True, exist_ok=True)
+                    observer = observe_geometry(policy, case, checkpoint_sha, geometry_path)
+                with observer:
+                    row = rollout(env, policy, case, destination, checkpoint_sha, capture)
+                if geometry_path is not None:
+                    row["geometry_sha256"] = file_sha(geometry_path)
                 row.update(family="pi05", arm=tag, step=args.step, seed=11, gpu_hours=training_hours,
                            actual_supervised_updates=package.get("actual_supervised_updates",args.step))
                 write(receipt, row)

@@ -81,7 +81,12 @@ def verify(root):
                 receipt=load(path.with_suffix(".json"))
                 row=heldrows[arm,step,cid]
                 assert receipt["raw_sha256"]==sha(path)==seal["files"][cid]==row["raw_sha256"]
-                if step==2048 and cid=="spatial_t00_i17":
+                traced = (step == 2048 and arm == "geometry_return" and
+                          cid in ("spatial_t00_i17", "spatial_t00_i43"))
+                if traced:
+                    geometry = root / "native/gallery" / arm / (cid + ".geometry.npz")
+                    assert sha(geometry) == receipt["geometry_sha256"]
+                if step == 2048 and (cid == "spatial_t00_i17" or traced):
                     capture=root/"native/gallery"/arm/(cid+".npz")
                     assert sha(capture)==receipt["gallery_sha256"]
                     with np.load(capture,allow_pickle=False) as scene:
