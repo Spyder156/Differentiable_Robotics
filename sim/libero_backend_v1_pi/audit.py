@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 
-COLUMNS = ("family","arm","seed","step","case_id","success","control_steps","plans",
+COLUMNS = ("family","arm","seed","step","case_id","success","control_steps","plans","gpu_hours",
            "initial_sha256","checkpoint_sha256","raw_sha256")
 
 

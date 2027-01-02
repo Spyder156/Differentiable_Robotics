@@ -8,7 +8,7 @@ import time
 import numpy as np
 from PIL import Image
 
-from native_env import ROOT, digest, file_sha, qualify, signature, start, terminal, write
+from native_env import ROOT, digest, file_sha, qualify, terminal, write
 
 
 ARMS = ("native", "native_return", "geometry_return")
@@ -39,13 +39,15 @@ def rollout(env, policy, case, destination, checkpoint_sha, capture=None):
     start_time = time.monotonic()
     native_images, native_ticks = [], []
     obs = env.fresh_reset(case["suite"], case["task"], case["layout"])
+    from paired_env import signature
     initial = signature(env, obs)
+    reset_metrics=obs["scene"]
     assert case["horizon"] == obs["max_steps"] and case["layout"] < obs["n_init"]
     policy.reset(obs["task"], case["noise"])
     instruction = obs["task"]
     previous = np.zeros(7, np.float32)
     history = {name: [] for name in ("q","a","requested","age","launch_tick","plans","score","time_s",
-                                     "front_hash","wrist_hash","photo_tick","photos")}
+                                     "front_hash","wrist_hash","photo_tick","photos","open_probability","uniform_draw")}
     for tick in range(case["horizon"]):
         if obs.get("done",False):
             break
@@ -72,6 +74,12 @@ def rollout(env, policy, case, destination, checkpoint_sha, capture=None):
         age = tick - history["launch_tick"][-1]
         assert age == info["age"] and np.array_equal(action, history["plans"][-1][age])
         history["age"].append(age)
+        prob=info.get("open_probability"); draw=info.get("uniform_draw")
+        history["open_probability"].append(float(prob) if prob is not None else np.nan)
+        history["uniform_draw"].append(float(draw) if draw is not None else np.nan)
+        if info.get("clock_sampled",False):
+            assert 0<=prob<=1 and float(draw)==np.random.default_rng(np.random.SeedSequence([case["noise"],tick,1])).random()
+            assert bool(draw<prob)==bool(info["launch"])
         history["score"].append(np.nan if info["score"] is None else float(info["score"]))
         history["requested"].append(action.copy())
         previous = np.clip(action, -1.0, 1.0)
@@ -112,7 +120,7 @@ def rollout(env, policy, case, destination, checkpoint_sha, capture=None):
     return dict(case_id=case["id"], success=int(outcome["goal"]), control_steps=length,
                 plans=len(openings), initial_sha256=initial[0], initial_front=initial[1],
                 initial_wrist=initial[2], initial_robot=initial[3], checkpoint_sha256=checkpoint_sha,
-                raw_sha256=file_sha(trial), gallery_sha256=gallery_sha, elapsed_s=time.monotonic()-start_time,
+                reset_metrics=reset_metrics, raw_sha256=file_sha(trial), gallery_sha256=gallery_sha, elapsed_s=time.monotonic()-start_time,
                 warm_query_s=[float(history['time_s'][t]) for t in sorted(openings)[1:]])
 
 
@@ -126,6 +134,14 @@ def main():
     parser.add_argument("--port", type=int, default=33210)
     args = parser.parse_args()
     rows = registered_cases(args.confirmation)
+    if args.operation == "score":
+        ready=ROOT/"native/paired_reset.ready"
+        while not ready.is_file():
+            time.sleep(4)
+        assert json.loads(ready.read_text())["qualified"]
+        from paired_env import start
+    else:
+        from native_env import start
     env = start(args.port)
     try:
         if args.operation == "qualify":
@@ -136,6 +152,8 @@ def main():
         assert (ROOT/"native/sanity/verified.json").exists()
         snapshot = ROOT/"outputs"/args.arm/f"step{args.step:06d}"
         checkpoint_sha = file_sha(snapshot/"receipt.json")
+        training_hours=float(json.loads((snapshot/"receipt.json").read_text())["training_device_hours"])
+        assert training_hours>=0
         if args.timing_control:
             assert args.arm == "geometry_return" and args.step == 2048
         if args.confirmation:
@@ -164,7 +182,7 @@ def main():
                 if dataset=="trials" and args.step==2048 and case["id"]=="spatial_t00_i17":
                     capture = ROOT/"native/gallery"/tag/(case["id"]+".npz")
                 row = rollout(env, policy, case, destination, checkpoint_sha, capture)
-                row.update(family="pi05", arm=tag, step=args.step, seed=11)
+                row.update(family="pi05", arm=tag, step=args.step, seed=11, gpu_hours=training_hours)
                 write(receipt, row)
                 print(case["id"], "seconds", round(row["elapsed_s"],2), flush=True)
             results[case["id"]] = row["raw_sha256"]

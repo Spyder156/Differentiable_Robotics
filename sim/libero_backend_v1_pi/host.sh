@@ -10,4 +10,9 @@ fi
 read -r ip port < "$scope/address"
 socket_dir="/tmp/aktok-libero-backend-v1-pi-control-$UID"
 install -d -m 700 "$socket_dir"
-exec ssh -T -o ControlMaster=auto -o ControlPersist=900 -o "ControlPath=$socket_dir/session" -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$scope/known_hosts" -i "$HOME/.runpod/ssh/runpodctl-ssh-key" -p "$port" "root@$ip" "$@"
+multiplex=(-o ControlMaster=auto -o ControlPersist=900 -o "ControlPath=$socket_dir/session")
+# Keep bulk model bytes off the command, receipt, and experiment-control connection.
+if [[ "${1:-}" == "cd /workspace/libero_backend_v1 && bash code/job.sh archive dd if="* ]]; then
+  multiplex=(-o ControlMaster=no -o ControlPath=none)
+fi
+exec ssh -T "${multiplex[@]}" -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$scope/known_hosts" -i "$HOME/.runpod/ssh/runpodctl-ssh-key" -p "$port" "root@$ip" "$@"
