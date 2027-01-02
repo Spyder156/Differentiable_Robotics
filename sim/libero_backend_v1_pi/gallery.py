@@ -16,7 +16,9 @@ LABELS=("Ordinary π0.5","Ordinary π0.5 with terminal returns","Temporal mixer 
 
 def render(root):
     scenes=[]
-    for arm,title in zip(ARMS,LABELS):
+    baseline_only=(root/"baseline_only.json").is_file()
+    selected=zip(ARMS[:1],LABELS[:1]) if baseline_only else zip(ARMS,LABELS)
+    for arm,title in selected:
         path=root/"native/gallery"/arm/"spatial_t00_i17.npz"
         entry=root/"native/trials"/arm/"step002048/spatial_t00_i17.json"
         receipt=json.loads(entry.read_text())
@@ -56,6 +58,10 @@ let displayed=s.ticks[i], launches=s.open.filter(x=>x<=Math.min(t,s.steps-1));s.
 let timer=null;function stop(){clearInterval(timer);timer=null;play.textContent='Play';}play.onclick=()=>{if(timer){stop();return}if(Number(slider.value)>=end)slider.value=0;
 play.textContent='Pause';timer=setInterval(()=>{slider.value=Math.min(end,Number(slider.value)+1);show();if(Number(slider.value)>=end)stop()},50)};slider.oninput=show;show();
 </script></html>'''.replace("PAYLOAD",payload)
+    if baseline_only:
+        page=page.replace("Three physical policies on the same LIBERO start","Ordinary π0.5 on a registered LIBERO start")
+        page=page.replace("Each pair shows the actual exterior and wrist views every five controls and at termination. After a run ends, its last frame stays visible.",
+                          "The two views show the actual exterior and wrist observations every five controls and at termination. The counter shows when the ordinary model issued each plan.")
     out=root/"native/gallery/index.html";out.write_text(page)
     return out
 

@@ -11,6 +11,7 @@ import numpy as np
 
 from budget_close import REMOTE, STUDY, check, stopped, write
 from raster_audit import audit_record
+from gallery import render
 
 
 def read(path):
@@ -68,7 +69,7 @@ def summaries():
     physical={};delivered={};out=[];seen_raw=[]
     for step,folder,seal,excluded,fit,source,package in stages:
         n=solves=calls=controls=0
-        eligible={};warm_times=[];queued_times=[];first_time=None;time_wall=0.
+        warm_times=[];queued_times=[];first_time=None;time_wall=0.
         suites={c["suite"]:{"scored":0,"solves":0} for c in cases.values()}
         draws={};changed=0;maxpixel=0
         for cid,case in cases.items():
@@ -150,6 +151,9 @@ def main():
         time.sleep(25)
     else:
         return
+    if not any("spatial_t00_i17" in s["withheld"] for s in science["stages"] if s["step"]==2048):
+        gallery=render(STUDY)
+        science["native_gallery"]={"file":str(gallery.relative_to(STUDY)),"sha256":sha(gallery)}
     write(STUDY/"baseline_verified.json",science)
     (STUDY/"archive.stop").touch()
     while subprocess.run(["systemctl","--user","is-active","--quiet","aktok-libero-pi-weight-archive"]).returncode==0:
