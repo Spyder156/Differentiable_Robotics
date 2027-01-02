@@ -25,10 +25,10 @@ BATCH=16
 LR=3e-4
 
 
-def arrays(path, **values):
-    tmp=path.with_suffix('.partial')
+def arrays(destination, **values):
+    tmp=destination.with_suffix('.partial')
     with tmp.open('wb') as f:np.savez_compressed(f,**values)
-    tmp.replace(path)
+    tmp.replace(destination)
 
 
 def snapshot_state(path, state):
