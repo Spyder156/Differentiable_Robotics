@@ -64,6 +64,67 @@ def source_training(root):
     return sorted(rows,key=lambda r:(r[0],r[2],tuple(LABELS).index(r[1])))
 
 
+def checkpoint_summary(complete, effects):
+    summaries=[]
+    families=sorted({row["family"] for row in complete})
+    for family in families:
+        panels={}
+        for row in complete:
+            if row["family"]==family and row["seed"]==11:
+                panels.setdefault(row["step"],{})[row["arm"]]=row["solves"]
+        ready=[step for step,arms in panels.items() if set(arms)==set(LABELS)]
+        if not ready:
+            continue
+        step=max(ready)
+        v=panels[step]
+        difference=next(r for r in effects if r["family"]==family and r["seed"]==11 and r["step"]==step
+                        and r["arm"]=="geometry_return" and r["reference"]=="native_return")
+        effect=difference["difference_pp"]
+        shade, description=("#42695a","more solves") if effect>0 else ("#963f38","fewer solves") if effect<0 else ("#856521","same solve count")
+        title=family.upper() if family.lower()=="act" else "π0.5"
+        summaries.append(f'<section style="border-left:4px solid {shade};padding-left:1em"><strong>{title} · {step:,} demonstration updates · {description} with motion chunks</strong><br>'
+                         f'Motion chunks solved <b>{v["geometry_return"]}/80</b>, fixed chunks with the same outcome loss solved <b>{v["native_return"]}/80</b>, and the native policy solved <b>{v["native"]}/80</b>. '
+                         f'On the matched outcome-loss comparison, motion chunks gained {difference["new_solves"]} starts and lost {difference["lost_solves"]}.</section>')
+    return "".join(summaries)
+
+
+def secondary_summary(root):
+    act=root/"act"
+    rows=[]
+    for study in ("wide","followup","warm","intermediate_timing"):
+        sub=act/study
+        if not (sub/"verified.json").is_file() or not (sub/"scores.json").is_file():
+            continue
+        stats=json.loads((sub/"scores.json").read_text())
+        if study=="wide":
+            for ref in ("geometry_return","native_return"):
+                e=stats["wide_vs"][ref]
+                rows.append(["Full-queue geometry",LABELS[ref],"25 / 49",stats["methods"]["geometry_wide"]["solves"],
+                             stats["methods"][ref]["solves"],e["wins"],e["losses"]])
+        elif study=="followup" and stats.get("selected")=="seed22":
+            v=stats["success"]
+            with (sub/"held.csv").open(newline="") as stream:
+                pairs={}
+                for case in csv.DictReader(stream):
+                    pairs.setdefault(case["case_id"],{})[case["arm"]]=int(case["success"])
+            assert len(pairs)==80 and all(set(p)==set(LABELS) for p in pairs.values())
+            for ref in ("native_return","native"):
+                differences=[p["geometry_return"]-p[ref] for p in pairs.values()]
+                rows.append(["Motion chunks, second training seed",LABELS[ref],"17 / 43",v["geometry_return"],
+                             v[ref],differences.count(1),differences.count(-1)])
+        elif study=="intermediate_timing":
+            rows.append(["Learned timing at 10k","Same weights, fixed ten","17 / 43",stats["adaptive"],
+                         stats["fixed10"],stats["wins"],stats["losses"]])
+        elif study=="warm":
+            for arm,v in stats["whole_task"].items():
+                rows.append([LABELS[arm]+" with later outcome training","Same arm, original schedule",
+                             "28 / 44",v["warm"],v["original"],v["wins"],v["losses"]])
+    if not rows:
+        return ""
+    return ("<h2>Which changes helped on complete ACT trials?</h2><p>Each comparison uses both policies on the same 80 official starts. The layout column identifies the two placements per instruction.</p>"+
+            table(["Policy","Reference","Layouts","Solved /80","Reference /80","Gains","Losses"],rows))
+
+
 def build(root, path, receipt_paths):
     cases = held_cases(root / "registry")
     runs = read_runs(receipt_paths, cases)
@@ -85,6 +146,9 @@ def build(root, path, receipt_paths):
 <dt>Fixed chunks + episode outcome</dt><dd>Keep the fixed schedule. Learn from the final success or failure of the robot’s own attempts.</dd>
 <dt>Motion chunks + episode outcome</dt><dd>Learn a full-width temporal representation. Use its signed changes to time decisions. Every issued chunk shares the same episode outcome coefficient, however long that chunk lasted.</dd></dl>
 <p>Each checkpoint faces all 40 instructions on two registered starting layouts. A solve means the robot satisfied the full instruction in the simulator. The two layouts were held out of outcome training. These instructions are represented in the demonstrations.</p>"""]
+    latest=checkpoint_summary(complete,effects)
+    if latest:
+        text.append("<h2>Latest complete comparisons</h2>"+latest)
     text.append(f"<h2>Completed tasks</h2><p>{sum(r['evaluated'] for r in rows)} held rollout receipts · {len(complete)} complete checkpoint panels · updated {now}.</p>")
     if rows:
         entries=[]
@@ -128,6 +192,7 @@ def build(root, path, receipt_paths):
                                                                    else "Constant in this sample")] for r in effects)))
         if any(not r["between_task_variation"] for r in effects):
             text.append("<p>With identical differences for all forty tasks, resampling produces the same number every time. This panel cannot establish equivalence or bound the gap on future starts.</p>")
+    text.append(secondary_summary(root))
     source=source_training(root)
     if source:
         text.append("<h2>What signal did the robot actually train on?</h2><p>These starts were set aside for collecting experience. A failed attempt supplies a negative coefficient to each chunk it issued. A group with only failures exercises that update but gives no observed example of a successful alternative. Ordinary ACT records these visits and discards their returns.</p>")
@@ -177,6 +242,8 @@ def build(root, path, receipt_paths):
         text.append(f"<h2>Did earlier cuts already emphasize grasp commands?</h2><p>Across {s['executions']} earlier executions, there were {s['events']} measurable first sustained target grasps before the last incomplete block. Equal weight per chunk put <b>{s['mean_actual']:.2f}×</b> the uniform per-command weight on those controls. Swapping in a cut from another block of the same episode gave <b>{s['mean_shuffled']:.2f}×</b>. This checks where credit would fall in the older model. The new training experiment tests whether terminal feedback changes that allocation.</p>")
         if (path/"historical_grasp.png").exists():
             text.append('<img src="historical_grasp.png" alt="Recorded external and wrist views from the execution with median grasp weight, its active chunk, and grasp weights across the historical sample">')
+    if (root/"act/index.html").is_file():
+        text.append('<p><a href="../act/index.html">ACT compute, intervention scores and model receipts</a></p>')
     text.append('<footer><a href="results.json">Numeric checkpoint results</a> · <a href="../registry/registration.json">Frozen registry</a></footer></html>')
     write(path/"index.html","".join(text))
 

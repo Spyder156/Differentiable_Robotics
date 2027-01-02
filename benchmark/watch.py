@@ -13,7 +13,10 @@ def watch(root, until, interval):
     while True:
         files = [p for p in (root/"pi/held.csv",root/"act/held.csv") if p.is_file()]
         optional=(root/"act/results.json",root/"pi/source_returns.csv",root/"pi/extension/source_bank_end.json",
-                  root/"act/volume/verified.json")
+                  root/"act/volume/verified.json",root/"act/neutral_clock/verified.json",
+                  root/"act/wide/verified.json",root/"act/followup/verified.json",
+                  root/"act/warm/verified.json",root/"act/intermediate_timing/verified.json",
+                  root/"act/profiles/issued_refresh_40000.json")
         current = [(p, p.stat().st_mtime_ns, p.stat().st_size) for p in [*files,*optional] if p.is_file()]
         if current != seen:
             try:
