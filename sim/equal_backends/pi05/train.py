@@ -1,0 +1,120 @@
+"""Budgeted, source-only full random π0.5 fits. Run one paid arm at a time."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import time
+
+import flax.nnx as nnx
+import jax
+import jax.numpy as jnp
+import numpy as np
+import optax
+
+from checkpoint import initial,named,save
+from full_model import MODES,make,objective
+from pilot_data import Bank,ROOT,digest,write
+from runtime import kernels,calibrate
+
+
+def build_step(graph,rest,optimizer,aux):
+    def update(params,opt,batch,key):
+        def loss(p):return objective(nnx.merge(graph,p,rest),batch,key,aux)
+        (value,stats),grad=jax.value_and_grad(loss,has_aux=True)(params)
+        changes,opt=optimizer.update(grad,opt,params)
+        group_squares=[jnp.float32(0)]*5
+        for name,g in named(grad.to_pure_dict())[0]:
+            index=(0 if "'img'" in name else 1 if "'llm'" in name else
+                   2 if "'trunk'" in name else 3 if any(x in name for x in ["'path'","'orientation'","'queue'","'offset'"]) else 4)
+            group_squares[index]=group_squares[index]+jnp.square(g).sum()
+        return optax.apply_updates(params,changes),opt,jnp.r_[value,stats,jnp.sqrt(jnp.stack(group_squares))]
+    return jax.jit(update,donate_argnums=(0,1))
+
+
+def run(args):
+    root=Path(args.root);out=root/'outputs'/args.mode;out.mkdir(parents=True,exist_ok=True)
+    total_start=time.monotonic();bank=Bank(root);seed=args.seed;mode=args.mode
+    caps=sorted(set([0]+args.caps))
+    repo_pin='215abfb217dbac7d5f1273282331b9b1866c0479'
+    import subprocess
+    if (root/'release/.git').exists():
+        assert subprocess.check_output(['git','-C',str(root/'release'),'rev-parse','HEAD'],text=True).strip()==repo_pin
+    setup=time.monotonic()
+    init=jax.jit(lambda s:nnx.split(make(s,mode),nnx.Param,...))
+    graph,params,rest=init(jnp.uint32(seed));jax.block_until_ready(params)
+    meta,trunksha=initial(params,root,seed,mode)
+    optx=optax.chain(optax.clip_by_global_norm(1.),
+               optax.adamw(optax.linear_schedule(1.e-5,5.e-5,8),b1=.9,b2=.95,mu_dtype=jnp.bfloat16,weight_decay=.01))
+    opt=jax.jit(optx.init)(params);jax.block_until_ready(opt)
+    step_fn=build_step(graph,rest,optx,mode!='stock')
+    predict,score=kernels(graph,rest)
+    journal=out/f'run_{int(time.time())}.jsonl'
+    elapsed=dict(setup=time.monotonic()-total_start,init_and_parameter_hash=time.monotonic()-setup,
+                 compilation=0.,train=0.,data=0.,evaluation=0.,checkpoint=0.)
+    records=[];signature=bytes(32);csign=bytes(32);compiled=None;last=None
+    total_params=sum(v['size'] for v in meta.values())
+    print('Initialized',mode,total_params,trunksha,'seconds',elapsed['setup'],flush=True)
+    if total_params<2_500_000_000:raise RuntimeError('Full-size parameter guard failed')
+    for step in range(max(caps)+1):
+        if step:
+            t=time.monotonic();b,ids=bank.batch(seed,step,args.batch)
+            signature=hashlib.sha256(signature+np.asarray(ids,'int32').tobytes()).digest()
+            key=jax.random.fold_in(jax.random.PRNGKey(11221+seed),step)
+            csign=hashlib.sha256(csign+np.asarray(key).tobytes()).digest()
+            b=jax.device_put(b);jax.block_until_ready(b);elapsed['data']+=time.monotonic()-t
+            if compiled is None:
+                t=time.monotonic();compiled=step_fn.lower(params,opt,b,key).compile()
+                elapsed['compilation']+=time.monotonic()-t;print('Compiled',mode,elapsed['compilation'],flush=True)
+            t=time.monotonic();params,opt,metrics=compiled(params,opt,b,key);jax.block_until_ready((params,opt,metrics))
+            elapsed['train']+=time.monotonic()-t;values=np.array(metrics).tolist()
+            if not np.isfinite(values).all():raise FloatingPointError((step,values))
+            last=dict(step=step,source=ids,rng_key=np.asarray(key).tolist(),metrics=values,train_gpu_seconds=elapsed['train'])
+            records.append(last)
+            with journal.open('a') as stream:stream.write(json.dumps(last)+'\n')
+            if step<=3 or step%8==0:print(mode,step,'loss',values[0],'GPU sec',round(elapsed['train'],1),flush=True)
+        if step not in caps:continue
+        folder=out/f'step{step:06d}';previous=folder/'receipt.json'
+        if previous.exists():
+            old=json.loads(previous.read_text());assert old['trunk_init_sha']==trunksha and old['draw_digest']==signature.hex()
+            # Restarts replay the same update sequence and compare every model parameter.
+            for name,v in named(params.to_pure_dict())[0]:
+                raw=np.asarray(jax.device_get(v)).reshape(-1).view(np.uint8)
+                assert hashlib.sha256(raw).hexdigest()==old['leaves'][name]['final_sha256'],name
+            print('Matched earlier immutable snapshot',mode,step,flush=True);continue
+        t=time.monotonic()
+        def valid(p,data,key):
+            return objective(nnx.merge(graph,p,rest),data,key,False,False)[0]
+        if step==0:valid_fn=jax.jit(valid)
+        # Fixed windows/noise are shared across arms and checkpoints.
+        validation=[]
+        if 'valid_fn' not in locals():valid_fn=jax.jit(valid)
+        for draw in range(args.validation_batches):
+            vdata,vrows=bank.batch(701,draw,args.batch,'validation')
+            val=float(valid_fn(params,vdata,jax.random.PRNGKey(117+draw)))
+            assert np.isfinite(val)
+            validation.append(dict(rows=vrows,flow_mse=val))
+        cal=calibrate(bank,params,predict,score,seed) if mode in ('turn','direct') else dict(threshold=0.,source_mean_phase=5)
+        elapsed['evaluation']+=time.monotonic()-t
+        device=jax.devices()[0]
+        details=dict(mode=mode,trunk_init_sha=trunksha,parameters=total_params,
+            full_random=True,any_pretrained_weights=False,upstream_git_commit=repo_pin,
+            compile_warmup_optimizer_eval_seconds=elapsed.copy(),train_gpu_seconds=elapsed['train'],
+            updates=step,paired_windows=step*args.batch,actual_origin_and_arrival_examples=step*args.batch*2,
+            batch_pairs=args.batch,denoising_horizon=10,action_dim=32,executed_dimensions=7,
+            source_norm_sha=digest(root/'outputs/norm.json'),source_manifest_sha=digest(root/'source/episodes.json'),
+            draw_digest=signature.hex(),noise_key_digest=csign.hex(),heldout_demo_validation=validation,
+            calibration=cal,device=device.device_kind,memory_stats={k:int(v) for k,v in (device.memory_stats() or {}).items() if isinstance(v,int)},
+            measurement_columns=['objective','upstream_flow','ordered_loss','hazard_loss','mean_open','gradient/vision','gradient/language_and_expert','gradient/action_projections','gradient/clock','gradient/history'],
+            first_update=records[0] if records else None,last_update=last,code={s.name:digest(s) for s in Path(__file__).parent.glob('*.py')})
+        t=time.monotonic();save(params,folder,root,seed,step,meta,details);elapsed['checkpoint']+=time.monotonic()-t
+        print('Frozen',folder,'wall',int(time.monotonic()-total_start),'sec',flush=True)
+        write(out/'progress.json',dict(mode=mode,step=step,seconds=elapsed,receipt_sha=digest(previous)))
+        if (root/'stop_new_work').exists() or (root/'stop_new_work.json').exists():break
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--root',default=str(ROOT));p.add_argument('--mode',choices=MODES,required=True)
+    p.add_argument('--seed',type=int,default=11);p.add_argument('--batch',type=int,default=1)
+    p.add_argument('--caps',nargs='+',type=int,default=[8,32]);p.add_argument('--validation-batches',type=int,default=4)
+    run(p.parse_args())
