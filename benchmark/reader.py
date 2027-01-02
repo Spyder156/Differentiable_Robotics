@@ -123,6 +123,16 @@ def build(root, path, receipt_paths):
         text.append("<h2>What signal did the robot actually train on?</h2><p>These starts were set aside for collecting experience. A failed attempt supplies a negative coefficient to each chunk it issued. A group with only failures exercises that update but gives no observed example of a successful alternative. Ordinary ACT records these visits and discards their returns.</p>")
         text.append(table(["Family","Policy","Imitation updates","Source solves","Source attempts","Chunks issued"],
                           ([family,LABELS[arm],step,wins,n,k] for family,arm,step,wins,n,k in source)))
+    rollin=root/"pi/extension/source_bank_end.json"
+    if rollin.is_file():
+        seen=json.loads(rollin.read_text())["records"]
+        conditions=[]
+        for remaining in sorted({r["remaining"] for r in seen}):
+            selected=[r for r in seen if r["remaining"]==remaining]
+            conditions.append((remaining,len(selected),sum(r["teacher"]["success"] for r in selected),
+                               sum(r["hold"]["success"] for r in selected)))
+        text.append("<h2>Can terminal feedback distinguish actions near the goal?</h2><p>In this source-only diagnostic, both futures start from the same verified physical state. One executes the recorded successful suffix. The other holds the arm still with the previous gripper command. The simulator grades the full task in both futures. The controls test whether the learner could encounter a meaningful difference in return from these starts.</p>")
+        text.append(table(["Recorded controls left","Matched starts","Successful suffix solves","Hold solves"],conditions))
     diag = root/"diagnostics/historical_contact.json"
     if diag.exists():
         s = json.loads(diag.read_text())["summary"]
