@@ -52,6 +52,8 @@ def when_collected(env, policy, row, folder, behavior):
         return r
     reset_time=time.monotonic();obs=env.fresh_reset(row['suite'],row['task'],row['layout']);reset_time=time.monotonic()-reset_time
     assert obs['max_steps']==row['horizon'] and row['layout']<obs['n_init']
+    reset_metrics=obs['scene'].copy()
+    assert reset_metrics['matched_initial_sha256']
     initial=signature(env,obs);name=obs['task'];policy.reset(name,row['noise']);policy.record=True
     previous=np.zeros(7,'f'); actions=[]; robot=[]; photos=[]; photo_ticks=[]; plan=[]; phase=[]
     inference_seconds=0.;physics_seconds=0.
@@ -90,7 +92,8 @@ def when_collected(env, policy, row, folder, behavior):
     common.update(chunk_logp=chunk_logp,played_controls_per_chunk=np.diff(np.r_[phase,n]))
     arrays(sensors,history=h,noise=noise,path=paths,orientation=orient,bias=np.array([v[5] for v in choices],'f'),**common)
     arrays(public,a=actions,q=robot,plans=plan,photos=photos,photo_ticks=photo_ticks,**common)
-    r=dict(case=row,instruction=name,initial=initial,final=signature(env,obs),goal=bool(outcome['goal']),steps=n,
+    r=dict(case=row,instruction=name,initial=initial,reset_metrics=reset_metrics,
+           final=signature(env,obs),goal=bool(outcome['goal']),steps=n,
            raw_sha256=digest(sensors),compact_sha256=digest(public),behavior=behavior,model=policy.base_sha,
            draws=len(draws),choices=len(choices),survivals=sum(not v[6] for v in choices),
            reset_seconds=reset_time,synchronized_policy_wall_seconds=inference_seconds,physics_step_seconds=physics_seconds,
@@ -136,27 +139,31 @@ def add_terms(head, running, fn, features, expected, reward):
 
 
 def update(policy,opt,opt_state,group,folder):
-    head=policy.head;before=law.digest(head);grads=jax.tree.map(jnp.zeros_like,head)
+    head=policy.head;before=law.digest(head);motor_grad=jax.tree.map(jnp.zeros_like,head)
+    duration_grad=jax.tree.map(jnp.zeros_like,head)
     source=[];max_noise=0.;max_clock=0.
     for row in group:
         r=json.loads((folder/(row['id']+'.json')).read_text());assert r['behavior']==before and r['model']==policy.base_sha
         reward=1. if r['goal'] else -1.
         with np.load(folder/(row['id']+'.npz'),allow_pickle=False) as d:
-            grads,err=add_terms(head,grads,noise_grad,[d['history'],d['noise']],d['logp_noise'],reward)
+            motor_grad,err=add_terms(head,motor_grad,noise_grad,[d['history'],d['noise']],d['logp_noise'],reward)
             max_noise=max(max_noise,err)
             n=len(d['age'])
             if n:
                 assert policy.mixed
                 args=[d['path'],d['orientation'],d['age'],np.full(n,policy.threshold,'f'),d['bias'],d['answer']]
-                grads,err=add_terms(head,grads,clock_grad,args,d['logp_choice'],reward);max_clock=max(max_clock,err)
+                duration_grad,err=add_terms(head,duration_grad,clock_grad,args,d['logp_choice'],reward);max_clock=max(max_clock,err)
         source.append(r)
+    grads=jax.tree.map(jnp.add,motor_grad,duration_grad)
+    route_norms={name:{k:float(jnp.linalg.norm(v)) for k,v in tree.items()}
+                 for name,tree in [('sampled_motor_noise',motor_grad),('sampled_duration',duration_grad)]}
     norms={k:float(jnp.linalg.norm(v)) for k,v in grads.items()}
     assert np.isfinite(list(norms.values())).all() and norms['noise']>0
     changes,new_state=opt.update(grads,opt_state,head)
     next_head=optax.apply_updates(head,changes);jax.block_until_ready(next_head)
     assert law.digest(next_head)!=before
     stats=dict(before=before,after=law.digest(next_head),behavior_motor=policy.base_sha,
-               gradient_norms=norms,step_norms={k:float(jnp.linalg.norm(v)) for k,v in changes.items()},
+               gradient_norms=norms,gradient_route_norms=route_norms,step_norms={k:float(jnp.linalg.norm(v)) for k,v in changes.items()},
                max_replayed_gaussian_logp_error=max_noise,max_replayed_bernoulli_logp_error=max_clock,
                episodes=len(group),goals=sum(r['goal'] for r in source),applied_controls=sum(r['steps'] for r in source),
                synchronized_policy_wall_seconds=sum(r['synchronized_policy_wall_seconds'] for r in source),

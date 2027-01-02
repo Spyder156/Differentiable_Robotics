@@ -39,7 +39,7 @@ def render(root):
             ax=fig.add_subplot(grid[i,0]);ax.imshow(img);ax.axis('off')
             ax.set_title(f"{title}   ·   {'goal reached' if rec['goal'] else 'goal missed'}   ·   {rec['steps']} controls",loc='left',fontsize=11,weight='bold')
             ax2=fig.add_subplot(grid[i,1]);x=d['open'];duration=d['played_controls_per_chunk']
-            color='#13756f' if rec['goal'] else '#b75b37';ax2.stem(x,duration,basefmt=' ',linefmt='#536d80',markerfmt=' ')
+            color='#13756f' if rec['goal'] else '#b75b37';ax2.vlines(x,0,duration,color='#536d80')
             ax2.set_ylim(0,11);ax2.set_ylabel('Controls from each plan');ax2.set_xlabel('Control tick')
             ax2.set_title(f"{len(x)} plans   ·   terminal reward {1 if rec['goal'] else -1:+d}",loc='left',fontsize=10,color=color)
             ax2.spines[['top','right']].set_visible(False)

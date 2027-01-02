@@ -60,7 +60,8 @@ def audit(root):
                 sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],source_batch_loss=u['batch_loss'],
                      controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
                      historical_noise_logp_max_error=u['max_replayed_gaussian_logp_error'],historical_timing_logp_max_error=u['max_replayed_bernoulli_logp_error'],
-                     number_of_individually_audited_source_releases=len(cases),gradient_norms=u['gradient_norms'],actual_update_norms=u['step_norms'],
+                     number_of_individually_audited_source_releases=len(cases),gradient_norms=u['gradient_norms'],
+                     separate_gradient_route_norms=u['gradient_route_norms'],actual_update_norms=u['step_norms'],
                      source_physics_seconds=u['physics_step_seconds'],source_policy_wall_seconds=u['synchronized_policy_wall_seconds'],
                      return_update_wall_seconds=u['update_wall_seconds']))
             out['return_updates'][f'{arm}_{step}']=sets
