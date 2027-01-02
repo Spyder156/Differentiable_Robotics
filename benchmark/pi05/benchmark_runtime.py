@@ -11,7 +11,7 @@ import numpy as np
 from openpi.models import model as model_api, pi0
 from openpi_client.image_tools import resize_with_pad
 
-from checkpoint import load_into
+from fast_restore import load as load_into
 from full_model import context, make, observation, PrefixView, unit, view
 from pilot_data import Transform, digest
 import return_law as law

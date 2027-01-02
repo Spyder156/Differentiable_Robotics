@@ -14,6 +14,6 @@ flock -n 7 || exit 0
 venv/bin/python -c 'import hashlib,json;from pathlib import Path as P; h=lambda p:hashlib.sha256(P(p).read_bytes()).hexdigest(); r=json.loads(P("source/verified.json").read_text()); assert len(r["episodes"])==960 and h("registry/episodes.json")==h("source/episodes.json")==r["manifest_sha256"] and h("registry/registration.json")=="7c07382b0879575784a6cc9fe3ae8dd66e1c09aff38a0f82c0106dcb49acadbb"'
 target="outputs/$mode/step$(printf '%06d' "$rung")/receipt.json"
 if [[ ! -s "$target" ]]; then
-    bash code/job.sh fit flock -x activity/gpu.lock venv/bin/python -u code/actor/train.py --root "$PWD" --mode "$mode" --caps "$rung" --save-resume
+    bash code/job.sh fit flock -x activity/gpu.lock venv/bin/python -u code/bench/train_entry.py --root "$PWD" --mode "$mode" --caps "$rung" --save-resume
 fi
 if [[ "$mode" == stock ]]; then venv/bin/python code/bench/package.py "$rung"; fi
