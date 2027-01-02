@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 
@@ -189,7 +190,7 @@ def update(policy,opt,opt_state,group,folder):
 
 
 def run(root,arm,rung,port):
-    lease_started=time.monotonic()
+    lease_started=float(os.environ.get('SOURCE_EXCLUSIVE_START',time.monotonic()))
     rix=RUNGS.index(rung);out=root/'outputs'/arm/f'step{rung:06d}'; out.mkdir(parents=True,exist_ok=True)
     if (out/'receipt.json').is_file():return
     evidence=root/'return_evidence'/arm/f'step{rung:06d}';evidence.mkdir(parents=True,exist_ok=True)
@@ -217,20 +218,34 @@ def run(root,arm,rung,port):
                 historic=json.loads(summary.read_text());assert historic['before']==law.digest(policy.head) and historic['behavior_motor']==policy.base_sha
                 policy.head=law.load(folder/'after.npz');assert law.digest(policy.head)==historic['after']
                 opt_state=load_state(folder/'optimizer.npz',opt_state);summaries.append(historic);continue
+            retained=[]
+            for row in group:
+                prior=folder/(row['id']+'.json')
+                if prior.is_file():retained.append(json.loads(prior.read_text()))
+            retained_active=sum(r['reset_seconds']+r['synchronized_policy_wall_seconds']+r['physics_step_seconds'] for r in retained)
             bh=law.digest(policy.head);since=time.monotonic()
             for j,row in enumerate(group):
                 r=when_collected(env,policy,row,folder,bh)
                 print('Source',arm,rung,i,j+1,row['id'],r['goal'],r['draws'],flush=True)
             collect_seconds=time.monotonic()-since;since=time.monotonic()
             policy.head,opt_state,stats=update(policy,opt,opt_state,group,folder)
-            stats.update(source_collection_wall_seconds=collect_seconds,update_wall_seconds=time.monotonic()-since,
+            stats.update(source_collection_wall_seconds=collect_seconds+retained_active,update_wall_seconds=time.monotonic()-since,
+                         retained_source_cases=len(retained),retained_measured_active_seconds=retained_active,
                          optimizer='Adam',learning_rate=LR,baseline_value=0.,behavior_version=f'{arm}-{rung}-{i}')
             law.save(folder/'after.npz',policy.head);snapshot_state(folder/'optimizer.npz',opt_state)
             write(summary,stats);summaries.append(stats)
     finally:env.close()
     hs=law.save(out/'law.npz',policy.head);snapshot_state(out/'return_optimizer.npz',opt_state)
+    completed=[json.loads(p.read_text()) for p in (evidence/'attempts').glob('*.finished.json')]
+    previously_metered=sum(r['exclusive_device_wall_seconds'] for r in completed if not r['success'])
+    previous_note=evidence/'prior_unmetered_attempt.json'
+    previous_measured=json.loads(previous_note.read_text())['measured_active_seconds'] if previous_note.exists() else 0.
+    elapsed=time.monotonic()-lease_started
     record=dict(arm=arm,step=rung,model=policy.base_sha,final_law=hs,motor_load_seconds=load_seconds,
-                exclusive_device_wall_seconds=time.monotonic()-lease_started,
+                exclusive_device_wall_seconds=elapsed+previously_metered+previous_measured,
+                final_invocation_seconds=elapsed,prior_failed_invocation_seconds=previously_metered,
+                earlier_unmetered_invocation_measured_active_seconds=previous_measured,
+                exclusive_time_lower_bound=previous_note.exists(),
                 source_registration=digest(source_plan),updates=summaries)
     write(evidence/'verified.json',record);publish(root,arm,rung,hs,digest(evidence/'verified.json'))
 
