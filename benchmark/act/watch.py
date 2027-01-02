@@ -18,7 +18,7 @@ while not (r/'worker/retired.json').exists():
                     verify_wide(r)
                 if (r/'followup/complete.json').exists() and not (r/'followup/verified.json').exists():
                     verify_followup(r)
-                if (r/'followup/verified.json').exists() and (r/'wide/verified.json').exists():
+                if (r/'profiles/inference_cost.json').exists() and (r/'followup/verified.json').exists() and (r/'wide/verified.json').exists():
                     grade(r,full=True);break
     except Exception as e:
         print(type(e).__name__,str(e),flush=True)
