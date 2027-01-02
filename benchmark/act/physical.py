@@ -1,0 +1,98 @@
+"""Parallel whole-task LIBERO execution and terminal-only on-policy ACT updates."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import json,time,math,os,hashlib
+import numpy as np
+import torch
+from torch.nn import functional as F
+from model import D,K,Z,SIGMA,Policy,feasible,common_noise
+from fit import R,ARMS,sha,dump,weights
+from sim_client import Sim
+def logz(z,mean):
+    return (-.5*((z-mean)/SIGMA).square()-math.log(SIGMA)-.5*math.log(2*math.pi)).sum(-1)
+def th(values):return torch.as_tensor(np.asarray(values),device='cuda')
+def init_pool(width):
+    os.environ.update(LIBERO_CONFIG_PATH=str(R/'cfg'),PYTHONPATH='/opt/aktok_recovery_sim/LIBERO',MUJOCO_GL='egl',PYOPENGL_PLATFORM='egl')
+    pool=ThreadPoolExecutor(width)
+    def boot(i):return Sim(33700+i,venv='/opt/aktok_recovery_sim/venv/bin/python',server=str(R/'code/native_server.py'),log=str(R/'logs'/f'sim{i}.log'))
+    return pool,list(pool.map(boot,range(width)))
+def history(tr):
+    b=tr['body'];return ([b[0]]*5+b)[-5:]
+def make(case,obs,initial):
+    return dict(case=case,obs=obs,goal=obs['task'],initial=initial,
+       initial_views=hashlib.sha256(obs['img'].tobytes()+obs['wrist'].tobytes()).hexdigest(),
+       realq=[],action=[],launch=[],optional=[],renew=[],age=[],left=[],due=[],body=[],z=[],mean=[],zlp=[],clp=[],owner=[],film=[],film_ticks=[],
+       left_now=0,last=None,queue=None,active=True,queries=0,delta=None,wall=time.monotonic())
+@torch.inference_mode()
+def collect(m,group,engines,pool,stage,role,out,checkpoint,goals,cadence=10):
+    def reset(i):
+        c=group[i];o=engines[i].fresh_reset(c['suite'],c['task'],c['layout']);assert c['layout']<o['n_init'] and c['horizon']==o['max_steps']
+        return make(c,o,engines[i].fingerprint())
+    tr=list(pool.map(reset,range(len(group))))
+    for tick in range(max(c['horizon'] for c in group)):
+        active=[i for i,x in enumerate(tr) if x['active']]
+        if not active:break
+        sense=active if m.geometric else [i for i in active if tick%cadence==0]
+        sense_index={i:j for j,i in enumerate(sense)}
+        if sense:
+            im=np.stack([[tr[i]['obs']['img'],tr[i]['obs']['wrist']] for i in sense])[:,None]
+            q=(th([tr[i]['obs']['state'] for i in sense]).float()-m.qm)/m.qs
+            g=F.one_hot(th([goals[tr[i]['goal']] for i in sense]).long(),D).float()
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                v=m.encode(th(im))[:,0];body=m.body(v[:,None],q[:,None],g)[:,0]
+            bod=body.cpu().numpy()
+            for i,x in zip(sense,bod):tr[i]['body'].append(x)
+            pst=m.states(th([history(tr[i]) for i in sense])) if m.geometric else None
+        openings=[]
+        for i in active:
+            x=tr[i];age=0 if x['last'] is None else tick-x['last'];phase=tick%60
+            if i not in sense_index:x['body'].append(np.zeros(D,'f'))
+            last_due=x['queue'][min(age,K-1)].copy() if x['queue'] is not None else np.zeros(7,'f')
+            opt=False;lp=0.;owner=x['queries']-1
+            if m.geometric:
+                if phase==0:x['left_now']=6;opened=True
+                else:
+                    yes,no=feasible(phase,age,x['left_now']);opt=bool(yes and no)
+                    if opt:
+                        j=sense_index[i];logit=m.clock(pst[j:j+1],th(last_due[None]),th([age]).float(),th([x['left_now']]).float())[0]+math.log(yes/no)
+                        opened=common_noise(x['case']['noise'],stage,tick,'hazard')<float(logit.sigmoid());lp=float(F.logsigmoid(logit if opened else -logit))
+                    else:opened=bool(yes)
+            else:opened=tick%cadence==0
+            x['optional'].append(opt);x['renew'].append(opened);x['owner'].append(owner);x['clp'].append(lp);x['age'].append(age);x['left'].append(x['left_now']);x['due'].append(last_due)
+            if opened:openings.append(i)
+        if openings:
+            ids=[sense_index[i] for i in openings];p=pst[ids] if m.geometric else None
+            mean=m.mean(body[ids,None],p)
+            noise=th([common_noise(tr[i]['case']['noise'],stage,tr[i]['queries'],'latent') for i in openings])
+            z=mean+SIGMA*noise if role=='source' else mean
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                y=m.plan(v[ids],q[ids],g[ids],p,z).clamp(-1,1)
+                if role=='source' and tick==0:
+                    original=m.plan(v[ids],q[ids],g[ids],p,mean).clamp(-1,1)
+                    delta=(y[:,:10,:6]-original[:,:10,:6]).square().mean((1,2)).sqrt().cpu().numpy()
+                    for i,c in zip(openings,delta):tr[i]['delta']=float(c)
+            y[:,:,-1]=torch.where(y[:,:,-1]>0,1.,-1.)
+            for j,i in enumerate(openings):
+                x=tr[i];x['queue']=y[j].cpu().numpy();x['last']=tick;x['queries']+=1;x['left_now']-=int(m.geometric)
+                x['launch'].append(tick);x['z'].append(z[j].cpu().numpy());x['mean'].append(mean[j].cpu().numpy());x['zlp'].append(float(logz(z[j],mean[j])))
+        acts=[]
+        for i in active:
+            x=tr[i];o=x['obs'];ac=x['queue'][tick-x['last']];x['realq'].append(o['state']);x['action'].append(ac);acts.append(ac)
+            if tick%12==0:x['film'].append(np.concatenate((o['img'][::4,::4],o['wrist'][::4,::4]),axis=1));x['film_ticks'].append(tick)
+        nxt=list(pool.map(lambda ia:engines[ia[0]].step(ia[1]),zip(active,acts)))
+        for i,o in zip(active,nxt):
+            x=tr[i];x['obs']=o;x['active']=not o['done'] and tick+1<x['case']['horizon']
+    for i,x in enumerate(tr):
+        engines[i]._send(dict(cmd='act_goal'));flags=engines[i]._recv();success=bool(all(flags));assert success==x['obs']['success']
+        x['success']=success;steps=len(x['action']);la=np.asarray(x['launch'])
+        if m.geometric:
+            for b in range(steps//60):assert sum((la>=60*b)&(la<60*(b+1)))==6
+        else:assert la.tolist()==list(range(0,steps,cadence))
+        c=x['case'];p=out/(c['id']+'.npz');p.parent.mkdir(exist_ok=True,parents=True)
+        fields=('realq','action','launch','optional','renew','age','left','due','z','mean','zlp','clp','owner','film','film_ticks')
+        data={k:np.asarray(x[k]) for k in fields};data['coefficient']=np.full(len(la),1 if success else -1,dtype='i1')
+        if role=='source':data['body']=np.asarray(x['body'],dtype='f')
+        with p.with_suffix('.part').open('wb') as f:np.savez_compressed(f,**data)
+        p.with_suffix('.part').replace(p)
+        dump(p.with_suffix('.json'),dict(case_id=c['id'],success=int(success),goals=flags,stage=stage,role=role,arm=m.arm,seed=11,initial_sha256=x['initial'],sensors_sha256=x['initial_views'],checkpoint_sha256=checkpoint,raw_sha256=sha(p),controls=steps,plans=len(la),horizon=c['horizon'],native_wall_seconds=time.monotonic()-x['wall'],latent_action_rms=x['delta'],noise=c['noise']))
+    return tr

@@ -2,7 +2,7 @@
 set -euo pipefail
 scope="${AKTOK_ARCHIVE:-/media/raghav/HardDrive1/ActionTokenisation}/libero_backend_v1/act/worker"
 if ! [[ -s "$scope/address" ]]; then
-  address=$(python3 sim/libero_backend_v1/act/worker.py address)
+  address=$(python3 benchmark/act/worker.py address)
   temp=$(mktemp "$scope/address.XXXXXX")
   printf '%s\n' "$address" > "$temp"
   mv "$temp" "$scope/address"

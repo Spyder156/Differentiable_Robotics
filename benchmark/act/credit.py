@@ -1,0 +1,38 @@
+"""Each physically issued ACT chunk owns its draw and the survival law to renewal/censoring."""
+import math
+import numpy as np,torch
+from torch.nn import functional as F
+from model import feasible
+def apply(m,trajectories,optimizer):
+    from physical import th,logz
+    optimizer.zero_grad(set_to_none=True)
+    summary=[];objective=0.
+    for x in trajectories:
+        body=th(np.asarray(x['body'],'f'));t=torch.arange(len(body),device='cuda');win=body[(t[:,None]+torch.arange(-4,1,device='cuda')).clamp_min(0)]
+        la=th(np.asarray(x['launch'])).long()
+        ptr=m.states(win) if m.geometric else None
+        mean=m.mean(win[la],ptr[la] if m.geometric else None)
+        z=th(np.asarray(x['z'],'f')).detach();latent=logz(z,mean)
+        old=th(np.asarray(x['zlp'],'f'))
+        delta=float((latent-old).detach().abs().max());assert delta<.025,('latent replay',delta)
+        duration=torch.zeros_like(latent);err=0.
+        opt=np.flatnonzero(x['optional'])
+        if m.geometric and len(opt):
+            age=th(np.asarray(x['age'])[opt]).float();left=th(np.asarray(x['left'])[opt]).float()
+            prior=[]
+            for i in opt:
+                a,b=feasible(i%60,x['age'][i],x['left'][i]);prior.append(math.log(a/b))
+            logits=m.clock(ptr[opt],th(np.asarray(x['due'],'f')[opt]),age,left)+th(np.array(prior,'f'))
+            decisions=th(np.array(x['renew'],bool)[opt]);clp=F.logsigmoid(torch.where(decisions,logits,-logits))
+            err=float((clp.detach()-th(np.array(x['clp'],'f')[opt])).abs().max());assert err<.008,('clock replay',err)
+            owner=th(np.asarray(x['owner'])[opt]).long();assert int(owner.min())>=0
+            duration=duration.index_add(0,owner,clp)
+        coeff=1 if x['success'] else -1
+        # The fixed factor 32 is shared across all arms; no realized time/length/plan count normalizer.
+        loss=-coeff*(latent+duration).sum()/(32*len(trajectories));loss.backward();objective+=float(loss.detach())
+        summary.append(dict(id=x['case']['id'],coefficient=coeff,openings=len(la),hazards=len(opt),latent_replay_max=delta,timing_replay_max=err))
+    norms={n:float(p.grad.norm()) for n,p in m.named_parameters() if p.grad is not None and (n.startswith(('prior.','attention.','ref.')))}
+    raw=float(torch.nn.utils.clip_grad_norm_(m.return_params(),1.));optimizer.step()
+    assert norms['prior.weight']>0
+    if m.geometric:assert norms['ref.2.weight']>0
+    return dict(episode_terms=summary,loss=objective,gradient_norm=raw,component_norms=norms)
