@@ -2,7 +2,8 @@
 import math,time
 import numpy as np,torch
 from torch.nn import functional as F
-from model import feasible,episode_feasible
+from model import feasible
+from replay_clock import verify_choices
 def apply(m,trajectories,optimizer,normalizer_episodes=None):
     from physical import th,logz
     started=time.monotonic();start=torch.cuda.Event(enable_timing=True);end=torch.cuda.Event(enable_timing=True);start.record()
@@ -19,23 +20,24 @@ def apply(m,trajectories,optimizer,normalizer_episodes=None):
         z=th(np.asarray(x['z'],'f')).detach();latent=logz(z,mean)
         old=th(np.asarray(x['zlp'],'f'))
         delta=float((latent-old).detach().abs().max());assert delta<.025,('latent replay',delta)
-        duration=torch.zeros_like(latent);err=0.
+        duration=torch.zeros_like(latent);err=0.;precision_checks=[]
         opt=np.flatnonzero(x['optional'])
         if m.geometric and len(opt):
             age=th(np.asarray(x['age'])[opt]).float();left=th(np.asarray(x['left'])[opt]).float()
             prior=[];horizon=x.get('wide_horizon',0)
+            if horizon:from model import episode_feasible
             for i in opt:
                 a,b=(episode_feasible(horizon,int(i),int(x['age'][i]),int(x['left'][i])) if horizon else feasible(i%60,x['age'][i],x['left'][i]));prior.append(math.log(a/b))
             if horizon:age=age*.2;left=left*(6/(horizon//10))
-            logits=m.clock(ptr[opt],th(np.asarray(x['due'],'f')[opt]),age,left)+th(np.array(prior,'f'))
+            due=th(np.asarray(x['due'],'f')[opt]);logits=m.clock(ptr[opt],due,age,left)+th(np.array(prior,'f'))
             decisions=th(np.array(x['renew'],bool)[opt]);clp=F.logsigmoid(torch.where(decisions,logits,-logits))
-            err=float((clp.detach()-th(np.array(x['clp'],'f')[opt])).abs().max());assert err<.008,('clock replay',err)
+            clp,err,precision_checks=verify_choices(m,trajectories,x,opt,age,left,prior,decisions,due,clp,th(np.array(x['clp'],'f')[opt]))
             owner=th(np.asarray(x['owner'])[opt]).long();assert int(owner.min())>=0
             duration=duration.index_add(0,owner,clp)
         coeff=1 if x['success'] else -1
         # The fixed factor 32 is shared across all arms; no realized time/length/plan count normalizer.
         loss=-coeff*(latent+duration).sum()/(32*(normalizer_episodes or len(trajectories)));loss.backward();objective+=float(loss.detach())
-        summary.append(dict(id=x['case']['id'],coefficient=coeff,openings=len(la),hazards=len(opt),latent_replay_max=delta,timing_replay_max=err))
+        summary.append(dict(id=x['case']['id'],coefficient=coeff,openings=len(la),hazards=len(opt),latent_replay_max=delta,timing_replay_max=err,online_shape_replays=precision_checks))
     norms={n:float(p.grad.norm()) for n,p in m.named_parameters() if p.grad is not None and (n.startswith(('prior.','route_attention.','ref.')))}
     raw=float(torch.nn.utils.clip_grad_norm_(m.return_params(),1.));optimizer.step();end.record();end.synchronize();gpu_seconds=start.elapsed_time(end)/1000;wall_seconds=time.monotonic()-started
     assert norms['prior.weight']>0
