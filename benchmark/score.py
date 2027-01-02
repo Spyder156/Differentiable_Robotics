@@ -113,6 +113,8 @@ def paired(runs, cases):
             boot = sorted(mean(rng.choices(diffs, k=len(diffs))) for _ in range(2000))
             out.append(dict(family=family, arm=arm, reference=other, step=step, seed=seed,
                             new_solves=gains, lost_solves=losses, difference_pp=100*mean(diffs),
+                            paired_discordances=gains+losses,
+                            between_task_variation=len(set(diffs))>1,
                             task_bootstrap_interval_pp=[100*boot[49], 100*boot[1949]]))
     return out
 

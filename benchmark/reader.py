@@ -117,7 +117,11 @@ def build(root, path, receipt_paths):
         text.append(table(["Family","Policy","Reference","Seed","Updates","Gains","Losses","Change (pp)","95% task interval (pp)"],
                            ([r["family"],LABELS[r["arm"]],LABELS[r["reference"]],r["seed"],r["step"],
                              r["new_solves"],r["lost_solves"],round(r["difference_pp"],2),
-                             " to ".join(f"{v:.1f}" for v in r["task_bootstrap_interval_pp"])] for r in effects)))
+                             " to ".join(f"{v:.1f}" for v in r["task_bootstrap_interval_pp"])
+                             if r["between_task_variation"] else ("Zero discordant starts" if r["paired_discordances"]==0
+                                                                   else "Constant in this sample")] for r in effects)))
+        if any(not r["between_task_variation"] for r in effects):
+            text.append("<p>With identical differences for all forty tasks, resampling produces the same number every time. This panel cannot establish equivalence or bound the gap on future starts.</p>")
     source=source_training(root)
     if source:
         text.append("<h2>What signal did the robot actually train on?</h2><p>These starts were set aside for collecting experience. A failed attempt supplies a negative coefficient to each chunk it issued. A group with only failures exercises that update but gives no observed example of a successful alternative. Ordinary ACT records these visits and discards their returns.</p>")
