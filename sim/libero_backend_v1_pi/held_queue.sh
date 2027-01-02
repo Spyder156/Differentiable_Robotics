@@ -20,13 +20,6 @@ assert p["qualified"] and p["source_test_cases"]==5 and p["independent_engines"]
 CHECK
 for step in 128 512 2048; do
   for arm in native native_return geometry_return; do
-    printf -v budget '%06d' "$step"
-    while ! [[ -s outputs/$arm/step$budget/receipt.json ]]; do
-      [[ ! -e stop_new_work ]] || exit 75
-      sleep 6
-    done
-    if [[ ! -s native/trials/$arm/step$budget/verified.json ]]; then
-      bash code/job.sh eval flock -x activity/gpu.lock venv/bin/python -u code/held.py score --step "$step" --arm "$arm" --port 33210
-    fi
+    bash code/one_held.sh "$step" "$arm"
   done
 done
