@@ -4,13 +4,15 @@ from pathlib import Path
 from score import DEFAULT,grade,save
 from wide_score import verify as verify_wide
 from followup_score import verify as verify_followup
+from reader import movie,render
+from terminal_diagnostics import analyze
 r=DEFAULT;previous=None
 while not (r/'worker/retired.json').exists():
     try:
         if (r/'profiles/budgets.json').exists():
             count=sum(1 for p in r.glob('runs/*/*/*/*.npz'))
             if count!=previous:
-                d=grade(r);previous=count;print('source',d['source_verified'],'held',d['primary_verified'],flush=True)
+                d=grade(r);previous=count;analyze(r);render(r);print('source',d['source_verified'],'held',d['primary_verified'],flush=True)
             if (r/'profiles/native_complete.json').exists() and count==1400:
                 if not (r/'core_audited.json').exists():
                     d=grade(r);save(r/'core_audited.json',dict(source=d['source_verified'],held=d['primary_verified'],native_files=count,utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())))
@@ -19,7 +21,7 @@ while not (r/'worker/retired.json').exists():
                 if (r/'followup/complete.json').exists() and not (r/'followup/verified.json').exists():
                     verify_followup(r)
                 if (r/'profiles/inference_cost.json').exists() and (r/'followup/verified.json').exists() and (r/'wide/verified.json').exists():
-                    grade(r,full=True);break
+                    movie(r);analyze(r);render(r);grade(r,full=True);render(r);break
     except Exception as e:
         print(type(e).__name__,str(e),flush=True)
     time.sleep(50)
