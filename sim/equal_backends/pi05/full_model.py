@@ -27,7 +27,7 @@ def make(seed,mode):
     # Pi0Config.create constructs all SigLIP, Gemma, action-expert and embedding weights
     # from this RNG. No training-config loader, external parameter tree or LoRA is used.
     trunk=cfg.create(jax.random.PRNGKey(seed))
-    return Full(trunk,mode,nnx.Rngs(seed+1009))
+    return Full(trunk,mode,nnx.Rngs(jax.random.PRNGKey(seed+1009)))
 
 
 class Full(nnx.Module):
