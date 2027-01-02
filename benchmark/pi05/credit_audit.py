@@ -10,10 +10,44 @@ import numpy as np
 def read(p):return json.loads(p.read_text())
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
+def source_exposure(folder, receipt, train_tasks, normalization):
+    """Count unique expert controls, preserving overlap between paired forecasts."""
+    steps = {}
+    for journal in sorted(folder.glob('run_*.jsonl')):
+        for line in journal.read_text().splitlines():
+            row = json.loads(line)
+            step = int(row['step'])
+            if step > receipt['updates']:
+                continue
+            inputs = (row['source'], row['rng_key'])
+            previous = steps.setdefault(step, inputs)
+            assert previous == inputs
+    if len(steps) != receipt['updates']:
+        return None
+    draws = rng = bytes(32)
+    windows, controls, episodes = set(), set(), set()
+    for step in range(1, len(steps) + 1):
+        source, key = steps[step]
+        draws = hashlib.sha256(draws + np.asarray(source,'int32').tobytes()).digest()
+        rng = hashlib.sha256(rng + np.asarray(key,'uint32').tobytes()).digest()
+        for episode, origin, age in source:
+            assert episode in train_tasks and 2 <= age <= 8
+            episodes.add(episode)
+            for start in (origin, origin+age):
+                windows.add((episode,start))
+                controls.update((episode,t) for t in range(start,start+10))
+    assert draws.hex() == receipt['draw_digest'] and rng.hex() == receipt['noise_key_digest']
+    return dict(unique_episodes=len(episodes),registered_episodes=normalization['train_episodes'],
+                unique_tasks=len({train_tasks[e] for e in episodes}),unique_action_windows=len(windows),
+                action_window_presentations=receipt['actual_origin_and_arrival_examples'],
+                unique_expert_control_indices=len(controls),registered_training_controls=normalization['training_frames'],
+                control_target_presentations=10*receipt['actual_origin_and_arrival_examples'])
+
 
 def audit(root):
     out={'supervised':{},'paired_source':{},'return_updates':{}}
     by_case={};held={r['id'] for r in read(root/'registry/held.json')['cases']}
+    train_tasks={r['id']:r['task'] for r in read(root/'registry/episodes.json') if r['split']=='train'}
     for step in (128,512,2048):
         base={}
         for mode in ('stock','turn'):
@@ -21,10 +55,15 @@ def audit(root):
             if not p.is_file():continue
             r=read(p);assert r['denoising_horizon']==10 and r['full_random'] and not r['any_pretrained_weights']
             base[mode]=r
-            out['supervised'][f'{mode}_{step}']=dict(parameters=r['parameters'],updates=r['updates'],examples=r['actual_origin_and_arrival_examples'],
+            group=out['supervised'][f'{mode}_{step}']=dict(parameters=r['parameters'],updates=r['updates'],examples=r['actual_origin_and_arrival_examples'],
                  synchronized_gpu_seconds=r['train_gpu_seconds'],trunk_init_sha=r['trunk_init_sha'],step_receipt_sha=digest(p),
                  validation_flow_mean=float(np.mean([x['flow_mse'] for x in r['heldout_demo_validation']])),
                  gradient_norms=dict(zip(r['measurement_columns'][5:],r['last_update']['metrics'][5:])))
+            group['source_exposure']=source_exposure(p.parent.parent,r,train_tasks,read(root/'outputs/norm.json'))
+            action_file=p.with_name('expert_actions.json')
+            if action_file.exists():
+                a=read(action_file)
+                group['source_validation_actions']={k:a[k] for k in ('episodes','real_controls','arm_mae','jaw_correct','scope')}
         if len(base)==2:
             for k in ('draw_digest','noise_key_digest','source_tensor_digest','real_flow_noise_time_digest','trunk_init_sha','source_norm_sha'):
                 assert base['stock'][k]==base['turn'][k]
@@ -56,6 +95,8 @@ def audit(root):
                             assert np.all(d['played_controls_per_chunk']>=1) and np.max(d['played_controls_per_chunk'])<=10
                             np.testing.assert_allclose(d['chunk_logp'].sum(),d['logp_noise'].sum(dtype=np.float64)+d['logp_choice'].sum(dtype=np.float64),atol=1.e-6)
                             np.testing.assert_allclose(-sgn*d['chunk_logp'].sum()/100,c['whole_episode_score_loss'],atol=1.e-6)
+                    reset=c['reset_metrics']
+                    assert max(reset['pixel_max'])<=1 and reset['matched_initial_sha256']==c['initial'][0]
                     cases.append(c);by_case[step,arm,case]=c
                 sets.append(dict(batch=batch,goals=u['goals'],episodes=u['episodes'],negative=20-u['goals'],source_batch_loss=u['batch_loss'],
                      controls=u['applied_controls'],queries=u['issued_chunks'],scored_stochastic_timing=u['timing_decisions'],
@@ -69,7 +110,9 @@ def audit(root):
                           {cid for st,arm,cid in by_case if st==step and arm=='geometry_return'})
         if shared_ids:
             exact=sum(by_case[step,'native_return',cid]['initial']==by_case[step,'geometry_return',cid]['initial'] for cid in shared_ids)
-            out['paired_source'][str(step)]=dict(rows=len(shared_ids),exact_initial=exact,registered=40)
+            raw_equal=sum(by_case[step,'native_return',cid]['reset_metrics']['raw_cameras']==by_case[step,'geometry_return',cid]['reset_metrics']['raw_cameras'] for cid in shared_ids)
+            out['paired_source'][str(step)]=dict(rows=len(shared_ids),exact_physics_and_delivered_stereo=exact,
+                                                  exact_raw_stereo=raw_equal,registered=40)
     target=root/'benchmark/credit_audit.json';target.parent.mkdir(parents=True,exist_ok=True)
     tmp=target.with_suffix('.partial');tmp.write_text(json.dumps(out,indent=2,allow_nan=False)+'\n');tmp.replace(target)
     return out
