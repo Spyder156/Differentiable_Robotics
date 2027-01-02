@@ -7,6 +7,7 @@ from followup_score import verify as verify_followup
 from reader import movie,render
 from terminal_diagnostics import analyze
 from intermediate_score import verify as verify_intermediate
+from warm_score import verify as verify_warm
 r=DEFAULT;previous=None
 while not (r/'worker/retired.json').exists():
     try:
@@ -23,7 +24,9 @@ while not (r/'worker/retired.json').exists():
                     verify_followup(r)
                 if (r/'intermediate_timing/native_complete.json').exists() and not (r/'intermediate_timing/verified.json').exists():
                     verify_intermediate(r)
-                if (r/'intermediate_timing/verified.json').exists() and (r/'profiles/inference_cost.json').exists() and (r/'followup/verified.json').exists() and (r/'wide/verified.json').exists():
+                if (r/'warm/native_complete.json').exists() and not (r/'warm/verified.json').exists():
+                    verify_warm(r)
+                if (r/'warm/verified.json').exists() and (r/'intermediate_timing/verified.json').exists() and (r/'profiles/inference_cost.json').exists() and (r/'followup/verified.json').exists() and (r/'wide/verified.json').exists():
                     movie(r);analyze(r);render(r);grade(r,full=True);render(r);break
     except Exception as e:
         print(type(e).__name__,str(e),flush=True)
