@@ -103,6 +103,13 @@ def grade(root,full=False):
         assert len(list((root/'models').glob('*.json')))==18
         received_exposure=read(root/'profiles/data_exposure.json')
         assert all(read(p)['source_draw_sha']==received_exposure[str(read(p)['step'])]['source_draw_sha'] for p in (root/'models').glob('*.json'))
+        from wide_score import deterministic_digest
+        equality={}
+        for s in stages:
+            native=deterministic_digest(root/'models'/f'native_{s}.pt')
+            rewarded=deterministic_digest(root/'models'/f'native_return_{s}.pt')
+            equality[str(s)]=dict(native=native,native_return=rewarded,exact=native==rewarded)
+        save(root/'profiles/conventional_motor_equality.json',equality)
         allfiles=[p for p in root.rglob('*') if p.is_file() and p.relative_to(root).parts[0] in ('models','runs','profiles','return','registry')]
         hashes={str(p.relative_to(root)):sha(p) for p in sorted(allfiles)}
         for pp in (root/'models').glob('*.json'):
