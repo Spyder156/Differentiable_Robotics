@@ -8,11 +8,11 @@ def main():
     last=''
     while not (H/'worker/retired.json').exists():
         try:
-            cmd="cd /workspace/standard_act; find logs runs wide followup intermediate_timing warm volume neutral_clock models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
+            cmd="cd /workspace/standard_act; find logs runs wide followup intermediate_timing warm volume neutral_clock action_credit models profiles return source/parquet data -type f -printf '%p %s %T@\\n' 2>/dev/null | sort | sha256sum"
             digest=subprocess.check_output(['bash','benchmark/act/host.sh',cmd],timeout=26).decode().strip()
             # A remote production pause can be a long, still-progressing HDD mirror. Include only
             # actual producer/transfer outputs, excluding this heartbeat and the generated readers.
-            roots=[str(H/x) for x in ('models','runs','wide/runs','followup/seed22/runs','followup/rollin/runs','intermediate_timing/runs','warm/runs','volume') if (H/x).exists()]
+            roots=[str(H/x) for x in ('models','runs','wide/runs','followup/seed22/runs','followup/rollin/runs','intermediate_timing/runs','warm/runs','volume','neutral_clock','action_credit') if (H/x).exists()]
             scan=subprocess.run(['find',*roots,'-type','f','-printf','%p %s %T@\n'],capture_output=True,check=True,timeout=30)
             local=hashlib.sha256(scan.stdout).hexdigest()
             combined=(digest,local)
