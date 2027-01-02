@@ -59,6 +59,13 @@ def entry(root, family, cohort, layout):
     if sha(raw)!=receipt["raw_sha256"]:
         raise ValueError("Physical trial verification failed")
     report=root/"report"
+    if family=="ACT":
+        axes=root/"act/profiles/source_axes_40000.npz"
+        if axes.is_file() and axes.with_suffix(".json").is_file():
+            fitted=read(axes.with_suffix(".json"))
+            if fitted["checkpoint_sha256"]!=receipt["checkpoint_sha256"] or fitted["sha256"]!=sha(axes):
+                raise ValueError("Source-only axes do not match the held checkpoint")
+            keys.update(source_axes=os.path.relpath(axes,report),source_axes_sha256=fitted["sha256"])
     return dict(family=family,case_id=cid,label=f"{family} · {'fixed timing' if cohort=='geometry_fixed10' else 'motion timing'} · layout {layout}",
                 width=width,success=int(receipt["success"]),instruction="Pick up the black bowl between the plate and the ramekin and place it on the plate",
                 checkpoint_sha256=receipt["checkpoint_sha256"],trace=os.path.relpath(trace,report),

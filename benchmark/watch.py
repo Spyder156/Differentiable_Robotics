@@ -17,7 +17,8 @@ def watch(root, until, interval):
                   root/"act/wide/verified.json",root/"act/followup/verified.json",
                   root/"act/warm/verified.json",root/"act/intermediate_timing/verified.json",
                   root/"act/profiles/issued_refresh_40000.json",root/"act/action_credit/verified.json",
-                  root/"act_checks/gradient.json",root/"pi/benchmark/geometry_projection/verified.json")
+                  root/"act_checks/gradient.json",root/"pi/benchmark/geometry_projection/verified.json",
+                  root/"act/profiles/source_axes_40000.json")
         current = [(p, p.stat().st_mtime_ns, p.stat().st_size) for p in [*files,*optional] if p.is_file()]
         if current != seen:
             try:

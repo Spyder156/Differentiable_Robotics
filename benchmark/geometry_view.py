@@ -75,13 +75,25 @@ def assemble(manifest, page):
                     raise ValueError("Invalid geometry timestamp")
                 info=dict(ticks=times.tolist(),norm=np.linalg.norm(values,axis=1).round(5).tolist())
                 fields[name]=info
-                key=(r["family"],r["checkpoint_sha256"],name)
+                key=(r["family"],r["checkpoint_sha256"],name,r.get("source_axes"),r.get("source_axes_sha256"))
                 groups.setdefault(key,[]).append((info,values))
         output.append(dict(family=r["family"],name=r["label"],goal=r["instruction"],width=r["width"],
                            case=r["case_id"],n=length,open=launch.tolist(),frames=images,frameTicks=frame_ticks,
-                           outcome=r["success"],fields=fields))
-    for pairs in groups.values():
-        z,variance=principal_coordinates([values for _,values in pairs])
+                           outcome=r["success"],fields=fields,sourceAxes=bool(r.get("source_axes"))))
+    for (_,_,name,basis_path,basis_sha),pairs in groups.items():
+        if basis_path:
+            path=manifest.parent/basis_path
+            if sha(path)!=basis_sha:
+                raise ValueError("Source-only basis changed")
+            with np.load(path,allow_pickle=False) as axes:
+                matrix=axes["axes"]
+                origin=axes["center"] if name=="state" else 0.
+                origins=[v.astype("d")-origin for _,v in pairs]
+                z=[v@matrix for v in origins]
+                energy=sum(float(np.square(v).sum()) for v in origins)
+                variance=(100*sum(np.square(v).sum(axis=0) for v in z)/max(energy,1e-12)).tolist()
+        else:
+            z,variance=principal_coordinates([values for _,values in pairs])
         scale=np.abs(np.concatenate(z)[:,:3]).max()
         fourth=np.abs(np.concatenate(z)[:,3]).max()
         for (info,_),projected in zip(pairs,z):
@@ -97,7 +109,7 @@ HTML="""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport con
 <title>Recorded latent geometry</title>
 <style>*{box-sizing:border-box}body{margin:2em auto;padding:0 3vw;max-width:1140px;background:#f5f4ee;color:#19372e;font:16px/1.5 system-ui}h1{font-size:clamp(30px,4vw,50px);line-height:1.08}p{max-width:83ch}select,input,button{font:inherit}label{display:inline-block;margin:0 .9em .6em 0}input{width:min(550px,80vw)}.grid{display:grid;grid-template-columns:3fr 2fr;gap:12px}article{background:#fff;padding:14px}canvas,img{width:100%;display:block}canvas{touch-action:none;cursor:grab}a{color:#106d55}.legend{font-size:.9em}.chip{display:inline-block;width:70px;height:10px;background:linear-gradient(to right,#6d49a2,#a7ad9e,#d78132)}@media(max-width:800px){.grid{grid-template-columns:1fr}} </style>
 <a href="index.html">Benchmark results</a><h1>Where does the policy’s representation turn?</h1>
-<p>Each point is a measured vector from the robot’s actual rollout. Position shows the first three principal components. Color shows the fourth. Runs with the same model weights and type of vector share one projection. The policy made its decisions in the full-dimensional space.</p>
+<p>Each point is a measured vector from a robot rollout. Position shows three principal components and color shows the fourth. The basis is shared across layouts. The caption identifies where its axes came from. The policy made its decisions in the full-dimensional space.</p>
 <label>Recording <select id=rec></select></label><label>Vector <select id=kind><option value=state>Enriched state</option><option value=turn>Signed change of direction</option></select></label><div><button id=play>Play</button> <label>Control <input id=scrub type=range min=0 step=1></label></div>
 <div class=grid><article><canvas width=650 height=480 id=surface aria-label="Rotatable three-dimensional trajectory"></canvas><p class=legend>Drag to rotate. Rings mark new chunks where the vector was sampled. Saturated points have already been observed. <span class=chip></span> Fourth component, low to high.</p></article><article><h2 id=task></h2><img id=cameras alt="Recorded external and wrist cameras"><p id=status></p><p id=stats></p></article></div>
 <script>
@@ -108,7 +120,18 @@ function color(v,s){const t=Math.min(1,Math.abs(v/s)),a=[154,166,155],b=v<0?[96,
 function show(){const r=D[Number(rec.value)],f=r.fields[kind.value],t=Number(scrub.value),j=prior(f.ticks,t),k=prior(r.frameTicks,t),opens=new Set(r.open);ctx.clearRect(0,0,650,480);
 ctx.strokeStyle='#d6ddd7';ctx.fillStyle='#486358';ctx.font='13px system-ui';for(let a=0;a<3;a++){let pos=[0,0,0];pos[a]=f.span;const [x,y]=screen(pos,f.span);ctx.beginPath();ctx.moveTo(325,240);ctx.lineTo(x,y);ctx.stroke();ctx.fillText('PC'+(a+1),x+3,y-3)}
 for(let i=0;i<f.xyzw.length;i++){const v=f.xyzw[i],[x,y]=screen(v,f.span);ctx.globalAlpha=i<=j?.92:.16;if(i>0){const [x0,y0]=screen(f.xyzw[i-1],f.span);ctx.strokeStyle=color(v[3],f.fourth);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x,y);ctx.stroke()}ctx.beginPath();ctx.arc(x,y,i===j?6.5:2.5,0,Math.PI*2);ctx.fillStyle=color(v[3],f.fourth);ctx.fill();if(opens.has(f.ticks[i])||i===j){ctx.strokeStyle='#12372c';ctx.lineWidth=i===j?2:1;ctx.beginPath();ctx.arc(x,y,i===j?8.5:4.3,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1}}
-ctx.globalAlpha=1;el('task').textContent=r.goal;el('cameras').src=r.frames[Math.max(k,0)];el('status').textContent='Control '+t+' of '+r.n+' · camera at '+r.frameTicks[Math.max(k,0)]+' · '+(prior(r.open,t)+1)+' issued chunks · episode '+(r.outcome?'solved':'unsolved');el('stats').textContent=(j<0?'No vector sampled yet.':'Last measured vector at control '+f.ticks[j]+'; full '+r.width+'D norm '+f.norm[j].toFixed(3)+'.')+' PC1–3 explain '+f.variance.slice(0,3).reduce((a,b)=>a+b,0).toFixed(1)+'% of variance. PC4 explains '+f.variance[3].toFixed(1)+'%. Lines join recorded samples.'}
+ctx.globalAlpha=1;
+let basisText='Axes fitted to the displayed recordings for this vector type.';
+if(r.sourceAxes){
+  basisText='Axes fitted only to separate training starts. States and signed turns use identical axes.';
+  if(kind.value==='state' && j>=0){const turns=r.fields.turn,kTurn=prior(turns.ticks,t);
+    if(kTurn>=0){const v=f.xyzw[j],u=turns.xyzw[kTurn],a=screen(v,f.span),b=screen(v.map((x,i)=>x+5*u[i]),f.span);
+      ctx.strokeStyle='#bb382b';ctx.fillStyle='#bb382b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.lineWidth=1;
+      if(Math.hypot(b[0]-a[0],b[1]-a[1])>2){const theta=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.beginPath();ctx.moveTo(...b);ctx.lineTo(b[0]-8*Math.cos(theta-.48),b[1]-8*Math.sin(theta-.48));ctx.lineTo(b[0]-8*Math.cos(theta+.48),b[1]-8*Math.sin(theta+.48));ctx.closePath();ctx.fill()}
+      basisText+=' Red arrow shows the signed turn, magnified 5×.'}
+  }
+}
+el('task').textContent=r.goal;el('cameras').src=r.frames[Math.max(k,0)];el('status').textContent='Control '+t+' of '+r.n+' · camera at '+r.frameTicks[Math.max(k,0)]+' · '+(prior(r.open,t)+1)+' issued chunks · episode '+(r.outcome?'solved':'unsolved');el('stats').textContent=(j<0?'No vector sampled yet.':'Vector at control '+f.ticks[j]+' · full '+r.width+'D norm '+f.norm[j].toFixed(3)+'.')+' '+basisText+' The first three axes capture '+f.variance.slice(0,3).reduce((a,b)=>a+b,0).toFixed(1)+'% of displayed squared vector magnitude and the fourth captures '+f.variance[3].toFixed(1)+'%. Lines join recorded samples.'}
 function stop(){clearInterval(timer);timer=null;play.textContent='Play'}function select(){stop();scrub.max=D[Number(rec.value)].n;scrub.value=0;show()}
 surface.onpointerdown=e=>{drag=[e.clientX,e.clientY];surface.setPointerCapture(e.pointerId)};surface.onpointermove=e=>{if(drag){yaw+=(e.clientX-drag[0])*.012;pitch+=(e.clientY-drag[1])*.012;drag=[e.clientX,e.clientY];show()}};surface.onpointerup=surface.onpointercancel=()=>drag=null;
 rec.onchange=select;kind.onchange=scrub.oninput=show;play.onclick=()=>{if(timer){stop();return}if(+scrub.value>=+scrub.max)scrub.value=0;play.textContent='Pause';timer=setInterval(()=>{scrub.value=+scrub.value+1;show();if(+scrub.value>=+scrub.max)stop()},55)};select();
