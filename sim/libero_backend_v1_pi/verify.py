@@ -78,6 +78,13 @@ def verify(root):
                 receipt=load(path.with_suffix(".json"))
                 row=heldrows[arm,step,cid]
                 assert receipt["raw_sha256"]==sha(path)==seal["files"][cid]==row["raw_sha256"]
+                if step==2048 and cid=="spatial_t00_i17":
+                    capture=root/"native/gallery"/arm/(cid+".npz")
+                    assert sha(capture)==receipt["gallery_sha256"]
+                    with np.load(capture,allow_pickle=False) as scene:
+                        assert scene["rgb"].shape[1:]==(2,256,256,3)
+                        assert str(scene["raw_sha256"])==receipt["raw_sha256"]
+                        assert np.array_equal(scene["ticks"],np.r_[np.arange(0,int(row["control_steps"]),5),int(row["control_steps"])])
                 with np.load(path,allow_pickle=False) as raw:
                     assert json.loads(str(raw["case"]))==case
                     assert str(raw["checkpoint_sha256"])==r_sha(receipt,row,seal)

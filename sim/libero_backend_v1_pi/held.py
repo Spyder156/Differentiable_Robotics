@@ -35,8 +35,9 @@ def cameras(obs):
     return np.stack(list(map(np.asarray, pair)))
 
 
-def rollout(env, policy, case, destination, checkpoint_sha):
+def rollout(env, policy, case, destination, checkpoint_sha, capture=None):
     start_time = time.monotonic()
+    native_images, native_ticks = [], []
     obs = env.fresh_reset(case["suite"], case["task"], case["layout"])
     initial = signature(env, obs)
     assert case["horizon"] == obs["max_steps"] and case["layout"] < obs["n_init"]
@@ -48,6 +49,9 @@ def rollout(env, policy, case, destination, checkpoint_sha):
     for tick in range(case["horizon"]):
         if obs.get("done",False):
             break
+        if capture is not None and tick % 5 == 0:
+            native_images.append(np.stack((obs["img"],obs["wrist"])))
+            native_ticks.append(tick)
         history["q"].append(obs["state"].copy())
         for name in ("front","wrist"):
             image = obs["img" if name == "front" else name]
@@ -91,12 +95,24 @@ def rollout(env, policy, case, destination, checkpoint_sha):
                             flags=outcome["flags"], clauses=json.dumps(outcome["clauses"]),
                             checkpoint_sha256=checkpoint_sha)
     temporary.replace(trial)
+    gallery_sha = None
+    if capture is not None:
+        capture.parent.mkdir(parents=True,exist_ok=True)
+        native_images.append(np.stack((obs["img"],obs["wrist"])))
+        native_ticks.append(length)
+        tmp=capture.with_suffix(".partial")
+        with tmp.open("wb") as stream:
+            np.savez_compressed(stream, rgb=native_images,ticks=native_ticks,launch_tick=history["launch_tick"],
+                                actions=history["a"],q=history["q"],case=json.dumps(case),goal=outcome["goal"],
+                                instruction=instruction,checkpoint_sha256=checkpoint_sha,raw_sha256=file_sha(trial))
+        tmp.replace(capture)
+        gallery_sha=file_sha(capture)
     # The simulator fingerprint covers MuJoCo state, controller targets, warm start,
     # gripper state and exterior camera. Stereo and robot hashes are also independent.
     return dict(case_id=case["id"], success=int(outcome["goal"]), control_steps=length,
                 plans=len(openings), initial_sha256=initial[0], initial_front=initial[1],
                 initial_wrist=initial[2], initial_robot=initial[3], checkpoint_sha256=checkpoint_sha,
-                raw_sha256=file_sha(trial), elapsed_s=time.monotonic()-start_time,
+                raw_sha256=file_sha(trial), gallery_sha256=gallery_sha, elapsed_s=time.monotonic()-start_time,
                 warm_query_s=[float(history['time_s'][t]) for t in sorted(openings)[1:]])
 
 
@@ -115,6 +131,7 @@ def main():
         if args.operation == "qualify":
             qualify(env)
             return
+        env.fresh_reset("spatial", 0, 21)
         from benchmark_runtime import NativePolicy
         assert (ROOT/"native/sanity/verified.json").exists()
         snapshot = ROOT/"outputs"/args.arm/f"step{args.step:06d}"
@@ -143,7 +160,10 @@ def main():
                 assert row["raw_sha256"] == file_sha(receipt.with_suffix(".npz"))
                 assert row["checkpoint_sha256"] == checkpoint_sha and row["case_id"] == case["id"]
             else:
-                row = rollout(env, policy, case, destination, checkpoint_sha)
+                capture = None
+                if dataset=="trials" and args.step==2048 and case["id"]=="spatial_t00_i17":
+                    capture = ROOT/"native/gallery"/tag/(case["id"]+".npz")
+                row = rollout(env, policy, case, destination, checkpoint_sha, capture)
                 row.update(family="pi05", arm=tag, step=args.step, seed=11)
                 write(receipt, row)
                 print(case["id"], "seconds", round(row["elapsed_s"],2), flush=True)
