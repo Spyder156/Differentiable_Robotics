@@ -26,7 +26,7 @@ def candidates():
         for leaf in json.loads(p.read_text()).get("leaves",{}).values():
             assert FILENAME.fullmatch(leaf["name"])
             dest = p.parent/"arrays"/leaf["name"]
-            candidates[dest] = (0, int(leaf["bytes"]), leaf["sha256"])
+            candidates[dest] = (1, int(leaf["bytes"]), leaf["sha256"])
     for priority,step in enumerate(ORDER, start=1):
         for mode in ("stock","turn"):
             p = OUTPUT/mode/f"step{step:06d}"/"receipt.json"
@@ -37,7 +37,7 @@ def candidates():
                     continue
                 assert FILENAME.fullmatch(leaf["name"])
                 dest = p.parent/"parameters"/(leaf["name"]+".z")
-                candidates[dest] = (priority,int(leaf["delta_bytes"]),None)
+                candidates[dest] = (0 if step==2048 else priority,int(leaf["delta_bytes"]),None)
     return candidates
 
 
