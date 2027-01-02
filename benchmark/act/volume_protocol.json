@@ -1,0 +1,11 @@
+{
+  "study": "act_terminal_experience_volume_v1",
+  "registered_after": "The 2,500- and 10,000-update primary ACT panels. These new evaluation layouts and their outcomes have not been opened in this study.",
+  "question": "With the full action executor held fixed, does the episode-level loss become more useful as it sees many more successes and failures? Does its benefit differ between fixed and geometric chunks?",
+  "parents": "The original full-size seed-11 native_return and geometry_return checkpoints after 40,000 imitation updates and 120 source episodes each. Restore each arm's actual terminal optimizer moments from its final group. Retain its full 100-command conditional executor throughout.",
+  "additional_source_episodes_per_arm": [0, 160, 1280],
+  "source": "Eight passes through all 40 tasks on layouts 3, 13, 23 and 33. Every pass gets distinct deterministic noise per case, shared between the two arms. Within each minibatch eight fresh rollouts run under one frozen behavior law, two per suite. The next update uses the official signed terminal outcome only. Retain every failure, no teacher starts, no episode selection and no intermediate rewards.",
+  "updates": "Same AdamW settings, clipping and per-issued-chunk coefficients as the full primary ACT return training, 20 new updates at +160 and 160 at +1,280. Both arms use the same 32D stochastic motor law, native training conditions and simulator starts.",
+  "evaluation": "Seal all six weight identities before evaluating any supplemental case. All 40 instructions on two reserved fresh layouts, 6 and 38. Same reset, camera input, seed, evaluation rule and budget as primary within each pair. Report six complete 80-rollout panels plus paired gains and losses for each dose and within each arm across doses. The conventional architecture uses fixed10, geometry uses its original narrow cadence. Both receive identical opportunities.",
+  "budget": "Runs on the existing ACT worker only, serially after preceding registered studies. Estimate elapsed runtime from actual first-rung all-failure source and held groups. Admit only if the full experiment plus margin fits before predrain. The retirement record can instead seal a skipped experiment. Do not choose the dose or enroll additional runs based on held performance."
+}
