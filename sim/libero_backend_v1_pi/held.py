@@ -141,7 +141,7 @@ def main():
         while not ready.is_file():
             time.sleep(4)
         assert json.loads(ready.read_text())["qualified"]
-        from paired_env import start
+        from paired_env import start, WithheldReset
     else:
         from native_env import start
     env = start(args.port)
@@ -179,8 +179,13 @@ def main():
         else:
             policy = NativePolicy.load(snapshot, root=ROOT)
         results = {}
+        withheld = {}
         for case in rows:
             receipt = destination/(case["id"]+".json")
+            withheld_path = destination / "withheld" / (case["id"] + ".json")
+            if withheld_path.exists():
+                withheld[case["id"]] = json.loads(withheld_path.read_text())
+                continue
             if receipt.exists():
                 row = json.loads(receipt.read_text())
                 assert row["raw_sha256"] == file_sha(receipt.with_suffix(".npz"))
@@ -199,8 +204,18 @@ def main():
                     geometry_path = capture.with_suffix(".geometry.npz")
                     geometry_path.parent.mkdir(parents=True, exist_ok=True)
                     observer = observe_geometry(policy, case, checkpoint_sha, geometry_path)
-                with observer:
-                    row = rollout(env, policy, case, destination, checkpoint_sha, capture)
+                try:
+                    with observer:
+                        row = rollout(env, policy, case, destination, checkpoint_sha, capture)
+                except WithheldReset as exc:
+                    evidence = Path(str(exc))
+                    withheld[case["id"]] = dict(case=case, checkpoint_sha256=checkpoint_sha,
+                                                policy_actions=0, policy_queries=0,
+                                                source=str(evidence.relative_to(ROOT)), sha256=file_sha(evidence))
+                    withheld_path.parent.mkdir(parents=True, exist_ok=True)
+                    write(withheld_path, withheld[case["id"]])
+                    print(case["id"], "withheld before the first policy query", flush=True)
+                    continue
                 if geometry_path is not None:
                     row["geometry_sha256"] = file_sha(geometry_path)
                 row.update(family="pi05", arm=tag, step=args.step, seed=11, gpu_hours=training_hours,
@@ -208,8 +223,13 @@ def main():
                 write(receipt, row)
                 print(case["id"], "seconds", round(row["elapsed_s"],2), flush=True)
             results[case["id"]] = row["raw_sha256"]
-        write(destination/"verified.json",dict(cases=len(results), files=results, checkpoint_sha256=checkpoint_sha,
-                                                registry_sha256=CONFIRMATION if args.confirmation else REGISTRATION))
+        manifest = dict(cases=len(results), files=results, checkpoint_sha256=checkpoint_sha,
+                        registry_sha256=CONFIRMATION if args.confirmation else REGISTRATION)
+        if withheld:
+            manifest["withheld"] = withheld
+            write(destination / "incomplete.json", manifest)
+        else:
+            write(destination / "verified.json", manifest)
     finally:
         env.close()
 

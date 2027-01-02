@@ -1,0 +1,10 @@
+{
+  "revision": "2027-01-02T16:56Z official independent reset replication",
+  "scope": "Each retained physical simulator reset, including source, held, timing and supplementary cohorts using the same original qualified initial scene.",
+  "trigger": "If the first delivered-by-simulator stereo observation exceeds the original tolerance, repeat the entire official fresh environment reset and its same ten settling controls, up to eight complete independent official resets total.",
+  "max_actual_stereo_captures": 8,
+  "observation": "Select first actual observation from env.step at the original sensor sampling phase meeting 1-LSB. Require exact XML, official initial state, texture/material, robot q, all eleven physical/controller settle-stage hashes, and both final physical-state hashes for every replica. Act only after success and deliver one genuine locked first observation. No policy, action, outcome, or draw reselection influences the threshold. Subsequent action-conditioned observations remain live.",
+  "archive": "When additional draws occur, retain every lossless raw stereo pair including the initial failure and the accepted pair, plus cap-exhaustion if applicable. Previously qualified original captures that passed on the first draw are counted as one. The first historical failed attempt remains separately archived.",
+  "exhaustion": "Raise before any physical observation is delivered to the policy. Withhold the affected reset and diagnose. A withheld reset has no policy score.",
+  "previous_attempt": "The earlier same-state raw sim.render diagnostic at goal_t06_i17 changed the sampled phase. It was withheld, archived and never served to a policy."
+}
